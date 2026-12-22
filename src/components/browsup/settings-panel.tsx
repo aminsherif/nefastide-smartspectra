@@ -1,43 +1,66 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { CameraInfo } from "./bridge";
 import type { Prefs } from "./prefs";
 import { Screen, Wordmark } from "./screen";
 
+type CameraChoice = { id: string; name: string };
+
 export function SettingsPanel({
   prefs,
+  draftKey,
+  onDraftKey,
   onChange,
   onBack,
 }: {
   prefs: Prefs;
+  draftKey: string;
+  onDraftKey: (value: string) => void;
   onChange: (next: Prefs) => void;
   onBack: () => void;
 }) {
   const desktop = Boolean(window.browsup?.isDesktop);
-  const [apiKey, setApiKey] = useState("");
   const [remember, setRemember] = useState(false);
   const [hasSavedKey, setHasSavedKey] = useState(false);
   const [keyNote, setKeyNote] = useState("");
-  const [cameras, setCameras] = useState<CameraInfo[]>([]);
+  const [cameras, setCameras] = useState<CameraChoice[]>([]);
   const [cameraNote, setCameraNote] = useState(desktop ? "Looking for cameras." : "");
 
   useEffect(() => {
     const bridge = window.browsup;
-    if (!bridge?.isDesktop) return;
+    if (!bridge?.isDesktop) return undefined;
     let cancel = false;
     void bridge.keyStatus().then((result) => {
       if (cancel || !result.ok) return;
       setHasSavedKey(result.hasSavedKey);
     });
-    void bridge.listCameras({ adultConfirmed: true, cameraConsent: true }).then((result) => {
-      if (cancel) return;
-      if (!result.ok) {
-        setCameras([]);
-        setCameraNote("Cameras could not be listed.");
-        return;
-      }
-      setCameras(result.cameras);
-      setCameraNote(result.cameras.length === 0 ? "No camera was found." : "");
-    });
+    const list = navigator.mediaDevices?.enumerateDevices?.bind(navigator.mediaDevices);
+    if (!list) {
+      setCameraNote("Cameras could not be listed.");
+      return () => {
+        cancel = true;
+      };
+    }
+    void list()
+      .then((devices) => {
+        if (cancel) return;
+        const videos = devices.filter((device) => device.kind === "videoinput");
+        setCameras(
+          videos.map((device, index) => ({
+            id: device.deviceId,
+            name: device.label || `Camera ${index + 1}`,
+          })),
+        );
+        setCameraNote(
+          videos.length === 0
+            ? "No camera was found."
+            : "Names appear after the camera has been allowed once.",
+        );
+      })
+      .catch(() => {
+        if (!cancel) {
+          setCameras([]);
+          setCameraNote("Cameras could not be listed.");
+        }
+      });
     return () => {
       cancel = true;
     };
@@ -50,7 +73,7 @@ export function SettingsPanel({
       setKeyNote("Key storage is available in the desktop app.");
       return;
     }
-    const result = await bridge.saveKey({ apiKey, remember });
+    const result = await bridge.saveKey({ apiKey: draftKey, remember });
     if (!result.ok) {
       setKeyNote(
         result.message === "key-store-unavailable"
@@ -60,7 +83,7 @@ export function SettingsPanel({
       return;
     }
     setHasSavedKey(Boolean(result.hasSavedKey));
-    setApiKey("");
+    if (result.hasSavedKey) onDraftKey("");
     setKeyNote(
       result.hasSavedKey ? "The key is saved on this device." : "No key is saved on this device.",
     );
@@ -91,8 +114,8 @@ export function SettingsPanel({
           id="api-key"
           type="password"
           autoComplete="off"
-          value={apiKey}
-          onChange={(event) => setApiKey(event.target.value)}
+          value={draftKey}
+          onChange={(event) => onDraftKey(event.target.value)}
           className="rounded-xl border border-[#2c3340] bg-[#1a1f29] px-3 py-2 text-[#f4efe6]"
         />
         <label className="flex items-start gap-3 text-sm text-[#f4efe6]">
@@ -139,8 +162,8 @@ export function SettingsPanel({
         >
           <option value="">Default camera</option>
           {cameras.map((camera) => (
-            <option key={camera.id} value={camera.id}>
-              {camera.name || camera.id}
+            <option key={camera.id || camera.name} value={camera.id}>
+              {camera.name}
             </option>
           ))}
         </select>
@@ -161,7 +184,10 @@ export function SettingsPanel({
         <button
           type="button"
           className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
-          onClick={() => onChange({ ...prefs, adultConfirmed: false, cameraConsent: false })}
+          onClick={() => {
+            onDraftKey("");
+            onChange({ ...prefs, adultConfirmed: false, cameraConsent: false });
+          }}
         >
           Withdraw agreement
         </button>

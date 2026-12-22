@@ -1,0 +1,438 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { faceMetricIds } from "../stability-gate.mjs";
+import { stopActiveSession } from "./active-session.mjs";
+import {
+  bindPageRelease,
+  captureConstraints,
+  createFaceSession,
+  decodeFaceFrame,
+  scaleLandmarkPoints,
+} from "./face-session.mjs";
+
+const require = createRequire(import.meta.url);
+const { MetricType, SmartSpectraErrorCode } = require(
+  fileURLToPath(
+    new URL("../../node_modules/@smartspectra/node-sdk/js/constants.js", import.meta.url),
+  ),
+);
+
+const consent = { apiKey: "test-key", adultConfirmed: true, cameraConsent: true };
+
+function fakeTrack(settings = { width: 640, height: 480 }) {
+  return {
+    kind: "video",
+    stopped: false,
+    stop() {
+      this.stopped = true;
+    },
+    getSettings() {
+      return settings;
+    },
+  };
+}
+
+function fakeStream(track = fakeTrack()) {
+  return {
+    track,
+    getTracks() {
+      return [track];
+    },
+    getVideoTracks() {
+      return [track];
+    },
+  };
+}
+
+function fakeSdk() {
+  /** @type {Record<string, (...args: any[]) => void>} */
+  const handlers = {};
+  /** @type {string[]} */
+  const calls = [];
+  const sdk = {
+    calls,
+    handlers,
+    /** @type {ReturnType<typeof fakeStream> | null} */
+    media: null,
+    /** @param {ReturnType<typeof fakeStream>} media */
+    useMediaStream(media) {
+      calls.push("useMediaStream");
+      sdk.media = media;
+      return sdk;
+    },
+    start() {
+      calls.push("start");
+      if (!sdk.media) throw new Error("stream missing");
+      return Promise.resolve();
+    },
+    stop() {
+      calls.push("stop");
+      return Promise.resolve();
+    },
+    destroy() {
+      calls.push("destroy");
+    },
+    /**
+     * @param {string} name
+     * @param {(...args: any[]) => void} callback
+     */
+    on(name, callback) {
+      handlers[name] = callback;
+      return sdk;
+    },
+  };
+  return sdk;
+}
+
+/**
+ * @typedef {{
+ *   stream?: ReturnType<typeof fakeStream>,
+ *   sdk?: ReturnType<typeof fakeSdk>,
+ *   streamFactory?: () => ReturnType<typeof fakeStream>,
+ *   createSdk?: (options: { apiKey: string, requestedMetrics: number[], enableTelemetry: false }) => unknown,
+ *   decodeMetrics?: (buf: Uint8Array) => unknown,
+ *   now?: () => number,
+ *   onFrame?: (frame: { points?: { x: number, y: number }[], tMs?: number, talking?: boolean, width?: number, height?: number }) => void,
+ *   onQuality?: (code: unknown) => void,
+ *   onError?: (info: { code: unknown, message: string, reconnect: false }) => void,
+ *   onFps?: (fps: number) => void,
+ *   onStatus?: (status: string) => void,
+ *   onStream?: (stream: unknown) => void,
+ * }} HarnessOptions
+ */
+
+/** @param {HarnessOptions} [extra] */
+function harness(extra = {}) {
+  const stream = extra.stream ?? fakeStream();
+  const sdk = extra.sdk ?? fakeSdk();
+  /** @type {unknown[]} */
+  const constraints = [];
+  /** @type {{ apiKey?: string, requestedMetrics?: number[], enableTelemetry?: boolean }[]} */
+  const created = [];
+  let gumCalls = 0;
+  const session = createFaceSession({
+    getUserMedia(next) {
+      gumCalls += 1;
+      constraints.push(next);
+      return Promise.resolve(extra.streamFactory ? extra.streamFactory() : stream);
+    },
+    createSdk(options) {
+      created.push(options);
+      return extra.createSdk ? extra.createSdk(options) : sdk;
+    },
+    decodeMetrics: extra.decodeMetrics,
+    now: extra.now,
+    onFrame: extra.onFrame,
+    onQuality: extra.onQuality,
+    onError: extra.onError,
+    onFps: extra.onFps,
+    onStatus: extra.onStatus,
+    onStream: extra.onStream,
+  });
+  return {
+    session,
+    stream,
+    sdk,
+    constraints,
+    created,
+    gumCalls: () => gumCalls,
+  };
+}
+
+test("landmark scale follows the SDK float type and does not assume a count", () => {
+  assert.equal(MetricType.FACE_LANDMARKS, 11);
+  assert.equal(MetricType.TALKING, 13);
+  assert.equal(SmartSpectraErrorCode.kSustainedLowFrameRate, 14);
+  assert.deepEqual(faceMetricIds(), [MetricType.FACE_LANDMARKS, MetricType.TALKING]);
+  assert.deepEqual(scaleLandmarkPoints([{ x: 0.5, y: 0.25 }], 640, 480), [{ x: 320, y: 120 }]);
+  assert.deepEqual(scaleLandmarkPoints([{ x: 100, y: 200 }], 640, 480), [{ x: 100, y: 200 }]);
+  assert.deepEqual(scaleLandmarkPoints([], 640, 480), []);
+  assert.deepEqual(
+    scaleLandmarkPoints(
+      [
+        { x: 1, y: 2 },
+        { x: 3, y: 4 },
+        { x: 5, y: 6 },
+      ],
+      640,
+      480,
+    ).length,
+    3,
+  );
+  assert.equal(
+    scaleLandmarkPoints(
+      [
+        { x: 0.2, y: 0.2 },
+        { x: 100, y: 0 },
+      ],
+      640,
+      480,
+    )[1].x,
+    100,
+  );
+});
+
+test("decode keeps the latest talking flag and landmark timestamp", () => {
+  const frame = decodeFaceFrame(
+    {
+      face: {
+        landmarks: [
+          {
+            value: [{ x: 0.5, y: 0.25 }],
+            stable: true,
+            reset: false,
+            timestamp: 5_000_000,
+          },
+        ],
+        talking: [
+          { detected: false, stable: true },
+          { detected: true, stable: false },
+        ],
+      },
+    },
+    9_000_000,
+    640,
+    480,
+  );
+  assert.deepEqual(frame, {
+    tMs: 5000,
+    points: [{ x: 320, y: 120 }],
+    stable: true,
+    reset: false,
+    talking: true,
+    width: 640,
+    height: 480,
+  });
+  const quiet = decodeFaceFrame(
+    { face: { landmarks: [{ value: [], stable: false, reset: true }], talking: [] } },
+    1000,
+    640,
+    480,
+  );
+  assert.equal(quiet.talking, false);
+  assert.equal(quiet.reset, true);
+  assert.equal(quiet.tMs, 1);
+  assert.equal(quiet.points.length, 0);
+});
+
+test("capture asks for 640x480 at 30 fps and passes the stream before start", async () => {
+  const { session, sdk, constraints, created } = harness();
+  const result = await session.start({ ...consent, deviceId: "cam-7" });
+  assert.equal(result.ok, true);
+  assert.deepEqual(constraints[0], {
+    audio: false,
+    video: {
+      width: { ideal: 640 },
+      height: { ideal: 480 },
+      frameRate: { ideal: 30 },
+      deviceId: { exact: "cam-7" },
+    },
+  });
+  assert.deepEqual(captureConstraints(""), {
+    audio: false,
+    video: {
+      width: { ideal: 640 },
+      height: { ideal: 480 },
+      frameRate: { ideal: 30 },
+    },
+  });
+  assert.equal(created.length, 1);
+  assert.deepEqual(created[0].requestedMetrics, [11, 13]);
+  assert.equal(created[0].requestedMetrics.includes(12), false);
+  assert.equal(created[0].requestedMetrics.includes(14), false);
+  assert.equal(created[0].enableTelemetry, false);
+  assert.equal(created[0].apiKey, "test-key");
+  assert.deepEqual(sdk.calls, ["useMediaStream", "start"]);
+  const tracks = sdk.media ? sdk.media.getTracks() : [];
+  assert.equal(tracks[0]?.kind, "video");
+});
+
+test("a second start is rejected and does not open another stream", async () => {
+  let release = () => {};
+  let opened = 0;
+  const track = fakeTrack();
+  const session = createFaceSession({
+    getUserMedia() {
+      opened += 1;
+      return new Promise((resolve) => {
+        release = () => resolve(fakeStream(track));
+      });
+    },
+    createSdk() {
+      return fakeSdk();
+    },
+  });
+  const first = session.start(consent);
+  await assert.rejects(session.start(consent), (error) => {
+    return /** @type {{ code?: string }} */ (error).code === "already-running";
+  });
+  release();
+  await first;
+  await assert.rejects(session.start(consent), (error) => {
+    return /** @type {{ code?: string }} */ (error).code === "already-running";
+  });
+  assert.equal(opened, 1);
+  assert.equal(track.stopped, false);
+  await session.stop();
+  assert.equal(track.stopped, true);
+});
+
+test("Escape, error 14, and page close stop every track and do not reconnect", async () => {
+  const track = fakeTrack();
+  const sdk = fakeSdk();
+  /** @type {{ code: unknown, message: string, reconnect: false }[]} */
+  const errors = [];
+  let sdkBuilds = 0;
+  const { session } = harness({
+    stream: fakeStream(track),
+    sdk,
+    createSdk() {
+      sdkBuilds += 1;
+      return sdk;
+    },
+    onError(info) {
+      errors.push(info);
+    },
+  });
+  const target = fakeTarget();
+  const unbind = bindPageRelease(session, target);
+  await session.start(consent);
+  target.emit("keydown", { key: "Escape" });
+  assert.equal(track.stopped, true);
+  await session.stop();
+  assert.equal(sdk.calls.includes("stop"), true);
+  assert.equal(sdk.calls.includes("destroy"), true);
+  assert.equal(sdkBuilds, 1);
+
+  const again = fakeTrack();
+  const reopened = harness({
+    stream: fakeStream(again),
+    onError(info) {
+      errors.push(info);
+    },
+  });
+  await reopened.session.start({ ...consent, apiKey: "super-secret-key" });
+  reopened.sdk.handlers.error(14, "failed super-secret-key", true);
+  assert.equal(again.stopped, true);
+  assert.equal(errors.at(-1)?.code, 14);
+  assert.equal(errors.at(-1)?.reconnect, false);
+  assert.equal(String(errors.at(-1)?.message).includes("super-secret-key"), false);
+  await reopened.session.stop();
+  assert.equal(reopened.created.length, 1);
+
+  const closing = fakeTrack();
+  const closed = harness({ stream: fakeStream(closing) });
+  const page = fakeTarget();
+  bindPageRelease(closed.session, page);
+  await closed.session.start(consent);
+  page.emit("pagehide", {});
+  assert.equal(closing.stopped, true);
+  await closed.session.stop();
+  unbind();
+});
+
+test("metrics decode into a plain frame and a measured frame rate", async () => {
+  /** @type {{ points?: { x: number, y: number }[], tMs?: number, talking?: boolean, width?: number, height?: number, code?: unknown }[]} */
+  const frames = [];
+  /** @type {number[]} */
+  const rates = [];
+  let clock = 0;
+  const { session, sdk } = harness({
+    decodeMetrics() {
+      return {
+        face: {
+          landmarks: [
+            {
+              value: [
+                { x: 0.5, y: 0.25 },
+                { x: 0.1, y: 0.1 },
+              ],
+              stable: true,
+              reset: false,
+              timestamp: { toNumber: () => 8_000_000 },
+            },
+          ],
+          talking: [{ detected: true, stable: true }],
+        },
+      };
+    },
+    now() {
+      return clock;
+    },
+    onFrame(frame) {
+      frames.push(frame);
+    },
+    onFps(fps) {
+      rates.push(fps);
+    },
+    onQuality(code) {
+      frames.push({ code });
+    },
+  });
+  await session.start(consent);
+  sdk.handlers.validationStatus(1, 0, "");
+  sdk.handlers.metrics(new Uint8Array([1]), 1);
+  clock = 1000;
+  sdk.handlers.metrics(new Uint8Array([2]), 2);
+  assert.equal(frames[0]?.code, 1);
+  assert.deepEqual(frames[1]?.points, [
+    { x: 320, y: 120 },
+    { x: 64, y: 48 },
+  ]);
+  assert.equal(frames[1]?.tMs, 8000);
+  assert.equal(frames[1]?.talking, true);
+  assert.equal(frames[1]?.width, 640);
+  assert.equal(frames[1]?.height, 480);
+  assert.equal(rates.at(-1), 1);
+  await session.stop();
+  await stopActiveSession();
+});
+
+test("consent and a missing key never open the camera", async () => {
+  const { session, gumCalls, created } = harness();
+  await assert.rejects(session.start({ apiKey: "test-key", adultConfirmed: true }), (error) => {
+    return /** @type {{ code?: string }} */ (error).code === "consent-required";
+  });
+  await assert.rejects(session.start({ ...consent, apiKey: "  " }), (error) => {
+    return /** @type {{ code?: string }} */ (error).code === "key-missing";
+  });
+  assert.equal(gumCalls(), 0);
+  assert.equal(created.length, 0);
+});
+
+/**
+ * @returns {{
+ *   addEventListener: (type: string, fn: (event: { key?: string }) => void) => void,
+ *   removeEventListener: (type: string, fn: (event: { key?: string }) => void) => void,
+ *   emit: (type: string, event: { key?: string }) => void,
+ * }}
+ */
+function fakeTarget() {
+  /** @type {Map<string, (event: { key?: string }) => void>} */
+  const map = new Map();
+  return {
+    /**
+     * @param {string} type
+     * @param {(event: { key?: string }) => void} fn
+     */
+    addEventListener(type, fn) {
+      map.set(type, fn);
+    },
+    /**
+     * @param {string} type
+     * @param {(event: { key?: string }) => void} fn
+     */
+    removeEventListener(type, fn) {
+      if (map.get(type) === fn) map.delete(type);
+    },
+    /**
+     * @param {string} type
+     * @param {{ key?: string }} event
+     */
+    emit(type, event) {
+      map.get(type)?.(event);
+    },
+  };
+}

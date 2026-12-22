@@ -32,7 +32,7 @@ test("the desktop server answers from the built folder on loopback", async () =>
     assert.equal(response.headers.get("x-frame-options"), "DENY");
     assert.equal(
       response.headers.get("permissions-policy"),
-      "camera=(), microphone=(), geolocation=()",
+      "camera=(self), microphone=(), geolocation=()",
     );
     assert.equal(response.headers.get("cross-origin-resource-policy"), "same-origin");
     assert.equal(response.headers.get("cache-control"), "no-store");

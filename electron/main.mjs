@@ -1,21 +1,17 @@
 import { app, BrowserWindow, ipcMain, session, shell } from "electron";
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { readSavedKey, clearKey, hasSavedKey, saveKey } from "./key-vault.mjs";
 import { loadEnvFile } from "./load-env.mjs";
-import { clearKey, hasSavedKey, readSavedKey, saveKey } from "./key-vault.mjs";
+import { CAMERA_PERMISSIONS_POLICY, allowPagePermission } from "./page-guard.mjs";
 import { allowedDocUrl, consentAccepted } from "./session-policy.mjs";
-import {
-  checkReadiness,
-  describeSdk,
-  listCameras,
-  setPreviewEnabled,
-  shutdownSession,
-  startLive,
-  stopLive,
-} from "./smartspectra-session.mjs";
 import { startStaticServer } from "./static-server.mjs";
+
+const require = createRequire(import.meta.url);
+const { bindSmartSpectraIpc } = require("@smartspectra/node-sdk/main");
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
@@ -111,23 +107,57 @@ function setAllowedOrigin(origin) {
   };
 }
 
+function sameWindow(webContents) {
+  if (!webContents || !mainWindow || mainWindow.isDestroyed()) return false;
+  return webContents === mainWindow.webContents;
+}
+
+function permissionAllowed(webContents, permission, details) {
+  if (!sameWindow(webContents)) return false;
+  const requestingUrl =
+    (details && (details.requestingUrl || details.securityOrigin)) ||
+    (typeof webContents.getURL === "function" ? webContents.getURL() : "");
+  return allowPagePermission({
+    permission,
+    origin: serverOrigin,
+    requestingUrl,
+    mediaTypes: details?.mediaTypes,
+    mediaType: details?.mediaType,
+    isMainFrame: details?.isMainFrame,
+  });
+}
+
 function installGuards(origin) {
   setAllowedOrigin(origin);
   serverOrigin = origin || serverOrigin;
   if (guardsReady) return;
   guardsReady = true;
   const ses = session.defaultSession;
-  ses.setPermissionRequestHandler((_contents, _permission, callback) => {
-    callback(false);
+  ses.setPermissionRequestHandler((webContents, permission, callback, details) => {
+    try {
+      callback(permissionAllowed(webContents, permission, details));
+    } catch {
+      callback(false);
+    }
   });
-  ses.setPermissionCheckHandler(() => false);
+  ses.setPermissionCheckHandler((webContents, permission, requestingOrigin, details) => {
+    if (!sameWindow(webContents)) return false;
+    return allowPagePermission({
+      permission,
+      origin: serverOrigin,
+      requestingUrl: details?.requestingUrl || requestingOrigin,
+      mediaTypes: details?.mediaTypes,
+      mediaType: details?.mediaType,
+      isMainFrame: details?.isMainFrame,
+    });
+  });
   if (typeof ses.setDevicePermissionHandler === "function") {
     ses.setDevicePermissionHandler(() => false);
   }
   ses.webRequest.onHeadersReceived((details, callback) => {
     const responseHeaders = { ...details.responseHeaders };
     responseHeaders["Content-Security-Policy"] = [contentSecurityPolicy(serverOrigin)];
-    responseHeaders["Permissions-Policy"] = ["camera=(), microphone=(), geolocation=()"];
+    responseHeaders["Permissions-Policy"] = [CAMERA_PERMISSIONS_POLICY];
     responseHeaders["Referrer-Policy"] = ["no-referrer"];
     responseHeaders["X-Content-Type-Options"] = ["nosniff"];
     callback({ responseHeaders });
@@ -143,9 +173,12 @@ function trustedSender(event) {
   return true;
 }
 
-function withSavedKey(opts) {
-  const body = opts && typeof opts === "object" ? opts : {};
-  return { ...body, savedKey: readSavedKey() };
+function sessionKeyPayload(opts) {
+  if (!consentAccepted(opts)) return { ok: false, apiKey: "", message: "consent-required" };
+  const saved = readSavedKey();
+  if (saved) return { ok: true, apiKey: saved };
+  const envKey = String(process.env.SMARTSPECTRA_API_KEY ?? "").trim();
+  return { ok: true, apiKey: envKey };
 }
 
 function createWindow(origin) {
@@ -169,6 +202,7 @@ function createWindow(origin) {
     },
   });
   mainWindow = win;
+  bindSmartSpectraIpc(win);
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (event, url) => {
     if (!allowUrl(url)) event.preventDefault();
@@ -195,17 +229,11 @@ function createWindow(origin) {
 
   win.on("closed", () => {
     mainWindow = null;
-    void stopLive();
     void stopManagedServer();
   });
 }
 
 app.whenReady().then(async () => {
-  ipcMain.handle("browsup:sdk-info", (event) => {
-    if (!trustedSender(event))
-      return { ok: false, message: "rejected", cameras: [], requested: [] };
-    return describeSdk();
-  });
   ipcMain.handle("browsup:open-doc", (event, url) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
     if (!allowedDocUrl(url)) return { ok: false, message: "blocked" };
@@ -213,23 +241,6 @@ app.whenReady().then(async () => {
       () => ({ ok: true }),
       () => ({ ok: false, message: "blocked" }),
     );
-  });
-  ipcMain.handle("browsup:cameras", (event, opts) => {
-    if (!trustedSender(event)) return { ok: false, cameras: [], message: "rejected" };
-    return listCameras(opts);
-  });
-  ipcMain.handle("browsup:readiness", (event, opts) => {
-    if (!trustedSender(event)) return { ok: false, verdict: "Inconclusive", message: "rejected" };
-    return checkReadiness(withSavedKey(opts));
-  });
-  ipcMain.handle("browsup:start", (event, opts) => {
-    if (!trustedSender(event)) return { ok: false, message: "rejected" };
-    if (!consentAccepted(opts)) return { ok: false, message: "consent-required" };
-    return startLive(event.sender, withSavedKey(opts));
-  });
-  ipcMain.handle("browsup:stop", (event) => {
-    if (!trustedSender(event)) return { ok: false, message: "rejected" };
-    return stopLive();
   });
   ipcMain.handle("browsup:key-status", (event) => {
     if (!trustedSender(event)) return { ok: false, hasSavedKey: false, message: "rejected" };
@@ -245,10 +256,9 @@ app.whenReady().then(async () => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
     return clearKey();
   });
-  ipcMain.handle("browsup:preview", (event, opts) => {
-    if (!trustedSender(event)) return { ok: false, message: "rejected" };
-    const enabled = Boolean(opts && opts.enabled);
-    return setPreviewEnabled(enabled);
+  ipcMain.handle("browsup:session-key", (event, opts) => {
+    if (!trustedSender(event)) return { ok: false, apiKey: "", message: "rejected" };
+    return sessionKeyPayload(opts);
   });
 
   const origin = await startManagedServer();
@@ -273,5 +283,5 @@ app.on("before-quit", (event) => {
   if (quitting) return;
   event.preventDefault();
   quitting = true;
-  Promise.all([shutdownSession(), stopManagedServer()]).finally(() => app.quit());
+  stopManagedServer().finally(() => app.quit());
 });

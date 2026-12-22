@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
+import { stopActiveSession } from "@/camera/active-session.mjs";
 
 function publicErrorLine(error: unknown) {
   const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
@@ -12,8 +13,7 @@ function publicErrorLine(error: unknown) {
 export function AppErrorComponent({ error }: ErrorComponentProps) {
   const detail = publicErrorLine(error);
   useEffect(() => {
-    const bridge = window.browsup;
-    if (bridge && typeof bridge.stopLive === "function") void bridge.stopLive();
+    void stopActiveSession();
   }, []);
   return (
     <main

@@ -2,13 +2,14 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { CAMERA_PERMISSIONS_POLICY } from "./page-guard.mjs";
 
 const GUARD_HEADERS = {
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "X-Frame-Options": "DENY",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Permissions-Policy": CAMERA_PERMISSIONS_POLICY,
   "Cross-Origin-Resource-Policy": "same-origin",
 };
 

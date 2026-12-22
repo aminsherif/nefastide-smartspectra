@@ -1,6 +1,16 @@
+import { CameraMirror } from "./camera-mirror";
+import type { Prefs } from "./prefs";
 import { Screen, Wordmark } from "./screen";
 
-export function HomeScreen({ onSettings }: { onSettings: () => void }) {
+export function HomeScreen({
+  prefs,
+  draftKey,
+  onSettings,
+}: {
+  prefs: Prefs;
+  draftKey: string;
+  onSettings: () => void;
+}) {
   return (
     <Screen>
       <Wordmark />
@@ -9,9 +19,12 @@ export function HomeScreen({ onSettings }: { onSettings: () => void }) {
         A webcam practice mirror for learning American Sign Language and Ethiopian Sign Language
         that reads only the face.
       </p>
-      <p className="mt-8 rounded-2xl border border-[#3a3428] bg-[#1c1814] px-5 py-4 text-base text-[#e7c27a]">
-        Camera test coming next
-      </p>
+      <CameraMirror
+        cameraId={prefs.cameraId}
+        draftKey={draftKey}
+        adultConfirmed={prefs.adultConfirmed}
+        cameraConsent={prefs.cameraConsent}
+      />
       <button
         type="button"
         className="mt-8 w-fit rounded-full bg-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#141820]"
