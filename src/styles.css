@@ -307,6 +307,12 @@
   letter-spacing: 0.12em;
 }
 
+.sample-pin.ended-pin {
+  background: #c9c3b8;
+  color: #0d171c;
+  letter-spacing: 0.12em;
+}
+
 .sdk-panel {
   display: grid;
   gap: 0.75rem;

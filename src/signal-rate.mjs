@@ -60,3 +60,18 @@ export function signalRateOrIdle(stamps, now, started, windowNs = SIGNAL_WINDOW_
   if (now - started >= windowNs) return 0;
   return null;
 }
+
+/**
+ * Announce a slow camera once, and announce the recovery once.
+ * A null rate is not a recovery and not a new warning.
+ * @param {boolean} wasLow
+ * @param {number | null} hz
+ * @param {boolean} low
+ * @returns {{ low: boolean, status: "" | "low-fps" | "fps-ok" }}
+ */
+export function frameRateEdge(wasLow, hz, low) {
+  if (low === true && wasLow !== true) return { low: true, status: "low-fps" };
+  if (low !== true && wasLow === true && typeof hz === "number") return { low: false, status: "fps-ok" };
+  if (low !== true && typeof hz === "number") return { low: false, status: "" };
+  return { low: wasLow === true, status: "" };
+}

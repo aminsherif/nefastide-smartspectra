@@ -48,7 +48,7 @@ Confirm you are 18 or older. Choose a local video in Settings, or with Choose a 
 cp .env.example .env
 ```
 
-Put your Presage key in `.env` as `SMARTSPECTRA_API_KEY`, or paste it in Settings. Confirm you are 18 or older, agree to the camera, then choose Live companion. Pulse waits 12 seconds, breathing rate waits 30 seconds, and heart rhythm variation (HRV) waits 60 seconds. During that wait the pill says Warming up, not 0. Talking, or an unstable signal, hides the number.
+Put your Presage key in `.env` as `SMARTSPECTRA_API_KEY`, or paste it in Settings. Confirm you are 18 or older, agree to the camera, then choose Live companion. Pulse waits 12 seconds, breathing rate waits 30 seconds, and heart rhythm variation (HRV) waits 60 seconds. During that wait the pill says Warming up, not 0. Talking, or an unstable signal, hides the number. Breathing-only mode does not request talking, and the screen says the talking guard is off. A slow picture hides the numbers until the camera is steady again.
 
 ## Setup
 
@@ -128,7 +128,7 @@ Pulse and heart rhythm variation (HRV) update on their own, whenever each one is
 
 The tide follows the breathing signal alone. It locks only after several peak-to-peak intervals on the upper trace agree, and it keeps following later breaths. One interval is not enough. The period is the gap on the upper trace, so a constant pipeline delay does not lengthen it. The main process keeps about 45 seconds of that trace, one point per timestamp, with no short cap that would throw the older breaths away. Until the trace settles you see a real settling countdown (30 seconds) and the words "Settling". The countdown ending does not unlock the tide by itself. If the trace still cannot settle after it has had time, and the breathing rate is stable under the same confidence floor, the tide follows that rate and the screen says the trace has not settled. An unstable or low-confidence rate is not used. Live and scripted tides do not ease toward six breaths a minute. That ease belongs to the camera-free timer. Poor light or a low frame rate never becomes a fake reading. If a number was showing and that signal then sends nothing new for a few seconds, the pill turns grey and says it is not fresh.
 
-`checkDeviceReadiness()` is shown as Ready, Limited, Blocked, or Inconclusive. A live session reports that same check, or the last real verdict. It never invents Ready. Blocked and Inconclusive leave the camera off.
+`checkDeviceReadiness()` is shown as Ready, Limited, Blocked, or Inconclusive. A live session reports that same check, or the last real verdict. It never invents Ready. When the session ends, that verdict is cleared, the camera pill does not stay Ready, and the sticky pin no longer says LIVE CAMERA. Blocked and Inconclusive leave the camera off.
 
 Positioning cues come from `validationStatus(code, timestampUs, hint)` and are spoken, with captions, in the language you picked.
 
@@ -215,7 +215,7 @@ A public DEV post for this repository was not found, so this file does not link 
 | `breathing.rate`               | Shown only when stable is true and confidence is at least 45. Otherwise it stays on settling.                                                                    |
 | `cardio.pulseRate`             | Shown only when stable is true and confidence is at least 40. Otherwise it stays on settling.                                                                    |
 | `cardio.hrv`                   | Shown as heart rhythm variation (HRV) only when stable is true and confidence is at least 50. Otherwise it stays on settling.                                    |
-| `face.talking` (13)            | Requested with the camera and file bundles. If the key refuses it, NefasTide drops it and says so. It is not shown as a number. Talking hides the other numbers. |
+| `face.talking` (13)            | Requested with the camera and file bundles, except breathing-only mode, which leaves it off and says the talking guard is off. If the key refuses it, NefasTide drops it and says so. It is not shown as a number. Talking hides the other numbers when the guard is on. |
 | `ARTERIAL_PRESSURE_TRACE` (16) | Never requested.                                                                                                                                                 |
 
 ## Project layout

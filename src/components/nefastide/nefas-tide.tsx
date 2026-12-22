@@ -32,6 +32,14 @@ import {
   translate,
 } from "@/i18n.mjs";
 import { hintSaysTalking, metricStale, packetTalking, vitalWindow } from "@/vital-gate.mjs";
+import {
+  cameraValueKey,
+  frameOriginAllowed,
+  livePinKey,
+  lowFpsGate,
+  pillDetailText,
+  sessionEndEffects,
+} from "@/label-truth.mjs";
 import { createTideAudio, type TideAudio } from "@/components/nefastide/tide-audio";
 import { TidePool, type TideHandle } from "@/components/nefastide/tide-pool";
 import type { BridgeEvent, DesktopBridge } from "@/components/nefastide/bridge";
@@ -81,6 +89,7 @@ const STATUS_KEY: Record<string, string> = {
   configuration: "configuration",
   "camera-unavailable": "cameraUnavailable",
   "low-fps": "lowFps",
+  "fps-ok": "fpsOk",
   "session-error": "sessionError",
   "session-ended": "sessionEnded",
   "breathing-only": "breathingOnly",
@@ -111,6 +120,7 @@ const FRAME_CUES = new Set([
 const SOFT_STATUS = new Set([
   "breathing-only",
   "low-fps",
+  "fps-ok",
   "talking-off",
   "sdk-starting",
   "file-starting",
@@ -220,6 +230,8 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
   const [readiness, setReadiness] = useState("");
   const [tideLocked, setTideLocked] = useState(false);
   const [paceSource, setPaceSource] = useState("");
+  const [fpsHeld, setFpsHeld] = useState(false);
+  const [talkingGuardOff, setTalkingGuardOff] = useState(false);
   const [pace, setPace] = useState("");
   const [countdown, setCountdown] = useState<number | null>(null);
   const [metrics, setMetrics] = useState<{
@@ -254,6 +266,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
   const samplesRef = useRef<{ t: number; value: number }[]>([]);
   const lockedRef = useRef(false);
   const paceSourceRef = useRef("");
+  const fpsHeldRef = useRef(false);
   const acceptRef = useRef(true);
   const genRef = useRef(0);
   const calibrationStartRef = useRef(0);
@@ -534,6 +547,9 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     setTideLocked(false);
     paceSourceRef.current = "";
     setPaceSource("");
+    fpsHeldRef.current = false;
+    setFpsHeld(false);
+    setTalkingGuardOff(false);
     setReadiness("");
     setSignalHz(null);
     setSignalLow(false);
@@ -640,6 +656,8 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
   const applyMetrics = useCallback(
     (frame: unknown, timestampUs: number) => {
       if (!acceptRef.current || screenRef.current !== "live") return;
+      if (!frameOriginAllowed(replayOnRef.current, frame)) return;
+      if (fpsHeldRef.current) return;
       if (holdRef.current) {
         setMetrics({ pulse: null, breathingRate: null, hrv: null });
         return;
@@ -744,13 +762,13 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
   const startReplay = useCallback(() => {
     if (shortcutWhilePending(pendingRef.current, "r") === "ignore") return;
     setPending("");
-    genRef.current += 1;
+    const generation = (genRef.current += 1);
     stopLoop();
     audioRef.current?.stop();
     audioRef.current = null;
     window.speechSynthesis?.cancel();
-    void window.nefastide?.stopLive();
     if (replayTimerRef.current != null) window.clearInterval(replayTimerRef.current);
+    replayTimerRef.current = null;
     lockedRef.current = false;
     acceptRef.current = true;
     samplesRef.current = [];
@@ -780,6 +798,9 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     setTideLocked(false);
     paceSourceRef.current = "";
     setPaceSource("");
+    fpsHeldRef.current = false;
+    setFpsHeld(false);
+    setTalkingGuardOff(false);
     setReadiness("");
     setSignalHz(null);
     setSignalLow(false);
@@ -810,8 +831,17 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
       const stamp = sampleFrame(sampleTrace()).timestampUs;
       applyMetrics(moment.frame, stamp);
     };
-    pump();
-    replayTimerRef.current = window.setInterval(pump, 1000);
+    void (async () => {
+      try {
+        await window.nefastide?.stopLive();
+      } catch {
+        /* a camera that is already off can still leave the scripted clock */
+      }
+      if (generation !== genRef.current || !replayOnRef.current) return;
+      pump();
+      if (generation !== genRef.current || !replayOnRef.current) return;
+      replayTimerRef.current = window.setInterval(pump, 1000);
+    })();
   }, [applyMetrics, ensureAudio, say, startLoop, stopLoop]);
 
   const beginLive = useCallback(async () => {
@@ -827,6 +857,9 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     }
     const gen = ++genRef.current;
     setPending("live");
+    fpsHeldRef.current = false;
+    setFpsHeld(false);
+    setTalkingGuardOff(false);
     try {
       clearReplay();
       replayOnRef.current = false;
@@ -921,6 +954,9 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     }
     const gen = ++genRef.current;
     setPending("file");
+    fpsHeldRef.current = false;
+    setFpsHeld(false);
+    setTalkingGuardOff(false);
     try {
       clearReplay();
       replayOnRef.current = false;
@@ -1139,6 +1175,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     if (!bridge?.isDesktop) return;
     return bridge.onEvent((event: BridgeEvent) => {
       if (event.type === "stopped") {
+        if (replayOnRef.current) return;
         if (screenRef.current !== "home") apiRef.current.stopAll();
         return;
       }
@@ -1188,8 +1225,25 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
           return;
         }
         if (event.status === "running") return;
+        if (event.status === "talking-guard-off") {
+          setTalkingGuardOff(true);
+          apiRef.current.say("talkingGuardOff");
+          return;
+        }
         if (SOFT_STATUS.has(event.status)) {
           acceptRef.current = true;
+          const fps = lowFpsGate({
+            held: fpsHeldRef.current,
+            kind: event.status === "low-fps" || event.status === "fps-ok" ? event.status : "",
+          });
+          if (event.status === "low-fps" || event.status === "fps-ok") {
+            fpsHeldRef.current = fps.held;
+            setFpsHeld(fps.held);
+            if (fps.hideNumbers) {
+              setMetrics({ pulse: null, breathingRate: null, hrv: null });
+              setSeenAt({ pulse: 0, breathingRate: 0, hrv: 0 });
+            }
+          }
           const softKey = STATUS_KEY[event.status];
           if (softKey) {
             showBannerRef.current(translate(localeRef.current, softKey));
@@ -1201,6 +1255,11 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
             } else apiRef.current.say(softKey);
           }
           return;
+        }
+        const ending = sessionEndEffects(event.status);
+        if (ending.clearReadiness) {
+          setReadiness("");
+          setReadinessNote("");
         }
         if (event.status === "file-ended") {
           acceptRef.current = false;
@@ -1229,6 +1288,25 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
       }
       if (event.type === "validation") {
         const key = cueFromValidation(event.code, event.hint);
+        const fps = lowFpsGate({
+          held: fpsHeldRef.current,
+          kind: "validation",
+          cue: key ?? "",
+        });
+        if (fps.held !== fpsHeldRef.current) {
+          fpsHeldRef.current = fps.held;
+          setFpsHeld(fps.held);
+        }
+        if (fps.hideNumbers && key === "lowFps") {
+          setMetrics({ pulse: null, breathingRate: null, hrv: null });
+          setSeenAt({ pulse: 0, breathingRate: 0, hrv: 0 });
+          announceRef.current(translate(localeRef.current, "lowFps"));
+          apiRef.current.cueStatus(
+            modeCopyKey("signalPaused", fileOnRef.current && !replayOnRef.current),
+          );
+          sayCue("lowFps");
+          return;
+        }
         const framing = key != null && FRAME_CUES.has(key);
         const moving = key === "holdStill";
         if (hintSaysTalking(event.code, event.hint)) {
@@ -1499,7 +1577,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
 
   const elapsedMs = elapsedSec * 1000;
   const nowMs = Date.now();
-  const paused = talking || hold !== "";
+  const paused = talking || hold !== "" || fpsHeld;
   const breathShown = vitalWindow(
     "breathingRate",
     elapsedMs,
@@ -1530,14 +1608,23 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     stale: boolean,
     extra = "",
     fromFile = false,
-  ) => {
-    if (stale) return translate(locale, "stale");
-    if (extra) return extra;
-    if (replayOn && gate.show) return translate(locale, "scriptedValue");
-    if (fromFile) return translate(locale, "fileValue");
-    if (gate.remainingSec > 0) return formatWarm(locale, gate.remainingSec);
-    return "";
-  };
+    locked = false,
+  ) =>
+    pillDetailText({
+      stale: stale ? translate(locale, "stale") : "",
+      mode:
+        replayOn && gate.show
+          ? translate(locale, "scriptedValue")
+          : fromFile
+            ? translate(locale, "fileValue")
+            : "",
+      locked:
+        locked && ((replayOn && gate.show) || fromFile)
+          ? translate(locale, "statusLocked")
+          : "",
+      source: extra,
+      warm: gate.remainingSec > 0 ? formatWarm(locale, gate.remainingSec) : "",
+    });
   const breathDetail = (
     gate: { show: boolean; remainingSec: number },
     stale: boolean,
@@ -1546,32 +1633,28 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     fromFile: boolean,
     source: string,
     activeLocale: Locale,
-  ) => {
-    if (stale) return translate(activeLocale, "stale");
-    const parts: string[] = [];
-    if (scripted && gate.show && !held) parts.push(translate(activeLocale, "scriptedValue"));
-    else if (fromFile) parts.push(translate(activeLocale, "fileValue"));
-    if (source === "trace" || source === "rate") {
-      parts.push(translate(activeLocale, source === "rate" ? "paceFromRate" : "paceFromTrace"));
-    } else if (parts.length === 0 && gate.remainingSec > 0) {
-      parts.push(formatWarm(activeLocale, gate.remainingSec));
-    }
-    return parts.join(" · ");
-  };
+  ) =>
+    pillDetailText({
+      stale: stale ? translate(activeLocale, "stale") : "",
+      mode:
+        scripted && gate.show && !held
+          ? translate(activeLocale, "scriptedValue")
+          : fromFile
+            ? translate(activeLocale, "fileValue")
+            : "",
+      locked: source === "trace" || source === "rate" ? translate(activeLocale, "statusLocked") : "",
+      source:
+        source === "rate"
+          ? translate(activeLocale, "paceFromRate")
+          : source === "trace"
+            ? translate(activeLocale, "paceFromTrace")
+            : "",
+      warm: gate.remainingSec > 0 ? formatWarm(activeLocale, gate.remainingSec) : "",
+    });
   const numberOn = (gate: { show: boolean }, value: number | null) =>
     gate.show && value != null && value > 0 && !paused;
-  const cameraValue =
-    readiness === "Ready"
-      ? translate(locale, "statusReady")
-      : readiness === "Limited"
-        ? translate(locale, "statusLimited")
-        : readiness === "Blocked"
-          ? translate(locale, "statusBlocked")
-          : readiness === "Inconclusive"
-            ? translate(locale, "statusUnclear")
-            : run === "idle"
-              ? translate(locale, "statusOff")
-              : translate(locale, "settling");
+  const cameraValue = translate(locale, cameraValueKey({ run, readiness }));
+  const pinKey = livePinKey({ replayOn, fileOn, ended, run });
   const liveNote = homeBlockNote({ kind: "live", desktop, adultOk, consent });
   const fileNamed = Boolean(filePath.trim());
   const fileOk = videoExtensionOk(filePath);
@@ -1586,11 +1669,17 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
       {screen === "live" ? (
         <p
           className={
-            replayOn ? "sample-pin" : fileOn ? "sample-pin file-pin" : "sample-pin live-pin"
+            pinKey === "samplePin"
+              ? "sample-pin"
+              : pinKey === "filePin"
+                ? "sample-pin file-pin"
+                : pinKey === "livePin"
+                  ? "sample-pin live-pin"
+                  : "sample-pin ended-pin"
           }
           role="status"
         >
-          {translate(locale, replayOn ? "samplePin" : fileOn ? "filePin" : "livePin")}
+          {translate(locale, pinKey)}
         </p>
       ) : null}
       {hosted ? <p className="browser-banner">{translate(locale, "browserBanner")}</p> : null}
@@ -1617,14 +1706,25 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
             {screen === "live" ? (
               <p
                 className={
-                  replayOn
+                  pinKey === "samplePin"
                     ? "replay-badge"
-                    : fileOn
+                    : pinKey === "filePin" || pinKey === "fileEndedPin"
                       ? "replay-badge mode-file"
-                      : "replay-badge mode-live"
+                      : pinKey === "livePin"
+                        ? "replay-badge mode-live"
+                        : "replay-badge"
                 }
               >
-                {translate(locale, replayOn ? "sampleReplay" : fileOn ? "fileBadge" : "liveCamera")}
+                {translate(
+                  locale,
+                  pinKey === "samplePin"
+                    ? "sampleReplay"
+                    : pinKey === "filePin"
+                      ? "fileBadge"
+                      : pinKey === "livePin"
+                        ? "liveCamera"
+                        : pinKey,
+                )}
               </p>
             ) : null}
           </div>
@@ -1993,7 +2093,10 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
                           : cameraValue
                     }
                     tone={
-                      replayOn || (!fileOn && (readiness === "Ready" || readiness === "Limited"))
+                      replayOn ||
+                      (!fileOn &&
+                        run !== "idle" &&
+                        (readiness === "Ready" || readiness === "Limited"))
                         ? "steady"
                         : "wait"
                     }
@@ -2020,6 +2123,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
                       pulseStale,
                       "",
                       fileOn && numberOn(pulseShown, metrics.pulse),
+                      tideLocked && (replayOn || fileOn),
                     )}
                     tone={vitalTone(pulseShown.show, pulseStale)}
                   />
@@ -2031,12 +2135,17 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
                       hrvStale,
                       "",
                       fileOn && numberOn(hrvShown, metrics.hrv),
+                      tideLocked && (replayOn || fileOn),
                     )}
                     tone={vitalTone(hrvShown.show, hrvStale)}
                   />
                 </div>
               ) : null}
-              {screen === "live" && paused ? (
+              {screen === "live" && fpsHeld ? (
+                <p className="pose-note" role="status">
+                  {translate(locale, "lowFps")}
+                </p>
+              ) : screen === "live" && paused ? (
                 <p className="pose-note">
                   {translate(
                     locale,
@@ -2046,6 +2155,11 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
                         ? "talking"
                         : poseKey || "centerFace",
                   )}
+                </p>
+              ) : null}
+              {talkingGuardOff && screen === "live" && !replayOn ? (
+                <p className="pose-note" role="status">
+                  {translate(locale, "talkingGuardOff")}
                 </p>
               ) : null}
               {readinessNote && screen === "live" && !replayOn ? (

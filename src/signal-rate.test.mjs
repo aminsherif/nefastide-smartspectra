@@ -4,6 +4,7 @@ import {
   CAMERA_FRAME_HZ,
   SIGNAL_STABILITY_HZ,
   SIGNAL_WINDOW_NS,
+  frameRateEdge,
   signalRateHz,
   signalRateLow,
   signalRateOrIdle,
@@ -37,6 +38,14 @@ test("camera frames use a higher floor than metric cadence", () => {
   assert.equal(signalRateLow(20, CAMERA_FRAME_HZ), true);
   assert.equal(signalRateLow(30, CAMERA_FRAME_HZ), false);
   assert.equal(signalRateLow(null, CAMERA_FRAME_HZ), false);
+});
+
+test("a slow camera is announced once, and the recovery is announced once", () => {
+  assert.deepEqual(frameRateEdge(false, 10, true), { low: true, status: "low-fps" });
+  assert.deepEqual(frameRateEdge(true, 8, true), { low: true, status: "" });
+  assert.deepEqual(frameRateEdge(true, 30, false), { low: false, status: "fps-ok" });
+  assert.deepEqual(frameRateEdge(false, 30, false), { low: false, status: "" });
+  assert.deepEqual(frameRateEdge(true, null, false), { low: true, status: "" });
 });
 
 test("after a full window with no arrivals the rate is measured as zero", () => {

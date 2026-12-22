@@ -5,7 +5,7 @@ import {
   readinessDetail,
   selectCamera,
 } from "../src/stability-gate.mjs";
-import { CAMERA_FRAME_HZ, SIGNAL_WINDOW_NS, signalRateLow, signalRateOrIdle } from "../src/signal-rate.mjs";
+import { CAMERA_FRAME_HZ, SIGNAL_WINDOW_NS, frameRateEdge, signalRateLow, signalRateOrIdle } from "../src/signal-rate.mjs";
 import { FILE_INTERFRAME_MS, FILE_MAX_MS, recordedFilePlan } from "../src/recorded-file.mjs";
 import { TRACE_WINDOW_MS } from "../src/pacer.mjs";
 import {
@@ -13,6 +13,7 @@ import {
   handleSdkError,
   isDecoderMissing,
   metricAttemptPlan,
+  talkingGuardStatus,
   processingReaction,
   fileIdleAction,
   reconnectPlan,
@@ -81,12 +82,9 @@ function publishSignal(now) {
 function publishFrames(now) {
   const hz = signalRateOrIdle(frameStamps, now, frameStarted);
   const low = signalRateLow(hz, CAMERA_FRAME_HZ);
-  if (low && !frameLow) {
-    frameLow = true;
-    send({ type: "status", status: "low-fps" });
-  } else if (hz != null && !low) {
-    frameLow = false;
-  }
+  const edge = frameRateEdge(frameLow, hz, low);
+  frameLow = edge.low;
+  if (edge.status) send({ type: "status", status: edge.status });
 }
 
 function noteSignalFrame() {
@@ -824,6 +822,8 @@ async function launchSession(apiKey, cameraId, breathingOnly, videoPath) {
         liveOpts = { ...liveOpts, includeTalking, breathingOnly: breathOnly };
         if (droppedTalking) send({ type: "status", status: "talking-off" });
         if (breathOnly && breathingOnly !== true) send({ type: "status", status: "breathing-only" });
+        const guard = talkingGuardStatus({ breathingOnly: breathOnly, includeTalking });
+        if (guard) send({ type: "status", status: guard });
         return started;
       } catch (error) {
         if (isDecoderMissing(error)) throw error;

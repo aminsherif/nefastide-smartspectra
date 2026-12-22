@@ -15,6 +15,7 @@ import {
   handleSdkError,
   isDecoderMissing,
   metricAttemptPlan,
+  talkingGuardStatus,
   fileIdleAction,
   reconnectPlan,
   processingReaction,
@@ -123,6 +124,13 @@ test("configuration drops talking before it drops pulse", () => {
   assert.deepEqual(metricAttemptPlan({ status: "session-error", includeTalking: true, breathingOnly: false }), {
     action: "stop",
   });
+});
+
+test("breathing-only mode says the talking guard is off", () => {
+  assert.equal(talkingGuardStatus({ breathingOnly: true, includeTalking: false }), "talking-guard-off");
+  assert.equal(talkingGuardStatus({ breathingOnly: true, includeTalking: undefined }), "talking-guard-off");
+  assert.equal(talkingGuardStatus({ breathingOnly: false, includeTalking: false }), "");
+  assert.equal(talkingGuardStatus({ breathingOnly: true, includeTalking: true }), "");
 });
 
 test("configuration falls back to breathing once, then stops", () => {

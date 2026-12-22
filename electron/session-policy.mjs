@@ -102,6 +102,16 @@ export function metricAttemptPlan(input) {
   return { action: "stop" };
 }
 
+/**
+ * Breathing-only mode does not request talking. Say so. Do not pretend the guard is on.
+ * @param {{ breathingOnly?: unknown, includeTalking?: unknown }} input
+ * @returns {"" | "talking-guard-off"}
+ */
+export function talkingGuardStatus(input) {
+  if (input?.breathingOnly === true && input?.includeTalking !== true) return "talking-guard-off";
+  return "";
+}
+
 const FATAL = new Set(["configuration", "camera-unavailable", "key-rejected", "credits", "session-error"]);
 
 /**

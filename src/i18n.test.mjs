@@ -84,6 +84,14 @@ test("copy stays inside adult wellness wording", () => {
   assert.equal(COPY.en.livePin, "LIVE CAMERA");
   assert.equal(COPY.am.livePin, "LIVE CAMERA");
   assert.equal(COPY.om.livePin, "LIVE CAMERA");
+  assert.equal(COPY.en.endedPin, "SESSION ENDED");
+  assert.equal(COPY.am.endedPin, "SESSION ENDED");
+  assert.equal(COPY.om.fileEndedPin, "FILE ENDED");
+  assert.match(COPY.en.talkingGuardOff, /talking guard is off/i);
+  assert.match(COPY.en.fpsOk, /fresh signal/i);
+  assert.notEqual(COPY.am.talkingGuardOff, COPY.en.talkingGuardOff);
+  assert.notEqual(COPY.om.talkingGuardOff, COPY.en.talkingGuardOff);
+  assert.notEqual(COPY.om.fpsOk, COPY.en.fpsOk);
   assert.match(COPY.en.sampleStopped, /camera stayed off/i);
   assert.match(COPY.en.deleteArmed, /Press again/i);
   assert.match(COPY.en.keyboard, /Esc ends the session/);
