@@ -147,6 +147,12 @@ test("copy stays inside adult wellness wording", () => {
   assert.equal(COPY.en.liveCamera, "Live Camera");
   assert.equal(COPY.en.centerFace, "Center face in soft light");
   assert.equal(COPY.en.breathLocked, "Breathing signal locked");
+  assert.match(COPY.en.breathLockedTrace, /chest trace/i);
+  assert.match(COPY.en.breathLockedRate, /trace has not settled/i);
+  assert.equal(COPY.en.paceFromTrace, "Chest trace");
+  assert.match(COPY.en.paceFromRate, /trace not settled/i);
+  assert.notEqual(COPY.am.paceFromTrace, COPY.en.paceFromTrace);
+  assert.notEqual(COPY.om.paceFromRate, COPY.en.paceFromRate);
   for (const key of ["cAdult", "cWellness", "cLocal", "cTelemetry", "cStop", "cModes"]) {
     assert.ok(COPY.en[key].length > 10, key);
     assert.match(COPY.am[key], /./);

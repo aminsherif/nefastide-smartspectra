@@ -23,6 +23,15 @@ export const MIN_LOCK_INTERVALS = 3;
 /** Recent intervals farther apart than this (relative to the median) do not lock. */
 const LOCK_SPREAD = 0.12;
 
+/** Trace history kept for a live or scripted tide. Not a guessed period. */
+export const TRACE_WINDOW_MS = 45_000;
+
+/**
+ * The chest trace has had time to show several breaths.
+ * A stable breathing rate may be used only after this, and only if the trace still has not settled.
+ */
+export const TRACE_SETTLE_WAIT_MS = 20_000;
+
 /**
  * @typedef {{ t: number, value: number }} Sample
  */
@@ -216,4 +225,103 @@ export function breathPhase(elapsedMs, periodMs, holdRatio = DEFAULT_HOLD_RATIO)
 export function breathsPerMin(periodMs) {
   if (!Number.isFinite(periodMs) || periodMs <= 0) return null;
   return 60_000 / periodMs;
+}
+
+/**
+ * Merge trace samples, one point per timestamp, inside the newest window.
+ * Later points with the same timestamp replace earlier ones. Nothing is invented.
+ * @param {Sample[]} existing
+ * @param {Sample[]} incoming
+ * @param {number} [windowMs]
+ * @returns {Sample[]}
+ */
+export function mergeTraceSamples(existing, incoming, windowMs = TRACE_WINDOW_MS) {
+  const window = Number.isFinite(windowMs) && windowMs > 0 ? windowMs : TRACE_WINDOW_MS;
+  /** @type {Map<number, Sample>} */
+  const byTime = new Map();
+  const rows = [];
+  if (Array.isArray(existing)) rows.push(...existing);
+  if (Array.isArray(incoming)) rows.push(...incoming);
+  for (const sample of rows) {
+    if (!sample) continue;
+    const t = Number(sample.t);
+    const value = Number(sample.value);
+    if (!Number.isFinite(t) || !Number.isFinite(value)) continue;
+    byTime.set(t, { t, value });
+  }
+  const list = [...byTime.values()].sort((a, b) => a.t - b.t);
+  if (list.length === 0) return [];
+  const latest = list[list.length - 1]?.t ?? 0;
+  return list.filter((sample) => sample.t >= latest - window);
+}
+
+/**
+ * @param {Sample[]} samples
+ * @returns {number}
+ */
+export function traceSpanMs(samples) {
+  if (!Array.isArray(samples) || samples.length < 2) return 0;
+  const first = Number(samples[0]?.t);
+  const last = Number(samples[samples.length - 1]?.t);
+  if (!Number.isFinite(first) || !Number.isFinite(last) || last < first) return 0;
+  return last - first;
+}
+
+/**
+ * Period the tide should follow.
+ * A settled chest trace wins. A stable breathing rate is used only after the
+ * trace has had time and still cannot settle. Unstable rates stay null.
+ * @param {{ tracePeriodMs?: unknown, breathingRate?: unknown, traceSpanMs?: unknown, waitedMs?: unknown, rateStable?: unknown }} input
+ * @returns {{ periodMs: number, source: "trace" | "rate" } | null}
+ */
+export function followBreathPeriod(input) {
+  const tracePeriod = Number(input?.tracePeriodMs);
+  if (Number.isFinite(tracePeriod) && tracePeriod > 0) {
+    return { periodMs: tracePeriod, source: "trace" };
+  }
+  const waited = Math.max(Number(input?.traceSpanMs) || 0, Number(input?.waitedMs) || 0);
+  if (!Number.isFinite(waited) || waited < TRACE_SETTLE_WAIT_MS) return null;
+  if (input?.rateStable !== true) return null;
+  const rate = Number(input?.breathingRate);
+  if (!Number.isFinite(rate) || rate <= 0) return null;
+  const periodMs = 60_000 / rate;
+  if (periodMs < MIN_INTERVAL_MS || periodMs > MAX_INTERVAL_MS) return null;
+  return { periodMs, source: "rate" };
+}
+
+/**
+ * Camera-free timer eases toward six breaths a minute.
+ * Live and scripted tides keep the measured period. They do not drift to that target.
+ * @param {number} currentMs
+ * @param {unknown} mode
+ * @returns {number}
+ */
+export function periodAfterCycle(currentMs, mode) {
+  if (mode === "timer") return nextGuidedPeriodMs(currentMs);
+  if (Number.isFinite(currentMs) && currentMs > 0) return currentMs;
+  return currentMs;
+}
+
+/**
+ * Pause must not lock the tide or start its loop.
+ * After a lock, a new settled period still updates the tide.
+ * @param {{ paused?: unknown, locked?: unknown, periodMs?: unknown, source?: unknown, next?: { periodMs?: unknown, source?: unknown } | null }} input
+ * @returns {{ lock: boolean, start: boolean, update: boolean, periodMs: number | null, source: string }}
+ */
+export function tideFollowAction(input) {
+  const idle = { lock: false, start: false, update: false, periodMs: null, source: "" };
+  if (input?.paused === true) return idle;
+  const next = input?.next;
+  const periodMs = Number(next?.periodMs);
+  const source = next?.source === "rate" || next?.source === "trace" ? next.source : "";
+  if (!next || !source || !Number.isFinite(periodMs) || periodMs <= 0) return idle;
+  if (input.locked !== true) {
+    return { lock: true, start: true, update: true, periodMs, source };
+  }
+  const sameSource = input.source === source;
+  const samePeriod = Number.isFinite(Number(input.periodMs)) && Math.abs(Number(input.periodMs) - periodMs) <= 0.5;
+  if (sameSource && samePeriod) {
+    return { lock: false, start: false, update: false, periodMs, source };
+  }
+  return { lock: false, start: false, update: true, periodMs, source };
 }

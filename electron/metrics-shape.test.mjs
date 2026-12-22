@@ -4,7 +4,7 @@ import test from "node:test";
 import { decodeMetrics } from "@smartspectra/node-sdk";
 import { gatedDisplay } from "../src/stability-gate.mjs";
 import { samplesFromTrace } from "../src/pacer.mjs";
-import { plainMetrics } from "./smartspectra-session.mjs";
+import { plainMetrics, appendBreathTrace, trimTracePoints } from "./smartspectra-session.mjs";
 
 const require = createRequire(import.meta.url);
 const { Metrics } = require("@smartspectra/node-sdk/messages");
@@ -56,3 +56,43 @@ test("a protobuf fixture from the installed SDK passes the same gates", () => {
   assert.equal(samples.length, 2);
   assert.equal(samples[0].t, 1000);
 });
+
+test("the breathing trace keeps 45 seconds and does not stop at 24 points", () => {
+  const points = [];
+  for (let second = 0; second <= 59; second += 1) {
+    points.push({ value: second, timestampUs: second * 1_000_000 });
+  }
+  const trimmed = trimTracePoints(
+    points.map((point) => ({ value: point.value, timestampUs: point.timestampUs })),
+  );
+  assert.ok(trimmed.length > 24);
+  assert.equal(trimmed[0]?.timestampUs, 14_000_000);
+  assert.equal(trimmed[trimmed.length - 1]?.timestampUs, 59_000_000);
+  const duplicated = trimTracePoints([
+    { value: 1, timestampUs: 5_000_000 },
+    { value: 2, timestampUs: 5_000_000 },
+    { value: 3, timestampUs: 6_000_000 },
+  ]);
+  assert.equal(duplicated.length, 2);
+  assert.equal(duplicated[0]?.value, 2);
+  const frame = plainMetrics({
+    breathing: {
+      upperTrace: points.slice(0, 30),
+      lowerTrace: [{ value: 0.2, timestamp: 2_000_000 }],
+      rate: [{ value: 12, confidence: 80, stable: true, timestamp: 2_000_000 }],
+    },
+  });
+  assert.equal(frame?.breathing.upperTrace.length, 30);
+  const first = appendBreathTrace({ upper: [], lower: [] }, frame);
+  const later = plainMetrics({
+    breathing: {
+      upperTrace: points.slice(30),
+    },
+  });
+  const second = appendBreathTrace({ upper: first.upper, lower: first.lower }, later);
+  assert.ok(second.upper.length > 24);
+  assert.equal(second.upper[0]?.timestampUs, 14_000_000);
+  assert.equal(second.upper[second.upper.length - 1]?.timestampUs, 59_000_000);
+  assert.equal(second.upper.filter((point) => point.timestampUs === 29_000_000).length, 1);
+});
+

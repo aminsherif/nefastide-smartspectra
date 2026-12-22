@@ -126,7 +126,7 @@ A live number is shown only when that signal is `stable === true` and confidence
 
 Pulse and heart rhythm variation (HRV) update on their own, whenever each one is stable. They do not have to be stable in the same frame as breathing. HRV in particular arrives slowly, so tying the tide to all three made the guide flicker and, in breathing-only mode, never lock.
 
-The tide locks from the breathing signal alone, and only after several peak-to-peak intervals agree. One interval is not enough. The period is the gap on the upper trace, so a constant pipeline delay does not lengthen it. Until then you see a real settling countdown (30 seconds) and the words "Settling". The countdown ending does not unlock the tide by itself. Poor light or a low frame rate never becomes a fake reading. If a number was showing and that signal then sends nothing new for a few seconds, the pill turns grey and says it is not fresh.
+The tide follows the breathing signal alone. It locks only after several peak-to-peak intervals on the upper trace agree, and it keeps following later breaths. One interval is not enough. The period is the gap on the upper trace, so a constant pipeline delay does not lengthen it. The main process keeps about 45 seconds of that trace, one point per timestamp, with no short cap that would throw the older breaths away. Until the trace settles you see a real settling countdown (30 seconds) and the words "Settling". The countdown ending does not unlock the tide by itself. If the trace still cannot settle after it has had time, and the breathing rate is stable under the same confidence floor, the tide follows that rate and the screen says the trace has not settled. An unstable or low-confidence rate is not used. Live and scripted tides do not ease toward six breaths a minute. That ease belongs to the camera-free timer. Poor light or a low frame rate never becomes a fake reading. If a number was showing and that signal then sends nothing new for a few seconds, the pill turns grey and says it is not fresh.
 
 `checkDeviceReadiness()` is shown as Ready, Limited, Blocked, or Inconclusive. A live session reports that same check, or the last real verdict. It never invents Ready. Blocked and Inconclusive leave the camera off.
 
@@ -134,7 +134,7 @@ Positioning cues come from `validationStatus(code, timestampUs, hint)` and are s
 
 ## Camera-free timer
 
-Press Space to start or pause a gentle tide. Or choose Match my breath first and press Space at the top of three easy breaths. The guide then eases toward six breaths a minute. Esc ends the session. In live mode, Esc turns the camera off immediately.
+Press Space to start or pause a gentle tide. Or choose Match my breath first and press Space at the top of three easy breaths. The camera-free guide then eases toward six breaths a minute. A live or scripted tide does not. Esc ends the session. In live mode, Esc turns the camera off immediately.
 
 ## Keyboard and captions
 
@@ -210,7 +210,7 @@ A public DEV post for this repository was not found, so this file does not link 
 
 | SDK field                      | App behavior                                                                                                                                                     |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `breathing.upperTrace`         | Peak-to-peak gaps. The tide locks only after several intervals agree.                                                                                            |
+| `breathing.upperTrace`         | Peak-to-peak gaps over about 45 seconds, deduped by timestamp. The tide locks only after several intervals agree, then keeps following new ones. |
 | `breathing.lowerTrace`         | Received on device. Not shown as a number.                                                                                                                       |
 | `breathing.rate`               | Shown only when stable is true and confidence is at least 45. Otherwise it stays on settling.                                                                    |
 | `cardio.pulseRate`             | Shown only when stable is true and confidence is at least 40. Otherwise it stays on settling.                                                                    |

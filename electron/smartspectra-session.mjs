@@ -7,6 +7,7 @@ import {
 } from "../src/stability-gate.mjs";
 import { CAMERA_FRAME_HZ, SIGNAL_WINDOW_NS, signalRateLow, signalRateOrIdle } from "../src/signal-rate.mjs";
 import { FILE_INTERFRAME_MS, FILE_MAX_MS, recordedFilePlan } from "../src/recorded-file.mjs";
+import { TRACE_WINDOW_MS } from "../src/pacer.mjs";
 import {
   frameToRgba,
   handleSdkError,
@@ -46,6 +47,11 @@ let frameStamps = [];
 let frameStarted = 0n;
 let frameLow = false;
 let rateTimer = null;
+/** @type {{ upper: Record<string, number | boolean>[], lower: Record<string, number | boolean>[] }} */
+let breathMemory = { upper: [], lower: [] };
+
+/** 45 seconds, in the microsecond timestamps the SDK uses. */
+const TRACE_WINDOW_US = TRACE_WINDOW_MS * 1000;
 
 function resetSignalClock() {
   signalStamps = [];
@@ -54,6 +60,7 @@ function resetSignalClock() {
   frameStamps = [];
   frameStarted = 0n;
   frameLow = false;
+  breathMemory = { upper: [], lower: [] };
   if (rateTimer) clearInterval(rateTimer);
   rateTimer = null;
 }
@@ -163,17 +170,75 @@ function plainPoint(point) {
 }
 
 /**
+ * Keep every trace point inside the newest 45 seconds, one per timestamp.
+ * There is no 24-point cap. A later point with the same timestamp wins.
+ * Points without a timestamp stay, in order, so a rate sample is not dropped.
+ * @param {unknown[]} points
+ * @param {number} [windowUs]
+ */
+export function trimTracePoints(points, windowUs = TRACE_WINDOW_US) {
+  const window = Number.isFinite(windowUs) && windowUs > 0 ? windowUs : TRACE_WINDOW_US;
+  /** @type {Record<string, number | boolean>[]} */
+  const unstamped = [];
+  /** @type {Record<string, number | boolean>[]} */
+  const stamped = [];
+  for (const point of points) {
+    if (!point || typeof point !== "object") continue;
+    const row = /** @type {Record<string, number | boolean>} */ (point);
+    if (Number.isFinite(row.timestampUs)) stamped.push(row);
+    else unstamped.push(row);
+  }
+  /** @type {Map<number, Record<string, number | boolean>>} */
+  const byTime = new Map();
+  for (const point of stamped) byTime.set(/** @type {number} */ (point.timestampUs), point);
+  const unique = [...byTime.values()].sort(
+    (a, b) => /** @type {number} */ (a.timestampUs) - /** @type {number} */ (b.timestampUs),
+  );
+  const latest = unique.length ? /** @type {number} */ (unique[unique.length - 1]?.timestampUs) : null;
+  const fresh =
+    latest == null ? [] : unique.filter((point) => /** @type {number} */ (point.timestampUs) >= latest - window);
+  return unstamped.concat(fresh);
+}
+
+/**
  * @param {unknown} series
  */
 function plainSeries(series) {
   if (Array.isArray(series)) {
-    return series
-      .slice(-24)
-      .map((point) => plainPoint(point))
-      .filter((point) => point != null);
+    return trimTracePoints(
+      series.map((point) => plainPoint(point)).filter((point) => point != null),
+    );
   }
   const one = plainPoint(series);
-  return one ? [one] : [];
+  return one ? trimTracePoints([one]) : [];
+}
+
+/**
+ * Fold one metrics frame into the running chest trace.
+ * The returned traces are the deduped 45 second window, not a fresh guess.
+ * @param {{ upper?: unknown[], lower?: unknown[] } | null | undefined} memory
+ * @param {{ breathing?: { upperTrace?: unknown[], lowerTrace?: unknown[] } } | null | undefined} frame
+ */
+export function appendBreathTrace(memory, frame) {
+  const priorUpper = Array.isArray(memory?.upper) ? memory.upper : [];
+  const priorLower = Array.isArray(memory?.lower) ? memory.lower : [];
+  const nextUpper = Array.isArray(frame?.breathing?.upperTrace) ? frame.breathing.upperTrace : [];
+  const nextLower = Array.isArray(frame?.breathing?.lowerTrace) ? frame.breathing.lowerTrace : [];
+  const upper = trimTracePoints(priorUpper.concat(nextUpper));
+  const lower = trimTracePoints(priorLower.concat(nextLower));
+  const breathing = frame?.breathing && typeof frame.breathing === "object" ? frame.breathing : {};
+  return {
+    upper,
+    lower,
+    frame: {
+      ...(frame && typeof frame === "object" ? frame : {}),
+      breathing: {
+        ...breathing,
+        upperTrace: upper,
+        lowerTrace: lower,
+      },
+    },
+  };
 }
 
 /**
@@ -461,7 +526,13 @@ function wire(instance, decodeMetrics, sdkMod) {
     }
     const frame = plainMetrics(decoded);
     if (!frame) return;
-    if (eventType === "metrics") noteSignalFrame();
+    if (eventType === "metrics") {
+      noteSignalFrame();
+      const merged = appendBreathTrace(breathMemory, frame);
+      breathMemory = { upper: merged.upper, lower: merged.lower };
+      send({ type: eventType, frame: merged.frame, timestampUs: Number(timestampUs) || 0 });
+      return;
+    }
     send({ type: eventType, frame, timestampUs: Number(timestampUs) || 0 });
   };
   instance.on?.("metrics", (buf, timestampUs) => {

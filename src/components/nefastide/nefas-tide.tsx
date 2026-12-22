@@ -4,11 +4,15 @@ import {
   GENTLE_START_PERIOD_MS,
   breathPhase,
   breathsPerMin,
-  nextGuidedPeriodMs,
+  followBreathPeriod,
+  mergeTraceSamples,
   peakToPeakIntervals,
+  periodAfterCycle,
   restingPeriodMs,
   samplesFromTrace,
   settledBreathPeriod,
+  tideFollowAction,
+  traceSpanMs,
 } from "@/pacer.mjs";
 import {
   CALIBRATION_MS,
@@ -215,6 +219,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
   const [guidePhase, setGuidePhase] = useState<GuideName>("inhale");
   const [readiness, setReadiness] = useState("");
   const [tideLocked, setTideLocked] = useState(false);
+  const [paceSource, setPaceSource] = useState("");
   const [pace, setPace] = useState("");
   const [countdown, setCountdown] = useState<number | null>(null);
   const [metrics, setMetrics] = useState<{
@@ -248,6 +253,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
   const tapsRef = useRef<number[]>([]);
   const samplesRef = useRef<{ t: number; value: number }[]>([]);
   const lockedRef = useRef(false);
+  const paceSourceRef = useRef("");
   const acceptRef = useRef(true);
   const genRef = useRef(0);
   const calibrationStartRef = useRef(0);
@@ -436,7 +442,10 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
       tideRef.current?.setSettle(null);
       let elapsed = now - anchorRef.current;
       if (elapsed >= periodRef.current) {
-        periodRef.current = nextGuidedPeriodMs(periodRef.current);
+        periodRef.current = periodAfterCycle(
+          periodRef.current,
+          screenRef.current === "timer" ? "timer" : "live",
+        );
         anchorRef.current = now;
         elapsed = 0;
       }
@@ -464,7 +473,13 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
       }
       const bpm = breathsPerMin(periodRef.current);
       if (bpm != null) {
-        const line = `${translate(localeRef.current, "guidedPace")} ${bpm.toFixed(1)} ${translate(localeRef.current, "perMinute")}`;
+        const paceKey =
+          screenRef.current === "live"
+            ? paceSourceRef.current === "rate"
+              ? "paceFromRate"
+              : "paceFromTrace"
+            : "guidedPace";
+        const line = `${translate(localeRef.current, paceKey)} ${bpm.toFixed(1)} ${translate(localeRef.current, "perMinute")}`;
         setPace((current) => (current === line ? current : line));
       }
     },
@@ -517,6 +532,8 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     setPace("");
     setMetrics({ pulse: null, breathingRate: null, hrv: null });
     setTideLocked(false);
+    paceSourceRef.current = "";
+    setPaceSource("");
     setReadiness("");
     setSignalHz(null);
     setSignalLow(false);
@@ -675,29 +692,51 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
           return prev;
         return next;
       });
-      if (replayOnRef.current && lockedRef.current) return;
+      if (runRef.current === "paused") return;
+      const rateOk = display.feedsPacer === true && display.breathingRate != null;
+      if (!rateOk || !pacerMayFollow(display.feedsPacer)) return;
       const breathing = (frame as { breathing?: { upperTrace?: unknown } } | null)?.breathing;
       const extra = samplesFromTrace(breathing?.upperTrace, timestampUs);
-      if (extra.length > 0) {
-        samplesRef.current.push(...extra);
-        const latest = extra[extra.length - 1]?.t ?? 0;
-        samplesRef.current = samplesRef.current.filter((sample) => sample.t >= latest - 45_000);
+      if (extra.length > 0) samplesRef.current = mergeTraceSamples(samplesRef.current, extra);
+      const decision = followBreathPeriod({
+        tracePeriodMs: settledBreathPeriod(peakToPeakIntervals(samplesRef.current)),
+        breathingRate: display.breathingRate,
+        traceSpanMs: traceSpanMs(samplesRef.current),
+        waitedMs: liveStartRef.current ? Date.now() - liveStartRef.current : 0,
+        rateStable: true,
+      });
+      const action = tideFollowAction({
+        paused: false,
+        locked: lockedRef.current,
+        periodMs: periodRef.current,
+        source: paceSourceRef.current,
+        next: decision,
+      });
+      if (!action.update && !action.lock) return;
+      const previousSource = paceSourceRef.current;
+      periodRef.current = action.periodMs ?? periodRef.current;
+      paceSourceRef.current = action.source;
+      setPaceSource(action.source);
+      if (!action.lock) {
+        if (action.source && action.source !== previousSource) {
+          const changedKey = action.source === "rate" ? "breathLockedRate" : "breathLockedTrace";
+          announceRef.current(translate(localeRef.current, changedKey));
+        }
+        return;
       }
-      if (lockedRef.current) return;
-      if (!display.feedsPacer || !pacerMayFollow(display.feedsPacer)) return;
-      const period = settledBreathPeriod(peakToPeakIntervals(samplesRef.current));
-      if (period == null) return;
       lockedRef.current = true;
       setTideLocked(true);
-      periodRef.current = period;
       anchorRef.current = performance.now();
       runRef.current = "guiding";
       setRun("guiding");
       setCountdown(null);
-      announceRef.current(translate(localeRef.current, "breathLocked"));
-      cueStatus("breathLocked", true);
-      void ensureAudio();
-      startLoop();
+      const lockedKey = action.source === "rate" ? "breathLockedRate" : "breathLockedTrace";
+      announceRef.current(translate(localeRef.current, lockedKey));
+      cueStatus(lockedKey, true);
+      if (action.start) {
+        void ensureAudio();
+        startLoop();
+      }
     },
     [cueStatus, ensureAudio, startLoop],
   );
@@ -739,6 +778,8 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     setPace("");
     setMetrics({ pulse: null, breathingRate: null, hrv: null });
     setTideLocked(false);
+    paceSourceRef.current = "";
+    setPaceSource("");
     setReadiness("");
     setSignalHz(null);
     setSignalLow(false);
@@ -841,6 +882,8 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
       setPreviewReady(false);
       setCountdown(null);
       setTideLocked(false);
+      paceSourceRef.current = "";
+      setPaceSource("");
       setSignalHz(null);
       setSignalLow(false);
       calibrationStartRef.current = Date.now();
@@ -918,6 +961,8 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
       setPreviewReady(false);
       setCountdown(null);
       setTideLocked(false);
+      paceSourceRef.current = "";
+      setPaceSource("");
       setReadiness("");
       setSignalHz(null);
       setSignalLow(false);
@@ -1440,15 +1485,17 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
 
   const phaseCaption = replayOn
     ? translate(locale, "sampleReplayNote")
-    : fileOn && screen === "live"
-      ? translate(locale, ended ? "fileEnded" : "fileWaiting")
-      : !inSession
-        ? ""
-        : run === "calibrating"
-          ? banner
-          : run === "guiding"
-            ? pace
-            : banner;
+    : run === "guiding" && pace
+      ? pace
+      : fileOn && screen === "live"
+        ? translate(locale, ended ? "fileEnded" : "fileWaiting")
+        : !inSession
+          ? ""
+          : run === "calibrating"
+            ? banner
+            : run === "guiding"
+              ? pace
+              : banner;
 
   const elapsedMs = elapsedSec * 1000;
   const nowMs = Date.now();
@@ -1490,6 +1537,26 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     if (fromFile) return translate(locale, "fileValue");
     if (gate.remainingSec > 0) return formatWarm(locale, gate.remainingSec);
     return "";
+  };
+  const breathDetail = (
+    gate: { show: boolean; remainingSec: number },
+    stale: boolean,
+    held: boolean,
+    scripted: boolean,
+    fromFile: boolean,
+    source: string,
+    activeLocale: Locale,
+  ) => {
+    if (stale) return translate(activeLocale, "stale");
+    const parts: string[] = [];
+    if (scripted && gate.show && !held) parts.push(translate(activeLocale, "scriptedValue"));
+    else if (fromFile) parts.push(translate(activeLocale, "fileValue"));
+    if (source === "trace" || source === "rate") {
+      parts.push(translate(activeLocale, source === "rate" ? "paceFromRate" : "paceFromTrace"));
+    } else if (parts.length === 0 && gate.remainingSec > 0) {
+      parts.push(formatWarm(activeLocale, gate.remainingSec));
+    }
+    return parts.join(" · ");
   };
   const numberOn = (gate: { show: boolean }, value: number | null) =>
     gate.show && value != null && value > 0 && !paused;
@@ -1934,13 +2001,14 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
                   <StatusPill
                     label={translate(locale, "breathWindow")}
                     value={vitalText(breathShown, metrics.breathingRate)}
-                    detail={warmDetail(
+                    detail={breathDetail(
                       breathShown,
                       breathStale,
-                      tideLocked && breathShown.show && !paused
-                        ? translate(locale, "breathLocked")
-                        : "",
+                      paused,
+                      replayOn,
                       fileOn && numberOn(breathShown, metrics.breathingRate),
+                      tideLocked ? paceSource : "",
+                      locale,
                     )}
                     tone={vitalTone(breathShown.show, breathStale)}
                   />
