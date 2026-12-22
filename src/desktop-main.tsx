@@ -1,13 +1,13 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { NefasTide } from "@/components/nefastide/nefas-tide";
+import { BrowsUpApp } from "@/components/browsup/browsup-app";
 import "@/styles.css";
 
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <NefasTide />
+      <BrowsUpApp />
     </StrictMode>,
   );
 }

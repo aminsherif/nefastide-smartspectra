@@ -7,7 +7,7 @@ import test from "node:test";
 import { resolveStaticPath, startStaticServer } from "./static-server.mjs";
 
 test("static paths cannot leave the bundle folder", () => {
-  const root = path.join(tmpdir(), "nefas-static-root");
+  const root = path.join(tmpdir(), "browsup-static-root");
   assert.equal(resolveStaticPath(root, "/"), path.resolve(root, "index.html"));
   assert.equal(resolveStaticPath(root, "/assets/app.js"), path.resolve(root, "assets/app.js"));
   assert.equal(resolveStaticPath(root, "/../.env"), null);
@@ -16,18 +16,24 @@ test("static paths cannot leave the bundle folder", () => {
 });
 
 test("the desktop server answers from the built folder on loopback", async () => {
-  const root = mkdtempSync(path.join(tmpdir(), "nefas-static-"));
-  writeFileSync(path.join(root, "index.html"), "<!doctype html><title>NefasTide</title><p>tide</p>");
+  const root = mkdtempSync(path.join(tmpdir(), "browsup-static-"));
+  writeFileSync(
+    path.join(root, "index.html"),
+    "<!doctype html><title>BrowsUp</title><p>placeholder</p>",
+  );
   const server = await startStaticServer(root);
   try {
     assert.match(server.origin, /^http:\/\/127\.0\.0\.1:\d+$/);
     const response = await fetch(server.origin);
     assert.equal(response.status, 200);
-    assert.match(await response.text(), /tide/);
+    assert.match(await response.text(), /placeholder/);
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     assert.equal(response.headers.get("referrer-policy"), "no-referrer");
     assert.equal(response.headers.get("x-frame-options"), "DENY");
-    assert.equal(response.headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
+    assert.equal(
+      response.headers.get("permissions-policy"),
+      "camera=(), microphone=(), geolocation=()",
+    );
     assert.equal(response.headers.get("cross-origin-resource-policy"), "same-origin");
     assert.equal(response.headers.get("cache-control"), "no-store");
     const blocked = await new Promise((resolve, reject) => {

@@ -8,14 +8,11 @@ import {
   adultConfirmed,
   allowedDocUrl,
   bindSdkErrors,
-  breathingFallback,
   consentAccepted,
   createGenerationLock,
   frameToRgba,
   handleSdkError,
   isDecoderMissing,
-  metricAttemptPlan,
-  talkingGuardStatus,
   fileIdleAction,
   reconnectPlan,
   processingReaction,
@@ -102,7 +99,7 @@ test("error 14 does not schedule a reconnect, and a network error does", () => {
   assert.deepEqual(endedRetryable, ["session-ended", "stop"]);
 });
 
-test("a video file needs age confirmation, and only the privacy note can be opened", () => {
+test("age confirmation is explicit, and only the privacy note can be opened", () => {
   assert.equal(adultConfirmed({ adultConfirmed: true }), true);
   assert.equal(adultConfirmed({ adultConfirmed: true, cameraConsent: false }), true);
   assert.equal(adultConfirmed({ adultConfirmed: false }), false);
@@ -111,52 +108,14 @@ test("a video file needs age confirmation, and only the privacy note can be open
   assert.equal(allowedDocUrl(`${PRIVACY_DOC_URL}?next=1`), false);
 });
 
-test("configuration drops talking before it drops pulse", () => {
-  assert.deepEqual(metricAttemptPlan({ status: "configuration", includeTalking: true, breathingOnly: false }), {
-    action: "drop-talking",
-  });
-  assert.deepEqual(metricAttemptPlan({ status: "configuration", includeTalking: false, breathingOnly: false }), {
-    action: "breathing-only",
-  });
-  assert.deepEqual(metricAttemptPlan({ status: "configuration", includeTalking: false, breathingOnly: true }), {
-    action: "stop",
-  });
-  assert.deepEqual(metricAttemptPlan({ status: "session-error", includeTalking: true, breathingOnly: false }), {
-    action: "stop",
-  });
-});
-
-test("breathing-only mode says the talking guard is off", () => {
-  assert.equal(talkingGuardStatus({ breathingOnly: true, includeTalking: false }), "talking-guard-off");
-  assert.equal(talkingGuardStatus({ breathingOnly: true, includeTalking: undefined }), "talking-guard-off");
-  assert.equal(talkingGuardStatus({ breathingOnly: false, includeTalking: false }), "");
-  assert.equal(talkingGuardStatus({ breathingOnly: true, includeTalking: true }), "");
-});
-
-test("configuration falls back to breathing once, then stops", () => {
-  assert.equal(
-    breathingFallback({ status: "configuration", breathingOnly: false, alreadyUsed: false }),
-    true,
-  );
-  assert.equal(
-    breathingFallback({ status: "configuration", breathingOnly: true, alreadyUsed: false }),
-    false,
-  );
-  assert.equal(
-    breathingFallback({ status: "configuration", breathingOnly: false, alreadyUsed: true }),
-    false,
-  );
-  assert.equal(
-    breathingFallback({ status: "camera-unavailable", breathingOnly: false, alreadyUsed: false }),
-    false,
-  );
-});
-
 test("a missing metrics decoder throws instead of returning the raw buffer", () => {
-  assert.throws(() => requireDecoder(undefined), (error) => {
-    assert.equal(isDecoderMissing(error), true);
-    return true;
-  });
+  assert.throws(
+    () => requireDecoder(undefined),
+    (error) => {
+      assert.equal(isDecoderMissing(error), true);
+      return true;
+    },
+  );
   const decode = (buf) => buf;
   assert.equal(requireDecoder(decode), decode);
   assert.equal(isDecoderMissing(new Error("other")), false);

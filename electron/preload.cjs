@@ -1,22 +1,20 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("nefastide", {
+contextBridge.exposeInMainWorld("browsup", {
   isDesktop: true,
-  listCameras: (opts) => ipcRenderer.invoke("nefastide:cameras", opts ?? {}),
-  describeSdk: () => ipcRenderer.invoke("nefastide:sdk-info"),
-  openDoc: (url) => ipcRenderer.invoke("nefastide:open-doc", url),
-  checkReadiness: (opts) => ipcRenderer.invoke("nefastide:readiness", opts ?? {}),
-  startLive: (opts) => ipcRenderer.invoke("nefastide:start", opts ?? {}),
-  startRecordedFile: (opts) => ipcRenderer.invoke("nefastide:start-file", opts ?? {}),
-  pickVideoFile: () => ipcRenderer.invoke("nefastide:pick-file"),
-  stopLive: () => ipcRenderer.invoke("nefastide:stop"),
-  keyStatus: () => ipcRenderer.invoke("nefastide:key-status"),
-  saveKey: (opts) => ipcRenderer.invoke("nefastide:save-key", opts ?? {}),
-  clearKey: () => ipcRenderer.invoke("nefastide:clear-key"),
-  setPreview: (enabled) => ipcRenderer.invoke("nefastide:preview", { enabled: Boolean(enabled) }),
+  listCameras: (opts) => ipcRenderer.invoke("browsup:cameras", opts ?? {}),
+  describeSdk: () => ipcRenderer.invoke("browsup:sdk-info"),
+  openDoc: (url) => ipcRenderer.invoke("browsup:open-doc", url),
+  checkReadiness: (opts) => ipcRenderer.invoke("browsup:readiness", opts ?? {}),
+  startLive: (opts) => ipcRenderer.invoke("browsup:start", opts ?? {}),
+  stopLive: () => ipcRenderer.invoke("browsup:stop"),
+  keyStatus: () => ipcRenderer.invoke("browsup:key-status"),
+  saveKey: (opts) => ipcRenderer.invoke("browsup:save-key", opts ?? {}),
+  clearKey: () => ipcRenderer.invoke("browsup:clear-key"),
+  setPreview: (enabled) => ipcRenderer.invoke("browsup:preview", { enabled: Boolean(enabled) }),
   onEvent: (callback) => {
     const listener = (_event, payload) => callback(payload);
-    ipcRenderer.on("nefastide:event", listener);
-    return () => ipcRenderer.removeListener("nefastide:event", listener);
+    ipcRenderer.on("browsup:event", listener);
+    return () => ipcRenderer.removeListener("browsup:event", listener);
   },
 });

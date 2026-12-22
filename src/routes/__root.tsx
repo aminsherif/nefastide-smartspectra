@@ -1,7 +1,7 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "NefasTide";
+const APP_NAME = "BrowsUp";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -12,9 +12,9 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Eyes-free mindful breathing for adults, in English, Amharic, and Afaan Oromo.",
+          "A webcam practice mirror for learning American Sign Language and Ethiopian Sign Language that reads only the face.",
       },
-      { name: "theme-color", content: "#0d171c" },
+      { name: "theme-color", content: "#141820" },
       { name: "color-scheme", content: "dark" },
       { name: "referrer", content: "no-referrer" },
     ],

@@ -26,7 +26,11 @@ export function cameraListNote(input) {
   return "count";
 }
 
-/** The zero-install sample judges open from the README. */
+/** The only external document this app will open. */
+export const PRIVACY_DOC_URL =
+  "https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy";
+
+/** The zero-install page. The repository path stays because the repo is not renamed. */
 export const PUBLIC_SAMPLE_URL = "https://aminsherif.github.io/nefastide-smartspectra/";
 
 /** The old Pages account. It 404s and must not remain in the public links. */

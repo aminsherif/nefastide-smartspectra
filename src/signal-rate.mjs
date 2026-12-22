@@ -56,7 +56,8 @@ export function signalRateLow(hz, floor = SIGNAL_STABILITY_HZ) {
 export function signalRateOrIdle(stamps, now, started, windowNs = SIGNAL_WINDOW_NS) {
   const hz = signalRateHz(stamps, now, windowNs);
   if (hz != null) return hz;
-  if (typeof now !== "bigint" || typeof started !== "bigint" || typeof windowNs !== "bigint") return null;
+  if (typeof now !== "bigint" || typeof started !== "bigint" || typeof windowNs !== "bigint")
+    return null;
   if (now - started >= windowNs) return 0;
   return null;
 }
@@ -71,7 +72,8 @@ export function signalRateOrIdle(stamps, now, started, windowNs = SIGNAL_WINDOW_
  */
 export function frameRateEdge(wasLow, hz, low) {
   if (low === true && wasLow !== true) return { low: true, status: "low-fps" };
-  if (low !== true && wasLow === true && typeof hz === "number") return { low: false, status: "fps-ok" };
+  if (low !== true && wasLow === true && typeof hz === "number")
+    return { low: false, status: "fps-ok" };
   if (low !== true && typeof hz === "number") return { low: false, status: "" };
   return { low: wasLow === true, status: "" };
 }

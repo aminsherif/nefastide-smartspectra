@@ -19,19 +19,31 @@ test("camera discovery and readiness wait for both agreements", () => {
   assert.equal(cameraConsentGiven({ adultConfirmed: true, cameraConsent: false }), false);
   assert.equal(cameraConsentGiven({ adultConfirmed: "true", cameraConsent: true }), false);
   assert.equal(cameraConsentGiven({ adultConfirmed: true, cameraConsent: true }), true);
-  assert.equal(cameraListNote({ adultOk: false, consent: true, listed: true, count: 2 }), "sdkCamerasHeld");
+  assert.equal(
+    cameraListNote({ adultOk: false, consent: true, listed: true, count: 2 }),
+    "sdkCamerasHeld",
+  );
   assert.equal(cameraListNote({ adultOk: true, consent: false }), "sdkCamerasHeld");
   assert.equal(cameraListNote({ adultOk: true, consent: true, listed: false }), "sdkCamerasHeld");
   assert.equal(
     cameraListNote({ adultOk: true, consent: true, listed: true, failed: true, count: 1 }),
     "sdkCamerasUnavailable",
   );
-  assert.equal(cameraListNote({ adultOk: true, consent: true, listed: true, count: 0 }), "sdkCamerasNone");
+  assert.equal(
+    cameraListNote({ adultOk: true, consent: true, listed: true, count: 0 }),
+    "sdkCamerasNone",
+  );
   assert.equal(cameraListNote({ adultOk: true, consent: true, listed: true, count: 2 }), "count");
 });
 
 test("the public sample links point at the live Pages site", () => {
-  const files = ["README.md", "replay.html", "docs/index.html", "docs/replay.html", ".github/workflows/pages.yml"];
+  const files = [
+    "README.md",
+    "replay.html",
+    "docs/index.html",
+    "docs/replay.html",
+    ".github/workflows/pages.yml",
+  ];
   for (const rel of files) {
     const text = readFileSync(join(root, rel), "utf8");
     assert.equal(text.includes(RETIRED_SAMPLE_HOST), false, rel);

@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { NefasTide } from "@/components/nefastide/nefas-tide";
+import { BrowsUpPlaceholder } from "@/components/browsup/placeholder";
 
-function HostedSample() {
-  return <NefasTide hosted />;
+function HostedPage() {
+  return <BrowsUpPlaceholder />;
 }
 
 export const Route = createFileRoute("/")({
-  component: HostedSample,
+  component: HostedPage,
 });

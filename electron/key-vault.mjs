@@ -4,12 +4,15 @@ import path from "node:path";
 import { app, safeStorage } from "electron";
 
 function keyFile() {
-  return path.join(app.getPath("userData"), "nefastide-key.bin");
+  return path.join(app.getPath("userData"), "browsup-key.bin");
 }
 
 export function encryptionAvailable() {
   try {
-    return typeof safeStorage?.isEncryptionAvailable === "function" && safeStorage.isEncryptionAvailable();
+    return (
+      typeof safeStorage?.isEncryptionAvailable === "function" &&
+      safeStorage.isEncryptionAvailable()
+    );
   } catch {
     return false;
   }

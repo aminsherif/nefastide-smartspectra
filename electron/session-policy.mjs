@@ -1,4 +1,7 @@
 // @ts-check
+import { PRIVACY_DOC_URL } from "../src/consent-gate.mjs";
+
+export { PRIVACY_DOC_URL };
 
 export const RECONNECT_CAP = 6;
 
@@ -11,16 +14,12 @@ export function consentAccepted(opts) {
 }
 
 /**
- * A video file does not open the camera, so camera consent is not required.
- * Age confirmation still is.
+ * Age confirmation is an explicit boolean. Camera consent is a separate flag.
  * @param {{ adultConfirmed?: unknown } | null | undefined} opts
  */
 export function adultConfirmed(opts) {
   return Boolean(opts) && opts.adultConfirmed === true;
 }
-
-/** The only external document this app will open. */
-export const PRIVACY_DOC_URL = "https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy";
 
 /**
  * @param {unknown} url
@@ -82,37 +81,13 @@ export function isDecoderMissing(error) {
   return code === "sdk-decoder-missing" || message === "sdk-decoder-missing";
 }
 
-/**
- * Configuration failure may retry once with breathing signals only.
- * @param {{ status: string, breathingOnly: boolean, alreadyUsed: boolean }} input
- */
-export function breathingFallback(input) {
-  return input.status === "configuration" && input.breathingOnly !== true && input.alreadyUsed !== true;
-}
-
-/**
- * Drop talking first, then pulse, then stop. Never invent a replacement signal.
- * @param {{ status?: unknown, includeTalking?: unknown, breathingOnly?: unknown }} input
- * @returns {{ action: "drop-talking" | "breathing-only" | "stop" }}
- */
-export function metricAttemptPlan(input) {
-  if (!input || input.status !== "configuration") return { action: "stop" };
-  if (input.includeTalking === true) return { action: "drop-talking" };
-  if (input.breathingOnly !== true) return { action: "breathing-only" };
-  return { action: "stop" };
-}
-
-/**
- * Breathing-only mode does not request talking. Say so. Do not pretend the guard is on.
- * @param {{ breathingOnly?: unknown, includeTalking?: unknown }} input
- * @returns {"" | "talking-guard-off"}
- */
-export function talkingGuardStatus(input) {
-  if (input?.breathingOnly === true && input?.includeTalking !== true) return "talking-guard-off";
-  return "";
-}
-
-const FATAL = new Set(["configuration", "camera-unavailable", "key-rejected", "credits", "session-error"]);
+const FATAL = new Set([
+  "configuration",
+  "camera-unavailable",
+  "key-rejected",
+  "credits",
+  "session-error",
+]);
 
 /**
  * Map one SDK error onto the public status path.
