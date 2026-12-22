@@ -14,6 +14,15 @@ export function meterValue(swell) {
 export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 /**
+ * A render crash has to release the camera. The browser sample has no bridge.
+ * @param {unknown} bridge
+ * @returns {boolean}
+ */
+export function crashStopPlan(bridge) {
+  return Boolean(bridge) && typeof /** @type {{ stopLive?: unknown }} */ (bridge).stopLive === "function";
+}
+
+/**
  * Escape closes Settings first. It stops a session only when Settings is shut.
  * @param {boolean} settingsOpen
  * @param {string} screen

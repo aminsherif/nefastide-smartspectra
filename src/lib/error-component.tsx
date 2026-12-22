@@ -1,5 +1,6 @@
+import { useEffect } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
-import { localeFromPrefs, publicErrorLine } from "@/a11y.mjs";
+import { crashStopPlan, localeFromPrefs, publicErrorLine } from "@/a11y.mjs";
 import { translate } from "@/i18n.mjs";
 
 function readLocale() {
@@ -17,6 +18,9 @@ export function AppErrorComponent({ error }: ErrorComponentProps) {
   const locale = readLocale();
   const detail = publicErrorLine(error);
   const lang = locale === "am" ? "am" : locale === "om" ? "om" : "en";
+  useEffect(() => {
+    if (crashStopPlan(window.nefastide)) void window.nefastide?.stopLive();
+  }, []);
   return (
     <main
       className={locale === "am" ? "app-error font-ethiopic" : "app-error"}

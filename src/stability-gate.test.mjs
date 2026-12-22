@@ -102,14 +102,20 @@ test("readiness names stay inside the public set", () => {
 test("camera selection never uses front or back selectors", () => {
   assert.deepEqual(selectCamera([], null), { mode: "default", id: null });
   assert.deepEqual(selectCamera(undefined, "front"), { mode: "default", id: null });
-  assert.deepEqual(selectCamera([{ id: "cam-a", name: "Desk" }], null), { mode: "byId", id: "cam-a" });
+  assert.deepEqual(selectCamera([{ id: "cam-a", name: "Desk" }], null), { mode: "default", id: null });
+  assert.deepEqual(selectCamera([{ id: "cam-a", name: "Desk" }], ""), { mode: "default", id: null });
+  assert.deepEqual(selectCamera([{ id: "cam-a", name: "Desk" }], "Default camera"), {
+    mode: "default",
+    id: null,
+  });
   assert.deepEqual(selectCamera([{ id: "cam-a" }, { id: "cam-b" }], "cam-b"), {
     mode: "byId",
     id: "cam-b",
   });
-  assert.deepEqual(selectCamera([{ id: "cam-a" }], "missing"), { mode: "byId", id: "cam-a" });
+  assert.deepEqual(selectCamera([{ id: "cam-a" }], "missing"), { mode: "default", id: null });
   const chosen = selectCamera([{ id: "front" }], "front");
   assert.equal(chosen.mode, "byId");
+  assert.equal(chosen.id, "front");
   assert.notEqual(chosen.mode, "front");
   assert.notEqual(chosen.mode, "back");
 });

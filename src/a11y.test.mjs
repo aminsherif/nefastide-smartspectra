@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   REDUCED_MOTION_QUERY,
+  crashStopPlan,
   escapeAction,
   homeBlockNote,
   meterValue,
@@ -18,6 +19,20 @@ import {
   shortcutFeedback,
   statusVoiceKey,
 } from "./a11y.mjs";
+
+test("a render crash stops the live camera when the desktop bridge is present", () => {
+  assert.equal(crashStopPlan(null), false);
+  assert.equal(crashStopPlan({}), false);
+  assert.equal(crashStopPlan({ stopLive: "nope" }), false);
+  assert.equal(
+    crashStopPlan({
+      stopLive() {
+        return undefined;
+      },
+    }),
+    true,
+  );
+});
 
 test("the tide meter uses a continuous swell, not a binary inhale flag", () => {
   assert.equal(meterValue(0), 0);

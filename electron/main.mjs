@@ -214,9 +214,9 @@ app.whenReady().then(async () => {
       () => ({ ok: false, message: "blocked" }),
     );
   });
-  ipcMain.handle("nefastide:cameras", (event) => {
+  ipcMain.handle("nefastide:cameras", (event, opts) => {
     if (!trustedSender(event)) return { ok: false, cameras: [], message: "rejected" };
-    return listCameras();
+    return listCameras(opts);
   });
   ipcMain.handle("nefastide:readiness", (event, opts) => {
     if (!trustedSender(event)) return { ok: false, verdict: "Inconclusive", message: "rejected" };

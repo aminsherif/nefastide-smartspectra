@@ -13,7 +13,7 @@ import {
 } from "@smartspectra/node-sdk";
 import { TALKING_METRIC, classifySdkError } from "../src/stability-gate.mjs";
 import { cueFromValidation } from "../src/i18n.mjs";
-import { bindSessionInput, describeSdk } from "./smartspectra-session.mjs";
+import { bindSessionInput, checkReadiness, describeSdk, listCameras } from "./smartspectra-session.mjs";
 import { processingReaction } from "./session-policy.mjs";
 
 test("the installed SDK contract is the one this app requests", async () => {
@@ -64,7 +64,22 @@ test("the installed SDK contract is the one this app requests", async () => {
   assert.equal(info.requested.includes(16), false);
   assert.equal(info.fileInterframeMs, 33);
   assert.equal(info.fileMaxMs, 120_000);
-  assert.ok(Array.isArray(info.cameras));
+  assert.deepEqual(info.cameras, []);
+  assert.equal(info.cameraMessage, "not-enumerated");
+  const describeSource = readFileSync(new URL("./smartspectra-session.mjs", import.meta.url), "utf8");
+  const describeBody = describeSource.slice(
+    describeSource.indexOf("export async function describeSdk"),
+    describeSource.indexOf("export function checkReadiness"),
+  );
+  assert.equal(describeBody.includes("availableCameras"), false);
+  const blockedReady = await checkReadiness({ apiKey: "not-a-session" });
+  assert.equal(blockedReady.ok, false);
+  assert.equal(blockedReady.message, "consent-required");
+  assert.equal(blockedReady.verdict, "Inconclusive");
+  const ageOnly = await checkReadiness({ apiKey: "not-a-session", adultConfirmed: true });
+  assert.equal(ageOnly.message, "consent-required");
+  const blockedCameras = await listCameras({});
+  assert.deepEqual(blockedCameras, { ok: false, cameras: [], message: "consent-required" });
   assert.equal("pulse" in info, false);
   assert.equal("breathingRate" in info, false);
   assert.equal("hrv" in info, false);

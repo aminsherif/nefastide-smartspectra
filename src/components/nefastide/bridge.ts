@@ -10,7 +10,7 @@ export type BridgeEvent =
 
 export type DesktopBridge = {
   isDesktop: true;
-  listCameras: () => Promise<{
+  listCameras: (opts?: { adultConfirmed?: boolean; cameraConsent?: boolean }) => Promise<{
     ok: boolean;
     cameras: { id: string; name: string | null }[];
     message?: string;
@@ -32,7 +32,12 @@ export type DesktopBridge = {
     message?: string;
   }>;
   openDoc: (url: string) => Promise<{ ok: boolean; message?: string }>;
-  checkReadiness: (opts: { apiKey?: string; breathingOnly?: boolean }) => Promise<{
+  checkReadiness: (opts: {
+    apiKey?: string;
+    breathingOnly?: boolean;
+    adultConfirmed?: boolean;
+    cameraConsent?: boolean;
+  }) => Promise<{
     ok: boolean;
     verdict: string;
     reason?: string;

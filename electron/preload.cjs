@@ -2,7 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("nefastide", {
   isDesktop: true,
-  listCameras: () => ipcRenderer.invoke("nefastide:cameras"),
+  listCameras: (opts) => ipcRenderer.invoke("nefastide:cameras", opts ?? {}),
   describeSdk: () => ipcRenderer.invoke("nefastide:sdk-info"),
   openDoc: (url) => ipcRenderer.invoke("nefastide:open-doc", url),
   checkReadiness: (opts) => ipcRenderer.invoke("nefastide:readiness", opts ?? {}),

@@ -256,13 +256,19 @@ export function normalizeReadiness(input) {
 }
 
 /**
- * Camera choice for Windows-safe sessions.
- * Returns only byId or default. Never CameraSelection.front or .back.
+ * Empty and "Default camera" stay on CameraSelection.default.
+ * A real id uses byId. An unknown id does not fall through to the first camera.
+ * Never CameraSelection.front or .back.
  * @param {unknown} cameras
  * @param {unknown} preferredId
  * @returns {{ mode: 'byId' | 'default', id: string | null }}
  */
 export function selectCamera(cameras, preferredId) {
+  const wanted = typeof preferredId === "string" ? preferredId.trim() : "";
+  const folded = wanted.toLowerCase();
+  if (!wanted || folded === "default" || folded === "default camera") {
+    return { mode: "default", id: null };
+  }
   const list = Array.isArray(cameras)
     ? cameras.filter(
         (camera) =>
@@ -272,13 +278,8 @@ export function selectCamera(cameras, preferredId) {
           /** @type {{ id: string }} */ (camera).id.trim() !== "",
       )
     : [];
-  const wanted = typeof preferredId === "string" ? preferredId.trim() : "";
-  if (wanted && list.some((camera) => /** @type {{ id: string }} */ (camera).id === wanted)) {
+  if (list.some((camera) => /** @type {{ id: string }} */ (camera).id === wanted)) {
     return { mode: "byId", id: wanted };
-  }
-  const first = list[0];
-  if (first && typeof first === "object" && typeof /** @type {{ id?: unknown }} */ (first).id === "string") {
-    return { mode: "byId", id: /** @type {{ id: string }} */ (first).id };
   }
   return { mode: "default", id: null };
 }

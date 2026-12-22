@@ -155,6 +155,10 @@ test("copy stays inside adult wellness wording", () => {
   assert.equal(COPY.en.liveCamera, "Live Camera");
   assert.equal(COPY.en.centerFace, "Center face in soft light");
   assert.equal(COPY.en.breathLocked, "Breathing signal locked");
+  assert.match(COPY.en.keyStoreUnavailable, /not saved/i);
+  assert.match(COPY.en.sdkCamerasHeld, /18 or older/i);
+  assert.notEqual(COPY.am.keyStoreUnavailable, COPY.en.keyStoreUnavailable);
+  assert.notEqual(COPY.om.sdkCamerasHeld, COPY.en.sdkCamerasHeld);
   assert.match(COPY.en.breathLockedTrace, /chest trace/i);
   assert.match(COPY.en.breathLockedRate, /trace has not settled/i);
   assert.equal(COPY.en.paceFromTrace, "Chest trace");

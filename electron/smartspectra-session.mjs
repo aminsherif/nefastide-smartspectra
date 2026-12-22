@@ -14,6 +14,7 @@ import {
   isDecoderMissing,
   metricAttemptPlan,
   talkingGuardStatus,
+  consentAccepted,
   processingReaction,
   fileIdleAction,
   reconnectPlan,
@@ -559,7 +560,8 @@ export function setPreviewEnabled(enabled) {
   return { ok: true, showPreview: liveOpts.showPreview };
 }
 
-export async function listCameras() {
+export async function listCameras(opts = {}) {
+  if (!consentAccepted(opts)) return { ok: false, cameras: [], message: "consent-required" };
   try {
     const sdkMod = await loadSdkModule();
     const discovered = sdkMod.SmartSpectraSDK.availableCameras?.() ?? [];
@@ -588,7 +590,7 @@ export async function describeSdk() {
     breathingOnly: [],
     dropped: 16,
     cameras: [],
-    cameraMessage: "",
+    cameraMessage: "not-enumerated",
     telemetryOff: true,
     fileInterframeMs: FILE_INTERFRAME_MS,
     fileMaxMs: FILE_MAX_MS,
@@ -598,19 +600,6 @@ export async function describeSdk() {
     const sdkMod = await loadSdkModule();
     const requested = bundlePair(sdkMod, false, true);
     const breathingOnly = bundlePair(sdkMod, true, false);
-    /** @type {{ id: string, name: string | null }[]} */
-    let cameras = [];
-    let cameraMessage = "";
-    try {
-      const discovered = sdkMod.SmartSpectraSDK.availableCameras?.() ?? [];
-      cameras = Array.isArray(discovered)
-        ? discovered
-            .filter((camera) => camera && typeof camera.id === "string")
-            .map((camera) => ({ id: camera.id, name: camera.name ?? null }))
-        : [];
-    } catch {
-      cameraMessage = "cameras-unavailable";
-    }
     const ids = (list) =>
       list.map((item) => Number(item)).filter((item) => Number.isFinite(item));
     return {
@@ -622,8 +611,8 @@ export async function describeSdk() {
       requested: ids(requested),
       breathingOnly: ids(breathingOnly),
       dropped: 16,
-      cameras,
-      cameraMessage,
+      cameras: [],
+      cameraMessage: "not-enumerated",
       telemetryOff: true,
       fileInterframeMs: FILE_INTERFRAME_MS,
       fileMaxMs: FILE_MAX_MS,
@@ -664,6 +653,9 @@ async function readVerdict(instance) {
  * @param {{ apiKey?: string, breathingOnly?: boolean }} opts
  */
 async function probeReadiness(opts) {
+  if (!consentAccepted(opts)) {
+    return { ok: false, verdict: "Inconclusive", reason: "", message: "consent-required" };
+  }
   const apiKey = resolveKey(opts.apiKey ?? "", opts.savedKey ?? "");
   if (!apiKey) return { ok: false, verdict: "Inconclusive", reason: "", message: "key-missing" };
   if (sdk) {

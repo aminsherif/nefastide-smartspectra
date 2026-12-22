@@ -32,6 +32,7 @@ import {
   translate,
 } from "@/i18n.mjs";
 import { hintSaysTalking, metricStale, packetTalking, vitalWindow } from "@/vital-gate.mjs";
+import { cameraListNote } from "@/consent-gate.mjs";
 import {
   cameraValueKey,
   frameOriginAllowed,
@@ -220,6 +221,9 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [desktop, setDesktop] = useState(false);
   const [cameras, setCameras] = useState<{ id: string; name: string | null }[]>([]);
+  const [camerasListed, setCamerasListed] = useState(false);
+  const [cameraListFailed, setCameraListFailed] = useState(false);
+  const [keyVaultNote, setKeyVaultNote] = useState("");
   const [screen, setScreen] = useState<Screen>("home");
   const [run, setRun] = useState<Run>("idle");
   const [coach, setCoach] = useState("");
@@ -866,7 +870,12 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
       fileOnRef.current = false;
       setFileOn(false);
       showBannerRef.current(translate(localeRef.current, "sdkStarting"));
-      const ready = await bridge.checkReadiness({ apiKey, breathingOnly });
+      const ready = await bridge.checkReadiness({
+        apiKey,
+        breathingOnly,
+        adultConfirmed: true,
+        cameraConsent: true,
+      });
       if (gen !== genRef.current) return;
       if (ready.message === "key-missing") {
         showBannerRef.current(translate(localeRef.current, "keyMissing"));
@@ -1035,19 +1044,51 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     }
   }, []);
 
+  const noteKeySave = useCallback(
+    (result: { ok?: boolean; message?: string } | undefined) => {
+      if (result?.ok) {
+        setHasSavedKey(true);
+        setKeyVaultNote("");
+        return;
+      }
+      setHasSavedKey(false);
+      if (result?.message === "key-store-unavailable") {
+        setRememberKey(false);
+        setKeyVaultNote(translate(localeRef.current, "keyStoreUnavailable"));
+        say("keyStoreUnavailable");
+      }
+    },
+    [say],
+  );
+  const noteKeySaveRef = useRef(noteKeySave);
+  noteKeySaveRef.current = noteKeySave;
+
   const probeReady = useCallback(async () => {
     const bridge = window.nefastide;
     if (!bridge?.isDesktop) return;
+    if (!adultOk || !consent) {
+      say(!adultOk ? "adultRequired" : "consentRequired");
+      return;
+    }
     setSdkBusy(true);
     try {
-      const ready = await bridge.checkReadiness({ apiKey, breathingOnly });
+      const ready = await bridge.checkReadiness({
+        apiKey,
+        breathingOnly,
+        adultConfirmed: true,
+        cameraConsent: true,
+      });
+      if (ready.message === "consent-required") {
+        say("consentRequired");
+        return;
+      }
       setReadiness(normalizeReadiness(ready.verdict));
       setReadinessNote(typeof ready.reason === "string" ? ready.reason : "");
       if (ready.message === "key-missing") say("keyMissing");
     } finally {
       setSdkBusy(false);
     }
-  }, [apiKey, breathingOnly, say]);
+  }, [adultOk, apiKey, breathingOnly, consent, say]);
 
   const onSpace = useCallback(() => {
     const current = runRef.current;
@@ -1094,10 +1135,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     setDesktop(Boolean(window.nefastide?.isDesktop));
     if (legacy.legacyKey && window.nefastide?.saveKey) {
       void window.nefastide.saveKey({ apiKey: legacy.legacyKey, remember: true }).then((result) => {
-        if (result?.ok) {
-          setRememberKey(true);
-          setHasSavedKey(true);
-        }
+        noteKeySaveRef.current(result);
       });
     }
     if (window.nefastide?.keyStatus) {
@@ -1164,11 +1202,11 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     if (!prefsReady || !rememberKey || !apiKey.trim() || !window.nefastide?.saveKey) return;
     const handle = window.setTimeout(() => {
       void window.nefastide?.saveKey({ apiKey, remember: true }).then((result) => {
-        if (result?.ok) setHasSavedKey(true);
+        noteKeySave(result);
       });
     }, 350);
     return () => window.clearTimeout(handle);
-  }, [apiKey, prefsReady, rememberKey]);
+  }, [apiKey, noteKeySave, prefsReady, rememberKey]);
 
   useEffect(() => {
     const bridge = window.nefastide;
@@ -1493,15 +1531,31 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
   }, [settingsOpen]);
 
   useEffect(() => {
-    if (!settingsOpen || !desktop || !consent || !window.nefastide) return;
+    if (!desktop || !adultOk || !consent || !window.nefastide?.listCameras) {
+      setCameras([]);
+      setCamerasListed(false);
+      setCameraListFailed(false);
+      return;
+    }
     let cancel = false;
-    void window.nefastide.listCameras().then((result) => {
-      if (!cancel && result.ok) setCameras(result.cameras);
-    });
+    void window.nefastide
+      .listCameras({ adultConfirmed: true, cameraConsent: true })
+      .then((result) => {
+        if (cancel) return;
+        if (result.ok) {
+          setCameras(result.cameras);
+          setCamerasListed(true);
+          setCameraListFailed(false);
+          return;
+        }
+        setCameras([]);
+        setCamerasListed(false);
+        setCameraListFailed(result.message !== "consent-required");
+      });
     return () => {
       cancel = true;
     };
-  }, [consent, desktop, settingsOpen]);
+  }, [adultOk, consent, desktop]);
 
   useEffect(() => {
     if (!sound) {
@@ -1653,6 +1707,13 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     });
   const numberOn = (gate: { show: boolean }, value: number | null) =>
     gate.show && value != null && value > 0 && !paused;
+  const cameraNote = cameraListNote({
+    adultOk,
+    consent,
+    listed: camerasListed,
+    count: cameras.length,
+    failed: cameraListFailed,
+  });
   const cameraValue = translate(locale, cameraValueKey({ run, readiness }));
   const pinKey = livePinKey({ replayOn, fileOn, ended, run });
   const liveNote = homeBlockNote({ kind: "live", desktop, adultOk, consent });
@@ -2009,11 +2070,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
                         <dd>{translate(locale, sdkInfo.useCamera ? "sdkYes" : "sdkNo")}</dd>
                         <dt>{translate(locale, "sdkCameras")}</dt>
                         <dd>
-                          {sdkInfo.cameraMessage
-                            ? translate(locale, "sdkCamerasUnavailable")
-                            : (sdkInfo.cameras?.length ?? 0) === 0
-                              ? translate(locale, "sdkCamerasNone")
-                              : String(sdkInfo.cameras?.length ?? 0)}
+                          {cameraNote === "count" ? String(cameras.length) : translate(locale, cameraNote)}
                         </dd>
                         <dt>{translate(locale, "sdkCodes")}</dt>
                         <dd>
@@ -2389,7 +2446,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
                   }
                   if (!apiKey.trim()) return;
                   void window.nefastide.saveKey({ apiKey, remember: true }).then((result) => {
-                    setHasSavedKey(Boolean(result?.ok));
+                    noteKeySave(result);
                   });
                 }}
               />
@@ -2397,6 +2454,11 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
             </label>
             {hasSavedKey ? (
               <p className="text-sm leading-relaxed text-mist">{translate(locale, "savedKey")}</p>
+            ) : null}
+            {keyVaultNote ? (
+              <p className="field-error" role="alert">
+                {keyVaultNote}
+              </p>
             ) : null}
             <p className="text-sm leading-relaxed text-mist">{translate(locale, "keyStays")}</p>
           </section>
@@ -2450,7 +2512,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
           </section>
           <section className="settings-section" aria-labelledby="camera-heading">
             <h3 id="camera-heading">{translate(locale, "camera")}</h3>
-            {desktop && consent ? (
+            {desktop && adultOk && consent ? (
               <label className="field">
                 <span className="sr-only">{translate(locale, "camera")}</span>
                 <select value={cameraId} onChange={(event) => setCameraId(event.target.value)}>
@@ -2467,7 +2529,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
                 {desktop ? translate(locale, "cameraLocked") : translate(locale, "desktopOnly")}
               </p>
             )}
-            {desktop && consent && cameras.length === 0 ? (
+            {desktop && adultOk && consent && camerasListed && cameras.length === 0 ? (
               <p className="text-sm leading-relaxed text-mist">{translate(locale, "noCameras")}</p>
             ) : null}
             <label className="check-row">
