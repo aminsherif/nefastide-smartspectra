@@ -41,6 +41,13 @@ import {
   pillDetailText,
   sessionEndEffects,
 } from "@/label-truth.mjs";
+import {
+  emptySpeechState,
+  pickVoice,
+  planSpeech,
+  showCaptionFallback,
+  speechFinished,
+} from "@/speech-queue.mjs";
 import { createTideAudio, type TideAudio } from "@/components/nefastide/tide-audio";
 import { TidePool, type TideHandle } from "@/components/nefastide/tide-pool";
 import type { BridgeEvent, DesktopBridge } from "@/components/nefastide/bridge";
@@ -162,13 +169,67 @@ function swellFor(phase: GuideName, progress: number) {
   return 1 - eased;
 }
 
-function speakLine(text: string, locale: Locale) {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = speechLang(locale);
+type SpeechKind = "phase" | "status";
+type QueuedSpeech = { text: string; locale: Locale; kind: SpeechKind };
+
+let speechQueueState: { current: QueuedSpeech | null; queue: QueuedSpeech[] } = emptySpeechState();
+let speechGeneration = 0;
+
+function clearSpokenQueue() {
+  speechGeneration += 1;
+  speechQueueState = emptySpeechState();
+  if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+}
+
+function chosenVoice(lang: string): SpeechSynthesisVoice | null {
+  const synth = window.speechSynthesis;
+  if (!synth?.getVoices) return null;
+  const voices = synth.getVoices();
+  const picked = pickVoice(voices, lang);
+  if (!picked || typeof picked !== "object") return null;
+  const record = picked as { lang?: string; name?: string };
+  return voices.find((voice) => voice.lang === record.lang && voice.name === record.name) ?? null;
+}
+
+function utterItem(item: QueuedSpeech, generation: number) {
+  const synth = window.speechSynthesis;
+  if (!synth || generation !== speechGeneration) return;
+  const utterance = new SpeechSynthesisUtterance(item.text);
+  utterance.lang = speechLang(item.locale);
   utterance.rate = 0.92;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
+  const voice = chosenVoice(utterance.lang);
+  if (voice) utterance.voice = voice;
+  let settled = false;
+  const finish = () => {
+    if (settled || generation !== speechGeneration) return;
+    settled = true;
+    const plan = speechFinished(speechQueueState);
+    speechQueueState = plan.state;
+    if (plan.speak) utterItem(plan.speak, generation);
+  };
+  utterance.onend = finish;
+  utterance.onerror = finish;
+  synth.speak(utterance);
+}
+
+function speakLine(text: string, locale: Locale, kind: SpeechKind = "status") {
+  if (typeof window === "undefined" || !window.speechSynthesis) return;
+  const plan = planSpeech(speechQueueState, { text, locale, kind });
+  speechQueueState = plan.state;
+  if (plan.cancel) {
+    speechGeneration += 1;
+    window.speechSynthesis.cancel();
+  }
+  const next = plan.speak;
+  if (!next) return;
+  const generation = speechGeneration;
+  const run = () => {
+    if (generation !== speechGeneration) return;
+    utterItem(next, generation);
+  };
+  // speechSynthesis ignores speak() in the same turn as cancel().
+  if (plan.cancel) window.setTimeout(run, 0);
+  else run();
 }
 
 function describedBy(...ids: Array<string | false | undefined>) {
@@ -248,6 +309,8 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     hrv: null,
   });
   const [reduced, setReduced] = useState(false);
+  const [voicesChecked, setVoicesChecked] = useState(false);
+  const [voiceList, setVoiceList] = useState<SpeechSynthesisVoice[]>([]);
   const [prefsReady, setPrefsReady] = useState(false);
 
   const screenRef = useRef<Screen>("home");
@@ -486,7 +549,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
           audioRef.current?.chime(step.phase);
         }
         const voicePhase = speechRef.current && speakTideRef.current;
-        if (voicePhase) speakLine(translate(localeRef.current, step.phase), localeRef.current);
+        if (voicePhase) speakLine(translate(localeRef.current, step.phase), localeRef.current, "phase");
       }
       const bpm = breathsPerMin(periodRef.current);
       if (bpm != null) {
@@ -526,7 +589,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     stopLoop();
     audioRef.current?.stop();
     audioRef.current = null;
-    window.speechSynthesis?.cancel();
+    clearSpokenQueue();
     void window.nefastide?.stopLive();
     clearReplay();
     fileOnRef.current = false;
@@ -770,7 +833,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
     stopLoop();
     audioRef.current?.stop();
     audioRef.current = null;
-    window.speechSynthesis?.cancel();
+    clearSpokenQueue();
     if (replayTimerRef.current != null) window.clearInterval(replayTimerRef.current);
     replayTimerRef.current = null;
     lockedRef.current = false;
@@ -1166,6 +1229,27 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
   }, [locale]);
 
   useEffect(() => {
+    const synth = window.speechSynthesis;
+    if (!synth?.getVoices) {
+      setVoicesChecked(true);
+      setVoiceList([]);
+      return;
+    }
+    const read = () => {
+      const list = synth.getVoices();
+      setVoiceList(list);
+      if (list.length > 0) setVoicesChecked(true);
+    };
+    const ready = () => {
+      setVoiceList(synth.getVoices());
+      setVoicesChecked(true);
+    };
+    read();
+    synth.addEventListener("voiceschanged", ready);
+    return () => synth.removeEventListener("voiceschanged", ready);
+  }, []);
+
+  useEffect(() => {
     if (!prefsReady) return;
     const prefs = prefsWithoutKey({
       locale,
@@ -1299,6 +1383,12 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
           setReadiness("");
           setReadinessNote("");
         }
+        if (ending.stopAudio) {
+          if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+          rafRef.current = null;
+          audioRef.current?.stop();
+          audioRef.current = null;
+        }
         if (event.status === "file-ended") {
           acceptRef.current = false;
           setEnded(true);
@@ -1408,7 +1498,7 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
       rafRef.current = null;
       if (replayTimerRef.current != null) window.clearInterval(replayTimerRef.current);
       replayTimerRef.current = null;
-      window.speechSynthesis?.cancel();
+      clearSpokenQueue();
       audioRef.current?.stop();
       audioRef.current = null;
     };
@@ -1716,6 +1806,12 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
   });
   const cameraValue = translate(locale, cameraValueKey({ run, readiness }));
   const pinKey = livePinKey({ replayOn, fileOn, ended, run });
+  const captionFallback = showCaptionFallback({
+    checked: voicesChecked,
+    speechOn: speech || speakTide || statusCues,
+    voices: voiceList,
+    lang: speechLang(locale),
+  });
   const liveNote = homeBlockNote({ kind: "live", desktop, adultOk, consent });
   const fileNamed = Boolean(filePath.trim());
   const fileOk = videoExtensionOk(filePath);
@@ -1747,6 +1843,11 @@ export function NefasTide({ hosted = false }: { hosted?: boolean } = {}) {
       <p className="wellbeing-banner" role="note">
         {translate(locale, "wellbeingBanner")}
       </p>
+      {captionFallback ? (
+        <p className="browser-banner" role="status">
+          {translate(locale, "captionsNote")}
+        </p>
+      ) : null}
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {spoken}
       </div>

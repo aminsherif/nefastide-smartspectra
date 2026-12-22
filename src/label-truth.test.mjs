@@ -54,6 +54,11 @@ test("an ended session clears Ready and drops the live camera pin", () => {
   assert.equal(sessionEndEffects("file-ended").clearReadiness, true);
   assert.equal(sessionEndEffects("low-fps").clearReadiness, false);
   assert.equal(sessionEndEffects("file-ended").ended, true);
+  assert.equal(sessionEndEffects("session-ended").stopAudio, true);
+  assert.equal(sessionEndEffects("session-error").stopAudio, true);
+  assert.equal(sessionEndEffects("file-ended").stopAudio, true);
+  assert.equal(sessionEndEffects("low-fps").stopAudio, false);
+  assert.equal(sessionEndEffects("running").stopAudio, false);
   assert.equal(
     livePinKey({ replayOn: false, fileOn: false, ended: true, run: "idle" }),
     "endedPin",

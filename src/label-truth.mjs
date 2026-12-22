@@ -74,14 +74,15 @@ export function livePinKey(input) {
 
 /**
  * These endings must drop the last readiness verdict so the screen cannot keep saying Ready.
+ * They also stop the pacer tone. The camera is already gone, so the drone must not continue.
  * @param {unknown} status
- * @returns {{ clearReadiness: boolean, ended: boolean }}
+ * @returns {{ clearReadiness: boolean, ended: boolean, stopAudio: boolean }}
  */
 export function sessionEndEffects(status) {
   if (status === "session-ended" || status === "session-error" || status === "file-ended") {
-    return { clearReadiness: true, ended: true };
+    return { clearReadiness: true, ended: true, stopAudio: true };
   }
-  return { clearReadiness: false, ended: false };
+  return { clearReadiness: false, ended: false, stopAudio: false };
 }
 
 /**

@@ -147,6 +147,14 @@ test("pausing during settling cannot lock or start the tide", () => {
     next: { periodMs: 5_000, source: "trace" },
   });
   assert.deepEqual(blocked, { lock: false, start: false, update: false, periodMs: null, source: "" });
+  const pausedAfterLock = tideFollowAction({
+    paused: true,
+    locked: true,
+    periodMs: 5_000,
+    source: "trace",
+    next: { periodMs: 4_000, source: "rate" },
+  });
+  assert.deepEqual(pausedAfterLock, blocked);
   const opened = tideFollowAction({
     paused: false,
     locked: false,

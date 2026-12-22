@@ -16,6 +16,7 @@ const files = [
   "src/signal-rate.test.mjs",
   "src/vital-gate.test.mjs",
   "src/a11y.test.mjs",
+  "src/speech-queue.test.mjs",
   "src/recorded-file.test.mjs",
   "electron/release-sdk.test.mjs",
   "electron/metrics-shape.test.mjs",
