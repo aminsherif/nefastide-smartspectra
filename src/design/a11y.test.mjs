@@ -93,6 +93,31 @@ test("secondary borders are at least 3:1 against the page background", () => {
   }
 });
 
+test("screens do not keep the old dark gold palette", () => {
+  const banned = ["#f4efe6", "#e7c27a", "#c9c3b6", "#141820", "#1c1814", "#3a3428"];
+  /** @type {string[]} */
+  const files = [];
+  /**
+   * @param {string} dir
+   */
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (name.endsWith(".tsx")) files.push(full);
+    }
+  };
+  walk(join(root, "src/components"));
+  walk(join(root, "src/lib"));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    for (const color of banned) {
+      assert.equal(text.includes(color), false, `${file} ${color}`);
+    }
+  }
+});
+
 test("a recovered face clears the problem and says face found once", () => {
   const lost = "I lost the face. Look at the camera.";
   const many = "I can only follow one face. Ask the other person to step out of view.";

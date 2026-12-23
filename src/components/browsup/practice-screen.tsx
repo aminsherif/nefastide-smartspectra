@@ -27,7 +27,7 @@ import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
 import { SignalChart } from "./signal-chart";
 import { useFocusHeading } from "./focus-heading";
-import { Wordmark } from "./screen";
+import { Wordmark, buttonClass } from "./screen";
 
 const ETHIOPIC_FONT =
   '"Nyala", "Noto Sans Ethiopic", "Abyssinica SIL", "Ebrima", "Segoe UI", sans-serif';
@@ -649,7 +649,7 @@ export function PracticeScreen({
         aria-hidden="true"
       />
       <Wordmark />
-      <h1 ref={headingRef} tabIndex={-1} className="font-serif text-2xl text-ink">
+      <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
         Practice
       </h1>
       <div className={showPreview ? "mt-2 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2" : "mt-2 min-h-0 flex-1"}>
@@ -657,11 +657,11 @@ export function PracticeScreen({
 
       {mode === "calibrate" && running ? (
         <div className="mt-6">
-          <p className="font-serif text-4xl text-[#f4efe6]">{prompt}</p>
-          <p className="mt-2 text-lg text-[#e7c27a]">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
+          <p className="text-4xl text-ink">{prompt}</p>
+          <p className="mt-2 text-lg text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
         </div>
       ) : null}
-      {mode === "retry" ? <p className="mt-6 text-lg text-[#e7c27a]">{note}</p> : null}
+      {mode === "retry" ? <p className="mt-6 text-lg text-accent">{note}</p> : null}
 
       {mode === "pick" || mode === "summary" ? (
         <div className="mt-6">
@@ -697,15 +697,15 @@ export function PracticeScreen({
               </button>
             </div>
           ) : null}
-          {deck === "ASL" || deck === "contrast-ASL" ? <p className="mt-4 max-w-xl text-sm text-[#d9d3c7]">{ASL_NOTE}</p> : null}
+          {deck === "ASL" || deck === "contrast-ASL" ? <p className="mt-4 max-w-xl text-sm text-muted">{ASL_NOTE}</p> : null}
           {deck === "EthSL" || deck === "contrast-EthSL" ? (
-            <p className="mt-4 max-w-xl text-sm text-[#e7c27a]">{ETHSL_DISCLAIMER}</p>
+            <p className="mt-4 max-w-xl text-sm text-accent">{ETHSL_DISCLAIMER}</p>
           ) : null}
-          {deck ? <p className="mt-3 text-sm text-[#c9c3b6]">{sessionLine(results[deck])}</p> : null}
+          {deck ? <p className="mt-3 text-sm text-muted">{sessionLine(results[deck])}</p> : null}
           {mode === "summary" && deck ? (
             <section className="mt-4" aria-label="Contrast summary">
-              <h2 className="text-sm font-semibold text-[#f4efe6]">Contrast summary</h2>
-              <ul className="mt-2 grid gap-1 text-sm text-[#d9d3c7]">
+              <h2 className="text-sm font-semibold text-ink">Contrast summary</h2>
+              <ul className="mt-2 grid gap-1 text-sm text-muted">
                 {cards.map((item) => (
                   <li key={item.id}>
                     {item.prompt} — {plainResult(results[deck]?.[item.id])}
@@ -717,7 +717,7 @@ export function PracticeScreen({
           {deck && missedCardIds(results[deck], cards.map((item) => item.id)).length > 0 ? (
             <button
               type="button"
-              className="mt-3 rounded-full border border-[#e7c27a] px-4 py-2 text-sm text-[#e7c27a]"
+              className={`${buttonClass("secondary")} mt-3`}
               onClick={retryMissed}
             >
               Retry missed
@@ -729,7 +729,7 @@ export function PracticeScreen({
                 <button
                   key={item.id}
                   type="button"
-                  className="rounded-2xl border border-[#8d7f6c] px-4 py-3 text-left"
+                  className="rounded-2xl border border-line px-4 py-3 text-left"
                   onClick={() => {
                     setQueue(null);
                     queueRef.current = null;
@@ -737,18 +737,18 @@ export function PracticeScreen({
                   }}
                 >
                   <span
-                    className="block text-2xl text-[#f4efe6]"
+                    className="block text-2xl text-ink"
                     lang={cardLang(item)}
                     style={cardLang(item) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}
                   >
                     {item.prompt}
                   </span>
-                  <span className="mt-1 block text-sm text-[#c9c3b6]">{item.meaning}</span>
-                  <span className="mt-2 inline-block rounded-full border border-[#8d7f6c] px-2 py-1 text-xs text-[#f4efe6]">
+                  <span className="mt-1 block text-sm text-muted">{item.meaning}</span>
+                  <span className={`${buttonClass("secondary")} mt-2`}>
                     {ruleLabel(item.signal)}
                   </span>
                   {item.draft ? (
-                    <span className="mt-2 ml-2 inline-block rounded-full border border-[#e7c27a] px-2 py-1 text-xs text-[#e7c27a]">
+                    <span className={`${buttonClass("secondary")} mt-2`}>
                       {DRAFT_BADGE}
                     </span>
                   ) : null}
@@ -770,30 +770,30 @@ export function PracticeScreen({
             {activePrompt}
           </p>
           {deck?.startsWith("contrast") ? (
-            <p className="mt-2 text-sm text-[#e7c27a]">
+            <p className="mt-2 text-sm text-accent">
               Contrast {Math.max(1, cards.findIndex((item) => item.id === card.id) + 1)} of {cards.length}
             </p>
           ) : null}
-          <p className="mt-2 text-lg text-[#d9d3c7]">{card.meaning}</p>
-          <p className="mt-1 text-sm text-[#c9c3b6]">{card.instruction}</p>
-          <p className="mt-2 w-fit rounded-full border border-[#8d7f6c] px-3 py-1 text-sm text-[#f4efe6]">
+          <p className="mt-2 text-lg text-muted">{card.meaning}</p>
+          <p className="mt-1 text-sm text-muted">{card.instruction}</p>
+          <p className={`${buttonClass("secondary")} w-fit mt-2`}>
             {ruleLabel(card.signal)}
           </p>
           {card.draft ? (
-            <p className="mt-3 w-fit rounded-full border border-[#e7c27a] px-3 py-1 text-sm text-[#e7c27a]">
+            <p className={`${buttonClass("secondary")} w-fit mt-3`}>
               {DRAFT_BADGE}
             </p>
           ) : null}
-          {deck === "ASL" || deck === "contrast-ASL" ? <p className="mt-3 text-sm text-[#c9c3b6]">{ASL_NOTE}</p> : null}
+          {deck === "ASL" || deck === "contrast-ASL" ? <p className="mt-3 text-sm text-muted">{ASL_NOTE}</p> : null}
           {deck === "EthSL" || deck === "contrast-EthSL" ? (
-            <p className="mt-3 text-sm text-[#e7c27a]">{ETHSL_DISCLAIMER}</p>
+            <p className="mt-3 text-sm text-accent">{ETHSL_DISCLAIMER}</p>
           ) : null}
-          {blockText ? <p className="mt-4 text-lg text-[#f4efe6]">{blockText}</p> : null}
+          {blockText ? <p className="mt-4 text-lg text-ink">{blockText}</p> : null}
           <p className="sr-only" aria-live="polite">
             {spoken}
           </p>
           {mode !== "result" ? (
-            <p className="mt-3 font-serif text-2xl text-accent" aria-live="polite">
+            <p className="mt-3 text-2xl text-accent" aria-live="polite">
               {cueText}
             </p>
           ) : null}
@@ -801,11 +801,11 @@ export function PracticeScreen({
         {mode === "result" && result ? (
           <section className="mt-3" aria-live="polite">
             {result.notScored ? (
-              <p className="font-serif text-2xl text-[#f4efe6]">Not scored</p>
+              <p className="text-2xl text-ink">Not scored</p>
             ) : null}
-            <p className="mt-2 text-base text-[#f4efe6]">{result.text}</p>
-            {result.other ? <p className="mt-1 text-sm text-[#d9d3c7]">{result.other}</p> : null}
-            <p className="mt-1 text-sm text-[#e7c27a]">{result.tip}</p>
+            <p className="mt-2 text-base text-ink">{result.text}</p>
+            {result.other ? <p className="mt-1 text-sm text-muted">{result.other}</p> : null}
+            <p className="mt-1 text-sm text-accent">{result.tip}</p>
             {result.chart ? <SignalChart chart={result.chart} /> : null}
           </section>
         ) : null}
@@ -822,7 +822,7 @@ export function PracticeScreen({
               aria-label="Mirrored camera preview. Not a saved photo."
             />
           ) : (
-            <p className="text-sm text-[#c9c3b6]">The preview appears when the camera is on.</p>
+            <p className="text-sm text-muted">The preview appears when the camera is on.</p>
           )}
         </div>
       </div>
@@ -830,13 +830,13 @@ export function PracticeScreen({
       {failure ? (
         <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
       ) : null}
-      {note && mode !== "retry" ? <p className="mt-4 text-sm text-[#e7c27a]">{note}</p> : null}
+      {note && mode !== "retry" ? <p className="mt-4 text-sm text-accent">{note}</p> : null}
 
       <div className="mt-2 flex flex-wrap gap-2">
         {blockText && card ? (
           <button
             type="button"
-            className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820]"
+            className={buttonClass("primary")}
             onClick={() => beginRound(card)}
           >
             Try again
@@ -845,7 +845,7 @@ export function PracticeScreen({
         {mode === "result" && card ? (
           <button
             type="button"
-            className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820]"
+            className={buttonClass("primary")}
             onClick={() => beginRound(card)}
           >
             Try again
@@ -854,7 +854,7 @@ export function PracticeScreen({
         {mode === "count" || mode === "sign" || mode === "result" ? (
           <button
             type="button"
-            className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
+            className={buttonClass("secondary")}
             onClick={showAllCards}
           >
             All cards
@@ -863,7 +863,7 @@ export function PracticeScreen({
         {mode === "result" ? (
           <button
             type="button"
-            className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
+            className={buttonClass("secondary")}
             onClick={nextCard}
           >
             Next card
@@ -872,7 +872,7 @@ export function PracticeScreen({
         {mode === "retry" ? (
           <button
             type="button"
-            className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820]"
+            className={buttonClass("primary")}
             onClick={resetCalibration}
           >
             Try again
@@ -881,7 +881,7 @@ export function PracticeScreen({
         {!running && !failure ? (
           <button
             type="button"
-            className="rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820] disabled:opacity-50"
+            className={`${buttonClass("primary")} disabled:opacity-50`}
             onClick={() => void start()}
             disabled={busy}
           >
@@ -890,7 +890,7 @@ export function PracticeScreen({
         ) : null}
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          className={`${buttonClass("secondary")} disabled:opacity-50`}
           onClick={recalibrate}
           disabled={busy}
         >
@@ -898,13 +898,13 @@ export function PracticeScreen({
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
+          className={buttonClass("secondary")}
           onClick={() => void leave()}
         >
           Home
         </button>
       </div>
-      <p className="mt-3 text-sm text-[#c9c3b6]">Esc goes home and turns the camera off.</p>
+      <p className="mt-3 text-sm text-muted">Esc goes home and turns the camera off.</p>
     </main>
   );
 }
@@ -930,8 +930,8 @@ function cardLang(card: Card) {
 
 function deckButton(selected: boolean) {
   return selected
-    ? "rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820]"
-    : "rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]";
+    ? buttonClass("primary")
+    : buttonClass("secondary");
 }
 
 function plainResult(status: CardStatus | undefined) {

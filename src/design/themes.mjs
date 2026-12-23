@@ -155,6 +155,22 @@ export function normalizeTheme(id) {
 }
 
 /**
+ * Canvas colours for the active theme. `el` can be an element or a document.
+ * @param {Element | Document | undefined | null} el
+ */
+export function readCanvasColors(el) {
+  const doc = el && "ownerDocument" in el && el.ownerDocument ? el.ownerDocument : el;
+  const themeName = doc && "documentElement" in doc ? doc.documentElement?.dataset?.theme : undefined;
+  const theme = THEMES[normalizeTheme(themeName)];
+  return {
+    bg: theme.canvasBg,
+    ink: theme.canvasInk,
+    accent: theme.canvasAccent,
+    muted: theme.canvasMuted,
+  };
+}
+
+/**
  * Paint the document with a theme. Safe when `doc` is missing.
  * @param {unknown} id
  * @param {Document | undefined} [doc]

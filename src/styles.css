@@ -14,6 +14,10 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-danger: var(--danger);
+  --color-canvas-bg: var(--canvas-bg);
+  --color-canvas-ink: var(--canvas-ink);
+  --color-canvas-accent: var(--canvas-accent);
+  --color-canvas-muted: var(--canvas-muted);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-serif: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -38,6 +42,10 @@
   --canvas-ink: #111827;
   --canvas-accent: #0f766e;
   --canvas-muted: #4b5563;
+  --color-canvas-bg: #eef0f4;
+  --color-canvas-ink: #111827;
+  --color-canvas-accent: #0f766e;
+  --color-canvas-muted: #4b5563;
   color-scheme: light;
 }
 
@@ -59,6 +67,10 @@
   --canvas-ink: #f0f2f5;
   --canvas-accent: #5ea1ff;
   --canvas-muted: #b4bcc9;
+  --color-canvas-bg: #14181e;
+  --color-canvas-ink: #f0f2f5;
+  --color-canvas-accent: #5ea1ff;
+  --color-canvas-muted: #b4bcc9;
   color-scheme: dark;
 }
 
@@ -80,6 +92,10 @@
   --canvas-ink: #edf4ef;
   --canvas-accent: #5cd6a0;
   --canvas-muted: #acc0b4;
+  --color-canvas-bg: #121a16;
+  --color-canvas-ink: #edf4ef;
+  --color-canvas-accent: #5cd6a0;
+  --color-canvas-muted: #acc0b4;
   color-scheme: dark;
 }
 
@@ -101,6 +117,10 @@
   --canvas-ink: #ffffff;
   --canvas-accent: #66d9ff;
   --canvas-muted: #e5e5e5;
+  --color-canvas-bg: #000000;
+  --color-canvas-ink: #ffffff;
+  --color-canvas-accent: #66d9ff;
+  --color-canvas-muted: #e5e5e5;
   color-scheme: dark;
 }
 
@@ -186,8 +206,12 @@ h1[tabindex="-1"]:focus-visible {
   }
 }
 
-input[type="checkbox"] {
+input[type="checkbox"],
+input[type="range"] {
   accent-color: var(--accent);
+}
+
+input[type="checkbox"] {
   width: 1.15rem;
   height: 1.15rem;
 }

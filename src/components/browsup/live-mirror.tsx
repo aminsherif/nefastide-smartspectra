@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
+import { readCanvasColors } from "@/design/themes.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
 import { whyForSentence } from "@/judge/play.mjs";
@@ -15,7 +16,7 @@ import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
 import { useFocusHeading } from "./focus-heading";
-import { SignalMeter, Wordmark } from "./screen";
+import { SignalMeter, Wordmark, buttonClass } from "./screen";
 
 const USED = new Set<number>(USED_LANDMARKS);
 const MARKS = meterMarks();
@@ -378,15 +379,16 @@ export function LiveMirrorScreen({
       for (let index = 0; index < points.length; index += 1) {
         const point = points[index];
         if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+        const colors = readCanvasColors(canvas);
         const used = USED.has(index);
         const x = width - point.x;
         const y = point.y;
         ctx.beginPath();
-        ctx.fillStyle = used ? "#e7c27a" : "rgba(244,239,230,0.75)";
+        ctx.fillStyle = used ? colors.accent : colors.muted;
         ctx.arc(x, y, used ? 3.5 : 1.5, 0, Math.PI * 2);
         ctx.fill();
         if (showNumbersRef.current && used) {
-          ctx.fillStyle = "#f4efe6";
+          ctx.fillStyle = colors.ink;
           ctx.fillText(String(index), x + 5, y - 4);
         }
       }
@@ -590,7 +592,7 @@ export function LiveMirrorScreen({
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-6 py-6">
       <Wordmark />
-      <h1 ref={headingRef} tabIndex={-1} className="mt-2 font-serif text-3xl text-ink">
+      <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl text-ink">
         Live mirror
       </h1>
       <p className="mt-2 max-w-xl text-base leading-snug text-muted">
@@ -604,8 +606,8 @@ export function LiveMirrorScreen({
             aria-pressed={language === name}
             className={
               language === name
-                ? "rounded-full bg-[#e7c27a] px-3 py-1 text-sm font-semibold text-[#141820]"
-                : "rounded-full border border-[#8d7f6c] px-3 py-1 text-sm text-[#f4efe6]"
+                ? buttonClass("primary")
+                : buttonClass("secondary")
             }
             onClick={() => chooseLanguage(name)}
           >
@@ -613,7 +615,7 @@ export function LiveMirrorScreen({
           </button>
         ))}
       </div>
-      {language === "EthSL" ? <p className="mt-2 text-sm font-semibold text-[#e7c27a]">{DRAFT_BADGE}</p> : null}
+      {language === "EthSL" ? <p className="mt-2 text-sm font-semibold text-accent">{DRAFT_BADGE}</p> : null}
       <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
         <div>
           {showAmharic ? (
@@ -629,8 +631,8 @@ export function LiveMirrorScreen({
           {why ? <p className="mt-2 max-w-xl text-base text-muted">{why}</p> : null}
           {recent.length > 0 ? (
             <section className="mt-3" aria-label="Recent sentences">
-              <h2 className="text-sm font-semibold text-[#f4efe6]">Recent sentences</h2>
-              <ul className="mt-1 grid gap-0.5 text-sm text-[#c9c3b6]">
+              <h2 className="text-sm font-semibold text-ink">Recent sentences</h2>
+              <ul className="mt-1 grid gap-0.5 text-sm text-muted">
                 {recent.map((item) => (
                   <li key={`${item.atMs}-${item.text}`}>
                     <span>{item.label}</span>{" "}
@@ -672,11 +674,11 @@ export function LiveMirrorScreen({
             </div>
           ) : null}
           {talking && hintOn ? (
-            <p className="mt-4 text-sm text-[#e7c27a]">Voice off: try it with your face only.</p>
+            <p className="mt-4 text-sm text-accent">Voice off: try it with your face only.</p>
           ) : null}
           <button
             type="button"
-            className="mt-3 text-sm text-[#c9c3b6] underline"
+            className="mt-3 text-sm text-muted underline"
             onClick={() => setHintOn((value) => !value)}
           >
             {hintOn ? "Turn the voice hint off" : "Turn the voice hint on"}
@@ -707,21 +709,21 @@ export function LiveMirrorScreen({
             />
           </div>
           {(mode === "calibrate" || mode === "live") && cue ? (
-            <p className="mt-2 text-sm text-[#e7c27a]" role="status">
+            <p className="mt-2 text-sm text-accent" role="status">
               {cue}
             </p>
           ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
+              className={buttonClass("secondary")}
               onClick={() => setShowDots((value) => !value)}
             >
               {showDots ? "Hide dots" : "Show dots"}
             </button>
             <button
               type="button"
-              className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+              className={`${buttonClass("secondary")} disabled:opacity-50`}
               onClick={() => setShowNumbers((value) => !value)}
               disabled={!showDots}
               aria-label={
@@ -750,7 +752,7 @@ export function LiveMirrorScreen({
         {failure ? null : (
           <button
             type="button"
-            className="rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820] disabled:opacity-50"
+            className={`${buttonClass("primary")} disabled:opacity-50`}
             onClick={() => void start()}
             disabled={busy || running}
           >
@@ -759,7 +761,7 @@ export function LiveMirrorScreen({
         )}
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          className={`${buttonClass("secondary")} disabled:opacity-50`}
           onClick={recalibrate}
           disabled={busy}
         >
@@ -767,7 +769,7 @@ export function LiveMirrorScreen({
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          className={`${buttonClass("secondary")} disabled:opacity-50`}
           onClick={() => {
             if (recordingRef.current) void stopAndSave();
             else startRecording();
@@ -779,7 +781,7 @@ export function LiveMirrorScreen({
         {mode === "retry" ? (
           <button
             type="button"
-            className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820]"
+            className={buttonClass("primary")}
             onClick={recalibrate}
           >
             Try again
@@ -787,13 +789,13 @@ export function LiveMirrorScreen({
         ) : null}
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
+          className={buttonClass("secondary")}
           onClick={() => void leave()}
         >
           Home
         </button>
       </div>
-      <p className="mt-3 text-sm text-[#c9c3b6]">Esc goes home and turns the camera off.</p>
+      <p className="mt-3 text-sm text-muted">Esc goes home and turns the camera off.</p>
     </main>
   );
 }

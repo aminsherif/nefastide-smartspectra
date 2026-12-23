@@ -17,6 +17,7 @@ import {
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
+import { readCanvasColors } from "@/design/themes.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import {
   landmarksUsable,
@@ -26,7 +27,7 @@ import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
 import { useFocusHeading } from "./focus-heading";
-import { Wordmark } from "./screen";
+import { Wordmark, buttonClass } from "./screen";
 
 const USED = new Set<number>(USED_LANDMARKS);
 
@@ -370,16 +371,17 @@ export function CameraTestScreen({
       for (let index = 0; index < points.length; index += 1) {
         const point = points[index];
         if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+        const colors = readCanvasColors(canvas);
         const used = USED.has(index);
         if (highlightRef.current && !used) continue;
         const x = width - point.x;
         const y = point.y;
         ctx.beginPath();
-        ctx.fillStyle = used ? "#e7c27a" : "rgba(244,239,230,0.8)";
+        ctx.fillStyle = used ? colors.accent : colors.muted;
         ctx.arc(x, y, used ? 3.5 : 1.6, 0, Math.PI * 2);
         ctx.fill();
         if (showNumbersRef.current && used) {
-          ctx.fillStyle = "#f4efe6";
+          ctx.fillStyle = colors.ink;
           ctx.fillText(String(index), x + 5, y - 4);
         }
       }
@@ -629,7 +631,7 @@ export function CameraTestScreen({
       <header className="flex items-end justify-between gap-3">
         <div>
           <Wordmark />
-          <h1 ref={headingRef} tabIndex={-1} className="font-serif text-2xl text-ink">
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
             Camera test
           </h1>
         </div>
@@ -660,14 +662,14 @@ export function CameraTestScreen({
           <div className="mt-1 flex flex-wrap gap-2">
             <button
               type="button"
-              className="rounded-full border border-line px-3 py-1 text-sm text-ink"
+              className={buttonClass("secondary")}
               onClick={() => setShowNumbers((value) => !value)}
             >
               {showNumbers ? "Hide numbers" : "Show numbers"}
             </button>
             <button
               type="button"
-              className="rounded-full border border-line px-3 py-1 text-sm text-ink"
+              className={buttonClass("secondary")}
               onClick={() => setHighlightUsed((value) => !value)}
             >
               {highlightUsed ? "Show all points" : "Highlight used points"}
@@ -675,14 +677,14 @@ export function CameraTestScreen({
           </div>
         </div>
         <div className="flex min-h-0 flex-col">
-          <p className="font-serif text-3xl leading-tight text-ink">{promptText}</p>
+          <p className="text-3xl leading-tight text-ink">{promptText}</p>
           {!running && !result ? (
             <p className="mt-1 text-sm leading-snug text-muted">
               Sit about an arm's length from the webcam, with the light in front of your face, and keep
               your eyes in the upper half of the frame.
             </p>
           ) : null}
-          <p className="font-serif text-2xl text-accent">{clock(leftMs)}</p>
+          <p className="text-2xl text-accent">{clock(leftMs)}</p>
           {running && settle ? (
             <p className="text-xs text-muted">Settle, then hold. Samples start after that.</p>
           ) : null}
@@ -711,7 +713,7 @@ export function CameraTestScreen({
           ) : null}
           {judgment ? (
             <section className="mt-2 min-h-0">
-              <p className="font-serif text-2xl text-ink">{overallWord(judgment.overall)}</p>
+              <p className="text-2xl text-ink">{overallWord(judgment.overall)}</p>
               <ul className="mt-1 flex flex-col gap-0.5 text-xs leading-snug text-muted">
                 {judgment.items.map((item) => (
                   <li key={item.id}>
@@ -753,7 +755,7 @@ export function CameraTestScreen({
         {failure ? null : (
           <button
             type="button"
-            className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-accent-ink disabled:opacity-50"
+            className={`${buttonClass("primary")} disabled:opacity-50`}
             onClick={() => void start()}
             disabled={busy || running}
           >
@@ -762,7 +764,7 @@ export function CameraTestScreen({
         )}
         <button
           type="button"
-          className="rounded-full border border-line px-3 py-2 text-sm text-ink disabled:opacity-50"
+          className={`${buttonClass("secondary")} disabled:opacity-50`}
           onClick={() => void finish("stopped")}
           disabled={!running}
         >
@@ -770,7 +772,7 @@ export function CameraTestScreen({
         </button>
         <button
           type="button"
-          className="rounded-full border border-line px-3 py-2 text-sm text-ink disabled:opacity-50"
+          className={`${buttonClass("secondary")} disabled:opacity-50`}
           onClick={() => void save()}
           disabled={!result || running}
         >
@@ -778,7 +780,7 @@ export function CameraTestScreen({
         </button>
         <button
           type="button"
-          className="rounded-full border border-line px-3 py-2 text-sm text-ink disabled:opacity-50"
+          className={`${buttonClass("secondary")} disabled:opacity-50`}
           onClick={() => void saveSample()}
           disabled={recordedCount === 0 || running}
         >
@@ -786,7 +788,7 @@ export function CameraTestScreen({
         </button>
         <button
           type="button"
-          className="rounded-full border border-line px-3 py-2 text-sm text-ink"
+          className={buttonClass("secondary")}
           onClick={() => void back()}
         >
           Back

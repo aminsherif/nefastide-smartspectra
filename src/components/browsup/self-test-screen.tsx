@@ -36,7 +36,7 @@ import {
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
 import { useFocusHeading } from "./focus-heading";
-import { Wordmark } from "./screen";
+import { Wordmark, buttonClass } from "./screen";
 
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
@@ -716,12 +716,12 @@ export function SelfTestScreen({
         aria-hidden="true"
       />
       {label ? (
-        <p className="rounded-xl bg-[#f4efe6] px-4 py-3 text-center text-xl font-bold tracking-wide text-[#141820]">
+        <p className="rounded-xl bg-accent px-4 py-3 text-center text-xl font-bold tracking-wide text-accent-ink">
           {label}
         </p>
       ) : null}
       <Wordmark />
-      <h1 ref={headingRef} tabIndex={-1} className="font-serif text-2xl text-ink">
+      <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
         Self test
       </h1>
       <div
@@ -732,35 +732,35 @@ export function SelfTestScreen({
         <div className="min-h-0 overflow-y-auto pr-1">
           {mode === "calibrate" && running ? (
             <div className="mt-4">
-              <p className="font-serif text-3xl text-[#f4efe6]">{prompt}</p>
-              <p className="mt-2 text-lg text-[#e7c27a]">
+              <p className="text-3xl text-ink">{prompt}</p>
+              <p className="mt-2 text-lg text-accent">
                 {Math.max(0, Math.ceil(leftMs / 1000))} seconds left
               </p>
             </div>
           ) : null}
-          {mode === "retry" ? <p className="mt-4 text-lg text-[#e7c27a]">{note}</p> : null}
+          {mode === "retry" ? <p className="mt-4 text-lg text-accent">{note}</p> : null}
           {mode === "intro" ? (
             <div className="mt-4">
               {reused ? <p className="mb-3 text-sm text-muted">{REUSED_NOTE}</p> : null}
-              <p className="text-lg text-[#f4efe6]">
+              <p className="text-lg text-ink">
                 24 prompts, in a random order. Each one has a short get-ready, about 3 seconds to do
                 it, then a rest.
               </p>
-              <p className="mt-3 text-sm text-[#d9d3c7]">
+              <p className="mt-3 text-sm text-muted">
                 You will not see whether each one was right until the end.
               </p>
             </div>
           ) : null}
           {mode === "run" ? (
             <div className="mt-4">
-              <p className="text-sm text-[#c9c3b6]">
+              <p className="text-sm text-muted">
                 Prompt {promptNo} of {promptTotal}
               </p>
               <p className="instruction">{instruction}</p>
-              <p className="mt-2 font-serif text-2xl text-accent" aria-live="polite">
+              <p className="mt-2 text-2xl text-accent" aria-live="polite">
                 {paused ? "Paused" : cue}
               </p>
-              {blockText ? <p className="mt-3 text-lg text-[#f4efe6]">{blockText}</p> : null}
+              {blockText ? <p className="mt-3 text-lg text-ink">{blockText}</p> : null}
               <p className="sr-only" aria-live="polite">
                 {spoken}
               </p>
@@ -768,22 +768,22 @@ export function SelfTestScreen({
           ) : null}
           {mode === "repeat" ? (
             <div className="mt-4">
-              <p className="text-lg text-[#f4efe6]">
+              <p className="text-lg text-ink">
                 {repeatCount} not scored. {scoredCount} scored.
               </p>
-              <p className="mt-2 text-sm text-[#d9d3c7]">
+              <p className="mt-2 text-sm text-muted">
                 You can repeat the ones that were not scored, once.
               </p>
             </div>
           ) : null}
           {mode === "result" && report ? (
             <section className="mt-4" aria-live="polite">
-              <p className="font-serif text-3xl text-[#f4efe6]">
+              <p className="text-3xl text-ink">
                 {report.result === "no result" ? "No result" : report.summary}
               </p>
-              <p className="mt-2 text-sm text-[#f4efe6]">Scored: {report.scored}</p>
-              <p className="text-sm text-[#f4efe6]">Not scored: {report.notScored}</p>
-              {report.incomplete ? <p className="mt-2 text-lg text-[#e7c27a]">{INCOMPLETE_TEXT}</p> : null}
+              <p className="mt-2 text-sm text-ink">Scored: {report.scored}</p>
+              <p className="text-sm text-ink">Not scored: {report.notScored}</p>
+              {report.incomplete ? <p className="mt-2 text-lg text-accent">{INCOMPLETE_TEXT}</p> : null}
               <div className="mt-4 flex flex-col gap-1">
                 {PROMPT_SIGNALS.map((name) => {
                   const row = report.perSignal[name];
@@ -792,14 +792,14 @@ export function SelfTestScreen({
                       ? `${SIGNAL_LABEL[name]}: no result. Not scored: ${row.notScored}.`
                       : `${SIGNAL_LABEL[name]}: ${row.correct} correct out of ${row.scored} scored. Not scored: ${row.notScored}.`;
                   return (
-                    <p key={name} className="text-sm text-[#d9d3c7]">
+                    <p key={name} className="text-sm text-muted">
                       {line}
                     </p>
                   );
                 })}
               </div>
-              <table className="mt-4 w-full text-left text-sm text-[#d9d3c7]">
-                <caption className="mb-2 text-left text-[#f4efe6]">
+              <table className="mt-4 w-full text-left text-sm text-muted">
+                <caption className="mb-2 text-left text-ink">
                   Confusion table. Rows are the prompt. Columns are what BrowsUp read.
                 </caption>
                 <thead>
@@ -815,7 +815,7 @@ export function SelfTestScreen({
                 <tbody>
                   {PROMPT_SIGNALS.map((row) => (
                     <tr key={row}>
-                      <th className="py-1 pr-2 font-medium text-[#f4efe6]">{SIGNAL_LABEL[row]}</th>
+                      <th className="py-1 pr-2 font-medium text-ink">{SIGNAL_LABEL[row]}</th>
                       {PROMPT_SIGNALS.map((column) => (
                         <td key={column} className="px-1 py-1">
                           {report.confusion[row][column]}
@@ -825,15 +825,15 @@ export function SelfTestScreen({
                   ))}
                 </tbody>
               </table>
-              <p className="mt-3 text-sm text-[#f4efe6]">
+              <p className="mt-3 text-sm text-ink">
                 Median time to detection:{" "}
                 {report.medianDetectionMs == null
                   ? "not measured"
                   : `${(report.medianDetectionMs / 1000).toFixed(1)} s`}
                 .
               </p>
-              <p className="mt-3 text-sm text-[#f4efe6]">{SELF_TEST_DISCLAIMER}</p>
-              {savedPath ? <p className="mt-2 text-sm text-[#c9c3b6]">{savedPath}</p> : null}
+              <p className="mt-3 text-sm text-ink">{SELF_TEST_DISCLAIMER}</p>
+              {savedPath ? <p className="mt-2 text-sm text-muted">{savedPath}</p> : null}
             </section>
           ) : null}
         </div>
@@ -856,12 +856,12 @@ export function SelfTestScreen({
       {failure ? (
         <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
       ) : null}
-      {note && mode !== "retry" ? <p className="mt-2 text-sm text-[#e7c27a]">{note}</p> : null}
+      {note && mode !== "retry" ? <p className="mt-2 text-sm text-accent">{note}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
         {mode === "intro" ? (
           <button
             type="button"
-            className="rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820]"
+            className={buttonClass("primary")}
             onClick={beginFirst}
           >
             Begin
@@ -870,7 +870,7 @@ export function SelfTestScreen({
         {mode === "run" ? (
           <button
             type="button"
-            className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820]"
+            className={buttonClass("primary")}
             onClick={togglePause}
           >
             {paused ? "Resume" : "Pause"}
@@ -880,14 +880,14 @@ export function SelfTestScreen({
           <>
             <button
               type="button"
-              className="rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820]"
+              className={buttonClass("primary")}
               onClick={beginRepeat}
             >
               Repeat not scored
             </button>
             <button
               type="button"
-              className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
+              className={buttonClass("secondary")}
               onClick={() => showResults(trialsRef.current)}
             >
               Show results
@@ -897,7 +897,7 @@ export function SelfTestScreen({
         {mode === "result" ? (
           <button
             type="button"
-            className="rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820]"
+            className={buttonClass("primary")}
             onClick={() => void saveExport()}
           >
             Save results
@@ -906,7 +906,7 @@ export function SelfTestScreen({
         {mode === "retry" ? (
           <button
             type="button"
-            className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820]"
+            className={buttonClass("primary")}
             onClick={resetCalibration}
           >
             Try again
@@ -915,7 +915,7 @@ export function SelfTestScreen({
         {!running && !failure ? (
           <button
             type="button"
-            className="rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820] disabled:opacity-50"
+            className={`${buttonClass("primary")} disabled:opacity-50`}
             onClick={() => void start()}
             disabled={busy}
           >
@@ -924,7 +924,7 @@ export function SelfTestScreen({
         ) : null}
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          className={`${buttonClass("secondary")} disabled:opacity-50`}
           onClick={recalibrate}
           disabled={busy}
         >
@@ -932,13 +932,13 @@ export function SelfTestScreen({
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
+          className={buttonClass("secondary")}
           onClick={() => void leave()}
         >
           Home
         </button>
       </div>
-      <p className="mt-2 text-sm text-[#c9c3b6]">Esc stops and turns the camera off. Space pauses.</p>
+      <p className="mt-2 text-sm text-muted">Esc stops and turns the camera off. Space pauses.</p>
     </main>
   );
 }

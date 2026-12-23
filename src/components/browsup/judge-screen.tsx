@@ -16,9 +16,9 @@ import { ASL_NOTE, DRAFT_BADGE, cardsFor } from "@/practice/cards.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { useFocusHeading } from "./focus-heading";
 import { readThemePref, writeThemePref, type ThemeId } from "./prefs";
-import { SignalMeter, ThemePicker } from "./screen";
+import { SignalMeter, ThemePicker, Wordmark, buttonClass } from "./screen";
 import { SignalChart } from "./signal-chart";
-import { applyTheme } from "@/design/themes.mjs";
+import { applyTheme, readCanvasColors } from "@/design/themes.mjs";
 
 const REPO_URL = "https://github.com/aminsherif/nefastide-smartspectra";
 const INTRO =
@@ -76,15 +76,16 @@ function clock(ms: number) {
 function drawFace(canvas: HTMLCanvasElement, points: View["points"], showNumbers = false) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
+  const colors = readCanvasColors(canvas);
   const width = canvas.width;
   const height = canvas.height;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = "#1c1814";
+  ctx.fillStyle = colors.bg;
   ctx.fillRect(0, 0, width, height);
   const at = (index: number) => points[index] ?? null;
   const outline = OUTLINE.map(at);
   if (outline.some((point) => !point)) {
-    ctx.fillStyle = "#f4efe6";
+    ctx.fillStyle = colors.ink;
     ctx.font = "600 48px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -125,7 +126,7 @@ function drawFace(canvas: HTMLCanvasElement, points: View["points"], showNumbers
   const ry = Math.max(1, Math.abs(bottomP[1] - topP[1]) / 2);
   ctx.beginPath();
   ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-  ctx.strokeStyle = "#f4efe6";
+  ctx.strokeStyle = colors.ink;
   ctx.lineWidth = 3.5;
   ctx.stroke();
   for (const eye of [LEFT_EYE, RIGHT_EYE]) {
@@ -156,17 +157,17 @@ function drawFace(canvas: HTMLCanvasElement, points: View["points"], showNumbers
     ctx.moveTo(x0, y0);
     ctx.quadraticCurveTo(midX + liftX, midY + liftY, x2, y2);
     ctx.quadraticCurveTo(midX - liftX * 0.35, midY - liftY * 0.35, x0, y0);
-    ctx.fillStyle = "#f4efe6";
+    ctx.fillStyle = colors.ink;
     ctx.fill();
-    ctx.strokeStyle = "#f4efe6";
+    ctx.strokeStyle = colors.ink;
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(midX, midY + liftY * 0.15, Math.max(2.5, eyeW * 0.14), 0, Math.PI * 2);
-    ctx.fillStyle = "#1c1814";
+    ctx.fillStyle = colors.bg;
     ctx.fill();
   }
-  ctx.strokeStyle = "#e7c27a";
+  ctx.strokeStyle = colors.accent;
   ctx.lineWidth = 8;
   for (const brow of [LEFT_BROW, RIGHT_BROW]) {
     const [a, b] = brow.map(at);
@@ -187,11 +188,11 @@ function drawFace(canvas: HTMLCanvasElement, points: View["points"], showNumbers
     ctx.moveTo(x, y - 10);
     ctx.quadraticCurveTo(x + 8, y + 6, x, y + 16);
     ctx.quadraticCurveTo(x - 8, y + 6, x, y - 10);
-    ctx.strokeStyle = "#f4efe6";
+    ctx.strokeStyle = colors.ink;
     ctx.lineWidth = 2.5;
     ctx.stroke();
   }
-  ctx.fillStyle = "#e7c27a";
+  ctx.fillStyle = colors.accent;
   for (const point of points) {
     if (!point) continue;
     const [x, y] = map(point);
@@ -203,7 +204,7 @@ function drawFace(canvas: HTMLCanvasElement, points: View["points"], showNumbers
   ctx.font = "12px sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "bottom";
-  ctx.fillStyle = "#f4efe6";
+  ctx.fillStyle = colors.ink;
   for (const index of USED) {
     const point = points[index];
     if (!point) continue;
@@ -230,7 +231,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
   return (
     <section className="mt-2 min-w-0" aria-labelledby="grammar-contrast-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="grammar-contrast-title" className="text-sm font-semibold text-[#f4efe6]">
+        <h2 id="grammar-contrast-title" className="text-sm font-semibold text-ink">
           How the face changes the sentence
         </h2>
         <div className="flex gap-1" role="group" aria-label="Grammar language">
@@ -241,8 +242,8 @@ function GrammarContrast({ sentence }: { sentence: string }) {
               aria-pressed={language === name}
               className={
                 language === name
-                  ? "rounded-full bg-[#e7c27a] px-2.5 py-1 text-xs font-semibold text-[#141820]"
-                  : "rounded-full border border-[#8d7f6c] px-2.5 py-1 text-xs text-[#f4efe6]"
+                  ? buttonClass("primary")
+                  : buttonClass("secondary")
               }
               onClick={() => setLanguage(name)}
             >
@@ -252,7 +253,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
         </div>
       </div>
       {language === "ASL" ? (
-        <ul className="mt-1 grid gap-0.5 text-xs leading-snug text-[#c9c3b6]">
+        <ul className="mt-1 grid gap-0.5 text-xs leading-snug text-muted">
           {GRAMMAR_CONTRAST.map((row) => {
             const current = row.signal === active;
             return (
@@ -267,8 +268,8 @@ function GrammarContrast({ sentence }: { sentence: string }) {
         </ul>
       ) : (
         <div className="mt-1">
-          <p className="text-xs font-semibold text-[#e7c27a]">{DRAFT_BADGE}</p>
-          <ul className="mt-1 grid gap-0.5 text-xs leading-snug text-[#c9c3b6]">
+          <p className="text-xs font-semibold text-accent">{DRAFT_BADGE}</p>
+          <ul className="mt-1 grid gap-0.5 text-xs leading-snug text-muted">
             {eth.map((card) => {
               const current = card.signal === active;
               return (
@@ -283,7 +284,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
           </ul>
         </div>
       )}
-      <p className="mt-1 text-xs leading-snug text-[#c9c3b6]">{ASL_NOTE}</p>
+      <p className="mt-1 text-xs leading-snug text-muted">{ASL_NOTE}</p>
     </section>
   );
 }
@@ -420,7 +421,7 @@ export function JudgeScreen({
     const canvas = canvasRef.current;
     if (!canvas || !view) return;
     drawFace(canvas, view.points, showNumbers);
-  }, [view, showNumbers]);
+  }, [view, showNumbers, shownTheme]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -612,19 +613,27 @@ export function JudgeScreen({
   const showStartCue = builtin && !playing && index === 0 && views.length > 0;
   const heroClass =
     hero.length > 48
-      ? "font-serif text-3xl leading-tight text-[#f4efe6]"
-      : "font-serif text-4xl leading-tight text-[#f4efe6] sm:text-5xl";
+      ? "text-3xl leading-tight text-ink"
+      : "text-4xl leading-tight text-ink sm:text-5xl";
 
   return (
     <main className="mx-auto flex w-full max-w-[1280px] flex-col px-4 py-2 lg:h-[100dvh] lg:max-h-[720px] lg:overflow-hidden">
-      <p className="sticky top-0 z-30 -mx-4 flex items-center justify-center gap-3 bg-ink px-4 py-2 text-center text-lg font-bold tracking-wide text-accent-ink">
-        <span>BrowsUp</span>
-        <span aria-hidden="true">·</span>
-        <span>{label}</span>
-      </p>
-      <div className="mt-2 flex justify-end">
-        <ThemePicker value={shownTheme} onChange={chooseTheme} compact />
-      </div>
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle bg-panel px-4 py-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Wordmark />
+          <span className="rounded-md border border-line-subtle bg-raised px-2 py-1 text-xs font-semibold tracking-wide text-ink">
+            {label}
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <ThemePicker value={shownTheme} onChange={chooseTheme} compact />
+          {onBack ? (
+            <button type="button" className={buttonClass("secondary")} onClick={onBack}>
+              Back
+            </button>
+          ) : null}
+        </div>
+      </header>
       <p className="mt-2 max-w-4xl text-sm leading-snug text-muted">{INTRO}</p>
       <h1 ref={headingRef} tabIndex={-1} className={`mt-1 ${heroClass}`}>
         {hero}
@@ -633,7 +642,7 @@ export function JudgeScreen({
         {liveLine}
       </p>
       {view?.why && view.why !== hero ? (
-        <p className="mt-1 max-w-4xl text-base leading-snug text-[#f4efe6]">{view.why}</p>
+        <p className="mt-1 max-w-4xl text-base leading-snug text-ink">{view.why}</p>
       ) : null}
       <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 items-start gap-3 lg:grid-cols-2">
         <div>
@@ -641,7 +650,7 @@ export function JudgeScreen({
             ref={canvasRef}
             width={640}
             height={480}
-            className="mx-auto aspect-[4/3] w-full max-h-[220px] rounded-2xl bg-[#1c1814] lg:max-h-[240px]"
+            className="mx-auto aspect-[4/3] w-full max-h-[220px] rounded-2xl bg-panel lg:max-h-[240px]"
             aria-label={
               faceOn
                 ? showNumbers
@@ -650,7 +659,7 @@ export function JudgeScreen({
                 : "No face"
             }
           />
-          <p className="mt-1 text-center text-xs text-[#c9c3b6]">Drawn from the face points BrowsUp uses.</p>
+          <p className="mt-1 text-center text-xs text-muted">Drawn from the face points BrowsUp uses.</p>
         </div>
         <div className="flex min-h-0 min-w-0 flex-col lg:overflow-y-auto">
           {view ? <Meters meters={view.meters} /> : null}
@@ -663,7 +672,7 @@ export function JudgeScreen({
         </div>
       </div>
       <div className="mt-2">
-        <div className="flex items-baseline justify-between gap-3 text-sm text-[#f4efe6]">
+        <div className="flex items-baseline justify-between gap-3 text-sm text-ink">
           <p>
             {section ? `${sectionIndex + 1}. ${section.title}` : "Judge mode"}
           </p>
@@ -672,13 +681,13 @@ export function JudgeScreen({
           </p>
         </div>
         {showStartCue ? (
-          <p className="text-sm text-[#e7c27a]">Press Play to watch the sentence change.</p>
+          <p className="text-sm text-accent">Press Play to watch the sentence change.</p>
         ) : null}
-        <p className="text-xs leading-tight text-[#c9c3b6]">
+        <p className="text-xs leading-tight text-muted">
           {clock(duration)} · {frameCount} frames · {profileNote}
         </p>
         <div
-          className="relative mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#2a261f]"
+          className="relative mt-1 h-1.5 w-full overflow-hidden rounded-full bg-track"
           aria-hidden="true"
         >
           {sections.map((item, number) => {
@@ -706,7 +715,7 @@ export function JudgeScreen({
                     left: `${(span.start / duration) * 100}%`,
                     width: `${Math.max(0, ((span.end - span.start) / duration) * 100)}%`,
                     backgroundImage:
-                      "repeating-linear-gradient(90deg, transparent 0 2px, #141820 2px 4px)",
+                      "repeating-linear-gradient(90deg, transparent 0 2px, var(--paper) 2px 4px)",
                   }}
                 />
               ))
@@ -714,7 +723,7 @@ export function JudgeScreen({
         </div>
         <input
           type="range"
-          className="mt-1 h-6 w-full accent-[#e7c27a]"
+          className="mt-1 h-6 w-full accent-accent"
           min={0}
           max={Math.max(duration, 1)}
           step={1}
@@ -737,21 +746,21 @@ export function JudgeScreen({
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="rounded-full bg-[#e7c27a] px-6 py-2.5 text-base font-semibold text-[#141820] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4efe6]"
+          className={buttonClass("primary")}
           onClick={() => setPlaying((value) => !value)}
         >
           {playing ? "Pause" : "Play"}
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+          className={buttonClass("secondary")}
           onClick={() => setIndex(0)}
         >
           Restart
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+          className={buttonClass("secondary")}
           onClick={() => {
             setPlaying(false);
             setIndex((current) => Math.min(views.length - 1, current + 1));
@@ -767,8 +776,8 @@ export function JudgeScreen({
               aria-pressed={speed === rate}
               className={
                 speed === rate
-                  ? "rounded-full bg-[#e7c27a] px-3 py-2 text-sm font-semibold text-[#141820]"
-                  : "rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6]"
+                  ? buttonClass("primary")
+                  : buttonClass("secondary")
               }
               onClick={() => setSpeed(rate)}
             >
@@ -778,7 +787,7 @@ export function JudgeScreen({
         </div>
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+          className={buttonClass("secondary")}
           onClick={() => setShowNumbers((value) => !value)}
           aria-pressed={showNumbers}
         >
@@ -786,14 +795,14 @@ export function JudgeScreen({
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+          className={buttonClass("secondary")}
           onClick={download}
         >
           Save sample
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+          className={buttonClass("secondary")}
           onClick={() => fileRef.current?.click()}
         >
           Load sample
@@ -808,33 +817,24 @@ export function JudgeScreen({
         {builtin ? null : (
           <button
             type="button"
-            className="rounded-full border border-[#f4efe6] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+            className={buttonClass("secondary")}
             onClick={useBuiltin}
           >
             Built-in sample
           </button>
         )}
-        {onBack ? (
-          <button
-            type="button"
-            className="rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6]"
-            onClick={onBack}
-          >
-            Back
-          </button>
-        ) : null}
       </div>
       {builtin && builtinPhase === "loading" ? (
-        <p role="status" className="mt-2 text-sm text-[#c9c3b6]">
+        <p role="status" className="mt-2 text-sm text-muted">
           Loading simulated sample…
         </p>
       ) : null}
       {builtin && builtinPhase === "error" ? (
-        <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#e7c27a]">
+        <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-accent">
           <p>{builtinError}</p>
           <button
             type="button"
-            className="rounded-full border border-[#e7c27a] px-3 py-1 font-semibold text-[#e7c27a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+            className={buttonClass("secondary")}
             onClick={useBuiltin}
           >
             Retry
@@ -842,7 +842,7 @@ export function JudgeScreen({
         </div>
       ) : null}
       {loadError ? (
-        <p role="alert" className="mt-2 text-sm text-[#e7c27a]">
+        <p role="alert" className="mt-2 text-sm text-accent">
           {loadError}
         </p>
       ) : null}
@@ -858,8 +858,8 @@ export function JudgeScreen({
               aria-label={`${number + 1}. ${item.title}`}
               className={
                 current
-                  ? "rounded-full bg-[#e7c27a] px-2.5 py-1 text-sm font-semibold text-[#141820]"
-                  : "rounded-full border border-[#8d7f6c] px-2.5 py-1 text-sm text-[#f4efe6]"
+                  ? buttonClass("primary")
+                  : buttonClass("secondary")
               }
               onClick={() => jump(item.id)}
             >
@@ -871,7 +871,7 @@ export function JudgeScreen({
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-3 py-1 text-xs text-[#f4efe6]"
+          className={buttonClass("secondary")}
           aria-expanded={helpOpen}
           onClick={() => setHelpOpen((value) => !value)}
         >
@@ -879,7 +879,7 @@ export function JudgeScreen({
         </button>
       </div>
       {helpOpen ? (
-        <section aria-label="Keyboard shortcuts" className="mt-1 rounded-xl border border-[#8d7f6c] px-3 py-2 text-xs leading-snug text-[#f4efe6]">
+        <section aria-label="Keyboard shortcuts" className="mt-1 rounded-xl border border-line px-3 py-2 text-xs leading-snug text-ink">
           <h2 className="font-semibold">Keyboard shortcuts</h2>
           <ul className="mt-1 list-disc pl-4">
             <li>Space plays or pauses when no button is focused.</li>
@@ -893,7 +893,7 @@ export function JudgeScreen({
           </ul>
         </section>
       ) : null}
-      <p className="mt-1 text-xs text-[#c9c3b6]">
+      <p className="mt-1 text-xs text-muted">
         {`Space plays or pauses when no button is focused.${onBack ? " Esc goes home." : ""} R restarts. S or Right steps. A or Left steps back. 1 to 9 jump. Comma or period changes speed. ? lists shortcuts. `}
         <a className="underline" href={REPO_URL} rel="noreferrer">
           Source repository

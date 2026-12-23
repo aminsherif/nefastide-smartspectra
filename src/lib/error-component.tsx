@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { stopActiveSession } from "@/camera/active-session.mjs";
 import { useFocusHeading } from "@/components/browsup/focus-heading";
+import { buttonClass } from "@/components/browsup/screen";
 
 function publicErrorLine(error: unknown) {
   const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
@@ -22,16 +23,16 @@ export function AppErrorComponent({ error }: ErrorComponentProps) {
       className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-6 py-16"
       role="alert"
     >
-      <h1 ref={headingRef} tabIndex={-1} className="font-serif text-4xl text-ink">
+      <h1 ref={headingRef} tabIndex={-1} className="text-4xl text-ink">
         BrowsUp
       </h1>
-      <p className="mt-4 leading-relaxed text-[#d9d3c7]">
+      <p className="mt-4 leading-relaxed text-muted">
         This screen stopped. If a camera session was open, it was asked to stop.
       </p>
-      {detail ? <p className="mt-3 text-sm text-[#c9c3b6]">{detail}</p> : null}
+      {detail ? <p className="mt-3 text-sm text-muted">{detail}</p> : null}
       <button
         type="button"
-        className="mt-8 w-fit rounded-full bg-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#141820]"
+        className={`${buttonClass("primary")} w-fit mt-8`}
         onClick={() => window.location.reload()}
       >
         Reload

@@ -71,7 +71,7 @@ export function buttonClass(kind: "primary" | "secondary" | "ghost" = "primary")
   const base = "rounded-lg px-4 py-2 text-sm font-medium";
   if (kind === "secondary") return `${base} border border-line bg-panel text-ink hover:bg-raised`;
   if (kind === "ghost") return `${base} text-muted hover:bg-raised hover:text-ink`;
-  return `${base} bg-accent text-accent-ink`;
+  return `${base} border border-accent bg-accent text-accent-ink`;
 }
 
 export function ThemePicker({
@@ -117,13 +117,16 @@ export function ThemePicker({
 export function AppHeader({
   right,
   subtitle,
+  wide = false,
 }: {
   right?: ReactNode;
   subtitle?: ReactNode;
   wide?: boolean;
 }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-3">
+    <header
+      className={`flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-3 ${wide ? "max-w-4xl" : ""}`}
+    >
       <div className="min-w-0">
         <Wordmark />
         {subtitle ? <p className="mt-1 text-sm text-muted">{subtitle}</p> : null}

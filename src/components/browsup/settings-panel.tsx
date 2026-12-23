@@ -138,7 +138,7 @@ export function SettingsPanel({
           autoComplete="off"
           value={draftKey}
           onChange={(event) => onDraftKey(event.target.value)}
-          className="rounded-lg border border-line-subtle bg-panel px-3 py-2 text-ink"
+          className="rounded-lg border border-line bg-panel px-3 py-2 text-ink"
         />
         <label className="flex items-start gap-3 text-sm text-ink">
           <input
@@ -173,7 +173,7 @@ export function SettingsPanel({
           id="camera"
           value={prefs.cameraId}
           onChange={(event) => onChange({ ...prefs, cameraId: event.target.value })}
-          className="rounded-lg border border-line-subtle bg-panel px-3 py-2 text-ink"
+          className="rounded-lg border border-line bg-panel px-3 py-2 text-ink"
         >
           <option value="">Default camera</option>
           {cameras.map((camera) => (

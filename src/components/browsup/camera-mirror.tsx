@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { cueFromValidation } from "@/quality-cues.mjs";
+import { buttonClass } from "./screen";
 
 const CUE_TEXT: Record<string, string> = {
   ready: "The face is in view.",
@@ -237,7 +238,7 @@ export function CameraMirror({
       <div className="mt-2 flex flex-wrap gap-3">
         <button
           type="button"
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink disabled:opacity-50"
+          className={`${buttonClass("primary")} disabled:opacity-50`}
           onClick={() => void start()}
           disabled={busy || live}
         >
@@ -245,7 +246,7 @@ export function CameraMirror({
         </button>
         <button
           type="button"
-          className="rounded-lg border border-line bg-panel px-4 py-2 text-sm text-ink disabled:opacity-50"
+          className={`${buttonClass("secondary")} disabled:opacity-50`}
           onClick={() => void stop()}
           disabled={busy || !live}
         >
