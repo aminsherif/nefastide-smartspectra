@@ -40,7 +40,7 @@ export const MIN_SEPARATION = 0.02;
 const BLINK_OPEN_FRAC = 0.5;
 
 /** Head meter reaches 1 at this much of the face axis. */
-const METER_SPAN = 0.25;
+export const METER_SPAN = 0.25;
 
 /**
  * @typedef {"neutral" | "up" | "lowered" | "shake" | "nod" | "unknown"} FaceState

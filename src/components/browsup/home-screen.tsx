@@ -8,23 +8,25 @@ export function HomeScreen({
   draftKey,
   onSettings,
   onCameraTest,
+  onLiveMirror,
 }: {
   prefs: Prefs;
   draftKey: string;
   onSettings: () => void;
   onCameraTest: () => void;
+  onLiveMirror: () => void;
 }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "c" && event.key !== "C") return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-      onCameraTest();
+      if (event.key === "c" || event.key === "C") onCameraTest();
+      if (event.key === "l" || event.key === "L") onLiveMirror();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onCameraTest]);
+  }, [onCameraTest, onLiveMirror]);
 
   return (
     <Screen>
@@ -37,6 +39,14 @@ export function HomeScreen({
       <button
         type="button"
         className="mt-8 w-fit rounded-full bg-[#e7c27a] px-5 py-2.5 text-sm font-medium text-[#141820]"
+        onClick={onLiveMirror}
+      >
+        Live mirror
+      </button>
+      <p className="mt-2 text-sm text-[#c9c3b6]">Or press L.</p>
+      <button
+        type="button"
+        className="mt-4 w-fit rounded-full border border-[#3a3428] px-5 py-2.5 text-sm text-[#f4efe6]"
         onClick={onCameraTest}
       >
         Camera test

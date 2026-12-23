@@ -21,9 +21,10 @@ export const FPS_WINDOW_MS = 1_000;
 export const MIN_AVERAGE_FPS = 25;
 export const MIN_BROW_RAISE_PCT = 15;
 export const MIN_BROW_LOWER_PCT = 5;
+export const MIN_FACE_READINGS = 15;
 
 export const FPS_DEFINITION =
-  "Average frame rate is (frames − 1) ÷ seconds after the first 2 seconds. Lowest frame rate is the smallest number of frames in any full 1 second window after that warm-up.";
+  "Average camera frame rate is (camera frames − 1) ÷ seconds after the first 2 seconds. Lowest camera frame rate is the smallest number of frames in any full 1 second window after that warm-up. Face readings per second use landmark entries the same way and do not decide pass or fail.";
 
 /**
  * Landmark indexes used by the camera test.
@@ -150,6 +151,66 @@ export function fpsStats(stamps) {
 }
 
 /**
+ * One stamp per newly presented camera frame. A jump in the frame counter is
+ * spread evenly across the gap, which is the fallback when the preview cannot
+ * report each frame on its own.
+ * @param {unknown} samples
+ * @returns {number[]}
+ */
+export function stampsFromPlayback(samples) {
+  if (!Array.isArray(samples)) return [];
+  /** @type {number[]} */
+  const stamps = [];
+  /** @type {number | null} */
+  let prevT = null;
+  /** @type {number | null} */
+  let prevN = null;
+  for (const sample of samples) {
+    const record =
+      sample && typeof sample === "object" ? /** @type {Record<string, unknown>} */ (sample) : null;
+    const tMs = finiteStamp(record?.tMs);
+    const total = finiteStamp(record?.totalFrames);
+    if (tMs == null || total == null) continue;
+    if (prevT == null || prevN == null) {
+      prevT = tMs;
+      prevN = total;
+      continue;
+    }
+    const added = Math.round(total - prevN);
+    const span = tMs - prevT;
+    if (added > 0 && span > 0) {
+      const count = Math.min(added, 240);
+      for (let index = 1; index <= count; index += 1) {
+        stamps.push(prevT + (span * index) / added);
+      }
+    }
+    prevT = tMs;
+    prevN = total;
+  }
+  return stamps;
+}
+
+/**
+ * @param {unknown} value
+ * @returns {number | null}
+ */
+function finiteStamp(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Face readings under 15 per second are a warning, never a pass or a fail.
+ * @param {unknown} perSecond
+ */
+export function faceReadingNote(perSecond) {
+  if (typeof perSecond !== "number" || !Number.isFinite(perSecond)) return "";
+  if (perSecond < MIN_FACE_READINGS) {
+    return "Face readings are under 15 per second. This does not fail the test.";
+  }
+  return "";
+}
+
+/**
  * @param {unknown} code
  */
 export function errorMeaning(code) {
@@ -215,7 +276,7 @@ export function judgeCameraTest(input) {
     items.push(
       judgeItem(
         "fps",
-        "Average frame rate",
+        "Average camera frame rate",
         "not-measured",
         "No frame rate was measured.",
         "Run the full test with the camera on.",
@@ -223,13 +284,13 @@ export function judgeCameraTest(input) {
     );
   } else if (fps >= MIN_AVERAGE_FPS) {
     items.push(
-      judgeItem("fps", "Average frame rate", "pass", `${fps.toFixed(1)} frames per second.`, ""),
+      judgeItem("fps", "Average camera frame rate", "pass", `${fps.toFixed(1)} frames per second.`, ""),
     );
   } else {
     items.push(
       judgeItem(
         "fps",
-        "Average frame rate",
+        "Average camera frame rate",
         "fail",
         `${fps.toFixed(1)} frames per second. Need at least ${MIN_AVERAGE_FPS}.`,
         "Close other camera apps and keep the camera near 30 frames per second.",
@@ -365,6 +426,11 @@ export function toSavedResult(input) {
       ? /** @type {Record<string, unknown>} */ (src.judgment)
       : null;
   const errors = Array.isArray(src.errors) ? src.errors : [];
+  const faceReadings =
+    src.faceReadings && typeof src.faceReadings === "object"
+      ? /** @type {Record<string, unknown>} */ (src.faceReadings)
+      : {};
+  const facePerSecond = savedNumber(faceReadings.perSecond);
   return {
     appVersion: shortText(src.appVersion),
     sdkVersion: shortText(src.sdkVersion),
@@ -397,6 +463,10 @@ export function toSavedResult(input) {
       eyelidDropPct: savedNumber(brows.eyelidDropPct),
     },
     faceShare: savedNumber(src.faceShare),
+    faceReadings: {
+      perSecond: facePerSecond,
+      warning: facePerSecond == null ? "" : faceReadingNote(facePerSecond),
+    },
     judgment: judgment
       ? {
           overall: shortText(judgment.overall),

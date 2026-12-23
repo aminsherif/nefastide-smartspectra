@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { measureBrows } from "../face-engine/geometry.mjs";
 import { faceMetricIds } from "../stability-gate.mjs";
 import { stopActiveSession } from "./active-session.mjs";
 import {
@@ -9,6 +10,8 @@ import {
   captureConstraints,
   createFaceSession,
   decodeFaceFrame,
+  decodeFaceFrames,
+  landmarkEntryTimes,
   scaleLandmarkPoints,
 } from "./face-session.mjs";
 
@@ -100,7 +103,7 @@ function fakeSdk() {
  *   createSdk?: (options: { apiKey: string, requestedMetrics: number[], enableTelemetry: false }) => unknown,
  *   decodeMetrics?: (buf: Uint8Array) => unknown,
  *   now?: () => number,
- *   onFrame?: (frame: { points?: { x: number, y: number }[], tMs?: number, talking?: boolean, width?: number, height?: number }) => void,
+ *   onFrame?: (frame: { points?: ({ x: number, y: number } | null)[], tMs?: number, talking?: boolean, stable?: boolean, reset?: boolean, width?: number, height?: number }) => void,
  *   onQuality?: (code: unknown) => void,
  *   onError?: (info: { code: unknown, message: string, reconnect: false }) => void,
  *   onFps?: (fps: number) => void,
@@ -167,17 +170,95 @@ test("landmark scale follows the SDK float type and does not assume a count", ()
     ).length,
     3,
   );
-  assert.equal(
-    scaleLandmarkPoints(
-      [
-        { x: 0.2, y: 0.2 },
-        { x: 100, y: 0 },
-      ],
-      640,
-      480,
-    )[1].x,
-    100,
+  const mixed = scaleLandmarkPoints(
+    [
+      { x: 0.2, y: 0.2 },
+      { x: 100, y: 0 },
+    ],
+    640,
+    480,
   );
+  assert.equal(mixed[1]?.x, 100);
+  const kept = scaleLandmarkPoints(
+    [{ x: 0.5, y: 0.25 }, { nope: true }, null, { x: 0.25, y: 0.5 }],
+    640,
+    480,
+  );
+  assert.equal(kept.length, 4);
+  assert.deepEqual(kept[0], { x: 320, y: 120 });
+  assert.equal(kept[1], null);
+  assert.equal(kept[2], null);
+  assert.deepEqual(kept[3], { x: 160, y: 240 });
+  /** @type {({ x: number, y: number } | null)[]} */
+  const hole = Array.from({ length: 40 }, () => ({ x: 0.2, y: 0.2 }));
+  hole[33] = null;
+  assert.equal(measureBrows(hole), null);
+});
+
+test("each landmark entry becomes one frame, with repeated times spaced out", () => {
+  const entries = [10, 20, 30, 40, 50].map((ms) => ({
+    value: [{ x: 0.5, y: 0.25 }],
+    stable: true,
+    reset: false,
+    timestamp: ms * 1000,
+  }));
+  const distinct = decodeFaceFrames(
+    { face: { landmarks: entries, talking: [{ detected: true }] } },
+    50_000,
+    640,
+    480,
+    { lastPacketMs: 0, lastEmittedMs: 0 },
+  );
+  assert.deepEqual(
+    distinct.frames.map((frame) => frame.tMs),
+    [10, 20, 30, 40, 50],
+  );
+  assert.equal(new Set(distinct.frames.map((frame) => frame.tMs)).size, 5);
+  const repeated = [100, 100, 100, 100, 100].map((ms) => ({
+    value: [{ x: 1, y: 1 }],
+    stable: true,
+    reset: false,
+    timestamp: ms * 1000,
+  }));
+  const spaced = decodeFaceFrames(
+    { face: { landmarks: repeated, talking: [] } },
+    100_000,
+    640,
+    480,
+    { lastPacketMs: 0, lastEmittedMs: 0 },
+  );
+  assert.deepEqual(
+    spaced.frames.map((frame) => frame.tMs),
+    [20, 40, 60, 80, 100],
+  );
+  const missing = decodeFaceFrames(
+    {
+      face: {
+        landmarks: [
+          { value: [{ x: 2, y: 2 }], stable: true, reset: false },
+          { value: [{ x: 3, y: 3 }], stable: false, reset: false },
+        ],
+        talking: [],
+      },
+    },
+    80_000,
+    32,
+    16,
+    { lastPacketMs: 40, lastEmittedMs: 40 },
+  );
+  assert.deepEqual(
+    missing.frames.map((frame) => frame.tMs),
+    landmarkEntryTimes([null, null], 80, 40, 40),
+  );
+  assert.deepEqual(missing.frames.map((frame) => frame.tMs), [60, 80]);
+  const empty = decodeFaceFrames({ face: { landmarks: [], talking: [] } }, 90_000, 640, 480, {
+    lastPacketMs: 80,
+    lastEmittedMs: 80,
+  });
+  assert.equal(empty.frames.length, 1);
+  assert.deepEqual(empty.frames[0].points, []);
+  assert.equal(empty.frames[0].stable, false);
+  assert.equal(empty.frames[0].tMs > 80, true);
 });
 
 test("decode keeps the latest talking flag and landmark timestamp", () => {
@@ -347,7 +428,7 @@ test("Escape, error 14, and page close stop every track and do not reconnect", a
 });
 
 test("metrics decode into a plain frame and a measured frame rate", async () => {
-  /** @type {{ points?: { x: number, y: number }[], tMs?: number, talking?: boolean, width?: number, height?: number, code?: unknown }[]} */
+  /** @type {{ points?: ({ x: number, y: number } | null)[], tMs?: number, talking?: boolean, width?: number, height?: number, code?: unknown }[]} */
   const frames = [];
   /** @type {number[]} */
   const rates = [];
@@ -401,6 +482,47 @@ test("metrics decode into a plain frame and a measured frame rate", async () => 
   assert.equal(rates.at(-1), 1);
   await session.stop();
   await stopActiveSession();
+});
+
+test("the session emits one frame per landmark entry", async () => {
+  /** @type {number[]} */
+  const times = [];
+  /** @type {number[]} */
+  const counts = [];
+  let call = 0;
+  const { session, sdk } = harness({
+    decodeMetrics() {
+      call += 1;
+      if (call === 3) return { face: { landmarks: [], talking: [] } };
+      const ms = call * 200;
+      return {
+        face: {
+          landmarks: [0, 1, 2, 3, 4].map(() => ({
+            value: [{ x: 0.2, y: 0.2 }],
+            stable: true,
+            reset: false,
+            timestamp: ms * 1000,
+          })),
+          talking: [],
+        },
+      };
+    },
+    onFrame(frame) {
+      times.push(frame.tMs ?? -1);
+      counts.push(Array.isArray(frame.points) ? frame.points.length : -1);
+    },
+  });
+  await session.start(consent);
+  sdk.handlers.metrics(new Uint8Array([1]), 200_000);
+  sdk.handlers.metrics(new Uint8Array([2]), 400_000);
+  sdk.handlers.metrics(new Uint8Array([3]), 500_000);
+  assert.equal(times.length, 11);
+  assert.equal(new Set(times).size, times.length);
+  assert.deepEqual(times.slice(0, 5), [196, 197, 198, 199, 200]);
+  assert.deepEqual(times.slice(5, 10), [240, 280, 320, 360, 400]);
+  assert.equal(times[10] > 400, true);
+  assert.equal(counts[10], 0);
+  await session.stop();
 });
 
 test("consent and a missing key never open the camera", async () => {

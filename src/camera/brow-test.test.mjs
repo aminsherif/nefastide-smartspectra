@@ -5,12 +5,14 @@ import {
   MIN_AVERAGE_FPS,
   MIN_BROW_LOWER_PCT,
   MIN_BROW_RAISE_PCT,
+  faceReadingNote,
   faceShare,
   fpsStats,
   judgeCameraTest,
   measureBrows,
   median,
   promptAt,
+  stampsFromPlayback,
   summarizeBrows,
   toSavedResult,
 } from "./brow-test.mjs";
@@ -98,6 +100,46 @@ test("saved JSON keeps numbers and drops landmarks and keys", () => {
   assert.equal(saved.errors[0].code, 14);
   assert.equal("apiKey" in saved, false);
   assert.equal("landmarks" in saved, false);
+});
+
+test("camera frame rate is separate from face readings", () => {
+  const camera = [];
+  for (let t = 0; t <= 5000; t += 40) camera.push(t);
+  const faces = [];
+  for (let t = 0; t <= 5000; t += 100) faces.push(t);
+  const cameraRate = fpsStats(camera);
+  const faceRate = fpsStats(faces);
+  assert.equal(cameraRate.average, 25);
+  assert.equal(faceRate.average, 10);
+  assert.equal(
+    judgeCameraTest({ ...good, averageFps: cameraRate.average }).overall,
+    "pass",
+  );
+  assert.match(faceReadingNote(faceRate.average), /under 15/);
+  assert.match(faceReadingNote(faceRate.average), /not fail/);
+  assert.equal(faceReadingNote(30), "");
+  assert.equal(faceReadingNote(null), "");
+  assert.deepEqual(
+    stampsFromPlayback([
+      { tMs: 0, totalFrames: 0 },
+      { tMs: 100, totalFrames: 5 },
+    ]),
+    [20, 40, 60, 80, 100],
+  );
+  const saved = toSavedResult({
+    ...good,
+    ended: "finished",
+    fps: { average: cameraRate.average, lowest: cameraRate.lowest },
+    faceReadings: { perSecond: faceRate.average, warning: "ignored" },
+    landmarks: [{ x: 1, y: 2 }],
+    apiKey: "super-secret-key",
+  });
+  const text = JSON.stringify(saved);
+  assert.equal(saved.faceReadings.perSecond, 10);
+  assert.match(saved.faceReadings.warning, /under 15/);
+  assert.equal(text.includes("landmarks"), false);
+  assert.equal(text.includes("super-secret-key"), false);
+  assert.equal(text.includes("ignored"), false);
 });
 
 test("frame rate maths uses the warm-up and full one second windows", () => {

@@ -25,7 +25,7 @@ export const NORMALIZED_ABS_LIMIT = 1.5;
  * @typedef {{ x: number, y: number }} LandmarkPoint
  * @typedef {{
  *   tMs: number,
- *   points: LandmarkPoint[],
+ *   points: (LandmarkPoint | null)[],
  *   stable: boolean,
  *   reset: boolean,
  *   talking: boolean,
@@ -85,24 +85,25 @@ function asRecord(value) {
 }
 
 /**
+ * A missing or non-finite point stays at its index as null. Dropping it would
+ * shift every later landmark number. Readers treat null as missing.
  * @param {unknown} points
  * @param {unknown} width
  * @param {unknown} height
- * @returns {LandmarkPoint[]}
+ * @returns {(LandmarkPoint | null)[]}
  */
 export function scaleLandmarkPoints(points, width, height) {
   const list = Array.isArray(points) ? points : [];
-  /** @type {LandmarkPoint[]} */
-  const finite = [];
+  /** @type {(LandmarkPoint | null)[]} */
+  const slots = [];
   for (const point of list) {
     const record = asRecord(point);
-    if (!record) continue;
-    const x = finiteNumber(record.x);
-    const y = finiteNumber(record.y);
-    if (x == null || y == null) continue;
-    finite.push({ x, y });
+    const x = record ? finiteNumber(record.x) : null;
+    const y = record ? finiteNumber(record.y) : null;
+    slots.push(x == null || y == null ? null : { x, y });
   }
-  if (finite.length === 0) return [];
+  const finite = slots.filter((point) => point != null);
+  if (finite.length === 0) return slots;
   const normalized = finite.every(
     (point) =>
       Math.abs(point.x) <= NORMALIZED_ABS_LIMIT && Math.abs(point.y) <= NORMALIZED_ABS_LIMIT,
@@ -111,12 +112,150 @@ export function scaleLandmarkPoints(points, width, height) {
   const frameHeight = finiteNumber(height);
   const safeWidth = frameWidth != null && frameWidth > 0 ? frameWidth : 0;
   const safeHeight = frameHeight != null && frameHeight > 0 ? frameHeight : 0;
-  if (!normalized) return finite.map((point) => ({ x: point.x, y: point.y }));
-  return finite.map((point) => ({ x: point.x * safeWidth, y: point.y * safeHeight }));
+  if (!normalized) return slots;
+  return slots.map((point) =>
+    point == null ? null : { x: point.x * safeWidth, y: point.y * safeHeight },
+  );
 }
 
 /**
- * Prefer the landmark timestamp (microseconds). Fall back to the metrics event time.
+ * @param {unknown} value
+ * @returns {number | null}
+ */
+function microsToMs(value) {
+  const micros = finiteNumber(value);
+  return micros == null ? null : micros / 1000;
+}
+
+/**
+ * @param {(number | null)[]} raw
+ * @param {number | null} lastEmitted
+ */
+function timesIncrease(raw, lastEmitted) {
+  let prev = lastEmitted;
+  for (const time of raw) {
+    if (time == null || (prev != null && time <= prev)) return false;
+    prev = time;
+  }
+  return raw.length > 0;
+}
+
+/**
+ * Place one time per landmark entry. Usable timestamps stay.
+ * Missing or repeated timestamps are spaced evenly from the previous packet
+ * to this packet. The result never repeats a timestamp.
+ * @param {(number | null)[]} raw
+ * @param {number | null} packetMs
+ * @param {number | null} lastPacket
+ * @param {number | null} lastEmitted
+ * @returns {number[]}
+ */
+export function landmarkEntryTimes(raw, packetMs, lastPacket, lastEmitted) {
+  const count = raw.length;
+  if (count === 0) return [];
+  if (timesIncrease(raw, lastEmitted)) {
+    return raw.map((time) => /** @type {number} */ (time));
+  }
+  let end = packetMs;
+  for (const time of raw) {
+    if (time != null && (end == null || time > end)) end = time;
+  }
+  const start =
+    lastPacket != null
+      ? lastPacket
+      : lastEmitted != null
+        ? lastEmitted
+        : end != null
+          ? end - count
+          : 0;
+  const finish = end != null && end > start ? end : start + count;
+  const span = finish - start;
+  /** @type {number[]} */
+  const times = [];
+  let prev = lastEmitted;
+  for (let index = 0; index < count; index += 1) {
+    let time = start + (span * (index + 1)) / count;
+    if (prev != null && time <= prev) time = prev + 1;
+    times.push(time);
+    prev = time;
+  }
+  return times;
+}
+
+/**
+ * One frame per landmark entry, in list order, with its own time.
+ * A packet with no landmark entries still returns one frame and no face.
+ * @param {unknown} metrics
+ * @param {unknown} fallbackTimestampUs
+ * @param {number} width
+ * @param {number} height
+ * @param {{ lastPacketMs?: number | null, lastEmittedMs?: number | null }} [cursor]
+ * @returns {{ frames: FaceFrame[], lastPacketMs: number, lastEmittedMs: number }}
+ */
+export function decodeFaceFrames(metrics, fallbackTimestampUs, width, height, cursor = {}) {
+  const root = asRecord(metrics);
+  const face = asRecord(root?.face);
+  const landmarks = Array.isArray(face?.landmarks) ? face.landmarks : [];
+  const talkingList = Array.isArray(face?.talking) ? face.talking : [];
+  const lastTalk = talkingList.length ? asRecord(talkingList[talkingList.length - 1]) : null;
+  const talking = lastTalk?.detected === true;
+  const lastEmitted = finiteNumber(cursor.lastEmittedMs);
+  const lastPacket = finiteNumber(cursor.lastPacketMs);
+  const packetMs = microsToMs(fallbackTimestampUs);
+
+  if (landmarks.length === 0) {
+    const tMs =
+      packetMs != null && (lastEmitted == null || packetMs > lastEmitted)
+        ? packetMs
+        : (lastEmitted ?? packetMs ?? 0) + 1;
+    return {
+      frames: [
+        {
+          tMs,
+          points: [],
+          stable: false,
+          reset: false,
+          talking,
+          width,
+          height,
+        },
+      ],
+      lastPacketMs: packetMs ?? tMs,
+      lastEmittedMs: tMs,
+    };
+  }
+
+  /** @type {{ points: (LandmarkPoint | null)[], stable: boolean, reset: boolean, rawMs: number | null }[]} */
+  const entries = landmarks.map((item) => {
+    const record = asRecord(item);
+    return {
+      points: scaleLandmarkPoints(record?.value, width, height),
+      stable: record?.stable === true,
+      reset: record?.reset === true,
+      rawMs: record ? microsToMs(record.timestamp) : null,
+    };
+  });
+  const times = landmarkEntryTimes(
+    entries.map((entry) => entry.rawMs),
+    packetMs,
+    lastPacket,
+    lastEmitted,
+  );
+  const frames = entries.map((entry, index) => ({
+    tMs: times[index] ?? index,
+    points: entry.points,
+    stable: entry.stable,
+    reset: entry.reset,
+    talking,
+    width,
+    height,
+  }));
+  const lastT = frames[frames.length - 1]?.tMs ?? 0;
+  return { frames, lastPacketMs: packetMs ?? lastT, lastEmittedMs: lastT };
+}
+
+/**
+ * Latest frame in a packet. Prefer decodeFaceFrames when a packet has several entries.
  * @param {unknown} metrics
  * @param {unknown} fallbackTimestampUs
  * @param {number} width
@@ -124,25 +263,8 @@ export function scaleLandmarkPoints(points, width, height) {
  * @returns {FaceFrame}
  */
 export function decodeFaceFrame(metrics, fallbackTimestampUs, width, height) {
-  const root = asRecord(metrics);
-  const face = asRecord(root?.face);
-  const landmarks = Array.isArray(face?.landmarks) ? face.landmarks : [];
-  const latest = landmarks.length ? asRecord(landmarks[landmarks.length - 1]) : null;
-  const points = scaleLandmarkPoints(latest?.value, width, height);
-  const fromLandmark = latest ? finiteNumber(latest.timestamp) : null;
-  const fromEvent = finiteNumber(fallbackTimestampUs);
-  const micros = fromLandmark ?? fromEvent;
-  const talkingList = Array.isArray(face?.talking) ? face.talking : [];
-  const lastTalk = talkingList.length ? asRecord(talkingList[talkingList.length - 1]) : null;
-  return {
-    tMs: micros == null ? 0 : micros / 1000,
-    points,
-    stable: latest?.stable === true,
-    reset: latest?.reset === true,
-    talking: lastTalk?.detected === true,
-    width,
-    height,
-  };
+  const batch = decodeFaceFrames(metrics, fallbackTimestampUs, width, height);
+  return batch.frames[batch.frames.length - 1];
 }
 
 /**
@@ -338,6 +460,10 @@ export function createFaceSession(options = {}) {
   let chain = Promise.resolve();
   /** @type {number[]} */
   const arrivals = [];
+  /** @type {number | null} */
+  let lastPacketMs = null;
+  /** @type {number | null} */
+  let lastEmittedMs = null;
   let keyInUse = "";
   /** @type {((buf: Uint8Array) => unknown) | null} */
   let decoder = typeof options.decodeMetrics === "function" ? options.decodeMetrics : null;
@@ -365,10 +491,15 @@ export function createFaceSession(options = {}) {
    */
   function emitFrame(decoded, timestampUs, size) {
     if (phase !== "running" && phase !== "starting") return;
-    const frame = decodeFaceFrame(decoded, timestampUs, size.width, size.height);
+    const batch = decodeFaceFrames(decoded, timestampUs, size.width, size.height, {
+      lastPacketMs,
+      lastEmittedMs,
+    });
+    lastPacketMs = batch.lastPacketMs;
+    lastEmittedMs = batch.lastEmittedMs;
     arrivals.push(now());
     if (arrivals.length > 30) arrivals.splice(0, arrivals.length - 30);
-    options.onFrame?.(frame);
+    for (const frame of batch.frames) options.onFrame?.(frame);
     options.onFps?.(fpsFromStamps(arrivals));
   }
 
@@ -439,6 +570,9 @@ export function createFaceSession(options = {}) {
     if (!apiKey) throw coded("key-missing", publicLine("key-missing"));
     phase = "starting";
     keyInUse = apiKey;
+    lastPacketMs = null;
+    lastEmittedMs = null;
+    arrivals.length = 0;
     registerSessionStop(stop);
     /** @type {unknown} */
     let localStream = null;

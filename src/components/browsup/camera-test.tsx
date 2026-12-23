@@ -4,11 +4,13 @@ import {
   TEST_MS,
   USED_LANDMARKS,
   errorMeaning,
+  faceReadingNote,
   faceShare,
   fpsStats,
   judgeCameraTest,
   measureBrows,
   promptAt,
+  stampsFromPlayback,
   summarizeBrows,
   toSavedResult,
 } from "@/camera/brow-test.mjs";
@@ -19,8 +21,12 @@ const USED = new Set<number>(USED_LANDMARKS);
 
 type Ended = "finished" | "stopped" | "error";
 
+type Point = { x: number; y: number } | null;
+
 type Samples = {
-  stamps: number[];
+  cameraStamps: number[];
+  faceStamps: number[];
+  quality: { tMs: number; totalFrames: number }[];
   neutralRaise: number[];
   neutralLower: number[];
   raise: number[];
@@ -35,7 +41,9 @@ type Saved = ReturnType<typeof toSavedResult>;
 
 function emptySamples(): Samples {
   return {
-    stamps: [],
+    cameraStamps: [],
+    faceStamps: [],
+    quality: [],
     neutralRaise: [],
     neutralLower: [],
     raise: [],
@@ -70,6 +78,18 @@ function overallWord(overall: string) {
   return "Not complete";
 }
 
+function ratesOf(samples: Samples) {
+  const camera =
+    samples.cameraStamps.length > 0
+      ? fpsStats(samples.cameraStamps)
+      : fpsStats(stampsFromPlayback(samples.quality));
+  return { camera, face: fpsStats(samples.faceStamps) };
+}
+
+function rateText(value: number | null) {
+  return value == null ? "not measured" : value.toFixed(1);
+}
+
 function pushCap(list: number[], value: number) {
   list.push(value);
   if (list.length > 8000) list.splice(0, list.length - 8000);
@@ -93,7 +113,7 @@ export function CameraTestScreen({
   const sessionRef = useRef<ReturnType<typeof createFaceSession> | null>(null);
   const unbindRef = useRef<(() => void) | null>(null);
   const samplesRef = useRef<Samples>(emptySamples());
-  const pointsRef = useRef<{ x: number; y: number }[]>([]);
+  const pointsRef = useRef<Point[]>([]);
   const startedAtRef = useRef(0);
   const endedRef = useRef<Ended | "">("");
   const runningRef = useRef(false);
@@ -106,6 +126,8 @@ export function CameraTestScreen({
   const [note, setNote] = useState("");
   const [liveFps, setLiveFps] = useState("not measured");
   const [liveLow, setLiveLow] = useState("not measured");
+  const [liveFaceRate, setLiveFaceRate] = useState("not measured");
+  const [faceNote, setFaceNote] = useState("");
   const [liveFace, setLiveFace] = useState("not measured");
   const [liveRaise, setLiveRaise] = useState<number | null>(null);
   const [liveLower, setLiveLower] = useState<number | null>(null);
@@ -146,11 +168,11 @@ export function CameraTestScreen({
     }
     const samples = samplesRef.current;
     const brows = summarizeBrows(samples);
-    const rate = fpsStats(samples.stamps);
+    const { camera, face } = ratesOf(samples);
     const hadError14 = samples.errors.some((error) => Number(error.code) === 14);
     const judgment = judgeCameraTest({
       ended,
-      averageFps: rate.average,
+      averageFps: camera.average,
       error14: hadError14,
       browRaisePct: brows.raisePct,
       browLowerPct: brows.lowerPct,
@@ -162,7 +184,8 @@ export function CameraTestScreen({
       date: new Date().toISOString(),
       ended,
       durationMs,
-      fps: { average: rate.average, lowest: rate.lowest },
+      fps: { average: camera.average, lowest: camera.lowest },
+      faceReadings: { perSecond: face.average },
       errors: samples.errors,
       brows,
       faceShare: faceShare(samples.faceFrames, samples.totalFrames),
@@ -174,8 +197,10 @@ export function CameraTestScreen({
     setLiveLower(brows.lowerPct);
     setLiveDrop(brows.eyelidDropPct);
     setResult(saved);
-    setLiveFps(rate.average == null ? "not measured" : rate.average.toFixed(1));
-    setLiveLow(rate.lowest == null ? "not measured" : String(rate.lowest));
+    setLiveFps(rateText(camera.average));
+    setLiveLow(camera.lowest == null ? "not measured" : String(camera.lowest));
+    setLiveFaceRate(rateText(face.average));
+    setFaceNote(faceReadingNote(face.average));
     const share = faceShare(samples.faceFrames, samples.totalFrames);
     setLiveFace(share == null ? "not measured" : `${Math.round(share * 100)}%`);
   }
@@ -208,10 +233,12 @@ export function CameraTestScreen({
       const step = promptAt(elapsed);
       setPrompt(step?.text ?? "Hold still");
       setSettle(Boolean(step && !step.sampling));
-      const rate = fpsStats(samplesRef.current.stamps);
+      const { camera, face } = ratesOf(samplesRef.current);
       const brows = summarizeBrows(samplesRef.current);
-      setLiveFps(rate.average == null ? "not measured" : rate.average.toFixed(1));
-      setLiveLow(rate.lowest == null ? "not measured" : String(rate.lowest));
+      setLiveFps(rateText(camera.average));
+      setLiveLow(camera.lowest == null ? "not measured" : String(camera.lowest));
+      setLiveFaceRate(rateText(face.average));
+      setFaceNote(faceReadingNote(face.average));
       setLiveRaise(brows.raisePct);
       setLiveLower(brows.lowerPct);
       setLiveDrop(brows.eyelidDropPct);
@@ -279,6 +306,40 @@ export function CameraTestScreen({
     return () => window.cancelAnimationFrame(frame);
   }, [running]);
 
+  useEffect(() => {
+    if (!running) return undefined;
+    const video = videoRef.current;
+    if (!video) return undefined;
+    let stop = false;
+    const preview = video as HTMLVideoElement & {
+      requestVideoFrameCallback?: (callback: (now: number) => void) => number;
+      cancelVideoFrameCallback?: (id: number) => void;
+    };
+    if (typeof preview.requestVideoFrameCallback === "function") {
+      let id = 0;
+      const onVideo = () => {
+        if (stop) return;
+        const stamps = samplesRef.current.cameraStamps;
+        stamps.push(performance.now());
+        if (stamps.length > 8000) stamps.splice(0, stamps.length - 8000);
+        id = preview.requestVideoFrameCallback?.(onVideo) ?? 0;
+      };
+      id = preview.requestVideoFrameCallback(onVideo);
+      return () => {
+        stop = true;
+        preview.cancelVideoFrameCallback?.(id);
+      };
+    }
+    const timer = window.setInterval(() => {
+      const quality = video.getVideoPlaybackQuality?.();
+      if (!quality) return;
+      const list = samplesRef.current.quality;
+      list.push({ tMs: performance.now(), totalFrames: quality.totalVideoFrames });
+      if (list.length > 4000) list.splice(0, list.length - 4000);
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [running]);
+
   async function start() {
     if (!desktop) {
       setNote("Open the desktop app to use the camera.");
@@ -299,6 +360,8 @@ export function CameraTestScreen({
     setLiveDrop(null);
     setLiveFps("not measured");
     setLiveLow("not measured");
+    setLiveFaceRate("not measured");
+    setFaceNote("");
     setLiveFace("not measured");
     try {
       const typed = draftKey.trim();
@@ -336,11 +399,18 @@ export function CameraTestScreen({
           if (!runningRef.current || endedRef.current) return;
           const samples = samplesRef.current;
           samples.totalFrames += 1;
-          samples.stamps.push(performance.now());
-          if (samples.stamps.length > 8000) samples.stamps.splice(0, samples.stamps.length - 8000);
           const points = Array.isArray(frame.points) ? frame.points : [];
+          const hasFace = points.some(
+            (point) => point != null && Number.isFinite(point.x) && Number.isFinite(point.y),
+          );
+          if (hasFace || frame.stable || frame.reset) {
+            samples.faceStamps.push(frame.tMs);
+            if (samples.faceStamps.length > 8000) {
+              samples.faceStamps.splice(0, samples.faceStamps.length - 8000);
+            }
+          }
           pointsRef.current = points;
-          if (points.length > 0) samples.faceFrames += 1;
+          if (hasFace) samples.faceFrames += 1;
           const elapsed = performance.now() - startedAtRef.current;
           const step = promptAt(elapsed);
           if (!step?.sampling) return;
@@ -470,13 +540,15 @@ export function CameraTestScreen({
       </div>
 
       <div className="mt-6 grid gap-2 text-sm text-[#d9d3c7] sm:grid-cols-2">
-        <p>Average frame rate: {liveFps}</p>
-        <p>Lowest frame rate: {liveLow}</p>
+        <p>Average camera frame rate: {liveFps}</p>
+        <p>Lowest camera frame rate: {liveLow}</p>
+        <p>Face readings per second: {liveFaceRate}</p>
         <p>Brow raise: {percentText(liveRaise)}</p>
         <p>Brow lowering: {percentText(liveLower)}</p>
         <p>Brow to eyelid drop: {percentText(liveDrop)}</p>
         <p>Frames with a face: {liveFace}</p>
       </div>
+      {faceNote ? <p className="mt-2 text-sm text-[#e7c27a]">{faceNote}</p> : null}
       <p className="mt-2 text-sm leading-relaxed text-[#c9c3b6]">{FPS_DEFINITION}</p>
       {errors.length > 0 ? (
         <ul className="mt-3 text-sm text-[#e7c27a]">
