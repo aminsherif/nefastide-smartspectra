@@ -120,12 +120,7 @@ export function HomeScreen({
         >
           <span className="flex items-center justify-between gap-2">
             <span className="text-base font-semibold text-ink">Live mirror</span>
-            <span className="flex items-center gap-2">
-              <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-ink">
-                Primary
-              </span>
-              <Kbd>L</Kbd>
-            </span>
+            <Kbd>L</Kbd>
           </span>
           <span className="mt-2 block text-sm text-muted">Watch the sentence change with your face.</span>
         </button>

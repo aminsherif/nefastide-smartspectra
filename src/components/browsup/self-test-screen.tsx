@@ -749,14 +749,14 @@ export function SelfTestScreen({
           {mode === "intro" ? (
             <div className="max-w-xl rounded-xl border border-line-subtle bg-panel p-5">
               {reused ? <p className="mb-2 text-sm text-muted">{REUSED_NOTE}</p> : null}
-              <p className="text-sm font-medium text-ink">24 prompts · ~3 s each · end-of-run summary</p>
-              <p className="mt-2 text-base text-ink">
-                24 prompts, in a random order. Each one has a short get-ready, about 3 seconds to do
-                it, then a rest.
+              <p className="text-sm text-muted">
+                24 prompts, in a random order. You will not see whether each one was right until the end.
               </p>
-              <p className="mt-2 text-sm text-muted">
-                You will not see whether each one was right until the end.
-              </p>
+              <ol className="mt-3 grid gap-1 text-sm text-ink">
+                <li>1. Get ready</li>
+                <li>2. Hold the face for ~3 s</li>
+                <li>3. End-of-run report</li>
+              </ol>
               <div className="mt-4 flex flex-wrap gap-2">
                 {!running && !failure ? (
                   <button
@@ -871,13 +871,15 @@ export function SelfTestScreen({
         {mode === "result" ? null : (
           <div className="min-h-0">
             {running ? (
-              <canvas
-                ref={canvasRef}
-                width={640}
-                height={480}
-                className="block max-h-[320px] w-full rounded-xl border border-line-subtle bg-raised object-contain"
-                aria-label="Mirrored camera preview. Not a saved photo."
-              />
+              <div className="relative mx-auto aspect-[4/3] w-full max-w-[380px] overflow-hidden rounded-xl border border-line-subtle bg-raised">
+                <canvas
+                  ref={canvasRef}
+                  width={640}
+                  height={480}
+                  className="absolute inset-0 h-full w-full"
+                  aria-label="Mirrored camera preview. Not a saved photo."
+                />
+              </div>
             ) : mode === "intro" ? null : (
               <p className="rounded-xl border border-line-subtle bg-panel px-4 py-8 text-center text-sm text-muted">
                 The preview appears when the camera is on.

@@ -130,14 +130,14 @@ export function SettingsPanel({
         Settings
       </h1>
       <div className="mt-4 grid gap-3">
-        <section className="rounded-xl border border-line-subtle bg-panel p-5">
+        <section className="rounded-xl border border-line-subtle bg-panel p-4">
           <h2 className="text-base font-semibold text-ink">Color theme</h2>
           <p className="mt-1 text-sm text-muted">The choice stays on this device with your other settings.</p>
           <div className="mt-3">
             <ThemePicker value={theme} onChange={onTheme} cards />
           </div>
         </section>
-        <form className="rounded-xl border border-line-subtle bg-panel p-5" onSubmit={(event) => void saveKey(event)}>
+        <form className="rounded-xl border border-line-subtle bg-panel p-4" onSubmit={(event) => void saveKey(event)}>
           <h2 className="text-base font-semibold text-ink">API key</h2>
           <p className="mt-1 text-sm leading-snug text-muted">
             A remembered API key is encrypted by the desktop app. It is not written into page storage.
@@ -175,7 +175,7 @@ export function SettingsPanel({
             </button>
           </div>
         </form>
-        <section className="rounded-xl border border-line-subtle bg-panel p-5">
+        <section className="rounded-xl border border-line-subtle bg-panel p-4">
           <h2 className="text-base font-semibold text-ink">Camera</h2>
           <p className="mt-1 text-sm text-muted">Camera choice is stored on this device under browsup.prefs.</p>
           <label className="mt-3 block text-sm text-ink" htmlFor="camera">
@@ -199,7 +199,7 @@ export function SettingsPanel({
             <p className="mt-2 text-sm text-muted">The camera list is available in the desktop app.</p>
           ) : null}
         </section>
-        <section className="rounded-xl border border-line-subtle bg-panel p-5">
+        <section className="rounded-xl border border-line-subtle bg-panel p-4">
           <h2 className="text-base font-semibold text-ink">Data and agreement</h2>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button

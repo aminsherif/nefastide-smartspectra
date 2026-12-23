@@ -114,9 +114,9 @@ export function ThemePicker({
               <span className="flex items-center justify-between gap-3">
                 <span className="text-sm font-semibold text-ink">{theme.label}</span>
                 <span className="flex gap-1" aria-hidden="true">
-                  <span className="h-3 w-3 rounded-full border border-line-subtle" style={{ background: theme.paper }} />
-                  <span className="h-3 w-3 rounded-full border border-line-subtle" style={{ background: theme.panel }} />
-                  <span className="h-3 w-3 rounded-full border border-line-subtle" style={{ background: theme.accent }} />
+                  <span className="h-3 w-3 rounded-full border border-line ring-1 ring-ink/35" style={{ background: theme.paper }} />
+                  <span className="h-3 w-3 rounded-full border border-line ring-1 ring-ink/35" style={{ background: theme.panel }} />
+                  <span className="h-3 w-3 rounded-full border border-line ring-1 ring-ink/35" style={{ background: theme.accent }} />
                 </span>
               </span>
               <span className="mt-1 block text-xs text-muted">{blurbs[id]}</span>

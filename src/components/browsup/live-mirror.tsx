@@ -717,7 +717,7 @@ export function LiveMirrorScreen({
         </div>
         <div className="min-h-0">
           <div className="rounded-xl border border-line-subtle bg-panel p-2">
-            <div className="relative overflow-hidden rounded-lg bg-raised">
+            <div className="relative mx-auto aspect-[4/3] w-full max-w-[380px] overflow-hidden rounded-xl border border-line-subtle bg-raised">
               <video
                 ref={videoRef}
                 className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
@@ -730,7 +730,7 @@ export function LiveMirrorScreen({
                 ref={canvasRef}
                 width={640}
                 height={480}
-                className="block max-h-[280px] w-full object-contain"
+                className="absolute inset-0 h-full w-full"
                 aria-label={
                   showDots
                     ? showNumbers

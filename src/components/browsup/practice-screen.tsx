@@ -682,27 +682,39 @@ export function PracticeScreen({
           {mode === "pick" || mode === "summary" ? (
             <div>
               {reused ? <p className="mb-2 text-sm text-muted">{REUSED_NOTE}</p> : null}
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Practice deck">
-                <button type="button" aria-pressed={deck === "ASL"} className={deckButton(deck === "ASL")} onClick={() => chooseDeck("ASL")}>
-                  ASL
+              <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Practice deck">
+                <button
+                  type="button"
+                  aria-pressed={deck === "ASL"}
+                  className={`rounded-xl border p-4 text-left hover:border-line hover:bg-raised ${deck === "ASL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
+                  onClick={() => chooseDeck("ASL")}
+                >
+                  <span className="block text-base font-semibold text-ink">ASL</span>
+                  <span className="mt-1 block text-sm text-muted">Coffee sentences, one face signal each.</span>
+                  <span className="mt-2 block text-xs text-muted">{cardsFor("ASL").length} cards</span>
                 </button>
                 <button
                   type="button"
                   aria-pressed={deck === "EthSL"}
-                  className={deckButton(deck === "EthSL")}
+                  className={`rounded-xl border p-4 text-left hover:border-line hover:bg-raised ${deck === "EthSL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
                   onClick={() => chooseDeck("EthSL")}
                 >
-                  Ethiopian Sign Language
+                  <span className="block text-base font-semibold text-ink">Ethiopian Sign Language</span>
+                  <span className="mt-1 block text-sm text-muted">Draft cards a signer still has to check.</span>
+                  <span className="mt-2 block text-xs text-muted">{cardsFor("EthSL").length} cards</span>
                 </button>
                 <button
                   type="button"
                   aria-pressed={deck === "contrast-ASL" || deck === "contrast-EthSL"}
-                  className={deckButton(deck === "contrast-ASL" || deck === "contrast-EthSL")}
+                  className={`rounded-xl border p-4 text-left hover:border-line hover:bg-raised ${deck === "contrast-ASL" || deck === "contrast-EthSL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
                   onClick={() => chooseDeck(deck === "EthSL" || deck === "contrast-EthSL" ? "contrast-EthSL" : "contrast-ASL")}
                 >
-                  Grammar contrast
+                  <span className="block text-base font-semibold text-ink">Grammar contrast</span>
+                  <span className="mt-1 block text-sm text-muted">One idea through each face signal.</span>
+                  <span className="mt-2 block text-xs text-muted">{contrastDrill("ASL").length} rounds</span>
                 </button>
               </div>
+              <p className="mt-3 max-w-xl text-sm text-muted">{ASL_NOTE}</p>
               {deck === "contrast-ASL" || deck === "contrast-EthSL" ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="text-sm text-muted">Language:</span>
@@ -716,7 +728,6 @@ export function PracticeScreen({
                   </div>
                 </div>
               ) : null}
-              {deck === "ASL" || deck === "contrast-ASL" ? <p className="mt-3 max-w-xl text-sm text-muted">{ASL_NOTE}</p> : null}
               {deck === "EthSL" || deck === "contrast-EthSL" ? (
                 <p className="mt-3 max-w-xl text-sm text-accent">{ETHSL_DISCLAIMER}</p>
               ) : null}
@@ -743,7 +754,7 @@ export function PracticeScreen({
                 </section>
               ) : null}
               {mode === "pick" ? (
-                <div className="mt-3 flex flex-col gap-2">
+                <div className={deck?.startsWith("contrast") ? "mt-3 grid gap-2.5 sm:grid-cols-2" : "mt-3 flex flex-col gap-2"}>
                   {cards.map((item) => (
                     <button
                       key={item.id}
@@ -832,17 +843,21 @@ export function PracticeScreen({
           ) : null}
         </div>
         <div className="rounded-xl border border-line-subtle bg-panel p-2 lg:sticky lg:top-3">
-          {showPreview ? (
-            <canvas
-              ref={canvasRef}
-              width={640}
-              height={480}
-              className="block max-h-64 w-full rounded-lg bg-raised object-contain"
-              aria-label="Mirrored camera preview. Not a saved photo."
-            />
-          ) : (
-            <p className="px-2 py-8 text-center text-sm text-muted">The preview appears when the camera is on.</p>
-          )}
+          <div className="relative mx-auto aspect-[4/3] w-full max-w-[340px] overflow-hidden rounded-xl border border-line-subtle bg-raised">
+            {showPreview ? (
+              <canvas
+                ref={canvasRef}
+                width={640}
+                height={480}
+                className="absolute inset-0 h-full w-full"
+                aria-label="Mirrored camera preview. Not a saved photo."
+              />
+            ) : (
+              <p className="absolute inset-0 flex items-center justify-center px-3 text-center text-sm text-muted">
+                The preview appears when the camera is on.
+              </p>
+            )}
+          </div>
         </div>
       </div>
 

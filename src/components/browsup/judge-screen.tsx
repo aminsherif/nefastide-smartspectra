@@ -51,7 +51,9 @@ const METER_ROWS = [
   ["nod", "Nod"],
 ] as const;
 
-const SECTION_BANDS = ["#3d4f44", "#3a455c", "#5a4634", "#4a3d52", "#3e4e44", "#534838"];
+const SECTION_BANDS = [14, 26, 18, 32, 22, 38].map(
+  (amount) => `color-mix(in srgb, var(--color-accent) ${amount}%, var(--color-track))`,
+);
 
 const SIGNAL_FACE: Record<string, string> = {
   up: "Brows up",
@@ -59,6 +61,13 @@ const SIGNAL_FACE: Record<string, string> = {
   shake: "Head shake",
   nod: "Nod",
 };
+
+function toolClass(active = false) {
+  const base = "rounded-md px-2.5 py-1 text-sm font-medium max-sm:min-h-11 max-sm:flex-1";
+  return active
+    ? `${base} border border-accent bg-accent text-accent-ink`
+    : `${base} border border-transparent text-ink hover:bg-raised`;
+}
 
 function speedLabel(rate: number) {
   if (rate === 0.5) return "0.5×";
@@ -228,6 +237,10 @@ function GrammarContrast({ sentence }: { sentence: string }) {
   const [language, setLanguage] = useState<"ASL" | "EthSL">("ASL");
   const active = grammarSignalForSentence(sentence);
   const eth = cardsFor("EthSL");
+  const rowClass = (current: boolean) =>
+    current
+      ? "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 border-l-2 border-accent bg-raised px-2 py-1 text-xs"
+      : "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 px-2 py-1 text-xs";
   return (
     <section className="mt-2 min-w-0" aria-labelledby="grammar-contrast-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -240,11 +253,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
               key={name}
               type="button"
               aria-pressed={language === name}
-              className={
-                language === name
-                  ? buttonClass("primary")
-                  : buttonClass("secondary")
-              }
+              className={toolClass(language === name)}
               onClick={() => setLanguage(name)}
             >
               {name}
@@ -253,15 +262,16 @@ function GrammarContrast({ sentence }: { sentence: string }) {
         </div>
       </div>
       {language === "ASL" ? (
-        <ul className="mt-1 grid gap-0.5 text-xs leading-snug text-muted">
+        <ul className="mt-1 divide-y divide-line-subtle overflow-hidden rounded-lg border border-line-subtle bg-panel">
           {GRAMMAR_CONTRAST.map((row) => {
             const current = row.signal === active;
             return (
-              <li key={row.signal} aria-current={current ? "true" : undefined}>
-                <span aria-hidden="true">{current ? "▸ " : "· "}</span>
-                {current ? "Now: " : ""}
-                {row.face} → {row.sentence}
-                {row.meaning ? ` (${row.meaning})` : ""}
+              <li key={row.signal} className={rowClass(current)} aria-current={current ? "true" : undefined}>
+                <span className="font-medium text-ink">{current ? `Now: ${row.face}` : row.face}</span>
+                <span className="min-w-0 text-muted">
+                  {row.sentence}
+                  {row.meaning ? ` (${row.meaning})` : ""}
+                </span>
               </li>
             );
           })}
@@ -269,15 +279,17 @@ function GrammarContrast({ sentence }: { sentence: string }) {
       ) : (
         <div className="mt-1">
           <p className="text-xs font-semibold text-accent">{DRAFT_BADGE}</p>
-          <ul className="mt-1 grid gap-0.5 text-xs leading-snug text-muted">
+          <ul className="mt-1 divide-y divide-line-subtle overflow-hidden rounded-lg border border-line-subtle bg-panel">
             {eth.map((card) => {
               const current = card.signal === active;
+              const face = SIGNAL_FACE[card.signal] ?? card.signal;
               return (
-                <li key={card.id} aria-current={current ? "true" : undefined}>
-                  <span aria-hidden="true">{current ? "▸ " : "· "}</span>
-                  {current ? "Now: " : ""}
-                  <span lang="am">{card.prompt}</span>
-                  {` — ${card.meaning} — ${SIGNAL_FACE[card.signal] ?? card.signal}`}
+                <li key={card.id} className={rowClass(current)} aria-current={current ? "true" : undefined}>
+                  <span className="font-medium text-ink">{current ? `Now: ${face}` : face}</span>
+                  <span className="min-w-0 text-muted">
+                    <span lang="am">{card.prompt}</span>
+                    {` — ${card.meaning}`}
+                  </span>
                 </li>
               );
             })}
@@ -613,8 +625,8 @@ export function JudgeScreen({
   const showStartCue = builtin && !playing && index === 0 && views.length > 0;
   const heroClass =
     hero.length > 48
-      ? "text-3xl leading-tight text-ink"
-      : "text-4xl leading-tight text-ink sm:text-5xl";
+      ? "text-xl leading-tight text-ink"
+      : "text-2xl leading-tight text-ink sm:text-3xl";
 
   return (
     <main className="mx-auto flex w-full max-w-[1280px] flex-col px-4 py-2 lg:h-[100dvh] lg:max-h-[720px] lg:overflow-hidden">
@@ -650,7 +662,7 @@ export function JudgeScreen({
             ref={canvasRef}
             width={640}
             height={480}
-            className="mx-auto aspect-[4/3] w-full max-h-[220px] rounded-2xl bg-panel lg:max-h-[240px]"
+            className="mx-auto aspect-[4/3] w-full max-w-[420px] rounded-xl border border-line-subtle bg-panel lg:h-[200px] lg:w-auto"
             aria-label={
               faceOn
                 ? showNumbers
@@ -702,6 +714,7 @@ export function JudgeScreen({
                   left: `${left}%`,
                   width: `${width}%`,
                   background: SECTION_BANDS[number % SECTION_BANDS.length],
+                  boxShadow: "inset -1px 0 0 var(--color-panel)",
                 }}
               />
             );
@@ -743,87 +756,75 @@ export function JudgeScreen({
           onChange={(event) => seekTo(Number(event.target.value))}
         />
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className={buttonClass("primary")}
-          onClick={() => setPlaying((value) => !value)}
-        >
-          {playing ? "Pause" : "Play"}
-        </button>
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={() => setIndex(0)}
-        >
-          Restart
-        </button>
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={() => {
-            setPlaying(false);
-            setIndex((current) => Math.min(views.length - 1, current + 1));
-          }}
-        >
-          Step
-        </button>
-        <div className="flex gap-1" role="group" aria-label="Playback speed">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1 rounded-lg border border-line-subtle bg-panel p-1" role="group" aria-label="Playback">
+          <button type="button" className={toolClass(playing)} onClick={() => setPlaying((value) => !value)}>
+            {playing ? "Pause" : "Play"}
+          </button>
+          <button type="button" className={toolClass(false)} onClick={() => setIndex(0)}>
+            Restart
+          </button>
+          <button
+            type="button"
+            className={toolClass(false)}
+            onClick={() => {
+              setPlaying(false);
+              setIndex((current) => Math.min(views.length - 1, current + 1));
+            }}
+          >
+            Step
+          </button>
+        </div>
+        <div className="flex items-center gap-1 rounded-lg border border-line-subtle bg-panel p-1" role="group" aria-label="Playback speed">
           {PLAYBACK_SPEEDS.map((rate) => (
             <button
               key={rate}
               type="button"
               aria-pressed={speed === rate}
-              className={
-                speed === rate
-                  ? buttonClass("primary")
-                  : buttonClass("secondary")
-              }
+              className={toolClass(speed === rate)}
               onClick={() => setSpeed(rate)}
             >
               {speedLabel(rate)}
             </button>
           ))}
         </div>
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={() => setShowNumbers((value) => !value)}
-          aria-pressed={showNumbers}
-        >
-          {showNumbers ? "Hide numbers" : "Show numbers"}
-        </button>
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={download}
-        >
-          Save sample
-        </button>
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={() => fileRef.current?.click()}
-        >
-          Load sample
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".json,application/json"
-          className="hidden"
-          onChange={(event) => void onPick(event)}
-        />
-        {builtin ? null : (
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            className={buttonClass("secondary")}
-            onClick={useBuiltin}
+            className={toolClass(showNumbers)}
+            onClick={() => setShowNumbers((value) => !value)}
+            aria-pressed={showNumbers}
           >
-            Built-in sample
+            {showNumbers ? "Hide numbers" : "Show numbers"}
           </button>
-        )}
+          <button type="button" className={toolClass(false)} onClick={download}>
+            Save sample
+          </button>
+          <button type="button" className={toolClass(false)} onClick={() => fileRef.current?.click()}>
+            Load sample
+          </button>
+          {builtin ? null : (
+            <button type="button" className={toolClass(false)} onClick={useBuiltin}>
+              Built-in sample
+            </button>
+          )}
+          <button
+            type="button"
+            className={toolClass(helpOpen)}
+            aria-expanded={helpOpen}
+            onClick={() => setHelpOpen((value) => !value)}
+          >
+            <span className="font-mono">?</span> Keyboard shortcuts
+          </button>
+        </div>
       </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={(event) => void onPick(event)}
+      />
       {builtin && builtinPhase === "loading" ? (
         <p role="status" className="mt-2 text-sm text-muted">
           Loading simulated sample…
@@ -846,8 +847,9 @@ export function JudgeScreen({
           {loadError}
         </p>
       ) : null}
-      <nav className="mt-2 flex flex-wrap gap-1" aria-label="Sample sections">
+      <nav className="mt-1" aria-label="Sample sections">
         <span className="sr-only">Sections</span>
+        <div className="grid grid-cols-9 gap-1">
         {sections.map((item, number) => {
           const current = item.id === view?.sectionId;
           return (
@@ -856,10 +858,11 @@ export function JudgeScreen({
               type="button"
               aria-current={current ? "true" : undefined}
               aria-label={`${number + 1}. ${item.title}`}
+              title={`${number + 1}. ${item.title}`}
               className={
                 current
-                  ? buttonClass("primary")
-                  : buttonClass("secondary")
+                  ? "rounded-md bg-accent px-1 py-1 text-sm font-semibold text-accent-ink"
+                  : "rounded-md border border-line-subtle bg-panel px-1 py-1 text-sm text-ink"
               }
               onClick={() => jump(item.id)}
             >
@@ -867,17 +870,8 @@ export function JudgeScreen({
             </button>
           );
         })}
+        </div>
       </nav>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          aria-expanded={helpOpen}
-          onClick={() => setHelpOpen((value) => !value)}
-        >
-          Keyboard shortcuts
-        </button>
-      </div>
       {helpOpen ? (
         <section aria-label="Keyboard shortcuts" className="mt-1 rounded-xl border border-line px-3 py-2 text-xs leading-snug text-ink">
           <h2 className="font-semibold">Keyboard shortcuts</h2>

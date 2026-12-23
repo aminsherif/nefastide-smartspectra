@@ -93,6 +93,28 @@ test("secondary borders are at least 3:1 against the page background", () => {
   }
 });
 
+test("screens do not hardcode hex colors", () => {
+  /** @type {string[]} */
+  const files = [];
+  /**
+   * @param {string} dir
+   */
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else files.push(full);
+    }
+  };
+  walk(join(root, "src/components"));
+  walk(join(root, "src/lib"));
+  assert.ok(files.length > 0);
+  const hex = /#[0-9a-f]{3,8}\b/i;
+  for (const file of files) {
+    assert.equal(hex.test(readFileSync(file, "utf8")), false, file);
+  }
+});
+
 test("screens do not keep the old dark gold palette", () => {
   const banned = ["#f4efe6", "#e7c27a", "#c9c3b6", "#141820", "#1c1814", "#3a3428"];
   /** @type {string[]} */
