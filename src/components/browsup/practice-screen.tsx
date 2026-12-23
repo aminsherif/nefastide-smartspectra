@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, meterMarks, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
-import { ASL_NOTE, DRAFT_BADGE, cardsFor } from "@/practice/cards.mjs";
+import { ASL_NOTE, DRAFT_BADGE, ETHSL_DISCLAIMER, cardsFor, ruleLabel } from "@/practice/cards.mjs";
+import { contrastDrill } from "@/practice/contrast.mjs";
+import { missedCardIds, noteResult, resultStatus, sessionLine } from "@/practice/progress.mjs";
 import { SIGN_MS, roundCue, summarizeRound } from "@/practice/round.mjs";
 import { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
@@ -32,16 +34,26 @@ const ETHIOPIC_FONT =
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 
-type Deck = "ASL" | "EthSL";
-type Card = ReturnType<typeof cardsFor>[number];
-type Mode = "idle" | "calibrate" | "retry" | "pick" | "count" | "sign" | "result";
+type Deck = "ASL" | "EthSL" | "contrast-ASL" | "contrast-EthSL";
+type SignalName = "up" | "lowered" | "shake" | "nod";
+type Card = {
+  id: string;
+  language: "ASL" | "EthSL";
+  prompt: string;
+  meaning: string;
+  signal: SignalName | "neutral";
+  instruction: string;
+  draft: boolean;
+};
+type CardStatus = "seen" | "unseen" | "not-scored";
+type Mode = "idle" | "calibrate" | "retry" | "pick" | "count" | "sign" | "result" | "summary";
 type Summary = ReturnType<typeof summarizeRound> & {
   notScored?: boolean;
   chart?: ReturnType<typeof shapeSignalChart> | null;
 };
 type MeterSample = { tMs: number; up: number; lowered: number; shake: number; nod: number };
 type RoundEvent = {
-  name: Card["signal"];
+  name: SignalName;
   phase: "start" | "drop" | "end";
   tMs: number;
   startMs: number;
@@ -103,9 +115,15 @@ export function PracticeScreen({
   const headingRef = useFocusHeading();
   const [spoken, setSpoken] = useState("");
   const [reused, setReused] = useState(false);
+  const [results, setResults] = useState<Record<string, Record<string, CardStatus>>>({});
+  const [queue, setQueue] = useState<string[] | null>(null);
   const calibrationRef = useRef(calibration);
+  const deckRef = useRef<Deck | null>(null);
+  const queueRef = useRef<string[] | null>(null);
   const desktop = Boolean(window.browsup?.isDesktop);
-  const cards = deck ? cardsFor(deck) : [];
+  const cards = cardsForDeck(deck);
+  deckRef.current = deck;
+  queueRef.current = queue;
 
   useEffect(() => {
     calibrationRef.current = calibration;
@@ -169,15 +187,31 @@ export function PracticeScreen({
     const current = cardRef.current;
     if (!current) return;
     const outcome = practiceOutcome(scoreRef.current);
-    const summary = summarizeRound({ target: current.signal, events: eventsRef.current, signMs: SIGN_MS });
-    const mark = summary.marks.find((item) => item.name === current.signal) ?? null;
-    const chart = shapeSignalChart({
-      signal: current.signal,
-      samples: metersRef.current,
-      threshold: meterMarks()[current.signal],
-      marks: mark,
-      returned: summary.kind === "returned",
-    });
+    const neutral = current.signal === "neutral";
+    const started = eventsRef.current.some((event) => event.phase === "start");
+    const summary = neutral
+      ? null
+      : summarizeRound({ target: current.signal, events: eventsRef.current, signMs: SIGN_MS });
+    const mark = summary?.marks.find((item) => item.name === current.signal) ?? null;
+    const signal = current.signal === "neutral" ? null : current.signal;
+    const chart =
+      !signal || !summary
+        ? null
+        : shapeSignalChart({
+            signal,
+            samples: metersRef.current,
+            threshold: meterMarks()[signal],
+            marks: mark,
+            returned: summary.kind === "returned",
+          });
+    const status =
+      outcome.counted === "not scored"
+        ? "not-scored"
+        : resultStatus(summary?.kind, neutral ? !started : null);
+    const deckKey = deckRef.current;
+    if (deckKey) {
+      setResults((prev) => ({ ...prev, [deckKey]: noteResult(prev[deckKey], current.id, status) }));
+    }
     if (outcome.counted === "not scored") {
       setResult({
         kind: "none",
@@ -188,7 +222,20 @@ export function PracticeScreen({
         notScored: true,
         chart,
       });
-    } else {
+    } else if (neutral) {
+      setResult({
+        kind: started ? "wrong" : "seen",
+        text: started
+          ? "A brow or head signal showed up. Hold a neutral face."
+          : "Neutral face held. No brow or head signal showed up.",
+        other: "",
+        tip: started
+          ? "Keep the brows and head still."
+          : "The neutral face held. You can try the next card.",
+        marks: [],
+        chart: null,
+      });
+    } else if (summary) {
       setResult({ ...summary, chart });
     }
     setBlockText("");
@@ -542,15 +589,50 @@ export function PracticeScreen({
     setResult(null);
     setBlockText("");
     setSpoken("");
+    setQueue(null);
+    queueRef.current = null;
     setPhase("pick");
   }
 
   function nextCard() {
     if (!deck || !card) return;
-    const list = cardsFor(deck);
+    const list = queuedCards(cards, queueRef.current);
     const index = list.findIndex((item) => item.id === card.id);
-    const following = list[(index + 1) % list.length];
+    if (index >= 0 && index === list.length - 1) {
+      if (queueRef.current) {
+        showAllCards();
+        return;
+      }
+      if (deck.startsWith("contrast")) {
+        setPhase("summary");
+        return;
+      }
+      const first = list[0];
+      if (first) beginRound(first);
+      return;
+    }
+    const following = list[index + 1];
     if (following) beginRound(following);
+  }
+
+  function retryMissed() {
+    if (!deck) return;
+    const ids = missedCardIds(
+      results[deck],
+      cards.map((item) => item.id),
+    );
+    const first = cards.find((item) => item.id === ids[0]);
+    if (!first) return;
+    setQueue(ids);
+    queueRef.current = ids;
+    beginRound(first);
+  }
+
+  function chooseDeck(next: Deck) {
+    setQueue(null);
+    queueRef.current = null;
+    setDeck(next);
+    if (modeRef.current === "summary") setPhase("pick");
   }
 
   const showPreview = running && mode !== "idle";
@@ -581,50 +663,99 @@ export function PracticeScreen({
       ) : null}
       {mode === "retry" ? <p className="mt-6 text-lg text-[#e7c27a]">{note}</p> : null}
 
-      {mode === "pick" ? (
+      {mode === "pick" || mode === "summary" ? (
         <div className="mt-6">
           {reused ? <p className="mb-3 text-sm text-muted">{REUSED_NOTE}</p> : null}
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              className="rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820]"
-              onClick={() => setDeck("ASL")}
-            >
+          <div className="flex flex-wrap gap-3" role="group" aria-label="Practice deck">
+            <button type="button" aria-pressed={deck === "ASL"} className={deckButton(deck === "ASL")} onClick={() => chooseDeck("ASL")}>
               ASL
             </button>
             <button
               type="button"
-              className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
-              onClick={() => setDeck("EthSL")}
+              aria-pressed={deck === "EthSL"}
+              className={deckButton(deck === "EthSL")}
+              onClick={() => chooseDeck("EthSL")}
             >
               Ethiopian Sign Language
             </button>
+            <button
+              type="button"
+              aria-pressed={deck === "contrast-ASL" || deck === "contrast-EthSL"}
+              className={deckButton(deck === "contrast-ASL" || deck === "contrast-EthSL")}
+              onClick={() => chooseDeck(deck === "EthSL" || deck === "contrast-EthSL" ? "contrast-EthSL" : "contrast-ASL")}
+            >
+              Grammar contrast
+            </button>
           </div>
-          {deck === "ASL" ? <p className="mt-4 max-w-xl text-sm text-[#d9d3c7]">{ASL_NOTE}</p> : null}
-          <div className="mt-4 flex flex-col gap-3">
-            {cards.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="rounded-2xl border border-[#3a3428] px-4 py-3 text-left"
-                onClick={() => beginRound(item)}
-              >
-                <span
-                  className="block text-2xl text-[#f4efe6]"
-                  lang={item.language === "EthSL" ? "am" : "en"}
-                  style={item.language === "EthSL" ? { fontFamily: ETHIOPIC_FONT } : undefined}
-                >
-                  {item.prompt}
-                </span>
-                <span className="mt-1 block text-sm text-[#c9c3b6]">{item.meaning}</span>
-                {item.draft ? (
-                  <span className="mt-2 inline-block rounded-full border border-[#e7c27a] px-2 py-1 text-xs text-[#e7c27a]">
-                    {DRAFT_BADGE}
-                  </span>
-                ) : null}
+          {deck === "contrast-ASL" || deck === "contrast-EthSL" ? (
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Contrast language">
+              <button type="button" aria-pressed={deck === "contrast-ASL"} className={deckButton(deck === "contrast-ASL")} onClick={() => chooseDeck("contrast-ASL")}>
+                ASL
               </button>
-            ))}
-          </div>
+              <button type="button" aria-pressed={deck === "contrast-EthSL"} className={deckButton(deck === "contrast-EthSL")} onClick={() => chooseDeck("contrast-EthSL")}>
+                EthSL
+              </button>
+            </div>
+          ) : null}
+          {deck === "ASL" || deck === "contrast-ASL" ? <p className="mt-4 max-w-xl text-sm text-[#d9d3c7]">{ASL_NOTE}</p> : null}
+          {deck === "EthSL" || deck === "contrast-EthSL" ? (
+            <p className="mt-4 max-w-xl text-sm text-[#e7c27a]">{ETHSL_DISCLAIMER}</p>
+          ) : null}
+          {deck ? <p className="mt-3 text-sm text-[#c9c3b6]">{sessionLine(results[deck])}</p> : null}
+          {mode === "summary" && deck ? (
+            <section className="mt-4" aria-label="Contrast summary">
+              <h2 className="text-sm font-semibold text-[#f4efe6]">Contrast summary</h2>
+              <ul className="mt-2 grid gap-1 text-sm text-[#d9d3c7]">
+                {cards.map((item) => (
+                  <li key={item.id}>
+                    {item.prompt} — {plainResult(results[deck]?.[item.id])}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {deck && missedCardIds(results[deck], cards.map((item) => item.id)).length > 0 ? (
+            <button
+              type="button"
+              className="mt-3 rounded-full border border-[#e7c27a] px-4 py-2 text-sm text-[#e7c27a]"
+              onClick={retryMissed}
+            >
+              Retry missed
+            </button>
+          ) : null}
+          {mode === "pick" ? (
+            <div className="mt-4 flex flex-col gap-3">
+              {cards.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="rounded-2xl border border-[#3a3428] px-4 py-3 text-left"
+                  onClick={() => {
+                    setQueue(null);
+                    queueRef.current = null;
+                    beginRound(item);
+                  }}
+                >
+                  <span
+                    className="block text-2xl text-[#f4efe6]"
+                    lang={cardLang(item)}
+                    style={cardLang(item) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}
+                  >
+                    {item.prompt}
+                  </span>
+                  <span className="mt-1 block text-sm text-[#c9c3b6]">{item.meaning}</span>
+                  <span className="mt-2 inline-block rounded-full border border-[#3a3428] px-2 py-1 text-xs text-[#f4efe6]">
+                    {ruleLabel(item.signal)}
+                  </span>
+                  {item.draft ? (
+                    <span className="mt-2 ml-2 inline-block rounded-full border border-[#e7c27a] px-2 py-1 text-xs text-[#e7c27a]">
+                      {DRAFT_BADGE}
+                    </span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -633,19 +764,30 @@ export function PracticeScreen({
         <div className="mt-3">
           <p
             className={blockText ? "hero opacity-40" : "hero"}
-            lang={card.language === "EthSL" ? "am" : "en"}
-            style={card.language === "EthSL" ? { fontFamily: ETHIOPIC_FONT } : undefined}
+            lang={cardLang(card)}
+            style={cardLang(card) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}
           >
             {activePrompt}
           </p>
+          {deck?.startsWith("contrast") ? (
+            <p className="mt-2 text-sm text-[#e7c27a]">
+              Contrast {Math.max(1, cards.findIndex((item) => item.id === card.id) + 1)} of {cards.length}
+            </p>
+          ) : null}
           <p className="mt-2 text-lg text-[#d9d3c7]">{card.meaning}</p>
           <p className="mt-1 text-sm text-[#c9c3b6]">{card.instruction}</p>
+          <p className="mt-2 w-fit rounded-full border border-[#3a3428] px-3 py-1 text-sm text-[#f4efe6]">
+            {ruleLabel(card.signal)}
+          </p>
           {card.draft ? (
             <p className="mt-3 w-fit rounded-full border border-[#e7c27a] px-3 py-1 text-sm text-[#e7c27a]">
               {DRAFT_BADGE}
             </p>
           ) : null}
-          {deck === "ASL" ? <p className="mt-3 text-sm text-[#c9c3b6]">{ASL_NOTE}</p> : null}
+          {deck === "ASL" || deck === "contrast-ASL" ? <p className="mt-3 text-sm text-[#c9c3b6]">{ASL_NOTE}</p> : null}
+          {deck === "EthSL" || deck === "contrast-EthSL" ? (
+            <p className="mt-3 text-sm text-[#e7c27a]">{ETHSL_DISCLAIMER}</p>
+          ) : null}
           {blockText ? <p className="mt-4 text-lg text-[#f4efe6]">{blockText}</p> : null}
           <p className="sr-only" aria-live="polite">
             {spoken}
@@ -765,4 +907,36 @@ export function PracticeScreen({
       <p className="mt-3 text-sm text-[#c9c3b6]">Esc goes home and turns the camera off.</p>
     </main>
   );
+}
+
+function cardsForDeck(deck: Deck | null): Card[] {
+  if (deck === "contrast-ASL") return contrastDrill("ASL");
+  if (deck === "contrast-EthSL") return contrastDrill("EthSL");
+  if (deck === "ASL" || deck === "EthSL") return cardsFor(deck);
+  return [];
+}
+
+function queuedCards(cards: Card[], queue: string[] | null) {
+  if (!queue || queue.length === 0) return cards;
+  return queue.flatMap((id) => {
+    const card = cards.find((item) => item.id === id);
+    return card ? [card] : [];
+  });
+}
+
+function cardLang(card: Card) {
+  return card.language === "EthSL" && card.signal !== "neutral" ? "am" : "en";
+}
+
+function deckButton(selected: boolean) {
+  return selected
+    ? "rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820]"
+    : "rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]";
+}
+
+function plainResult(status: CardStatus | undefined) {
+  if (status === "seen") return "Seen";
+  if (status === "not-scored") return "Not scored.";
+  if (status === "unseen") return "Not seen";
+  return "Not tried";
 }

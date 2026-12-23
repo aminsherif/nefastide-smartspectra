@@ -19,6 +19,22 @@ export const ASL_NOTE =
 
 export const DRAFT_BADGE = "Draft: a signer must check this card";
 
+export const ETHSL_DISCLAIMER =
+  "Ethiopian Sign Language cards are drafts. A signer must check each one.";
+
+/**
+ * Short grammar label for a practice target. Not a grade.
+ * @param {unknown} signal
+ */
+export function ruleLabel(signal) {
+  if (signal === "up") return "Yes/no question: brows up";
+  if (signal === "lowered") return "Wh-question: brows lowered";
+  if (signal === "shake") return "Negation: head shake";
+  if (signal === "nod") return "Affirmation: nod";
+  if (signal === "neutral") return "Statement: neutral face";
+  return "";
+}
+
 /** @type {PracticeCard[]} */
 export const PRACTICE_CARDS = [
   {

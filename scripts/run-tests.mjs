@@ -14,6 +14,7 @@ const files = [
   "src/face-engine/engine.test.mjs",
   "src/mirror/sentence.test.mjs",
   "src/practice/round.test.mjs",
+  "src/practice/contrast.test.mjs",
   "src/tracking/guard.test.mjs",
   "src/tracking/watchdog.test.mjs",
   "src/self-test/score.test.mjs",
