@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { spaceAction } from "@/judge/controls.mjs";
 import { runSample } from "@/judge/play.mjs";
 import sampleFile from "@/judge/sample-data.json";
@@ -13,6 +14,7 @@ const REPO_URL = "https://github.com/aminsherif/nefastide-smartspectra";
 const INTRO =
   "BrowsUp is a practice mirror for American and Ethiopian Sign Language, because eyebrows and head movement change what a sentence means.";
 const MARKS = meterMarks();
+const USED = new Set<number>(USED_LANDMARKS);
 
 type Chart = ReturnType<typeof shapeSignalChart>;
 type Meters = { up: number; lowered: number; shake: number; nod: number };
@@ -46,7 +48,7 @@ function clock(ms: number) {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-function drawFace(canvas: HTMLCanvasElement, points: View["points"]) {
+function drawFace(canvas: HTMLCanvasElement, points: View["points"], showNumbers = false) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const width = canvas.width;
@@ -172,6 +174,17 @@ function drawFace(canvas: HTMLCanvasElement, points: View["points"]) {
     ctx.arc(x, y, 2.2, 0, Math.PI * 2);
     ctx.fill();
   }
+  if (!showNumbers) return;
+  ctx.font = "12px sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "bottom";
+  ctx.fillStyle = "#f4efe6";
+  for (const index of USED) {
+    const point = points[index];
+    if (!point) continue;
+    const [x, y] = map(point);
+    ctx.fillText(String(index), x + 5, y - 4);
+  }
 }
 
 function Meters({ meters }: { meters: Meters }) {
@@ -205,6 +218,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
   }, [sample]);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [showNumbers, setShowNumbers] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const view = views[Math.min(index, Math.max(0, views.length - 1))];
@@ -230,8 +244,8 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !view) return;
-    drawFace(canvas, view.points);
-  }, [view]);
+    drawFace(canvas, view.points, showNumbers);
+  }, [view, showNumbers]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -315,6 +329,14 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
   const headingRef = useFocusHeading();
   const hero = view?.hero || "Nothing to play.";
   const faceOn = Boolean(view?.points.some((point) => point));
+  const frames = sample && typeof sample === "object" && "frames" in sample ? sample.frames : null;
+  const frameCount = Array.isArray(frames) ? frames.length : 0;
+  const profile =
+    sample && typeof sample === "object" && "profile" in sample ? sample.profile : null;
+  const profileNote =
+    profile && typeof profile === "object" && !Array.isArray(profile)
+      ? "calibration profile included"
+      : "no calibration profile";
   const heroClass =
     hero.length > 48
       ? "font-serif text-3xl leading-tight text-[#f4efe6]"
@@ -341,7 +363,13 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
             width={640}
             height={480}
             className="mx-auto aspect-[4/3] w-full max-h-[300px] rounded-2xl bg-[#1c1814]"
-            aria-label={faceOn ? "Line face drawn from face points. Not a photo." : "No face"}
+            aria-label={
+              faceOn
+                ? showNumbers
+                  ? "Line face drawn from face points with landmark numbers. Not a photo."
+                  : "Line face drawn from face points. Not a photo."
+                : "No face"
+            }
           />
           <p className="mt-1 text-center text-xs text-[#c9c3b6]">Drawn from the face points BrowsUp uses.</p>
         </div>
@@ -363,6 +391,9 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
             {clock(view?.tMs ?? 0)} of {clock(duration)}
           </p>
         </div>
+        <p className="text-xs leading-tight text-[#c9c3b6]">
+          {clock(duration)} · {frameCount} frames · {profileNote}
+        </p>
         <div
           className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#2a261f]"
           role="progressbar"
@@ -401,6 +432,14 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
           }}
         >
           Step
+        </button>
+        <button
+          type="button"
+          className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+          onClick={() => setShowNumbers((value) => !value)}
+          aria-pressed={showNumbers}
+        >
+          {showNumbers ? "Hide numbers" : "Show numbers"}
         </button>
         <button
           type="button"
