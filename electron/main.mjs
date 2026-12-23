@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { toSavedResult } from "../src/camera/brow-test.mjs";
 import { toSavedSample } from "../src/judge/sample.mjs";
+import { SELF_TEST_FORMAT, toSelfTestExport } from "../src/self-test/score.mjs";
 import { readSavedKey, clearKey, hasSavedKey, saveKey } from "./key-vault.mjs";
 import { loadEnvFile } from "./load-env.mjs";
 import { CAMERA_PERMISSIONS_POLICY, allowPagePermission } from "./page-guard.mjs";
@@ -275,10 +276,20 @@ app.whenReady().then(async () => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
     const sample =
       payload && typeof payload === "object" && payload.format === "browsup-sample-v1";
-    const body = sample ? toSavedSample(payload) : toSavedResult(payload);
+    const selfTest =
+      payload && typeof payload === "object" && payload.format === SELF_TEST_FORMAT;
+    const body = sample
+      ? toSavedSample(payload)
+      : selfTest
+        ? toSelfTestExport(payload)
+        : toSavedResult(payload);
     const text = JSON.stringify(body, null, 2);
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const filename = sample ? `browsup-sample-${stamp}.json` : `browsup-camera-test-${stamp}.json`;
+    const filename = sample
+      ? `browsup-sample-${stamp}.json`
+      : selfTest
+        ? `browsup-self-test-${stamp}.json`
+        : `browsup-camera-test-${stamp}.json`;
     let filePath = "";
     try {
       const choice = await dialog.showSaveDialog(mainWindow ?? undefined, {

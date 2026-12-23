@@ -6,13 +6,14 @@ import { JudgeScreen } from "./judge-screen";
 import { LiveMirrorScreen } from "./live-mirror";
 import { PracticeScreen } from "./practice-screen";
 import { readPrefs, writePrefs, type Prefs } from "./prefs";
+import { SelfTestScreen } from "./self-test-screen";
 import { SettingsPanel } from "./settings-panel";
 
 export function BrowsUpApp() {
   const [prefs, setPrefs] = useState<Prefs>(() => readPrefs());
-  const [screen, setScreen] = useState<"home" | "settings" | "test" | "mirror" | "practice" | "judge">(
-    "home",
-  );
+  const [screen, setScreen] = useState<
+    "home" | "settings" | "test" | "mirror" | "practice" | "selftest" | "judge"
+  >("home");
   const [draftKey, setDraftKey] = useState("");
   const consented = prefs.adultConfirmed === true && prefs.cameraConsent === true;
 
@@ -58,6 +59,18 @@ export function BrowsUpApp() {
     );
   }
 
+  if (screen === "selftest") {
+    return (
+      <SelfTestScreen
+        cameraId={prefs.cameraId}
+        draftKey={draftKey}
+        adultConfirmed={prefs.adultConfirmed}
+        cameraConsent={prefs.cameraConsent}
+        onBack={() => setScreen("home")}
+      />
+    );
+  }
+
   if (screen === "mirror") {
     return (
       <LiveMirrorScreen
@@ -90,6 +103,7 @@ export function BrowsUpApp() {
       onCameraTest={() => setScreen("test")}
       onLiveMirror={() => setScreen("mirror")}
       onPractice={() => setScreen("practice")}
+      onSelfTest={() => setScreen("selftest")}
       onJudge={() => setScreen("judge")}
     />
   );

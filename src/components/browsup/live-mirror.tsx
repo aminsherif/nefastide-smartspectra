@@ -5,12 +5,12 @@ import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { LOOKING_TEXT, announceLine, calibrationCue, meterMarks, mirrorAfterCalibration, sentenceFor } from "@/mirror/sentence.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import {
-  createGuardState,
   landmarksUsable,
   problemAnnouncement,
-  stepGuard,
 } from "@/tracking/guard.mjs";
+import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
+import { useSilenceWatch } from "./silence-watch";
 import { Wordmark } from "./screen";
 
 const USED = new Set<number>(USED_LANDMARKS);
@@ -79,12 +79,13 @@ export function LiveMirrorScreen({
   const calStartRef = useRef<number | null>(null);
   const heldRef = useRef<Linger | null>(null);
   const announcedRef = useRef<{ text: string; atMs: number } | null>(null);
-  const guardRef = useRef(createGuardState());
+  const watchRef = useRef(armWatch(0));
   const qualityRef = useRef<unknown>(null);
   const blockRef = useRef("");
   const blockSpokenRef = useRef("");
   const pointsRef = useRef<Point[]>([]);
   const runningRef = useRef(false);
+  const [watchGen, setWatchGen] = useState(0);
   const [running, setRunning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<Mode>("idle");
@@ -117,7 +118,8 @@ export function LiveMirrorScreen({
     setMeters(null);
     setNote("");
     setBlockText("");
-    guardRef.current = createGuardState();
+    watchRef.current = armWatch(performance.now());
+    setWatchGen((value) => value + 1);
     qualityRef.current = null;
     blockRef.current = "";
     blockSpokenRef.current = "";
@@ -135,20 +137,25 @@ export function LiveMirrorScreen({
     video.srcObject = null;
   }
 
-  function applyFrame(frame: VideoFrame) {
-    setTalking(frame.talking === true);
-    const points = Array.isArray(frame.points) ? frame.points : [];
-    pointsRef.current = points;
-    const stepped = stepGuard(guardRef.current, {
-      tMs: frame.tMs,
-      usable: landmarksUsable(points, frame.reset),
-      code: qualityRef.current,
-    });
-    guardRef.current = stepped.state;
+  function applyReading(
+    wallMs: number,
+    reading: { usable: boolean; code: unknown } | null,
+    frame: VideoFrame | null,
+  ) {
+    const previous = watchRef.current.status;
+    const result = reading
+      ? observeReading(watchRef.current, wallMs, reading)
+      : tickWatch(watchRef.current, wallMs);
+    watchRef.current = result.watch;
+    if (!result.stepped || (!reading && !result.fed)) return;
+    const stepped = result.stepped;
     if (stepped.status === "blocked") {
-      engineRef.current.reset();
-      heldRef.current = null;
-      setSentence("");
+      if (previous !== "blocked") {
+        engineRef.current.reset();
+        heldRef.current = null;
+        setSentence("");
+        setMeters({ up: 0, lowered: 0, shake: 0, nod: 0 });
+      }
       if (blockRef.current !== stepped.reason) {
         blockRef.current = stepped.reason;
         setBlockText(stepped.reason);
@@ -165,10 +172,11 @@ export function LiveMirrorScreen({
       setBlockText("");
     }
     blockSpokenRef.current = "";
+    if (!frame) return;
     if (modeRef.current === "retry" || modeRef.current === "idle") return;
     const sample = {
       tMs: frame.tMs,
-      points,
+      points: Array.isArray(frame.points) ? frame.points : [],
       stable: frame.stable === true,
       reset: frame.reset === true,
     };
@@ -211,8 +219,15 @@ export function LiveMirrorScreen({
     }
   }
 
-  const applyRef = useRef(applyFrame);
-  applyRef.current = applyFrame;
+  const applyRef = useRef(applyReading);
+  applyRef.current = applyReading;
+
+  function onTick(wallMs: number) {
+    if (!runningRef.current) return;
+    applyRef.current(wallMs, null, null);
+  }
+
+  useSilenceWatch(running, watchGen, watchRef, onTick);
 
   useEffect(() => {
     return () => {
@@ -323,7 +338,14 @@ export function LiveMirrorScreen({
         onStream: attachStream,
         onFrame(frame) {
           if (!runningRef.current) return;
-          applyRef.current(frame);
+          setTalking(frame.talking === true);
+          const points = Array.isArray(frame.points) ? frame.points : [];
+          pointsRef.current = points;
+          applyRef.current(
+            performance.now(),
+            { usable: landmarksUsable(points, frame.reset), code: qualityRef.current },
+            frame,
+          );
         },
         onQuality(code) {
           qualityRef.current = code;
@@ -347,6 +369,8 @@ export function LiveMirrorScreen({
         setNote("The camera did not start.");
         return;
       }
+      watchRef.current = armWatch(performance.now());
+      setWatchGen((value) => value + 1);
       runningRef.current = true;
       setRunning(true);
     } catch (error) {

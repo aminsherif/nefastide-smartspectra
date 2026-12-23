@@ -7,18 +7,22 @@ import { SIGN_MS, roundCue, summarizeRound } from "@/practice/round.mjs";
 import { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import {
-  createGuardState,
   freshCardScore,
   landmarksUsable,
-  noteTrackingBlock,
   practiceOutcome,
   problemAnnouncement,
   roundElapsed,
   startRoundClock,
-  stepGuard,
-  stepRoundClock,
 } from "@/tracking/guard.mjs";
+import {
+  applyRoundTracking,
+  armWatch,
+  nextRoundClock,
+  observeReading,
+  tickWatch,
+} from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
+import { useSilenceWatch } from "./silence-watch";
 import { SignalChart } from "./signal-chart";
 import { Wordmark } from "./screen";
 
@@ -115,7 +119,7 @@ export function PracticeScreen({
   const wallRef = useRef(0);
   const originRef = useRef<number | null>(null);
   const eventsRef = useRef<RoundEvent[]>([]);
-  const guardRef = useRef(createGuardState());
+  const watchRef = useRef(armWatch(0));
   const scoreRef = useRef(freshCardScore());
   const clockRef = useRef(startRoundClock(0));
   const blockRef = useRef("");
@@ -125,6 +129,7 @@ export function PracticeScreen({
   const runningRef = useRef(false);
   const leaveRef = useRef<() => Promise<void>>(async () => undefined);
   const [running, setRunning] = useState(false);
+  const [watchGen, setWatchGen] = useState(0);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<Mode>("idle");
   const [deck, setDeck] = useState<Deck | null>(null);
@@ -208,12 +213,75 @@ export function PracticeScreen({
   const finishRef = useRef(finishRound);
   finishRef.current = finishRound;
 
+  function rearm(now = performance.now()) {
+    watchRef.current = armWatch(now);
+    setWatchGen((value) => value + 1);
+  }
+
+  function showBlock(reason: string, resetEngine: boolean) {
+    if (blockRef.current === reason) return;
+    blockRef.current = reason;
+    setBlockText(reason);
+    if (resetEngine) engineRef.current.reset();
+    const say = problemAnnouncement(spokenRef.current, reason);
+    if (say.speak) {
+      spokenRef.current = say.previous;
+      setSpoken(say.text);
+    }
+  }
+
+  function clearBlock() {
+    if (!blockRef.current) return;
+    blockRef.current = "";
+    setBlockText("");
+    spokenRef.current = "";
+  }
+
+  function applyTracking(
+    previous: "ok" | "blocked",
+    stepped: { status?: string; reason?: string },
+    wallNow: number,
+  ) {
+    const phase = modeRef.current;
+    if (phase === "count" || phase === "sign") {
+      const effect = applyRoundTracking(phase, scoreRef.current, stepped, previous === "blocked");
+      scoreRef.current = effect.score;
+      clockRef.current = nextRoundClock(
+        clockRef.current,
+        wallNow,
+        effect.blocked,
+        effect.restartCountdown,
+      );
+      if (effect.restartCountdown) setCueText("3");
+      if (effect.blocked) {
+        showBlock(stepped.reason || "", true);
+        return true;
+      }
+      clearBlock();
+      return false;
+    }
+    if (phase === "result" || phase === "idle" || phase === "retry") return false;
+    if (stepped.status === "blocked") showBlock(stepped.reason || "", false);
+    else clearBlock();
+    return false;
+  }
+  const applyRef = useRef(applyTracking);
+  applyRef.current = applyTracking;
+
   function onFrame(frame: {
     tMs: number;
     points?: unknown;
     stable?: boolean;
     reset?: boolean;
   }) {
+    const wall = performance.now();
+    const previous = watchRef.current.status;
+    const result = observeReading(watchRef.current, wall, {
+      usable: landmarksUsable(frame.points, frame.reset),
+      code: qualityRef.current,
+    });
+    watchRef.current = result.watch;
+    const blocked = result.stepped ? applyRef.current(previous, result.stepped, wall) : false;
     const sample = {
       tMs: frame.tMs,
       points: frame.points,
@@ -241,37 +309,7 @@ export function PracticeScreen({
       setPhase("pick");
       return;
     }
-    if (modeRef.current === "count" || modeRef.current === "sign") {
-      const stepped = stepGuard(guardRef.current, {
-        tMs: frame.tMs,
-        usable: landmarksUsable(frame.points, frame.reset),
-        code: qualityRef.current,
-      });
-      guardRef.current = stepped.state;
-      const now = performance.now();
-      if (stepped.status === "blocked") {
-        clockRef.current = stepRoundClock(clockRef.current, now, true);
-        scoreRef.current = noteTrackingBlock(scoreRef.current, stepped.reason);
-        if (blockRef.current !== stepped.reason) {
-          blockRef.current = stepped.reason;
-          setBlockText(stepped.reason);
-          engineRef.current.reset();
-          const say = problemAnnouncement(spokenRef.current, stepped.reason);
-          if (say.speak) {
-            spokenRef.current = say.previous;
-            setSpoken(say.text);
-          }
-        }
-        return;
-      }
-      clockRef.current = stepRoundClock(clockRef.current, now, false);
-      if (blockRef.current) {
-        blockRef.current = "";
-        setBlockText("");
-        spokenRef.current = "";
-      }
-    }
-    if (modeRef.current !== "sign") return;
+    if (blocked || modeRef.current !== "sign") return;
     if (originRef.current == null) {
       engineRef.current.reset();
       originRef.current = frame.tMs;
@@ -293,6 +331,17 @@ export function PracticeScreen({
   }
   const onFrameRef = useRef(onFrame);
   onFrameRef.current = onFrame;
+
+  function onTick(wallNow: number) {
+    if (!runningRef.current) return;
+    const previous = watchRef.current.status;
+    const result = tickWatch(watchRef.current, wallNow);
+    watchRef.current = result.watch;
+    if (!result.fed || !result.stepped) return;
+    applyRef.current(previous, result.stepped, wallNow);
+  }
+
+  useSilenceWatch(running, watchGen, watchRef, onTick);
 
   useEffect(() => {
     bindVideo();
@@ -432,6 +481,7 @@ export function PracticeScreen({
         setPhase("idle");
         return;
       }
+      rearm();
       runningRef.current = true;
       setRunning(true);
     } catch (error) {
@@ -461,7 +511,7 @@ export function PracticeScreen({
     eventsRef.current = [];
     metersRef.current = [];
     originRef.current = null;
-    guardRef.current = createGuardState();
+    rearm();
     scoreRef.current = freshCardScore();
     clockRef.current = startRoundClock(performance.now());
     blockRef.current = "";
@@ -480,7 +530,6 @@ export function PracticeScreen({
     eventsRef.current = [];
     metersRef.current = [];
     originRef.current = null;
-    guardRef.current = createGuardState();
     scoreRef.current = freshCardScore();
     blockRef.current = "";
     spokenRef.current = "";

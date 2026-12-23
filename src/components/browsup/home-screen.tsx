@@ -10,6 +10,7 @@ export function HomeScreen({
   onCameraTest,
   onLiveMirror,
   onPractice,
+  onSelfTest,
   onJudge,
 }: {
   prefs: Prefs;
@@ -18,6 +19,7 @@ export function HomeScreen({
   onCameraTest: () => void;
   onLiveMirror: () => void;
   onPractice: () => void;
+  onSelfTest: () => void;
   onJudge: () => void;
 }) {
   useEffect(() => {
@@ -28,11 +30,12 @@ export function HomeScreen({
       if (event.key === "c" || event.key === "C") onCameraTest();
       if (event.key === "l" || event.key === "L") onLiveMirror();
       if (event.key === "p" || event.key === "P") onPractice();
+      if (event.key === "t" || event.key === "T") onSelfTest();
       if (event.key === "j" || event.key === "J") onJudge();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onCameraTest, onLiveMirror, onPractice, onJudge]);
+  }, [onCameraTest, onLiveMirror, onPractice, onSelfTest, onJudge]);
 
   return (
     <Screen>
@@ -58,6 +61,14 @@ export function HomeScreen({
         Practice
       </button>
       <p className="mt-2 text-sm text-[#c9c3b6]">Or press P.</p>
+      <button
+        type="button"
+        className="mt-4 w-fit rounded-full border border-[#e7c27a] px-5 py-2.5 text-sm text-[#f4efe6]"
+        onClick={onSelfTest}
+      >
+        Self test
+      </button>
+      <p className="mt-2 text-sm text-[#c9c3b6]">Or press T. After calibration, 24 face prompts.</p>
       <button
         type="button"
         className="mt-4 w-fit rounded-full border border-[#3a3428] px-5 py-2.5 text-sm text-[#f4efe6]"

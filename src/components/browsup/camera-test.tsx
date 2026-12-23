@@ -18,13 +18,13 @@ import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { compactFrame, toSavedSample } from "@/judge/sample.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import {
-  createGuardState,
   landmarksUsable,
   problemAnnouncement,
-  stepGuard,
   trackBlocks,
 } from "@/tracking/guard.mjs";
+import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
+import { useSilenceWatch } from "./silence-watch";
 import { Wordmark } from "./screen";
 
 const USED = new Set<number>(USED_LANDMARKS);
@@ -131,14 +131,14 @@ export function CameraTestScreen({
   const startedAtRef = useRef(0);
   const endedRef = useRef<Ended | "">("");
   const runningRef = useRef(false);
-  const guardRef = useRef(createGuardState());
-  const guardStatusRef = useRef("ok");
+  const watchRef = useRef(armWatch(0));
   const qualityCodeRef = useRef<unknown>(null);
   const spokenRef = useRef("");
   const recordRef = useRef(false);
   const recordedRef = useRef<ReturnType<typeof compactFrame>[]>([]);
   const versionsRef = useRef({ app: "1.0.0", sdk: "" });
   const [running, setRunning] = useState(false);
+  const [watchGen, setWatchGen] = useState(0);
   const [busy, setBusy] = useState(false);
   const [leftMs, setLeftMs] = useState(TEST_MS);
   const [prompt, setPrompt] = useState("Neutral face");
@@ -183,24 +183,34 @@ export function CameraTestScreen({
     video.srcObject = null;
   }
 
-  function noteGuard(tMs: number, usable: boolean, code: unknown) {
-    const stepped = stepGuard(guardRef.current, { tMs, usable, code });
-    guardRef.current = stepped.state;
-    const edge = trackBlocks(samplesRef.current.tracking, guardStatusRef.current, stepped);
-    guardStatusRef.current = edge.status;
+  function noteReading(wallMs: number, reading: { usable: boolean; code: unknown } | null) {
+    const previous = watchRef.current.status;
+    const result = reading
+      ? observeReading(watchRef.current, wallMs, reading)
+      : tickWatch(watchRef.current, wallMs);
+    watchRef.current = result.watch;
+    if (!result.stepped || (!reading && !result.fed)) return;
+    const edge = trackBlocks(samplesRef.current.tracking, previous, result.stepped);
     samplesRef.current.tracking = edge.log;
     if (!edge.opened) {
-      if (stepped.status !== "blocked") spokenRef.current = "";
+      if (result.stepped.status !== "blocked") spokenRef.current = "";
       return;
     }
     setLiveBlocks(edge.log.length);
-    setBlockReason(stepped.reason);
-    const say = problemAnnouncement(spokenRef.current, stepped.reason);
+    setBlockReason(result.stepped.reason);
+    const say = problemAnnouncement(spokenRef.current, result.stepped.reason);
     if (say.speak) {
       spokenRef.current = say.previous;
       setSpoken(say.text);
     }
   }
+  const noteRef = useRef(noteReading);
+  noteRef.current = noteReading;
+
+  useSilenceWatch(running, watchGen, watchRef, (wallMs) => {
+    if (!runningRef.current || endedRef.current) return;
+    noteRef.current(wallMs, null);
+  });
 
   function showFailure(info: { code?: unknown; message?: unknown; name?: unknown }) {
     setFailure(
@@ -452,8 +462,8 @@ export function CameraTestScreen({
       samplesRef.current = emptySamples();
       pointsRef.current = [];
       endedRef.current = "";
-      guardRef.current = createGuardState();
-      guardStatusRef.current = "ok";
+      watchRef.current = armWatch(performance.now());
+      setWatchGen((value) => value + 1);
       qualityCodeRef.current = null;
       spokenRef.current = "";
       recordedRef.current = [];
@@ -486,7 +496,10 @@ export function CameraTestScreen({
             samples.faceFrames += 1;
             if (frame.stable) samples.steadyFrames += 1;
           }
-          noteGuard(frame.tMs, landmarksUsable(points, frame.reset), qualityCodeRef.current);
+          noteRef.current(performance.now(), {
+            usable: landmarksUsable(points, frame.reset),
+            code: qualityCodeRef.current,
+          });
           if (recordRef.current) {
             recordedRef.current.push(compactFrame(frame.tMs, points));
             if (recordedRef.current.length > 4000) {
@@ -539,7 +552,10 @@ export function CameraTestScreen({
         showFailure({ message: "The camera did not start." });
         return;
       }
-      startedAtRef.current = performance.now();
+      const now = performance.now();
+      watchRef.current = armWatch(now);
+      setWatchGen((value) => value + 1);
+      startedAtRef.current = now;
       runningRef.current = true;
       setRunning(true);
     } catch (error) {
