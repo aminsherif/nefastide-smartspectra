@@ -677,7 +677,7 @@ export function PracticeScreen({
               width={640}
               height={480}
               className="block max-h-[420px] w-full rounded-2xl bg-black object-contain"
-              aria-label="Mirrored camera preview"
+              aria-label="Mirrored camera preview. Not a saved photo."
             />
           ) : (
             <p className="text-sm text-[#c9c3b6]">The preview appears when the camera is on.</p>

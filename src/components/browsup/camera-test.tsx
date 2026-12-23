@@ -15,7 +15,7 @@ import {
   toSavedResult,
 } from "@/camera/brow-test.mjs";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
-import { compactFrame, toSavedSample } from "@/judge/sample.mjs";
+import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import {
@@ -597,17 +597,7 @@ export function CameraTestScreen({
   }
 
   async function saveSample() {
-    const frames = recordedRef.current;
-    const last = frames.at(-1)?.tMs ?? 0;
-    const body = toSavedSample({
-      format: "browsup-sample-v1",
-      source: "recorded",
-      note: "These are face points and stay on this computer until shared. No video.",
-      sections: [
-        { id: "camera-test", title: "Camera test", kind: "mirror", startMs: 0, endMs: last + 1 },
-      ],
-      frames,
-    });
+    const body = buildRecordedSample({ frames: recordedRef.current, title: "Camera test" });
     const saved = await window.browsup?.saveResult?.(body);
     if (saved?.ok && saved.path) {
       setSavedPath(saved.path);
