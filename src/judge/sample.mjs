@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * BrowUp sample file, format browsup-sample-v1.
+ * BrowsUp sample file, format browsup-sample-v1.
  *
  * {
  *   format: "browsup-sample-v1",

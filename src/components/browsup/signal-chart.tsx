@@ -7,7 +7,7 @@ function markX(signMs: number, width: number, left: number, plotW: number, value
   return left + Math.max(0, Math.min(1, value / signMs)) * plotW;
 }
 
-export function SignalChart({ chart }: { chart: Chart }) {
+export function SignalChart({ chart, compact = false }: { chart: Chart; compact?: boolean }) {
   const width = 640;
   const height = 220;
   const left = 28;
@@ -30,10 +30,10 @@ export function SignalChart({ chart }: { chart: Chart }) {
   const threshLabelY = thresholdY < top + 16 ? thresholdY + 14 : thresholdY - 6;
   return (
     <div className="w-full">
-      <p className="text-sm text-[#f4efe6]">{chart.text}</p>
+      <p className={compact ? "text-xs leading-tight text-[#f4efe6]" : "text-sm text-[#f4efe6]"}>{chart.text}</p>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="mt-2 h-40 w-full sm:h-44"
+        className={compact ? "mt-1 h-32 w-full sm:h-36" : "mt-2 h-40 w-full sm:h-44"}
         role="img"
         aria-hidden="true"
       >

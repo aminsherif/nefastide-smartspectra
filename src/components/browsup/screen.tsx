@@ -1,8 +1,14 @@
 import type { ReactNode } from "react";
 
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({ children, tight = false }: { children: ReactNode; tight?: boolean }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center px-6 py-8">
+    <main
+      className={
+        tight
+          ? "mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center px-6 py-4"
+          : "mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center px-6 py-8"
+      }
+    >
       {children}
     </main>
   );

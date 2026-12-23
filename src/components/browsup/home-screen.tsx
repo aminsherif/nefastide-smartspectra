@@ -40,58 +40,69 @@ export function HomeScreen({
   }, [onCameraTest, onLiveMirror, onPractice, onSelfTest, onJudge]);
 
   return (
-    <Screen>
+    <Screen tight>
       <Wordmark />
-      <h1 ref={headingRef} tabIndex={-1} className="mt-3 font-serif text-5xl text-ink">
+      <h1 ref={headingRef} tabIndex={-1} className="mt-2 font-serif text-4xl text-ink">
         BrowsUp
       </h1>
-      <p className="mt-4 text-lg leading-relaxed text-muted">
+      <p className="mt-2 text-base leading-snug text-muted">
         A webcam practice mirror for learning American Sign Language and Ethiopian Sign Language
         that reads only the face.
       </p>
-      <nav className="mt-8 flex flex-col gap-4" aria-label="Screens">
-      <button
-        type="button"
-        className="mt-8 w-fit rounded-full bg-[#e7c27a] px-5 py-2.5 text-sm font-medium text-[#141820]"
-        onClick={onLiveMirror}
-      >
-        Live mirror
-      </button>
-      <p className="mt-2 text-sm text-[#c9c3b6]">Or press L.</p>
-      <button
-        type="button"
-        className="mt-4 w-fit rounded-full bg-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#141820]"
-        onClick={onPractice}
-      >
-        Practice
-      </button>
-      <p className="mt-2 text-sm text-[#c9c3b6]">Or press P.</p>
-      <button
-        type="button"
-        className="mt-4 w-fit rounded-full border border-[#e7c27a] px-5 py-2.5 text-sm text-[#f4efe6]"
-        onClick={onSelfTest}
-      >
-        Self test
-      </button>
-      <p className="mt-2 text-sm text-[#c9c3b6]">Or press T. After calibration, 24 face prompts.</p>
-      <button
-        type="button"
-        className="mt-4 w-fit rounded-full border border-[#3a3428] px-5 py-2.5 text-sm text-[#f4efe6]"
-        onClick={onCameraTest}
-      >
-        Camera test
-      </button>
-      <p className="mt-2 text-sm text-[#c9c3b6]">Or press C.</p>
-      <button
-        type="button"
-        className="mt-4 w-fit rounded-full border border-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#f4efe6]"
-        onClick={onJudge}
-      >
-        Judge mode (no camera)
-      </button>
-      <p className="text-sm text-muted">Or press J. No camera and no API key.</p>
+      <nav className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Screens">
+        <div>
+          <button
+            type="button"
+            className="w-fit rounded-full bg-[#e7c27a] px-5 py-2.5 text-sm font-medium text-[#141820]"
+            onClick={onLiveMirror}
+          >
+            Live mirror
+          </button>
+          <p className="mt-1 text-sm text-[#c9c3b6]">Or press L.</p>
+        </div>
+        <div>
+          <button
+            type="button"
+            className="w-fit rounded-full bg-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#141820]"
+            onClick={onPractice}
+          >
+            Practice
+          </button>
+          <p className="mt-1 text-sm text-[#c9c3b6]">Or press P.</p>
+        </div>
+        <div>
+          <button
+            type="button"
+            className="w-fit rounded-full border border-[#e7c27a] px-5 py-2.5 text-sm text-[#f4efe6]"
+            onClick={onSelfTest}
+          >
+            Self test
+          </button>
+          <p className="mt-1 text-sm text-[#c9c3b6]">Or press T. After calibration, 24 face prompts.</p>
+        </div>
+        <div>
+          <button
+            type="button"
+            className="w-fit rounded-full border border-[#3a3428] px-5 py-2.5 text-sm text-[#f4efe6]"
+            onClick={onCameraTest}
+          >
+            Camera test
+          </button>
+          <p className="mt-1 text-sm text-[#c9c3b6]">Or press C.</p>
+        </div>
+        <div>
+          <button
+            type="button"
+            className="w-fit rounded-full border border-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#f4efe6]"
+            onClick={onJudge}
+          >
+            Judge mode (no camera)
+          </button>
+          <p className="mt-1 text-sm text-muted">Or press J. No camera and no API key.</p>
+        </div>
       </nav>
       <CameraMirror
+        compact
         cameraId={prefs.cameraId}
         draftKey={draftKey}
         adultConfirmed={prefs.adultConfirmed}
@@ -99,7 +110,7 @@ export function HomeScreen({
       />
       <button
         type="button"
-        className="mt-8 w-fit rounded-full bg-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#141820]"
+        className="mt-4 w-fit rounded-full bg-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#141820]"
         onClick={onSettings}
       >
         Settings

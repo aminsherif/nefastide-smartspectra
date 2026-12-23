@@ -176,7 +176,7 @@ function drawFace(canvas: HTMLCanvasElement, points: View["points"]) {
 
 function Meters({ meters }: { meters: Meters }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-1">
       {METER_ROWS.map(([key, label]) => (
         <SignalMeter key={key} label={label} value={meters[key]} mark={MARKS[key]} />
       ))}
@@ -302,11 +302,11 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
           />
           <p className="mt-1 text-center text-xs text-[#c9c3b6]">Drawn from the face points BrowsUp uses.</p>
         </div>
-        <div className="min-w-0">
+        <div className="flex min-h-0 min-w-0 flex-col">
           {view ? <Meters meters={view.meters} /> : null}
           {view?.chart ? (
-            <div className="mt-3">
-              <SignalChart chart={view.chart} />
+            <div className="mt-1">
+              <SignalChart chart={view.chart} compact />
             </div>
           ) : null}
         </div>
