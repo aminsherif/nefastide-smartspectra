@@ -540,6 +540,16 @@ test("Space plays only when focus is not a button or link", () => {
   assert.match(screen, /rel="noreferrer"/);
 });
 
+test("judge mode announces a section or sentence change, not every frame", () => {
+  const screen = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
+  assert.match(screen, /aria-live="polite"/);
+  assert.match(screen, /aria-atomic="true"/);
+  assert.match(screen, /className="sr-only"/);
+  assert.match(screen, /\[sectionId, hero, sectionTitle, sectionIndex\]/);
+  assert.equal(screen.includes("view?.tMs, hero"), false);
+  assert.equal(screen.includes("[index, view]"), false);
+});
+
 /**
  * @param {number} browLift
  * @param {number} [pinch]

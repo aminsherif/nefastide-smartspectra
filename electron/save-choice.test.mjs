@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { SELF_TEST_FORMAT } from "../src/self-test/score.mjs";
+import { applySaveKey, saveDialogTitle } from "./save-choice.mjs";
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+
+test("saving with remember off never clears a saved key", () => {
+  let cleared = 0;
+  let saved = 0;
+  /** @type {{ ok: boolean, hasSavedKey?: boolean, message?: string }} */
+  let stored = { ok: true, hasSavedKey: true };
+  const vault = {
+    hasSavedKey: () => stored.hasSavedKey === true,
+    clearKey: () => {
+      cleared += 1;
+      stored = { ok: true, hasSavedKey: false };
+      return stored;
+    },
+    saveKey: (apiKey) => {
+      saved += 1;
+      stored = { ok: true, hasSavedKey: apiKey.trim().length > 0 };
+      return stored;
+    },
+  };
+  const session = applySaveKey({ apiKey: "session-only", remember: false }, vault);
+  assert.equal(cleared, 0);
+  assert.equal(saved, 0);
+  assert.deepEqual(session, { ok: true, hasSavedKey: true, remembered: false });
+  const omitted = applySaveKey({ apiKey: "session-only" }, vault);
+  assert.equal(cleared, 0);
+  assert.deepEqual(omitted, { ok: true, hasSavedKey: true, remembered: false });
+  const remembered = applySaveKey({ apiKey: "stored-key", remember: true }, vault);
+  assert.equal(saved, 1);
+  assert.equal(cleared, 0);
+  assert.equal(remembered.hasSavedKey, true);
+  assert.equal("remembered" in remembered, false);
+});
+
+test("the save dialog title follows the export format", () => {
+  assert.equal(saveDialogTitle({ format: "browsup-sample-v1" }), "Save sample");
+  assert.equal(saveDialogTitle({ format: SELF_TEST_FORMAT }), "Save self test");
+  assert.equal(saveDialogTitle({ format: "browsup-camera-test-v1" }), "Save camera test");
+  assert.equal(saveDialogTitle(null), "Save camera test");
+  const main = readFileSync(join(root, "electron/main.mjs"), "utf8");
+  const settings = readFileSync(join(root, "src/components/browsup/settings-panel.tsx"), "utf8");
+  assert.match(main, /applySaveKey/);
+  assert.match(main, /saveDialogTitle/);
+  assert.equal(main.includes('if (body.remember !== true) return clearKey()'), false);
+  assert.equal(main.includes('title: "Save camera test"'), false);
+  assert.match(settings, /Using this key for this session only\. Any saved key is unchanged\./);
+});

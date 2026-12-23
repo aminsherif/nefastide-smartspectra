@@ -10,6 +10,7 @@ import { SELF_TEST_FORMAT, toSelfTestExport } from "../src/self-test/score.mjs";
 import { readSavedKey, clearKey, hasSavedKey, saveKey } from "./key-vault.mjs";
 import { loadEnvFile } from "./load-env.mjs";
 import { CAMERA_PERMISSIONS_POLICY, allowPagePermission } from "./page-guard.mjs";
+import { applySaveKey, saveDialogTitle } from "./save-choice.mjs";
 import { allowedDocUrl, consentAccepted } from "./session-policy.mjs";
 import { startStaticServer } from "./static-server.mjs";
 
@@ -256,9 +257,7 @@ app.whenReady().then(async () => {
   });
   ipcMain.handle("browsup:save-key", (event, opts) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
-    const body = opts && typeof opts === "object" ? opts : {};
-    if (body.remember !== true) return clearKey();
-    return saveKey(typeof body.apiKey === "string" ? body.apiKey : "");
+    return applySaveKey(opts, { saveKey, hasSavedKey });
   });
   ipcMain.handle("browsup:clear-key", (event) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
@@ -293,7 +292,7 @@ app.whenReady().then(async () => {
     let filePath = "";
     try {
       const choice = await dialog.showSaveDialog(mainWindow ?? undefined, {
-        title: "Save camera test",
+        title: saveDialogTitle(payload),
         defaultPath: path.join(app.getPath("documents"), filename),
         filters: [{ name: "JSON", extensions: ["json"] }],
       });

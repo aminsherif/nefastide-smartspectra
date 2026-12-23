@@ -95,6 +95,10 @@ export function SettingsPanel({
       return;
     }
     setHasSavedKey(Boolean(result.hasSavedKey));
+    if (!remember) {
+      setKeyNote("Using this key for this session only. Any saved key is unchanged.");
+      return;
+    }
     if (result.hasSavedKey) onDraftKey("");
     setKeyNote(
       result.hasSavedKey ? "The key is saved on this device." : "No key is saved on this device.",

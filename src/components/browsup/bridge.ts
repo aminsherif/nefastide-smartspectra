@@ -5,6 +5,7 @@ export type DesktopBridge = {
   saveKey: (opts: { apiKey?: string; remember?: boolean }) => Promise<{
     ok: boolean;
     hasSavedKey?: boolean;
+    remembered?: boolean;
     message?: string;
   }>;
   clearKey: () => Promise<{ ok: boolean; hasSavedKey?: boolean; message?: string }>;

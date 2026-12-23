@@ -225,6 +225,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [showNumbers, setShowNumbers] = useState(false);
+  const [liveLine, setLiveLine] = useState("");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const view = views[Math.min(index, Math.max(0, views.length - 1))];
@@ -426,6 +427,13 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
 
   const headingRef = useFocusHeading();
   const hero = view?.hero || "Nothing to play.";
+  const sectionId = view?.sectionId ?? "";
+  const sectionTitle = section?.title ?? "";
+  useEffect(() => {
+    const sectionName = sectionTitle ? `${sectionIndex + 1}. ${sectionTitle}` : "";
+    const next = [sectionName, hero].filter(Boolean).join(". ");
+    setLiveLine((current) => (current === next ? current : next));
+  }, [sectionId, hero, sectionTitle, sectionIndex]);
   const faceOn = Boolean(view?.points.some((point) => point));
   const frames = sample && typeof sample === "object" && "frames" in sample ? sample.frames : null;
   const frameCount = Array.isArray(frames) ? frames.length : 0;
@@ -447,6 +455,9 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
       <h1 ref={headingRef} tabIndex={-1} className={`mt-1 ${heroClass}`}>
         {hero}
       </h1>
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {liveLine}
+      </p>
       {view?.why && view.why !== hero ? (
         <p className="mt-1 max-w-4xl text-base leading-snug text-[#f4efe6]">{view.why}</p>
       ) : null}
