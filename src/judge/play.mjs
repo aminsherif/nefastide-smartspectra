@@ -102,6 +102,48 @@ export function frameIndexAtTime(times, timeMs) {
   return lo;
 }
 
+/** @type {readonly [0.5, 1, 2]} */
+export const PLAYBACK_SPEEDS = [0.5, 1, 2];
+
+/**
+ * Elapsed wall time, scaled by the playback rate. Unknown rates stay at 1×.
+ * @param {unknown} elapsedMs
+ * @param {unknown} speed
+ */
+export function scaledPlaybackMs(elapsedMs, speed) {
+  const rate = speed === 0.5 || speed === 1 || speed === 2 ? speed : 1;
+  const elapsed = typeof elapsedMs === "number" && Number.isFinite(elapsedMs) ? elapsedMs : 0;
+  return Math.max(0, elapsed) * rate;
+}
+
+/**
+ * @param {unknown} speed
+ * @param {unknown} direction -1 slower, anything else faster
+ */
+export function stepPlaybackSpeed(speed, direction) {
+  const index = PLAYBACK_SPEEDS.indexOf(/** @type {0.5 | 1 | 2} */ (speed));
+  const at = index >= 0 ? index : 1;
+  const delta = direction === -1 ? -1 : 1;
+  return PLAYBACK_SPEEDS[Math.min(PLAYBACK_SPEEDS.length - 1, Math.max(0, at + delta))] ?? 1;
+}
+
+/**
+ * Frame closest to `timeMs`. A tie stays on the earlier frame.
+ * @param {readonly number[]} times
+ * @param {number} timeMs
+ */
+export function nearestFrameIndex(times, timeMs) {
+  const count = Array.isArray(times) ? times.length : 0;
+  if (count === 0) return 0;
+  const at = frameIndexAtTime(times, timeMs);
+  const next = Math.min(count - 1, at + 1);
+  if (next === at) return at;
+  const time = typeof timeMs === "number" && Number.isFinite(timeMs) ? timeMs : 0;
+  const left = times[at] ?? 0;
+  const right = times[next] ?? left;
+  return time - left <= right - time ? at : next;
+}
+
 /**
  * @param {unknown} sample
  */

@@ -15,6 +15,25 @@ export const LOOKING_TEXT = "Looking for your face";
 export const LINGER_MS = 1000;
 export const ANNOUNCE_GAP_MS = 1000;
 
+/** Face movement beside the sentence it changes. Notes are meanings, not scores. */
+export const GRAMMAR_CONTRAST = [
+  { signal: "neutral", face: "Neutral", sentence: NEUTRAL_SENTENCE, meaning: "" },
+  { signal: "up", face: "Brows up", sentence: UP_SENTENCE, meaning: "yes/no question" },
+  { signal: "lowered", face: "Brows lowered", sentence: LOWERED_SENTENCE, meaning: "wh-question" },
+  { signal: "shake", face: "Head shake", sentence: SHAKE_SENTENCE, meaning: "negation" },
+  { signal: "nod", face: "Nod", sentence: NOD_SENTENCE, meaning: "affirmation" },
+];
+
+/**
+ * @param {unknown} sentence
+ * @returns {string}
+ */
+export function grammarSignalForSentence(sentence) {
+  if (typeof sentence !== "string") return "";
+  const row = GRAMMAR_CONTRAST.find((item) => item.sentence === sentence);
+  return row ? row.signal : "";
+}
+
 /** Marks on the 0 to 1 meters. Brow marks sit on each person's own range. */
 export function meterMarks() {
   return {

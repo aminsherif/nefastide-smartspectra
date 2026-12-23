@@ -4,12 +4,19 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { createFaceEngine } from "../face-engine/engine.mjs";
-import { meterMarks } from "../mirror/sentence.mjs";
-import { UP_SENTENCE } from "../mirror/sentence.mjs";
+import {
+  LOWERED_SENTENCE,
+  NEUTRAL_SENTENCE,
+  NOD_SENTENCE,
+  SHAKE_SENTENCE,
+  UP_SENTENCE,
+  grammarSignalForSentence,
+  meterMarks,
+} from "../mirror/sentence.mjs";
 import { shapeSignalChart } from "../practice/signal-chart.mjs";
 import { spaceAction } from "./controls.mjs";
 import { SAMPLE_DT_MS, generateSample } from "./generate.mjs";
-import { frameIndexAtTime, runSample } from "./play.mjs";
+import { frameIndexAtTime, nearestFrameIndex, runSample, scaledPlaybackMs, stepPlaybackSpeed } from "./play.mjs";
 import {
   MAX_SAMPLE_FRAMES,
   buildRecordedSample,
@@ -548,6 +555,55 @@ test("judge mode announces a section or sentence change, not every frame", () =>
   assert.match(screen, /\[sectionId, hero, sectionTitle, sectionIndex\]/);
   assert.equal(screen.includes("view?.tMs, hero"), false);
   assert.equal(screen.includes("[index, view]"), false);
+});
+
+test("a scrub lands on the nearest frame and speed scales the clock", () => {
+  const times = [0, 50, 100, 150];
+  assert.equal(nearestFrameIndex(times, 0), 0);
+  assert.equal(nearestFrameIndex(times, 24), 0);
+  assert.equal(nearestFrameIndex(times, 25), 0);
+  assert.equal(nearestFrameIndex(times, 26), 1);
+  assert.equal(nearestFrameIndex(times, 100), 2);
+  assert.equal(nearestFrameIndex(times, 999), 3);
+  assert.equal(nearestFrameIndex([], 10), 0);
+  assert.equal(scaledPlaybackMs(1000, 0.5), 500);
+  assert.equal(scaledPlaybackMs(1000, 1), 1000);
+  assert.equal(scaledPlaybackMs(1000, 2), 2000);
+  assert.equal(scaledPlaybackMs(-5, 2), 0);
+  assert.equal(stepPlaybackSpeed(1, -1), 0.5);
+  assert.equal(stepPlaybackSpeed(1, 1), 2);
+  assert.equal(stepPlaybackSpeed(0.5, -1), 0.5);
+  assert.equal(stepPlaybackSpeed(2, 1), 2);
+  const screen = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
+  assert.match(screen, /aria-label="Sample timeline"/);
+  assert.match(screen, /scaledPlaybackMs/);
+  assert.match(screen, /ArrowLeft/);
+  assert.match(screen, /0\.5×/);
+});
+
+test("grammar rows map each coffee sentence to one face signal", () => {
+  assert.equal(grammarSignalForSentence(NEUTRAL_SENTENCE), "neutral");
+  assert.equal(grammarSignalForSentence(UP_SENTENCE), "up");
+  assert.equal(grammarSignalForSentence(LOWERED_SENTENCE), "lowered");
+  assert.equal(grammarSignalForSentence(SHAKE_SENTENCE), "shake");
+  assert.equal(grammarSignalForSentence(NOD_SENTENCE), "nod");
+  assert.equal(grammarSignalForSentence("Looking for your face"), "");
+  const screen = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
+  assert.match(screen, /How the face changes the sentence/);
+  assert.match(screen, /DRAFT_BADGE/);
+  assert.match(screen, /lang="am"/);
+  assert.match(screen, /Keyboard shortcuts/);
+  assert.match(screen, /Comma or period changes speed/);
+  assert.match(screen, /\? lists shortcuts/);
+  const replay = readFileSync(join(root, "replay.html"), "utf8");
+  assert.match(
+    replay,
+    /property="og:url" content="https:\/\/aminsherif\.github\.io\/nefastide-smartspectra\/replay\.html"/,
+  );
+  assert.match(
+    replay,
+    /rel="canonical" href="https:\/\/aminsherif\.github\.io\/nefastide-smartspectra\/replay\.html"/,
+  );
 });
 
 /**

@@ -1,10 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { spaceAction } from "@/judge/controls.mjs";
-import { frameIndexAtTime, runSample } from "@/judge/play.mjs";
+import {
+  PLAYBACK_SPEEDS,
+  frameIndexAtTime,
+  nearestFrameIndex,
+  runSample,
+  scaledPlaybackMs,
+  stepPlaybackSpeed,
+} from "@/judge/play.mjs";
 import sampleDataUrl from "@/judge/sample-data.json?url";
 import { MAX_SAMPLE_BYTES, loadSample, profileSummary, toSavedSample } from "@/judge/sample.mjs";
-import { meterMarks } from "@/mirror/sentence.mjs";
+import { GRAMMAR_CONTRAST, grammarSignalForSentence, meterMarks } from "@/mirror/sentence.mjs";
+import { ASL_NOTE, DRAFT_BADGE, cardsFor } from "@/practice/cards.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { useFocusHeading } from "./focus-heading";
 import { SignalMeter } from "./screen";
@@ -40,6 +48,21 @@ const METER_ROWS = [
   ["shake", "Head shake"],
   ["nod", "Nod"],
 ] as const;
+
+const SECTION_BANDS = ["#3d4f44", "#3a455c", "#5a4634", "#4a3d52", "#3e4e44", "#534838"];
+
+const SIGNAL_FACE: Record<string, string> = {
+  up: "Brows up",
+  lowered: "Brows lowered",
+  shake: "Head shake",
+  nod: "Nod",
+};
+
+function speedLabel(rate: number) {
+  if (rate === 0.5) return "0.5×";
+  if (rate === 2) return "2×";
+  return "1×";
+}
 
 function clock(ms: number) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -198,6 +221,71 @@ function Meters({ meters }: { meters: Meters }) {
   );
 }
 
+function GrammarContrast({ sentence }: { sentence: string }) {
+  const [language, setLanguage] = useState<"ASL" | "EthSL">("ASL");
+  const active = grammarSignalForSentence(sentence);
+  const eth = cardsFor("EthSL");
+  return (
+    <section className="mt-2 min-w-0" aria-labelledby="grammar-contrast-title">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="grammar-contrast-title" className="text-sm font-semibold text-[#f4efe6]">
+          How the face changes the sentence
+        </h2>
+        <div className="flex gap-1" role="group" aria-label="Grammar language">
+          {(["ASL", "EthSL"] as const).map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={language === name}
+              className={
+                language === name
+                  ? "rounded-full bg-[#e7c27a] px-2.5 py-1 text-xs font-semibold text-[#141820]"
+                  : "rounded-full border border-[#3a3428] px-2.5 py-1 text-xs text-[#f4efe6]"
+              }
+              onClick={() => setLanguage(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      {language === "ASL" ? (
+        <ul className="mt-1 grid gap-0.5 text-xs leading-snug text-[#c9c3b6]">
+          {GRAMMAR_CONTRAST.map((row) => {
+            const current = row.signal === active;
+            return (
+              <li key={row.signal} aria-current={current ? "true" : undefined}>
+                <span aria-hidden="true">{current ? "▸ " : "· "}</span>
+                {current ? "Now: " : ""}
+                {row.face} → {row.sentence}
+                {row.meaning ? ` (${row.meaning})` : ""}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className="mt-1">
+          <p className="text-xs font-semibold text-[#e7c27a]">{DRAFT_BADGE}</p>
+          <ul className="mt-1 grid gap-0.5 text-xs leading-snug text-[#c9c3b6]">
+            {eth.map((card) => {
+              const current = card.signal === active;
+              return (
+                <li key={card.id} aria-current={current ? "true" : undefined}>
+                  <span aria-hidden="true">{current ? "▸ " : "· "}</span>
+                  {current ? "Now: " : ""}
+                  <span lang="am">{card.prompt}</span>
+                  {` — ${card.meaning} — ${SIGNAL_FACE[card.signal] ?? card.signal}`}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      <p className="mt-1 text-xs leading-snug text-[#c9c3b6]">{ASL_NOTE}</p>
+    </section>
+  );
+}
+
 export function JudgeScreen({ onBack }: { onBack?: () => void }) {
   const [sample, setSample] = useState<unknown>(null);
   const [builtin, setBuiltin] = useState(true);
@@ -218,14 +306,27 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
       if (!item || typeof item !== "object") return [];
       const id = (item as { id?: unknown }).id;
       const title = (item as { title?: unknown }).title;
+      const startMs = (item as { startMs?: unknown }).startMs;
+      const endMs = (item as { endMs?: unknown }).endMs;
       if (typeof id !== "string" || typeof title !== "string") return [];
-      return [{ id, title }];
+      return [
+        {
+          id,
+          title,
+          startMs: typeof startMs === "number" ? startMs : 0,
+          endMs: typeof endMs === "number" ? endMs : 0,
+        },
+      ];
     });
   }, [sample]);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [showNumbers, setShowNumbers] = useState(false);
   const [liveLine, setLiveLine] = useState("");
+  const [speed, setSpeed] = useState<(typeof PLAYBACK_SPEEDS)[number]>(1);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [seekGen, setSeekGen] = useState(0);
+  const seekingRef = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const view = views[Math.min(index, Math.max(0, views.length - 1))];
@@ -233,6 +334,32 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
   const duration = played.ok ? played.durationMs : 0;
   const sectionIndex = sections.findIndex((section) => section.id === view?.sectionId);
   const section = sectionIndex >= 0 ? sections[sectionIndex] : null;
+  const lostSpans = useMemo(() => {
+    const spans: { start: number; end: number }[] = [];
+    let open: number | null = null;
+    for (const item of views) {
+      const lost = !item.points.some(Boolean);
+      if (lost && open == null) open = item.tMs;
+      if (!lost && open != null) {
+        spans.push({ start: open, end: item.tMs });
+        open = null;
+      }
+    }
+    if (open != null) spans.push({ start: open, end: duration });
+    return spans;
+  }, [views, duration]);
+
+  function seekTo(timeMs: number) {
+    const times = views.map((item) => item.tMs);
+    const next = nearestFrameIndex(times, timeMs);
+    setIndex((current) => (current === next ? current : next));
+  }
+
+  function endSeek() {
+    if (!seekingRef.current) return;
+    seekingRef.current = false;
+    setSeekGen((value) => value + 1);
+  }
 
   useEffect(() => {
     if (!playing || views.length === 0) return undefined;
@@ -246,11 +373,16 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
     const startedAt = performance.now();
     let frame = 0;
     const tick = (now: number) => {
-      const next = frameIndexAtTime(times, startMs + (now - startedAt));
+      if (seekingRef.current) {
+        frame = window.requestAnimationFrame(tick);
+        return;
+      }
+      const elapsed = scaledPlaybackMs(now - startedAt, speed);
+      const next = frameIndexAtTime(times, startMs + elapsed);
       if (next > startIndex) {
         const last = times.length - 1;
         const endMs = times[last] ?? startMs;
-        if (next >= last && endMs <= startMs + (now - startedAt)) {
+        if (next >= last && endMs <= startMs + elapsed) {
           setIndex(last);
           setPlaying(false);
           return;
@@ -262,7 +394,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
     };
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
-  }, [playing, index, views]);
+  }, [playing, index, views, speed, seekGen]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -273,13 +405,28 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        if (helpOpen) {
+          event.preventDefault();
+          setHelpOpen(false);
+          return;
+        }
         if (!onBack) return;
         event.preventDefault();
         onBack();
         return;
       }
       const tag = (event.target as HTMLElement | null)?.tagName ?? "";
-      if (event.key === " ") {
+      if (spaceAction(tag) === "ignore") return;
+      if (event.key === "?") {
+        event.preventDefault();
+        setHelpOpen((value) => !value);
+      } else if (event.key === ",") {
+        event.preventDefault();
+        setSpeed((value) => stepPlaybackSpeed(value, -1));
+      } else if (event.key === ".") {
+        event.preventDefault();
+        setSpeed((value) => stepPlaybackSpeed(value, 1));
+      } else if (event.key === " ") {
         if (spaceAction(tag) !== "play") return;
         event.preventDefault();
         setPlaying((value) => !value);
@@ -290,6 +437,10 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         event.preventDefault();
         setPlaying(false);
         setIndex((current) => Math.min(views.length - 1, current + 1));
+      } else if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
+        event.preventDefault();
+        setPlaying(false);
+        setIndex((current) => Math.max(0, current - 1));
       } else if (/^[1-9]$/.test(event.key)) {
         const nextSection = sections[Number(event.key) - 1];
         if (!nextSection) return;
@@ -300,7 +451,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sections, views, onBack]);
+  }, [sections, views, onBack, helpOpen]);
 
   useEffect(() => {
     if (builtinCache.current) {
@@ -467,7 +618,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
             ref={canvasRef}
             width={640}
             height={480}
-            className="mx-auto aspect-[4/3] w-full max-h-[300px] rounded-2xl bg-[#1c1814]"
+            className="mx-auto aspect-[4/3] w-full max-h-[220px] rounded-2xl bg-[#1c1814] lg:max-h-[240px]"
             aria-label={
               faceOn
                 ? showNumbers
@@ -478,13 +629,14 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
           />
           <p className="mt-1 text-center text-xs text-[#c9c3b6]">Drawn from the face points BrowsUp uses.</p>
         </div>
-        <div className="flex min-h-0 min-w-0 flex-col">
+        <div className="flex min-h-0 min-w-0 flex-col lg:overflow-y-auto">
           {view ? <Meters meters={view.meters} /> : null}
           {view?.chart ? (
             <div className="mt-1">
               <SignalChart chart={view.chart} compact />
             </div>
           ) : null}
+          <GrammarContrast sentence={hero} />
         </div>
       </div>
       <div className="mt-2">
@@ -503,18 +655,61 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
           {clock(duration)} · {frameCount} frames · {profileNote}
         </p>
         <div
-          className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#2a261f]"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={duration}
-          aria-valuenow={view?.tMs ?? 0}
-          aria-label="Sample time"
+          className="relative mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#2a261f]"
+          aria-hidden="true"
         >
-          <div
-            className="h-full bg-[#e7c27a]"
-            style={{ width: duration > 0 ? `${Math.min(100, ((view?.tMs ?? 0) / duration) * 100)}%` : "0%" }}
-          />
+          {sections.map((item, number) => {
+            const left = duration > 0 ? (item.startMs / duration) * 100 : 0;
+            const width = duration > 0 ? (Math.max(0, item.endMs - item.startMs) / duration) * 100 : 0;
+            return (
+              <div
+                key={item.id}
+                title={`${number + 1}. ${item.title}`}
+                className="absolute top-0 h-full"
+                style={{
+                  left: `${left}%`,
+                  width: `${width}%`,
+                  background: SECTION_BANDS[number % SECTION_BANDS.length],
+                }}
+              />
+            );
+          })}
+          {duration > 0
+            ? lostSpans.map((span) => (
+                <span
+                  key={`${span.start}-${span.end}`}
+                  className="absolute top-0 h-full"
+                  style={{
+                    left: `${(span.start / duration) * 100}%`,
+                    width: `${Math.max(0, ((span.end - span.start) / duration) * 100)}%`,
+                    backgroundImage:
+                      "repeating-linear-gradient(90deg, transparent 0 2px, #141820 2px 4px)",
+                  }}
+                />
+              ))
+            : null}
         </div>
+        <input
+          type="range"
+          className="mt-1 h-6 w-full accent-[#e7c27a]"
+          min={0}
+          max={Math.max(duration, 1)}
+          step={1}
+          value={Math.min(Math.max(duration, 1), Math.max(0, Math.round(view?.tMs ?? 0)))}
+          aria-label="Sample timeline"
+          aria-valuetext={
+            section
+              ? `${clock(view?.tMs ?? 0)} of ${clock(duration)}, ${sectionIndex + 1}. ${section.title}`
+              : `${clock(view?.tMs ?? 0)} of ${clock(duration)}`
+          }
+          onPointerDown={(event) => {
+            seekingRef.current = true;
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerUp={endSeek}
+          onPointerCancel={endSeek}
+          onChange={(event) => seekTo(Number(event.target.value))}
+        />
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button
@@ -541,6 +736,23 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         >
           Step
         </button>
+        <div className="flex gap-1" role="group" aria-label="Playback speed">
+          {PLAYBACK_SPEEDS.map((rate) => (
+            <button
+              key={rate}
+              type="button"
+              aria-pressed={speed === rate}
+              className={
+                speed === rate
+                  ? "rounded-full bg-[#e7c27a] px-3 py-2 text-sm font-semibold text-[#141820]"
+                  : "rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6]"
+              }
+              onClick={() => setSpeed(rate)}
+            >
+              {speedLabel(rate)}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
@@ -633,8 +845,33 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
           );
         })}
       </nav>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className="rounded-full border border-[#3a3428] px-3 py-1 text-xs text-[#f4efe6]"
+          aria-expanded={helpOpen}
+          onClick={() => setHelpOpen((value) => !value)}
+        >
+          Keyboard shortcuts
+        </button>
+      </div>
+      {helpOpen ? (
+        <section aria-label="Keyboard shortcuts" className="mt-1 rounded-xl border border-[#3a3428] px-3 py-2 text-xs leading-snug text-[#f4efe6]">
+          <h2 className="font-semibold">Keyboard shortcuts</h2>
+          <ul className="mt-1 list-disc pl-4">
+            <li>Space plays or pauses when no button is focused.</li>
+            {onBack ? <li>Esc goes home. Esc closes this panel first.</li> : <li>Esc closes this panel.</li>}
+            <li>R restarts.</li>
+            <li>S or Right steps forward one frame.</li>
+            <li>A or Left steps back one frame.</li>
+            <li>1 to 9 jump to a section.</li>
+            <li>Comma slows down. Period speeds up.</li>
+            <li>? opens or closes this list.</li>
+          </ul>
+        </section>
+      ) : null}
       <p className="mt-1 text-xs text-[#c9c3b6]">
-        {`Space plays or pauses when no button is focused.${onBack ? " Esc goes home." : ""} R restarts. S or Right steps. 1 to 9 jump. `}
+        {`Space plays or pauses when no button is focused.${onBack ? " Esc goes home." : ""} R restarts. S or Right steps. A or Left steps back. 1 to 9 jump. Comma or period changes speed. ? lists shortcuts. `}
         <a className="underline" href={REPO_URL} rel="noreferrer">
           Source repository
         </a>
