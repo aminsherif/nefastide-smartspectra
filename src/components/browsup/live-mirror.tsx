@@ -77,6 +77,7 @@ export function LiveMirrorScreen({
   const [talking, setTalking] = useState(false);
   const [hintOn, setHintOn] = useState(true);
   const [showDots, setShowDots] = useState(true);
+  const [showNumbers, setShowNumbers] = useState(false);
   const [note, setNote] = useState("");
   const [blockText, setBlockText] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
@@ -92,7 +93,9 @@ export function LiveMirrorScreen({
   const headingRef = useFocusHeading();
   const desktop = Boolean(window.browsup?.isDesktop);
   const showDotsRef = useRef(showDots);
+  const showNumbersRef = useRef(showNumbers);
   showDotsRef.current = showDots;
+  showNumbersRef.current = showNumbers;
 
   useEffect(() => {
     calibrationRef.current = calibration;
@@ -321,15 +324,24 @@ export function LiveMirrorScreen({
         ctx.setTransform(1, 0, 0, 1, 0, 0);
       }
       if (!showDotsRef.current) return;
+      ctx.font = "12px sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "bottom";
       const points = pointsRef.current;
       for (let index = 0; index < points.length; index += 1) {
         const point = points[index];
         if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
         const used = USED.has(index);
+        const x = width - point.x;
+        const y = point.y;
         ctx.beginPath();
         ctx.fillStyle = used ? "#e7c27a" : "rgba(244,239,230,0.75)";
-        ctx.arc(width - point.x, point.y, used ? 3.5 : 1.5, 0, Math.PI * 2);
+        ctx.arc(x, y, used ? 3.5 : 1.5, 0, Math.PI * 2);
         ctx.fill();
+        if (showNumbersRef.current && used) {
+          ctx.fillStyle = "#f4efe6";
+          ctx.fillText(String(index), x + 5, y - 4);
+        }
       }
     };
     frameId = window.requestAnimationFrame(draw);
@@ -577,16 +589,39 @@ export function LiveMirrorScreen({
               width={640}
               height={480}
               className="block aspect-[4/3] w-full"
-              aria-label="Mirrored camera preview"
+              aria-label={
+                showDots
+                  ? showNumbers
+                    ? "Mirrored camera preview with face dots and landmark numbers. Not a saved photo."
+                    : "Mirrored camera preview with face dots. Not a saved photo."
+                  : "Mirrored camera preview. Not a saved photo."
+              }
             />
           </div>
-          <button
-            type="button"
-            className="mt-3 rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
-            onClick={() => setShowDots((value) => !value)}
-          >
-            {showDots ? "Hide dots" : "Show dots"}
-          </button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+              onClick={() => setShowDots((value) => !value)}
+            >
+              {showDots ? "Hide dots" : "Show dots"}
+            </button>
+            <button
+              type="button"
+              className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+              onClick={() => setShowNumbers((value) => !value)}
+              disabled={!showDots}
+              aria-label={
+                showDots
+                  ? showNumbers
+                    ? "Hide numbers"
+                    : "Show numbers"
+                  : "Show numbers. Turn the dots on first."
+              }
+            >
+              {showNumbers && showDots ? "Hide numbers" : "Show numbers"}
+            </button>
+          </div>
         </div>
       </div>
       {failure ? (
