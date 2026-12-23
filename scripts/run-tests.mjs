@@ -10,6 +10,7 @@ const files = [
   "src/stability-gate.test.mjs",
   "src/signal-rate.test.mjs",
   "src/camera/face-session.test.mjs",
+  "src/camera/brow-test.test.mjs",
   "electron/page-guard.test.mjs",
   "electron/session-policy.test.mjs",
   "electron/static-server.test.mjs",

@@ -1,9 +1,10 @@
-import { app, BrowserWindow, ipcMain, session, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, session, shell } from "electron";
 import { spawn } from "node:child_process";
-import { copyFileSync, existsSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { toSavedResult } from "../src/camera/brow-test.mjs";
 import { readSavedKey, clearKey, hasSavedKey, saveKey } from "./key-vault.mjs";
 import { loadEnvFile } from "./load-env.mjs";
 import { CAMERA_PERMISSIONS_POLICY, allowPagePermission } from "./page-guard.mjs";
@@ -12,6 +13,7 @@ import { startStaticServer } from "./static-server.mjs";
 
 const require = createRequire(import.meta.url);
 const { bindSmartSpectraIpc } = require("@smartspectra/node-sdk/main");
+const sdkVersion = String(require("@smartspectra/node-sdk/package.json").version || "");
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
@@ -130,9 +132,13 @@ function permissionAllowed(webContents, permission, details) {
 function installGuards(origin) {
   setAllowedOrigin(origin);
   serverOrigin = origin || serverOrigin;
+  const ses = session.defaultSession;
+  // The window preload is sandboxed and cannot load the SDK preload itself.
+  // Register it here, before the window exists. Electron 33 runs this list
+  // even when sandbox is true.
+  ses.setPreloads([require.resolve("@smartspectra/node-sdk/preload")]);
   if (guardsReady) return;
   guardsReady = true;
-  const ses = session.defaultSession;
   ses.setPermissionRequestHandler((webContents, permission, callback, details) => {
     try {
       callback(permissionAllowed(webContents, permission, details));
@@ -259,6 +265,36 @@ app.whenReady().then(async () => {
   ipcMain.handle("browsup:session-key", (event, opts) => {
     if (!trustedSender(event)) return { ok: false, apiKey: "", message: "rejected" };
     return sessionKeyPayload(opts);
+  });
+  ipcMain.handle("browsup:versions", (event) => {
+    if (!trustedSender(event)) return { ok: false, message: "rejected" };
+    return { ok: true, app: app.getVersion(), sdk: sdkVersion };
+  });
+  ipcMain.handle("browsup:save-result", async (event, payload) => {
+    if (!trustedSender(event)) return { ok: false, message: "rejected" };
+    const body = toSavedResult(payload);
+    const text = JSON.stringify(body, null, 2);
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const filename = `browsup-camera-test-${stamp}.json`;
+    let filePath = "";
+    try {
+      const choice = await dialog.showSaveDialog(mainWindow ?? undefined, {
+        title: "Save camera test",
+        defaultPath: path.join(app.getPath("documents"), filename),
+        filters: [{ name: "JSON", extensions: ["json"] }],
+      });
+      if (choice.canceled || !choice.filePath) return { ok: false, message: "cancelled" };
+      filePath = choice.filePath;
+    } catch {
+      filePath = path.join(app.getPath("userData"), "camera-tests", filename);
+    }
+    try {
+      mkdirSync(path.dirname(filePath), { recursive: true });
+      writeFileSync(filePath, text, { encoding: "utf8", mode: 0o600 });
+      return { ok: true, path: filePath };
+    } catch {
+      return { ok: false, message: "not-saved" };
+    }
   });
 
   const origin = await startManagedServer();

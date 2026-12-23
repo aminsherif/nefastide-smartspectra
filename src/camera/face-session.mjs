@@ -182,12 +182,11 @@ export function stopStreamTracks(media) {
   if (!Array.isArray(tracks)) return;
   for (const track of tracks) {
     const item = asRecord(track);
-    if (item && typeof item.stop === "function") {
-      try {
-        item.stop();
-      } catch {
-        /* already stopped */
-      }
+    if (!item || typeof item.stop !== "function") continue;
+    try {
+      item.stop.call(item);
+    } catch {
+      /* already stopped */
     }
   }
 }
@@ -294,10 +293,7 @@ function defaultGetUserMedia(constraints) {
   if (!mediaDevices || typeof getUserMedia !== "function") {
     return Promise.reject(coded("camera-unavailable", publicLine("camera-unavailable")));
   }
-  return getUserMedia.call(
-    mediaDevices,
-    /** @type {MediaStreamConstraints} */ (constraints),
-  );
+  return getUserMedia.call(mediaDevices, /** @type {MediaStreamConstraints} */ (constraints));
 }
 
 /**
@@ -308,14 +304,14 @@ async function releaseSdk(instance) {
   if (!record) return;
   if (typeof record.stop === "function") {
     try {
-      await record.stop();
+      await record.stop.call(record);
     } catch {
       /* still destroy */
     }
   }
   if (typeof record.destroy === "function") {
     try {
-      record.destroy();
+      record.destroy.call(record);
     } catch {
       /* already gone */
     }
@@ -343,6 +339,15 @@ export function createFaceSession(options = {}) {
   /** @type {number[]} */
   const arrivals = [];
   let keyInUse = "";
+  /** @type {((buf: Uint8Array) => unknown) | null} */
+  let decoder = typeof options.decodeMetrics === "function" ? options.decodeMetrics : null;
+
+  async function ensureDecoder() {
+    if (decoder) return decoder;
+    const mod = await import("@smartspectra/node-sdk/messages");
+    decoder = (buf) => mod.decodeMetrics(buf);
+    return decoder;
+  }
 
   /** @param {unknown} code */
   function emitError(code) {
@@ -362,9 +367,9 @@ export function createFaceSession(options = {}) {
     if (phase !== "running" && phase !== "starting") return;
     const frame = decodeFaceFrame(decoded, timestampUs, size.width, size.height);
     arrivals.push(now());
-    const recent = arrivals.slice(-30);
+    if (arrivals.length > 30) arrivals.splice(0, arrivals.length - 30);
     options.onFrame?.(frame);
-    options.onFps?.(fpsFromStamps(recent));
+    options.onFps?.(fpsFromStamps(arrivals));
   }
 
   /**
@@ -374,35 +379,34 @@ export function createFaceSession(options = {}) {
   function wire(instance, size) {
     const record = asRecord(instance);
     if (!record || typeof record.on !== "function") return;
-    const onEvent = /** @type {(event: string, cb: (...args: unknown[]) => void) => void} */ (
-      record.on
-    );
-    onEvent("metrics", (buf, timestampUs) => {
+    const listen = record.on;
+    // Call on() with the SDK as `this`. A bare function drops `this` and start fails.
+    /**
+     * @param {string} event
+     * @param {(...args: unknown[]) => void} cb
+     */
+    const onEvent = (event, cb) => {
+      listen.call(record, event, cb);
+    };
+    onEvent("metrics", (/** @type {unknown} */ buf, /** @type {unknown} */ timestampUs) => {
       if (phase !== "running" && phase !== "starting") return;
       try {
-        const decode = options.decodeMetrics;
-        if (typeof decode !== "function") {
-          void import("@smartspectra/node-sdk/messages").then(
-            (mod) =>
-              emitFrame(mod.decodeMetrics(/** @type {Uint8Array} */ (buf)), timestampUs, size),
-            () => {
-              emitError("decode");
-              void stop();
-            },
-          );
+        if (typeof decoder !== "function") {
+          emitError("decode");
+          void stop();
           return;
         }
-        const decoded = decode(/** @type {Uint8Array} */ (buf));
+        const decoded = decoder(/** @type {Uint8Array} */ (buf));
         emitFrame(decoded, timestampUs, size);
       } catch {
         emitError("decode");
         void stop();
       }
     });
-    onEvent("validationStatus", (code) => {
+    onEvent("validationStatus", (/** @type {unknown} */ code) => {
       options.onQuality?.(code);
     });
-    onEvent("error", (code, message) => {
+    onEvent("error", (/** @type {unknown} */ code, /** @type {unknown} */ message) => {
       if (phase === "stopping" || phase === "idle") return;
       if (typeof message === "string" && keyInUse && message.includes(keyInUse)) {
         /* The SDK text can echo the key. The public line does not. */
@@ -441,6 +445,8 @@ export function createFaceSession(options = {}) {
     /** @type {unknown} */
     let localSdk = null;
     try {
+      await ensureDecoder();
+      if (cancelled(seen) || phase !== "starting") return { ok: false, message: "stopped" };
       localStream = await getUserMedia(captureConstraints(opts.deviceId));
       if (cancelled(seen) || phase !== "starting") {
         stopStreamTracks(localStream);

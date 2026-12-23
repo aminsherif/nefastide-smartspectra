@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { CameraMirror } from "./camera-mirror";
 import type { Prefs } from "./prefs";
 import { Screen, Wordmark } from "./screen";
@@ -6,11 +7,25 @@ export function HomeScreen({
   prefs,
   draftKey,
   onSettings,
+  onCameraTest,
 }: {
   prefs: Prefs;
   draftKey: string;
   onSettings: () => void;
+  onCameraTest: () => void;
 }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "c" && event.key !== "C") return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const tag = (event.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      onCameraTest();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCameraTest]);
+
   return (
     <Screen>
       <Wordmark />
@@ -19,6 +34,14 @@ export function HomeScreen({
         A webcam practice mirror for learning American Sign Language and Ethiopian Sign Language
         that reads only the face.
       </p>
+      <button
+        type="button"
+        className="mt-8 w-fit rounded-full bg-[#e7c27a] px-5 py-2.5 text-sm font-medium text-[#141820]"
+        onClick={onCameraTest}
+      >
+        Camera test
+      </button>
+      <p className="mt-2 text-sm text-[#c9c3b6]">Or press C.</p>
       <CameraMirror
         cameraId={prefs.cameraId}
         draftKey={draftKey}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CameraTestScreen } from "./camera-test";
 import { ConsentGate } from "./consent-gate";
 import { HomeScreen } from "./home-screen";
 import { readPrefs, writePrefs, type Prefs } from "./prefs";
@@ -6,7 +7,7 @@ import { SettingsPanel } from "./settings-panel";
 
 export function BrowsUpApp() {
   const [prefs, setPrefs] = useState<Prefs>(() => readPrefs());
-  const [screen, setScreen] = useState<"home" | "settings">("home");
+  const [screen, setScreen] = useState<"home" | "settings" | "test">("home");
   const [draftKey, setDraftKey] = useState("");
   const consented = prefs.adultConfirmed === true && prefs.cameraConsent === true;
 
@@ -35,5 +36,24 @@ export function BrowsUpApp() {
     );
   }
 
-  return <HomeScreen prefs={prefs} draftKey={draftKey} onSettings={() => setScreen("settings")} />;
+  if (screen === "test") {
+    return (
+      <CameraTestScreen
+        cameraId={prefs.cameraId}
+        draftKey={draftKey}
+        adultConfirmed={prefs.adultConfirmed}
+        cameraConsent={prefs.cameraConsent}
+        onBack={() => setScreen("home")}
+      />
+    );
+  }
+
+  return (
+    <HomeScreen
+      prefs={prefs}
+      draftKey={draftKey}
+      onSettings={() => setScreen("settings")}
+      onCameraTest={() => setScreen("test")}
+    />
+  );
 }

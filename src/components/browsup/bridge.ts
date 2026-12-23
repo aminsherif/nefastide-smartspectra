@@ -13,6 +13,8 @@ export type DesktopBridge = {
     apiKey?: string;
     message?: string;
   }>;
+  versions: () => Promise<{ ok: boolean; app?: string; sdk?: string; message?: string }>;
+  saveResult: (payload: unknown) => Promise<{ ok: boolean; path?: string; message?: string }>;
 };
 
 declare global {

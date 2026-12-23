@@ -46,44 +46,50 @@ function fakeStream(track = fakeTrack()) {
   };
 }
 
-function fakeSdk() {
-  /** @type {Record<string, (...args: any[]) => void>} */
-  const handlers = {};
-  /** @type {string[]} */
-  const calls = [];
-  const sdk = {
-    calls,
-    handlers,
+class FakeSdk {
+  constructor() {
+    /** @type {string[]} */
+    this.calls = [];
+    /** @type {Record<string, (...args: any[]) => void>} */
+    this.handlers = {};
     /** @type {ReturnType<typeof fakeStream> | null} */
-    media: null,
-    /** @param {ReturnType<typeof fakeStream>} media */
-    useMediaStream(media) {
-      calls.push("useMediaStream");
-      sdk.media = media;
-      return sdk;
-    },
-    start() {
-      calls.push("start");
-      if (!sdk.media) throw new Error("stream missing");
-      return Promise.resolve();
-    },
-    stop() {
-      calls.push("stop");
-      return Promise.resolve();
-    },
-    destroy() {
-      calls.push("destroy");
-    },
-    /**
-     * @param {string} name
-     * @param {(...args: any[]) => void} callback
-     */
-    on(name, callback) {
-      handlers[name] = callback;
-      return sdk;
-    },
-  };
-  return sdk;
+    this.media = null;
+  }
+
+  /** @param {ReturnType<typeof fakeStream>} media */
+  useMediaStream(media) {
+    this.calls.push("useMediaStream");
+    this.media = media;
+    return this;
+  }
+
+  start() {
+    this.calls.push("start");
+    if (!this.media) throw new Error("stream missing");
+    return Promise.resolve();
+  }
+
+  stop() {
+    this.calls.push("stop");
+    return Promise.resolve();
+  }
+
+  destroy() {
+    this.calls.push("destroy");
+  }
+
+  /**
+   * @param {string} name
+   * @param {(...args: any[]) => void} callback
+   */
+  on(name, callback) {
+    this.handlers[name] = callback;
+    return this;
+  }
+}
+
+function fakeSdk() {
+  return new FakeSdk();
 }
 
 /**
@@ -252,12 +258,18 @@ test("capture asks for 640x480 at 30 fps and passes the stream before start", as
 test("a second start is rejected and does not open another stream", async () => {
   let release = () => {};
   let opened = 0;
+  /** @type {(value?: unknown) => void} */
+  let markOpened = () => {};
+  const sawOpen = new Promise((resolve) => {
+    markOpened = resolve;
+  });
   const track = fakeTrack();
   const session = createFaceSession({
     getUserMedia() {
       opened += 1;
       return new Promise((resolve) => {
         release = () => resolve(fakeStream(track));
+        markOpened();
       });
     },
     createSdk() {
@@ -268,6 +280,7 @@ test("a second start is rejected and does not open another stream", async () => 
   await assert.rejects(session.start(consent), (error) => {
     return /** @type {{ code?: string }} */ (error).code === "already-running";
   });
+  await sawOpen;
   release();
   await first;
   await assert.rejects(session.start(consent), (error) => {
