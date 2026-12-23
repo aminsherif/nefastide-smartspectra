@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { spaceAction } from "@/judge/controls.mjs";
-import { runSample } from "@/judge/play.mjs";
+import { frameIndexAtTime, runSample } from "@/judge/play.mjs";
 import sampleDataUrl from "@/judge/sample-data.json?url";
-import { loadSample, toSavedSample } from "@/judge/sample.mjs";
+import { MAX_SAMPLE_BYTES, loadSample, profileSummary, toSavedSample } from "@/judge/sample.mjs";
 import { meterMarks } from "@/mirror/sentence.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { useFocusHeading } from "./focus-heading";
@@ -234,18 +234,34 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
   const section = sectionIndex >= 0 ? sections[sectionIndex] : null;
 
   useEffect(() => {
-    if (!playing) return undefined;
-    const timer = window.setInterval(() => {
-      setIndex((current) => {
-        if (current >= views.length - 1) {
+    if (!playing || views.length === 0) return undefined;
+    const times = views.map((item) => item.tMs);
+    const startIndex = Math.min(Math.max(index, 0), times.length - 1);
+    if (startIndex >= times.length - 1) {
+      setPlaying(false);
+      return undefined;
+    }
+    const startMs = times[startIndex] ?? 0;
+    const startedAt = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const next = frameIndexAtTime(times, startMs + (now - startedAt));
+      if (next > startIndex) {
+        const last = times.length - 1;
+        const endMs = times[last] ?? startMs;
+        if (next >= last && endMs <= startMs + (now - startedAt)) {
+          setIndex(last);
           setPlaying(false);
-          return current;
+          return;
         }
-        return current + 1;
-      });
-    }, 50);
-    return () => window.clearInterval(timer);
-  }, [playing, views.length]);
+        setIndex(next);
+        return;
+      }
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [playing, index, views]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -384,6 +400,10 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
+    if (file.size > MAX_SAMPLE_BYTES) {
+      setLoadError("The sample file is too large (max 25 MB).");
+      return;
+    }
     let parsed: unknown;
     try {
       parsed = JSON.parse(await file.text());
@@ -409,12 +429,8 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
   const faceOn = Boolean(view?.points.some((point) => point));
   const frames = sample && typeof sample === "object" && "frames" in sample ? sample.frames : null;
   const frameCount = Array.isArray(frames) ? frames.length : 0;
-  const profile =
-    sample && typeof sample === "object" && "profile" in sample ? sample.profile : null;
-  const profileNote =
-    profile && typeof profile === "object" && !Array.isArray(profile)
-      ? "calibration profile included"
-      : "no calibration profile";
+  const profileNote = profileSummary(sample);
+  const showStartCue = builtin && !playing && index === 0 && views.length > 0;
   const heroClass =
     hero.length > 48
       ? "font-serif text-3xl leading-tight text-[#f4efe6]"
@@ -469,6 +485,9 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
             {clock(view?.tMs ?? 0)} of {clock(duration)}
           </p>
         </div>
+        {showStartCue ? (
+          <p className="text-sm text-[#e7c27a]">Press Play to watch the sentence change.</p>
+        ) : null}
         <p className="text-xs leading-tight text-[#c9c3b6]">
           {clock(duration)} · {frameCount} frames · {profileNote}
         </p>

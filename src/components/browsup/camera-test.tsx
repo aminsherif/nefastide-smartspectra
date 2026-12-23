@@ -137,6 +137,7 @@ export function CameraTestScreen({
   const spokenRef = useRef("");
   const recordRef = useRef(false);
   const recordedRef = useRef<ReturnType<typeof compactFrame>[]>([]);
+  const recordOriginRef = useRef<number | null>(null);
   const versionsRef = useRef({ app: "1.0.0", sdk: "" });
   const [running, setRunning] = useState(false);
   const [watchGen, setWatchGen] = useState(0);
@@ -476,6 +477,7 @@ export function CameraTestScreen({
       qualityCodeRef.current = null;
       spokenRef.current = "";
       recordedRef.current = [];
+      recordOriginRef.current = null;
       setRecordedCount(0);
       setFailure(null);
       setLiveBlocks(0);
@@ -509,8 +511,14 @@ export function CameraTestScreen({
             usable: landmarksUsable(points, frame.reset),
             code: qualityCodeRef.current,
           });
-          if (recordRef.current) {
-            recordedRef.current.push(compactFrame(frame.tMs, points));
+          if (
+            recordRef.current &&
+            typeof frame.tMs === "number" &&
+            Number.isFinite(frame.tMs)
+          ) {
+            if (recordOriginRef.current == null) recordOriginRef.current = frame.tMs;
+            const clipMs = Math.max(0, frame.tMs - recordOriginRef.current);
+            recordedRef.current.push(compactFrame(clipMs, points));
             if (recordedRef.current.length > 4000) {
               recordedRef.current.splice(0, recordedRef.current.length - 4000);
             }

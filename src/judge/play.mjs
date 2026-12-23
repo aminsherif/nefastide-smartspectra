@@ -81,6 +81,28 @@ function textOf(value) {
 }
 
 /**
+ * Last frame whose time is still at or before `timeMs`.
+ * Playback uses this so 30 fps and 20 fps both follow the clock.
+ * @param {readonly number[]} times
+ * @param {number} timeMs
+ */
+export function frameIndexAtTime(times, timeMs) {
+  const count = Array.isArray(times) ? times.length : 0;
+  if (count === 0) return 0;
+  const time = typeof timeMs === "number" && Number.isFinite(timeMs) ? timeMs : 0;
+  const first = times[0] ?? 0;
+  if (time <= first) return 0;
+  let lo = 0;
+  let hi = count - 1;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if ((times[mid] ?? Infinity) <= time) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+/**
  * @param {unknown} sample
  */
 export function runSample(sample) {
@@ -181,7 +203,13 @@ export function runSample(sample) {
       if (spoken.sentence) sentences.add(spoken.sentence);
       line = spoken.text;
       hero = spoken.text;
-      why = whyForSentence(spoken.sentence) || "The points are missing, so there is no sentence.";
+      const hasPoints = points.some(Boolean);
+      const calibrated = engine.getProfile() != null;
+      why =
+        whyForSentence(spoken.sentence) ||
+        (hasPoints && !calibrated
+          ? "This file has no calibration profile, so sentences are not scored."
+          : "The points are missing, so there is no sentence.");
     } else if (kind === "practice" || kind === "practice-lost") {
       if (practiceId !== sectionId) {
         practiceId = sectionId;

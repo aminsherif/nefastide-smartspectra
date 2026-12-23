@@ -9,8 +9,17 @@ import { UP_SENTENCE } from "../mirror/sentence.mjs";
 import { shapeSignalChart } from "../practice/signal-chart.mjs";
 import { spaceAction } from "./controls.mjs";
 import { SAMPLE_DT_MS, generateSample } from "./generate.mjs";
-import { runSample } from "./play.mjs";
-import { buildRecordedSample, compactFrame, judgeAccess, loadSample, sampleLabel, toSavedSample } from "./sample.mjs";
+import { frameIndexAtTime, runSample } from "./play.mjs";
+import {
+  MAX_SAMPLE_FRAMES,
+  buildRecordedSample,
+  compactFrame,
+  judgeAccess,
+  loadSample,
+  profileSummary,
+  sampleLabel,
+  toSavedSample,
+} from "./sample.mjs";
 
 const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
@@ -81,6 +90,181 @@ test("buildRecordedSample keeps a recorded clip and its profile, and drops pictu
   if (!dropped.ok) return;
   assert.equal("profile" in dropped.sample, false);
   assert.equal("profile" in toSavedSample(dropped.sample), false);
+});
+
+test("recorded clips that start on a camera clock are shifted to 0", () => {
+  const face = makeBrows(0);
+  const frames = [
+    compactFrame(5_000_000, face),
+    compactFrame(5_000_100, face),
+    compactFrame(5_000_250, face),
+  ];
+  const saved = buildRecordedSample({ frames, title: "Camera test" });
+  const savedFrames = /** @type {{ tMs: number }[]} */ (saved.frames);
+  const savedSection = /** @type {{ startMs: number, endMs: number }} */ (
+    /** @type {unknown[]} */ (saved.sections)[0]
+  );
+  assert.deepEqual(
+    savedFrames.map((frame) => frame.tMs),
+    [0, 100, 250],
+  );
+  assert.equal(savedSection.startMs, 0);
+  assert.equal(savedSection.endMs, 250);
+  assert.equal(frames[0].tMs, 5_000_000);
+  const tiny = buildRecordedSample({
+    frames: [compactFrame(5_000_000, face), compactFrame(5_000_040, face)],
+    title: "Short",
+  });
+  assert.equal(
+    /** @type {{ endMs: number }} */ (/** @type {unknown[]} */ (tiny.sections)[0]).endMs,
+    100,
+  );
+
+  const loaded = loadSample({
+    format: "browsup-sample-v1",
+    source: "recorded",
+    sections: [{ id: "recorded-mirror", title: "Camera test", kind: "mirror", startMs: 0, endMs: 5_000_250 }],
+    frames: [
+      { tMs: 5_000_000, points: [] },
+      { tMs: 5_000_250, points: [] },
+    ],
+  });
+  assert.equal(loaded.ok, true);
+  if (!loaded.ok) return;
+  const loadedFrames = /** @type {{ tMs: number }[]} */ (loaded.sample.frames);
+  const loadedSection = /** @type {{ endMs: number }} */ (
+    /** @type {unknown[]} */ (loaded.sample.sections)[0]
+  );
+  assert.deepEqual(
+    loadedFrames.map((frame) => frame.tMs),
+    [0, 250],
+  );
+  assert.equal(loadedSection.endMs, 250);
+
+  const offset = loadSample({
+    format: "browsup-sample-v1",
+    source: "recorded",
+    sections: [
+      { id: "a", title: "A", kind: "mirror", startMs: 5_000_000, endMs: 5_000_100 },
+      { id: "b", title: "B", kind: "practice", startMs: 5_000_100, endMs: 5_000_200, signal: "up" },
+    ],
+    frames: [
+      { tMs: 5_000_000, points: [] },
+      { tMs: 5_000_050, points: [] },
+    ],
+  });
+  assert.equal(offset.ok, true);
+  if (!offset.ok) return;
+  const offsetFrames = /** @type {{ tMs: number }[]} */ (offset.sample.frames);
+  const offsetSections = /** @type {{ startMs: number, endMs: number }[]} */ (offset.sample.sections);
+  assert.deepEqual(
+    offsetFrames.map((frame) => frame.tMs),
+    [0, 50],
+  );
+  assert.equal(offsetSections[0].startMs, 0);
+  assert.equal(offsetSections[0].endMs, 100);
+  assert.equal(offsetSections[1].startMs, 100);
+  assert.equal(offsetSections[1].endMs, 200);
+
+  const multi = loadSample({
+    format: "browsup-sample-v1",
+    sections: [
+      { id: "a", title: "A", kind: "calibration", startMs: 0, endMs: 100 },
+      { id: "b", title: "B", kind: "mirror", startMs: 100, endMs: 200 },
+    ],
+    frames: [
+      { tMs: 5_000, points: [] },
+      { tMs: 5_050, points: [] },
+    ],
+  });
+  assert.equal(multi.ok, true);
+  if (!multi.ok) return;
+  assert.equal(/** @type {{ tMs: number }} */ (/** @type {unknown[]} */ (multi.sample.frames)[0]).tMs, 5_000);
+  assert.equal(
+    /** @type {{ startMs: number, endMs: number }} */ (/** @type {unknown[]} */ (multi.sample.sections)[0]).startMs,
+    0,
+  );
+  assert.equal(
+    /** @type {{ startMs: number, endMs: number }} */ (/** @type {unknown[]} */ (multi.sample.sections)[1]).endMs,
+    200,
+  );
+});
+
+test("playback time matches the frame clock at 30 fps and at 20 fps", () => {
+  const fps20 = Array.from({ length: 41 }, (_, index) => index * 50);
+  const fps30 = Array.from({ length: 61 }, (_, index) => Math.round((index * 1000) / 30));
+  const elapsed = 1000;
+  assert.equal(fps20[frameIndexAtTime(fps20, fps20[0] + elapsed)], elapsed);
+  assert.equal(fps30[frameIndexAtTime(fps30, fps30[0] + elapsed)], elapsed);
+  const start = 10;
+  const hop = 500;
+  assert.equal(fps20[frameIndexAtTime(fps20, fps20[start] + hop)] - fps20[start], hop);
+  const at30 = frameIndexAtTime(fps30, fps30[start] + hop);
+  assert.ok(Math.abs(fps30[at30] - (fps30[start] + hop)) < 1000 / 30);
+});
+
+test("a mirror clip with points and no profile does not say the points are missing", () => {
+  const face = makeBrows(8);
+  const frames = [compactFrame(0, face), compactFrame(260, face)];
+  const played = runSample(buildRecordedSample({ frames, title: "Brows up" }));
+  assert.equal(played.ok, true);
+  const view = played.views.find((item) => item.points.some(Boolean));
+  assert.ok(view);
+  assert.match(view?.why ?? "", /no calibration profile/);
+  assert.equal((view?.why ?? "").includes("points are missing"), false);
+  const blank = runSample(
+    buildRecordedSample({
+      frames: [compactFrame(0, []), compactFrame(260, [])],
+      title: "No face",
+    }),
+  );
+  const missing = blank.views.find((item) => item.why.includes("points are missing"));
+  assert.ok(missing);
+});
+
+test("an incomplete calibration profile is dropped and not called included", () => {
+  const loaded = loadSample({
+    format: "browsup-sample-v1",
+    source: "recorded",
+    profile: { medians: { neutralRaise: 1 } },
+    sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 100 }],
+    frames: [{ tMs: 0, points: [] }],
+  });
+  assert.equal(loaded.ok, true);
+  if (!loaded.ok) return;
+  assert.equal("profile" in loaded.sample, false);
+  assert.equal(loaded.sample.profileStatus, "incomplete");
+  assert.equal(profileSummary(loaded.sample), "incomplete calibration profile ignored");
+  assert.equal(profileSummary({ source: "recorded" }), "no calibration profile");
+  assert.equal(profileSummary({ source: "simulated" }), "calibrates during playback");
+  const profile = calibrateProfile();
+  assert.ok(profile);
+  const kept = loadSample({
+    format: "browsup-sample-v1",
+    source: "recorded",
+    profile,
+    sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 100 }],
+    frames: [{ tMs: 0, points: [] }],
+  });
+  assert.equal(kept.ok, true);
+  if (!kept.ok) return;
+  assert.equal(profileSummary(kept.sample), "calibration profile included");
+});
+
+test("loadSample rejects more than 25,000 frames", () => {
+  const frames = Array.from({ length: MAX_SAMPLE_FRAMES + 1 }, (_, index) => ({ tMs: index, points: [] }));
+  const loaded = loadSample({
+    format: "browsup-sample-v1",
+    sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: frames.length }],
+    frames,
+  });
+  assert.equal(loaded.ok, false);
+  if (loaded.ok) return;
+  assert.equal(loaded.reason, "The sample has too many frames (max 25,000).");
+  const screen = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
+  assert.match(screen, /The sample file is too large \(max 25 MB\)\./);
+  assert.match(screen, /Press Play to watch the sentence change\./);
+  assert.match(screen, /frameIndexAtTime/);
 });
 
 test("the loader rejects a bad file and a picture", () => {

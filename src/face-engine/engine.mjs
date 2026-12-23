@@ -303,7 +303,7 @@ function copyFinite(source, keys) {
  * @param {unknown} saved
  * @returns {FaceProfile | null}
  */
-function profileFrom(saved) {
+export function profileFrom(saved) {
   if (!saved || typeof saved !== "object") return null;
   const body = /** @type {Record<string, unknown>} */ (saved);
   const medians = copyFinite(body.medians, MEDIAN_KEYS);
