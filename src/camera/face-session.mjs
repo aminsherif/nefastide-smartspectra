@@ -5,19 +5,16 @@ import { classifySdkError, faceMetricIds } from "../stability-gate.mjs";
 /**
  * Landmark scale. check on a real face.
  *
- * Installed SDK types (`js/messages/generated.d.ts`):
- * - `metrics.face.landmarks[].value` is `Point2dFloat[]` (`x` and `y` floats).
- * - `Point2dFloat` is "a 2D point with floating-point coordinates. Used for
- *   precise positioning, normalized coordinates, and sub-pixel accuracy."
- * - `Point2dInt32` is "a 2D point with integer coordinates. Used for
- *   pixel-based coordinate systems and discrete positioning." Landmarks do
- *   not use that type.
- * The types do not state a numeric range or a point count. Do not assume
- * 478 points, and do not assume the values are pixels or 0 to 1.
- *
- * If every finite absolute coordinate in the set is at most 1.5, treat the
- * set as normalized and multiply by the frame size. Otherwise treat the
- * values as pixels.
+ * SDK docs describe a face as 478 landmark points in pixel locations.
+ * The installed types (`js/messages/generated.d.ts`) still say
+ * `metrics.face.landmarks[].value` is `Point2dFloat[]`, and Point2dFloat is
+ * "a 2D point with floating-point coordinates. Used for precise positioning,
+ * normalized coordinates, and sub-pixel accuracy." They do not state a
+ * numeric range. Keep both readings:
+ * - If every finite absolute coordinate is at most 1.5, treat the set as
+ *   normalized and multiply by the frame size.
+ * - Otherwise treat the values as pixels, which is what the docs describe.
+ * A missing point stays null so later indexes do not move.
  */
 export const NORMALIZED_ABS_LIMIT = 1.5;
 

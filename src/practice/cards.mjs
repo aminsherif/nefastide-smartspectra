@@ -1,0 +1,140 @@
+// @ts-check
+
+/** @typedef {"ASL" | "EthSL"} DeckLanguage */
+/** @typedef {"up" | "lowered" | "shake" | "nod"} TargetSignal */
+/**
+ * @typedef {{
+ *   id: string,
+ *   language: DeckLanguage,
+ *   prompt: string,
+ *   meaning: string,
+ *   signal: TargetSignal,
+ *   instruction: string,
+ *   draft: boolean,
+ * }} PracticeCard
+ */
+
+export const ASL_NOTE =
+  "BrowsUp checks the face only, not the hands. A teacher or signer is the real reference.";
+
+export const DRAFT_BADGE = "Draft: a signer must check this card";
+
+/** @type {PracticeCard[]} */
+export const PRACTICE_CARDS = [
+  {
+    id: "asl-want-water",
+    language: "ASL",
+    prompt: "YOU WANT WATER?",
+    meaning: "Do you want water?",
+    signal: "up",
+    instruction: "Raise your eyebrows and hold.",
+    draft: false,
+  },
+  {
+    id: "asl-student",
+    language: "ASL",
+    prompt: "YOU STUDENT?",
+    meaning: "Are you a student?",
+    signal: "up",
+    instruction: "Raise your eyebrows and hold.",
+    draft: false,
+  },
+  {
+    id: "asl-bathroom",
+    language: "ASL",
+    prompt: "BATHROOM WHERE?",
+    meaning: "Where is the bathroom?",
+    signal: "lowered",
+    instruction: "Lower your eyebrows and hold.",
+    draft: false,
+  },
+  {
+    id: "asl-name",
+    language: "ASL",
+    prompt: "YOUR NAME WHAT?",
+    meaning: "What is your name?",
+    signal: "lowered",
+    instruction: "Lower your eyebrows and hold.",
+    draft: false,
+  },
+  {
+    id: "asl-understand",
+    language: "ASL",
+    prompt: "I NOT UNDERSTAND.",
+    meaning: "I don't understand.",
+    signal: "shake",
+    instruction: "Shake your head.",
+    draft: false,
+  },
+  {
+    id: "asl-ready",
+    language: "ASL",
+    prompt: "YES, I READY!",
+    meaning: "Yes, I'm ready.",
+    signal: "nod",
+    instruction: "Nod your head.",
+    draft: false,
+  },
+  {
+    id: "eth-coffee",
+    language: "EthSL",
+    prompt: "ቡና ይፈልጋሉ?",
+    meaning: "Do you want coffee?",
+    signal: "up",
+    instruction: "Raise your eyebrows and hold.",
+    draft: true,
+  },
+  {
+    id: "eth-school",
+    language: "EthSL",
+    prompt: "ዛሬ ትምህርት አለ?",
+    meaning: "Is there school today?",
+    signal: "up",
+    instruction: "Raise your eyebrows and hold.",
+    draft: true,
+  },
+  {
+    id: "eth-bathroom",
+    language: "EthSL",
+    prompt: "መጸዳጃ ቤት የት ነው?",
+    meaning: "Where is the bathroom?",
+    signal: "lowered",
+    instruction: "Lower your eyebrows and hold.",
+    draft: true,
+  },
+  {
+    id: "eth-name",
+    language: "EthSL",
+    prompt: "ስምዎ ማን ነው?",
+    meaning: "What is your name?",
+    signal: "lowered",
+    instruction: "Lower your eyebrows and hold.",
+    draft: true,
+  },
+  {
+    id: "eth-understand",
+    language: "EthSL",
+    prompt: "አልገባኝም።",
+    meaning: "I don't understand.",
+    signal: "shake",
+    instruction: "Shake your head.",
+    draft: true,
+  },
+  {
+    id: "eth-ready",
+    language: "EthSL",
+    prompt: "አዎ፣ ዝግጁ ነኝ።",
+    meaning: "Yes, I'm ready.",
+    signal: "nod",
+    instruction: "Nod your head.",
+    draft: true,
+  },
+];
+
+/**
+ * @param {DeckLanguage} language
+ * @returns {PracticeCard[]}
+ */
+export function cardsFor(language) {
+  return PRACTICE_CARDS.filter((card) => card.language === language);
+}

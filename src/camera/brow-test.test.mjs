@@ -78,6 +78,7 @@ test("saved JSON keeps numbers and drops landmarks and keys", () => {
     errors: [{ code: 14, meaning: "ignored" }],
     brows: { raisePct: 18, lowerPct: 7, eyelidDropPct: 4 },
     faceShare: 0.9,
+    steadyShare: 0.5,
     judgment: judgeCameraTest(good),
     apiKey: "super-secret-key",
     landmarks: [{ x: 1, y: 2 }],
@@ -97,6 +98,7 @@ test("saved JSON keeps numbers and drops landmarks and keys", () => {
   assert.equal(saved.thresholds.minBrowLowerPct, 5);
   assert.equal(saved.fps.average, 30);
   assert.equal(saved.fps.lowest, 25);
+  assert.equal(saved.steadyShare, 0.5);
   assert.equal(saved.errors[0].code, 14);
   assert.equal("apiKey" in saved, false);
   assert.equal("landmarks" in saved, false);

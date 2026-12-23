@@ -463,6 +463,7 @@ export function toSavedResult(input) {
       eyelidDropPct: savedNumber(brows.eyelidDropPct),
     },
     faceShare: savedNumber(src.faceShare),
+    steadyShare: savedNumber(src.steadyShare),
     faceReadings: {
       perSecond: facePerSecond,
       warning: facePerSecond == null ? "" : faceReadingNote(facePerSecond),

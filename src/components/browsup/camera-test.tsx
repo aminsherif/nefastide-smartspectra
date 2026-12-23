@@ -33,6 +33,7 @@ type Samples = {
   lower: number[];
   lowerEyelid: number[];
   faceFrames: number;
+  steadyFrames: number;
   totalFrames: number;
   errors: { code: unknown; meaning: string }[];
 };
@@ -50,6 +51,7 @@ function emptySamples(): Samples {
     lower: [],
     lowerEyelid: [],
     faceFrames: 0,
+    steadyFrames: 0,
     totalFrames: 0,
     errors: [],
   };
@@ -129,6 +131,7 @@ export function CameraTestScreen({
   const [liveFaceRate, setLiveFaceRate] = useState("not measured");
   const [faceNote, setFaceNote] = useState("");
   const [liveFace, setLiveFace] = useState("not measured");
+  const [liveSteady, setLiveSteady] = useState("not measured");
   const [liveRaise, setLiveRaise] = useState<number | null>(null);
   const [liveLower, setLiveLower] = useState<number | null>(null);
   const [liveDrop, setLiveDrop] = useState<number | null>(null);
@@ -189,6 +192,7 @@ export function CameraTestScreen({
       errors: samples.errors,
       brows,
       faceShare: faceShare(samples.faceFrames, samples.totalFrames),
+      steadyShare: faceShare(samples.steadyFrames, samples.faceFrames),
       judgment,
     });
     setError14(hadError14);
@@ -202,7 +206,9 @@ export function CameraTestScreen({
     setLiveFaceRate(rateText(face.average));
     setFaceNote(faceReadingNote(face.average));
     const share = faceShare(samples.faceFrames, samples.totalFrames);
+    const steady = faceShare(samples.steadyFrames, samples.faceFrames);
     setLiveFace(share == null ? "not measured" : `${Math.round(share * 100)}%`);
+    setLiveSteady(steady == null ? "not measured" : `${Math.round(steady * 100)}%`);
   }
 
   const finishRef = useRef(finish);
@@ -243,7 +249,9 @@ export function CameraTestScreen({
       setLiveLower(brows.lowerPct);
       setLiveDrop(brows.eyelidDropPct);
       const share = faceShare(samplesRef.current.faceFrames, samplesRef.current.totalFrames);
+      const steady = faceShare(samplesRef.current.steadyFrames, samplesRef.current.faceFrames);
       setLiveFace(share == null ? "not measured" : `${Math.round(share * 100)}%`);
+      setLiveSteady(steady == null ? "not measured" : `${Math.round(steady * 100)}%`);
       if (elapsed >= TEST_MS) void finishRef.current("finished");
     }, 200);
     return () => window.clearInterval(timer);
@@ -363,6 +371,7 @@ export function CameraTestScreen({
     setLiveFaceRate("not measured");
     setFaceNote("");
     setLiveFace("not measured");
+    setLiveSteady("not measured");
     try {
       const typed = draftKey.trim();
       let apiKey = typed;
@@ -410,7 +419,10 @@ export function CameraTestScreen({
             }
           }
           pointsRef.current = points;
-          if (hasFace) samples.faceFrames += 1;
+          if (hasFace) {
+            samples.faceFrames += 1;
+            if (frame.stable) samples.steadyFrames += 1;
+          }
           const elapsed = performance.now() - startedAtRef.current;
           const step = promptAt(elapsed);
           if (!step?.sampling) return;
@@ -547,6 +559,7 @@ export function CameraTestScreen({
         <p>Brow lowering: {percentText(liveLower)}</p>
         <p>Brow to eyelid drop: {percentText(liveDrop)}</p>
         <p>Frames with a face: {liveFace}</p>
+        <p>Steady face readings: {liveSteady}</p>
       </div>
       {faceNote ? <p className="mt-2 text-sm text-[#e7c27a]">{faceNote}</p> : null}
       <p className="mt-2 text-sm leading-relaxed text-[#c9c3b6]">{FPS_DEFINITION}</p>

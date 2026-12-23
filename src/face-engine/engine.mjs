@@ -30,14 +30,31 @@ export const ENTER_FRAC = 0.6;
 /** Leave a brow state only after it falls back to this fraction. */
 export const EXIT_FRAC = 0.35;
 
+/** A shake or nod ends after this long with no new movement. */
+export const HEAD_QUIET_MS = 500;
+
+/** A closed eye may hold the previous brow value only this long. */
+export const EYE_HOLD_MS = 400;
+
 /**
  * Smallest pose gap that counts as separate from noise.
  * Also used as a floor when the samples themselves are perfectly still.
  */
 export const MIN_SEPARATION = 0.02;
 
-/** Eye opening below this fraction of the neutral opening is treated as closed. */
+/** Eye opening below this fraction of the closed limit is treated as closed. */
 const BLINK_OPEN_FRAC = 0.5;
+
+/**
+ * Closed-eye line. Lowered brows also narrow the eyes, so the limit is the
+ * smaller of the two calibrated openings, then the blink fraction.
+ * @param {number} neutralOpening
+ * @param {number} loweredOpening
+ */
+export function eyeClosedLimit(neutralOpening, loweredOpening) {
+  const base = Math.min(neutralOpening, loweredOpening);
+  return base * BLINK_OPEN_FRAC;
+}
 
 /** Head meter reaches 1 at this much of the face axis. */
 export const METER_SPAN = 0.25;
@@ -61,6 +78,7 @@ export const METER_SPAN = 0.25;
  *   meters: FaceMeters,
  *   events: FaceEvent[],
  *   reason: string,
+ *   steady: boolean,
  * }} FaceOutput
  * @typedef {{
  *   tMs: number,
@@ -75,6 +93,7 @@ export const METER_SPAN = 0.25;
  *   neutralInner: number,
  *   loweredInner: number,
  *   neutralOpening: number,
+ *   loweredOpening: number,
  * }} CalMedians
  * @typedef {{
  *   upEnter: number,
@@ -177,15 +196,21 @@ function reversals(samples) {
   let pivot = samples.length ? samples[0].pos : 0;
   let dir = 0;
   let count = 0;
+  /** @type {number | null} */
+  let firstMoveMs = null;
+  /** @type {number | null} */
+  let lastMoveMs = null;
   for (let i = 1; i < samples.length; i += 1) {
     const delta = samples[i].pos - pivot;
     if (Math.abs(delta) < MIN_REVERSAL) continue;
+    if (firstMoveMs == null) firstMoveMs = samples[i].tMs;
+    lastMoveMs = samples[i].tMs;
     const next = delta > 0 ? 1 : -1;
     if (dir !== 0 && next !== dir) count += 1;
     dir = next;
     pivot = samples[i].pos;
   }
-  return { count, range: Number.isFinite(range) ? range : 0 };
+  return { count, range: Number.isFinite(range) ? range : 0, firstMoveMs, lastMoveMs };
 }
 
 /**
@@ -199,16 +224,19 @@ function startEvent(name, tMs, startMs) {
 }
 
 /**
+ * @param {FaceEvent[]} events
  * @param {SignalName} name
  * @param {number} tMs
  * @param {number} startMs
- * @returns {FaceEvent[]}
+ * @param {number | null} dropMs
+ * @param {boolean} dropAlreadyEmitted
  */
-function releaseEvents(name, tMs, startMs) {
-  return [
-    { name, phase: "drop", tMs, startMs, dropMs: tMs, endMs: null },
-    { name, phase: "end", tMs, startMs, dropMs: tMs, endMs: tMs },
-  ];
+function endSignal(events, name, tMs, startMs, dropMs, dropAlreadyEmitted) {
+  const dropAt = dropMs ?? tMs;
+  if (!dropAlreadyEmitted) {
+    events.push({ name, phase: "drop", tMs: dropAt, startMs, dropMs: dropAt, endMs: null });
+  }
+  events.push({ name, phase: "end", tMs, startMs, dropMs: dropAt, endMs: tMs });
 }
 
 /**
@@ -253,11 +281,13 @@ export function createFaceEngine() {
   let lastT = null;
   /** @type {{ raiseRatio: number, lowerRatio: number, openingRatio: number } | null} */
   let heldBrows = null;
+  /** @type {{ ratios: { raiseRatio: number, lowerRatio: number, openingRatio: number }, since: number } | null} */
+  let eyeHold = null;
 
-  /** @type {{ kind: "up" | "lowered" | null, since: number, startMs: number, confirmed: boolean }} */
-  let brow = { kind: null, since: 0, startMs: 0, confirmed: false };
-  /** @type {{ kind: "shake" | "nod" | null, startMs: number }} */
-  let head = { kind: null, startMs: 0 };
+  /** @type {{ kind: "up" | "lowered" | null, since: number, startMs: number, confirmed: boolean, dropMs: number | null }} */
+  let brow = { kind: null, since: 0, startMs: 0, confirmed: false, dropMs: null };
+  /** @type {{ kind: "shake" | "nod" | null, startMs: number, lastMoveMs: number | null }} */
+  let head = { kind: null, startMs: 0, lastMoveMs: null };
 
   function clearSamples() {
     samples = { neutral: [], up: [], lowered: [] };
@@ -268,13 +298,18 @@ export function createFaceEngine() {
    * @param {FaceEvent[]} events
    */
   function clearMotion(events) {
-    if (brow.confirmed && brow.kind) events.push(...releaseEvents(brow.kind, lastT ?? 0, brow.startMs));
-    if (head.kind) events.push(...releaseEvents(head.kind, lastT ?? 0, head.startMs));
+    if (brow.confirmed && brow.kind) {
+      endSignal(events, brow.kind, lastT ?? 0, brow.startMs, brow.dropMs, brow.dropMs != null);
+    }
+    if (head.kind) {
+      endSignal(events, head.kind, lastT ?? 0, head.startMs, head.lastMoveMs, false);
+    }
     history = [];
     heldBrows = null;
+    eyeHold = null;
     lastT = null;
-    brow = { kind: null, since: 0, startMs: 0, confirmed: false };
-    head = { kind: null, startMs: 0 };
+    brow = { kind: null, since: 0, startMs: 0, confirmed: false, dropMs: null };
+    head = { kind: null, startMs: 0, lastMoveMs: null };
   }
 
   function reset() {
@@ -289,7 +324,7 @@ export function createFaceEngine() {
     /** @type {FaceEvent[]} */
     const events = [];
     clearMotion(events);
-    return { state: "unknown", meters: zeroMeters(), events, reason };
+    return { state: "unknown", meters: zeroMeters(), events, reason, steady: false };
   }
 
   /**
@@ -299,7 +334,7 @@ export function createFaceEngine() {
   function calibrate(frame, phase) {
     if (phase !== "neutral" && phase !== "up" && phase !== "lowered") return false;
     const read = readFrame(frame);
-    if (!read || read.reset || !read.stable) return false;
+    if (!read || read.reset) return false;
     const pose = measurePose(read.points);
     if (!pose) return false;
     if (!collecting) {
@@ -348,13 +383,15 @@ export function createFaceEngine() {
     const neutralInner = center(neutral, (sample) => sample.lowerRatio);
     const loweredInner = center(lowered, (sample) => sample.lowerRatio);
     const neutralOpening = center(neutral, (sample) => sample.openingRatio);
+    const loweredOpening = center(lowered, (sample) => sample.openingRatio);
     if (
       !neutralRaise ||
       !upRaise ||
       !loweredRaise ||
       !neutralInner ||
       !loweredInner ||
-      !neutralOpening
+      !neutralOpening ||
+      !loweredOpening
     ) {
       return fail("Not enough steady face samples. Try again.");
     }
@@ -398,6 +435,7 @@ export function createFaceEngine() {
       neutralInner: neutralInner.median,
       loweredInner: loweredInner.median,
       neutralOpening: neutralOpening.median,
+      loweredOpening: loweredOpening.median,
     };
     /** @type {CalThresholds} */
     const thresholds = {
@@ -452,36 +490,46 @@ export function createFaceEngine() {
     const read = readFrame(frame);
     if (!read) return unknown("missing-landmarks");
     if (read.reset) return unknown("reset");
-    if (!read.stable) return unknown("unstable");
     if (lastT != null && read.tMs < lastT) return unknown("time-reversed");
     const pose = measurePose(read.points);
     if (!pose) return unknown("missing-landmarks");
     if (!profile) {
-      return { state: "unknown", meters: zeroMeters(), events: [], reason: "not-calibrated" };
+      return {
+        state: "unknown",
+        meters: zeroMeters(),
+        events: [],
+        reason: "not-calibrated",
+        steady: read.stable,
+      };
     }
 
     const { medians, thresholds } = profile;
-    const closed =
-      pose.openingRatio < medians.neutralOpening * BLINK_OPEN_FRAC ||
-      (heldBrows != null && pose.openingRatio < heldBrows.openingRatio * 0.62);
+    const live = {
+      raiseRatio: pose.raiseRatio,
+      lowerRatio: pose.lowerRatio,
+      openingRatio: pose.openingRatio,
+    };
+    const closed = pose.openingRatio < eyeClosedLimit(medians.neutralOpening, medians.loweredOpening);
     /** @type {{ raiseRatio: number, lowerRatio: number, openingRatio: number }} */
     let ratios;
-    if (closed && heldBrows) {
-      ratios = heldBrows;
-    } else if (closed) {
-      ratios = {
-        raiseRatio: medians.neutralRaise,
-        lowerRatio: medians.neutralInner,
-        openingRatio: medians.neutralOpening,
-      };
-      heldBrows = ratios;
+    if (!closed) {
+      heldBrows = live;
+      eyeHold = null;
+      ratios = live;
+    } else if (!eyeHold || read.tMs - eyeHold.since >= EYE_HOLD_MS) {
+      if (!eyeHold) {
+        const frozen = heldBrows ?? {
+          raiseRatio: medians.neutralRaise,
+          lowerRatio: medians.neutralInner,
+          openingRatio: medians.neutralOpening,
+        };
+        eyeHold = { ratios: frozen, since: read.tMs };
+        ratios = frozen;
+      } else {
+        ratios = live;
+      }
     } else {
-      ratios = {
-        raiseRatio: pose.raiseRatio,
-        lowerRatio: pose.lowerRatio,
-        openingRatio: pose.openingRatio,
-      };
-      heldBrows = ratios;
+      ratios = eyeHold.ratios;
     }
 
     const upSpan = medians.upRaise - medians.neutralRaise;
@@ -522,31 +570,75 @@ export function createFaceEngine() {
 
     /** @type {FaceEvent[]} */
     const events = [];
-    if (raw == null) {
-      if (brow.confirmed && brow.kind) events.push(...releaseEvents(brow.kind, read.tMs, brow.startMs));
-      brow = { kind: null, since: 0, startMs: 0, confirmed: false };
+    if (brow.confirmed && brow.kind && raw === brow.kind) {
+      const pastEnter =
+        brow.kind === "up"
+          ? ratios.raiseRatio >= thresholds.upEnter
+          : ratios.lowerRatio <= thresholds.lowInnerEnter &&
+            ratios.raiseRatio <= thresholds.lowRaiseEnter;
+      if (!pastEnter && brow.dropMs == null) {
+        brow.dropMs = read.tMs;
+        events.push({
+          name: brow.kind,
+          phase: "drop",
+          tMs: read.tMs,
+          startMs: brow.startMs,
+          dropMs: read.tMs,
+          endMs: null,
+        });
+      } else if (pastEnter && brow.dropMs != null) {
+        events.push({
+          name: brow.kind,
+          phase: "drop",
+          tMs: read.tMs,
+          startMs: brow.startMs,
+          dropMs: null,
+          endMs: null,
+        });
+        brow.dropMs = null;
+      }
+    } else if (raw == null) {
+      if (brow.confirmed && brow.kind) {
+        endSignal(events, brow.kind, read.tMs, brow.startMs, brow.dropMs, brow.dropMs != null);
+      }
+      brow = { kind: null, since: 0, startMs: 0, confirmed: false, dropMs: null };
     } else if (brow.kind !== raw) {
-      if (brow.confirmed && brow.kind) events.push(...releaseEvents(brow.kind, read.tMs, brow.startMs));
-      brow = { kind: raw, since: read.tMs, startMs: read.tMs, confirmed: false };
+      if (brow.confirmed && brow.kind) {
+        endSignal(events, brow.kind, read.tMs, brow.startMs, brow.dropMs, brow.dropMs != null);
+      }
+      brow = { kind: raw, since: read.tMs, startMs: read.tMs, confirmed: false, dropMs: null };
     } else if (!brow.confirmed && read.tMs - brow.since >= HOLD_MS) {
       brow.confirmed = true;
       events.push(startEvent(raw, read.tMs, brow.startMs));
     }
 
-    if (headKind !== head.kind) {
-      if (head.kind) events.push(...releaseEvents(head.kind, read.tMs, head.startMs));
-      if (headKind) {
-        head = { kind: headKind, startMs: read.tMs };
-        events.push(startEvent(headKind, read.tMs, read.tMs));
-      } else {
-        head = { kind: null, startMs: 0 };
+    let releasedHead = false;
+    if (head.kind) {
+      const axis = head.kind === "shake" ? shake : nod;
+      if (axis.lastMoveMs != null) head.lastMoveMs = axis.lastMoveMs;
+      const lastMove = head.lastMoveMs ?? head.startMs;
+      const quiet = read.tMs - lastMove >= HEAD_QUIET_MS;
+      if (quiet || headKind !== head.kind) {
+        endSignal(events, head.kind, read.tMs, head.startMs, lastMove, false);
+        head = { kind: null, startMs: 0, lastMoveMs: null };
+        if (quiet) {
+          history = history.filter((sample) => sample.tMs >= read.tMs);
+          releasedHead = true;
+          headKind = null;
+        }
       }
+    }
+    if (!releasedHead && headKind && head.kind !== headKind) {
+      const axis = headKind === "shake" ? shake : nod;
+      const startMs = axis.firstMoveMs ?? read.tMs;
+      head = { kind: headKind, startMs, lastMoveMs: axis.lastMoveMs };
+      events.push(startEvent(headKind, read.tMs, startMs));
     }
 
     lastT = read.tMs;
     /** @type {FaceState} */
     const state = head.kind ?? (brow.confirmed && brow.kind ? brow.kind : "neutral");
-    return { state, meters, events, reason: "" };
+    return { state, meters, events, reason: "", steady: read.stable };
   }
 
   return { calibrate, finishCalibration, push, reset };

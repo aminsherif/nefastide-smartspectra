@@ -9,12 +9,14 @@ export function HomeScreen({
   onSettings,
   onCameraTest,
   onLiveMirror,
+  onPractice,
 }: {
   prefs: Prefs;
   draftKey: string;
   onSettings: () => void;
   onCameraTest: () => void;
   onLiveMirror: () => void;
+  onPractice: () => void;
 }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -23,10 +25,11 @@ export function HomeScreen({
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (event.key === "c" || event.key === "C") onCameraTest();
       if (event.key === "l" || event.key === "L") onLiveMirror();
+      if (event.key === "p" || event.key === "P") onPractice();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onCameraTest, onLiveMirror]);
+  }, [onCameraTest, onLiveMirror, onPractice]);
 
   return (
     <Screen>
@@ -44,6 +47,14 @@ export function HomeScreen({
         Live mirror
       </button>
       <p className="mt-2 text-sm text-[#c9c3b6]">Or press L.</p>
+      <button
+        type="button"
+        className="mt-4 w-fit rounded-full bg-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#141820]"
+        onClick={onPractice}
+      >
+        Practice
+      </button>
+      <p className="mt-2 text-sm text-[#c9c3b6]">Or press P.</p>
       <button
         type="button"
         className="mt-4 w-fit rounded-full border border-[#3a3428] px-5 py-2.5 text-sm text-[#f4efe6]"

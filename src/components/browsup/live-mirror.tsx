@@ -135,7 +135,7 @@ export function LiveMirrorScreen({
       reset: frame.reset === true,
     };
     if (modeRef.current === "calibrate") {
-      if (sample.stable && !sample.reset && calStartRef.current == null) {
+      if (!sample.reset && calStartRef.current == null) {
         calStartRef.current = sample.tMs;
       }
       if (calStartRef.current == null) return;
