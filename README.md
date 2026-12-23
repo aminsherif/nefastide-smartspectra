@@ -6,7 +6,7 @@ BrowsUp is a practice mirror for people learning American Sign Language and Ethi
 
 The face carries part of the grammar. Raised eyebrows can turn a sentence into a yes or no question. A head shake can make it negative. BrowsUp shows that on a camera, or on a sample that never opens one.
 
-The no-camera sample is a simulated sample: [https://aminsherif.github.io/nefastide-smartspectra/replay.html](https://aminsherif.github.io/nefastide-smartspectra/replay.html). It says SIMULATED SAMPLE on the screen. It does not use a webcam, an API key, or the SmartSpectra SDK.
+The no-camera sample is a simulated sample: [https://aminsherif.github.io/nefastide-smartspectra/replay.html](https://aminsherif.github.io/nefastide-smartspectra/replay.html). It starts with SIMULATED SAMPLE on the screen. It does not use a webcam, an API key, or the SmartSpectra SDK. **Load sample** can open a recorded `browsup-sample-v1` file, which is then labeled RECORDED SAMPLE. **Built-in sample** switches back to the simulated file.
 
 ## 2. Windows setup
 
@@ -72,15 +72,15 @@ The landmark numbers follow a usual face-mesh order. They have not been checked 
 
 The other points used with these are the forehead 10, chin 152, and cheeks 234 and 454. The camera test lists the same fifteen indexes: 1, 10, 33, 55, 105, 133, 152, 159, 234, 263, 285, 334, 362, 386, 454.
 
-Personal thresholds come from a 10 second calibration: neutral, then brows up, then brows lowered.
+Personal thresholds come from a 10 second calibration: neutral, then brows up, then brows lowered. The last good calibration stays in memory for Live mirror, Practice, and Self test until you quit the app or change the chosen camera. It is not written to disk. **Recalibrate** runs the 10 seconds again.
 
 ## 5. Screens
 
 - **Camera test.** The 3 minute check in section 3. It does not score signing.
-- **Live mirror.** After the 10 second calibration, one example sentence changes with the face: a statement, a yes or no question, a wh-question, a negative, or a yes. Four meters show brows up, brows lowered, head shake, and nod.
-- **Practice cards.** Six ASL cards and six EthSL cards. Each card names one face signal. A 3, 2, 1 countdown leads into 4 seconds of "Sign now." The result is a sentence and one chart. The chart's drop mark is the drop time from that result.
-- **Self test.** After calibration, 24 prompts: five brows up, five brows lowered, five shakes, five nods, and four neutral. A trial is right or wrong only at the end. A blocked face is not scored. The saved line says this is how well BrowsUp read the face, not a signing score.
-- **Judge mode.** No camera and no API key. It plays a simulated sample of 90 seconds through the same engine, guard, and round code. Home reaches it before consent, or press J. The public page is the same sample.
+- **Live mirror.** After calibration, one example sentence changes with the face: a statement, a yes or no question, a wh-question, a negative, or a yes. A short line under that sentence says which eyebrow or head movement changed it. Four meters show brows up, brows lowered, head shake, and nod. **Recalibrate** runs calibration again. **Record sample** / **Stop & save sample** keeps up to 2 minutes of the 15 landmark points, with the calibration numbers when a profile exists. It saves no video and no key. **Show numbers** / **Hide numbers** draws those 15 indexes. Numbers stay off until you turn them on, and the button is disabled while the dots are off.
+- **Practice cards.** Six ASL cards and six EthSL cards. Each card names one face signal. A 3, 2, 1 countdown leads into 4 seconds of "Sign now." The result is a sentence and one chart. The chart's drop mark is the drop time from that result. **Recalibrate** is on this screen too, and a calibration from earlier in the same session is reused.
+- **Self test.** After calibration, 24 prompts: five brows up, five brows lowered, five shakes, five nods, and four neutral. A trial is right or wrong only at the end. A blocked face is not scored. The saved line says this is how well BrowsUp read the face, not a signing score. It reuses the same in-memory calibration, and **Recalibrate** is available.
+- **Judge mode.** No camera and no API key. It plays a simulated sample of 90 seconds through the same engine, guard, and round code. Home reaches it before consent, or press J. The public page is the same sample. **Load sample** opens a `browsup-sample-v1` file and labels a recorded one RECORDED SAMPLE. A recorded mirror clip that includes a calibration profile is replayed with that profile. **Built-in sample** returns to the simulated file.
 
 ## 6. Limits
 
@@ -113,6 +113,8 @@ The app constructs the SDK with `enableTelemetry: false` and with only `FACE_LAN
 
 Saved JSON is numbers and short text. A camera-test file has versions, the date, frame-rate numbers, brow percents, face share, tracking codes, error codes, and the pass or fail lines. It drops landmarks, pictures, and keys. A self-test file has counts, a confusion table, and timings, and it is labeled camera or SIMULATED SAMPLE. A judge sample file is the simulated points, also without a key.
 
+A recorded mirror sample (`browsup-sample-v1`) stores only the 15 rounded landmark points as `[index, x, y]`, a timestamp on each frame, and the calibration numbers when a profile was saved with the clip. It has no video, no photo, and no API key. On the desktop app the save dialog suggests `browsup-sample-<time>.json` in Documents. Cancel leaves nothing saved. If the dialog itself fails, the app writes that file under its user-data folder in `camera-tests`. In a browser the download is `browsup-recorded-sample.json`.
+
 To delete them, delete the JSON files you saved. Use Remove saved key for the encrypted key. Withdraw agreement clears the two consent flags in `browsup.prefs`. There is no video file to delete.
 
 ## 9. Development
@@ -138,7 +140,7 @@ Layout:
 - `src/practice/` is the cards, the round, and the signal chart
 - `src/self-test/` is the 24-prompt score
 - `src/tracking/` is the face guard and the silence watchdog
-- `src/judge/` is the simulated sample
+- `src/judge/` is the simulated sample, and it can also load a recorded one
 - `src/components/browsup/` is the screens
 - `replay.html` and `docs/` are the public sample
 
