@@ -7,7 +7,7 @@
  * If the optional file is missing, the command runs with the current environment.
  */
 import { spawn } from "node:child_process";
-import { readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { constants as osConstants } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -74,6 +74,21 @@ export function projectRoot() {
 }
 
 /**
+ * Spawn `vite` through Node and `vite.js` so Windows does not need `vite.cmd`.
+ * Other commands stay as typed. This never uses a shell.
+ * @param {string} command
+ * @param {string[]} args
+ * @param {string} [root]
+ * @returns {{ command: string, args: string[] }}
+ */
+export function resolveCommand(command, args, root = projectRoot()) {
+  if (command !== "vite") return { command, args };
+  const viteBin = join(root, "node_modules", "vite", "bin", "vite.js");
+  if (!existsSync(viteBin)) return { command, args };
+  return { command: process.execPath, args: [viteBin, ...args] };
+}
+
+/**
  * Whether `moduleUrl` is the script node was asked to run.
  *
  * Both sides are resolved through symlinks: node realpaths `import.meta.url`
@@ -97,7 +112,13 @@ function main(argv) {
     process.exit(2);
   }
   const env = mergeAppEnv(readAppEnv(projectRoot()), process.env);
-  const child = spawn(command, args, { stdio: "inherit", env });
+  const resolved = resolveCommand(command, args);
+  const child = spawn(resolved.command, resolved.args, {
+    stdio: "inherit",
+    env,
+    shell: false,
+    windowsHide: true,
+  });
   // The dev server is long-running and is stopped by signalling this wrapper.
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
     process.on(signal, () => child.kill(signal));

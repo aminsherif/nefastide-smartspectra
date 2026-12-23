@@ -11,10 +11,10 @@
 - The last good calibration stays in memory for Live mirror, Practice, and Self test. Switching those screens skips the 10 seconds. **Recalibrate** is on each of them. Changing the chosen camera clears it. It is not written to disk.
 - Practice (`P`): 6 ASL cards and 6 EthSL draft cards. EthSL cards show Amharic and English. The result chart uses one drop time, the drop from the scoring code.
 - Tracking loss and silence use a 500 ms wait (`src/tracking/guard.mjs`, `src/tracking/watchdog.mjs`). A lost face, bad light, or a second face freezes the timer and ends as "Not scored." Error 14 stops the session and does not reconnect. Restart Camera starts it again.
-- Judge mode (`J`, and GitHub Pages at `docs/replay.html`): **Load sample** opens a `browsup-sample-v1` file. A recorded file is labeled `RECORDED SAMPLE`. **Built-in sample** returns to the generated file, labeled `SIMULATED SAMPLE`. A recorded mirror clip that includes a calibration profile is replayed with that profile. A one-line summary shows the duration, the frame count, and whether a calibration profile is included. **Show numbers** / **Hide numbers** draws the 15 landmark indexes on the line face. While the face is lost, the same-size box says "No face."
+- Judge mode (`J`, and GitHub Pages at `docs/replay.html`): **Load sample** opens a `browsup-sample-v1` file. A recorded file is labeled `RECORDED SAMPLE`. **Built-in sample** returns to the generated file, labeled `SIMULATED SAMPLE`. A recorded mirror clip that includes a calibration profile is replayed with that profile. A one-line summary shows the duration, the frame count, and whether a calibration profile is included. **Show numbers** / **Hide numbers** draws the 15 landmark indexes on the line face. While the face is lost, the same-size box says "No face." The shortcut line says Esc goes home only inside the app, where Esc actually goes home. The section buttons sit in a "Sample sections" group labeled Sections.
 - Self test (`T`): 24 prompts, one repeat of the prompts that were not scored, and a numbers-only JSON export. It is not a signing score.
 - Home fits at 1280×720. The camera preview stays hidden until the camera is on. Camera test shows a framing hint before the camera starts.
-- On this Linux checkout of `main`: `npm run check` is 122 tests, and `npm run build`, `npm run pages`, and the desktop Vite build passed. A second fresh clone was not repeated for this file. `npm start` was not opened as a window here. No real webcam, Windows machine, real face, or signer review has been done. These checks used automated tests and generated landmarks only.
+- On this Linux checkout of `main`: `npm run check` is 124 tests, and `npm run build`, `npm run pages`, and the desktop Vite build passed. A second fresh clone was not repeated for this file. `npm start` was not opened as a window here. No real webcam, Windows machine, real face, or signer review has been done. These checks used automated tests and generated landmarks only.
 - Backup idea SquintLens is commit `586530a` on branch `squintlens`. That branch contains 140 `test()` cases, is not an ancestor of `main`, and was not merged. Those tests were not re-run for this handoff.
 
 ## 2. What does not work or is not finished
@@ -29,7 +29,7 @@
 - A real webcam at 640×480, 30 fps ideal, held for the full test on Ace's Lenovo L13 Yoga on Windows.
 - Whether SDK 3.5.0 landmark indexes `1, 10, 33, 55, 105, 133, 152, 159, 234, 263, 285, 334, 362, 386, 454` sit on the real face. Camera test and Live mirror both have Show numbers for that check.
 - Real brow raise (above 15%), brow lowering (above 5%), blink rejection, shake versus nod, and `TALKING` accuracy.
-- Real Error 14 recovery, unplug or busy recovery, and the Windows PowerShell `npm.cmd` steps with a real Presage key.
+- Real Error 14 recovery, unplug or busy recovery, and the Windows PowerShell `npm.cmd` steps with a real Presage key. `scripts/with-app-env.mjs` now starts Vite with `node` and `node_modules/vite/bin/vite.js` instead of bare `vite`, so Windows does not need `vite.cmd`. That path was not run on Windows here.
 
 ## 4. Main files
 

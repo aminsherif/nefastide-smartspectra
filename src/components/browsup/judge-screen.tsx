@@ -581,7 +581,8 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
           {loadError}
         </p>
       ) : null}
-      <div className="mt-2 flex flex-wrap gap-1">
+      <nav className="mt-2 flex flex-wrap gap-1" aria-label="Sample sections">
+        <span className="sr-only">Sections</span>
         {sections.map((item, number) => {
           const current = item.id === view?.sectionId;
           return (
@@ -601,10 +602,10 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
             </button>
           );
         })}
-      </div>
+      </nav>
       <p className="mt-1 text-xs text-[#c9c3b6]">
-        Space plays or pauses when no button is focused. Esc goes home. R restarts. S or Right steps. 1 to 9 jump.{" "}
-        <a className="underline" href={REPO_URL}>
+        {`Space plays or pauses when no button is focused.${onBack ? " Esc goes home." : ""} R restarts. S or Right steps. 1 to 9 jump. `}
+        <a className="underline" href={REPO_URL} rel="noreferrer">
           Source repository
         </a>
       </p>
