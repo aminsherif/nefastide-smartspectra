@@ -628,14 +628,19 @@ export function CameraTestScreen({
 
   return (
     <main className="camera-screen">
-      <header className="flex items-end justify-between gap-3">
-        <div>
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
+        <div className="flex min-w-0 items-center gap-3">
           <Wordmark />
           <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
             Camera test
           </h1>
         </div>
-        <p className="text-sm text-muted">Esc stops the test and releases the camera.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm text-muted">Esc stops the test and releases the camera.</p>
+          <button type="button" className={buttonClass("secondary")} onClick={() => void back()}>
+            Home
+          </button>
+        </div>
       </header>
       <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.05fr)_minmax(16rem,0.95fr)]">
         <div className="flex min-h-0 flex-col">

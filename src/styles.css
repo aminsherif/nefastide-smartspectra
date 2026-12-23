@@ -167,6 +167,10 @@ h1[tabindex="-1"]:focus-visible {
   border-radius: 2px;
 }
 
+[lang="am"] {
+  font-family: "Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", "Kefa", var(--font-sans);
+}
+
 .wordmark {
   display: flex;
   align-items: center;

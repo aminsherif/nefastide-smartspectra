@@ -4,7 +4,7 @@ import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, meterMarks, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
 import { ASL_NOTE, DRAFT_BADGE, ETHSL_DISCLAIMER, cardsFor, ruleLabel } from "@/practice/cards.mjs";
 import { contrastDrill } from "@/practice/contrast.mjs";
-import { missedCardIds, noteResult, resultStatus, sessionLine } from "@/practice/progress.mjs";
+import { missedCardIds, noteResult, resultStatus, sessionCounts, sessionLine } from "@/practice/progress.mjs";
 import { SIGN_MS, roundCue, summarizeRound } from "@/practice/round.mjs";
 import { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
@@ -30,7 +30,7 @@ import { useFocusHeading } from "./focus-heading";
 import { Wordmark, buttonClass } from "./screen";
 
 const ETHIOPIC_FONT =
-  '"Nyala", "Noto Sans Ethiopic", "Abyssinica SIL", "Ebrima", "Segoe UI", sans-serif';
+  '"Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", "Kefa", sans-serif';
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 
@@ -639,7 +639,7 @@ export function PracticeScreen({
   const activePrompt = card?.prompt ?? "";
 
   return (
-    <main className="relative mx-auto flex min-h-dvh w-full max-w-[1280px] flex-col px-4 py-3">
+    <main className="relative mx-auto flex min-h-dvh w-full max-w-[1280px] flex-col px-4 py-2">
       <video
         ref={videoRef}
         className="pointer-events-none absolute h-px w-px opacity-0"
@@ -669,7 +669,7 @@ export function PracticeScreen({
           </button>
         </div>
       </header>
-      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)]">
+      <div className="mt-2 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
         <div className="min-w-0">
           {mode === "calibrate" && running ? (
             <div>
@@ -686,7 +686,7 @@ export function PracticeScreen({
                 <button
                   type="button"
                   aria-pressed={deck === "ASL"}
-                  className={`rounded-xl border p-4 text-left hover:border-line hover:bg-raised ${deck === "ASL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
+                  className={`rounded-xl border p-2.5 text-left hover:border-line hover:bg-raised ${deck === "ASL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
                   onClick={() => chooseDeck("ASL")}
                 >
                   <span className="block text-base font-semibold text-ink">ASL</span>
@@ -696,7 +696,7 @@ export function PracticeScreen({
                 <button
                   type="button"
                   aria-pressed={deck === "EthSL"}
-                  className={`rounded-xl border p-4 text-left hover:border-line hover:bg-raised ${deck === "EthSL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
+                  className={`rounded-xl border p-2.5 text-left hover:border-line hover:bg-raised ${deck === "EthSL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
                   onClick={() => chooseDeck("EthSL")}
                 >
                   <span className="block text-base font-semibold text-ink">Ethiopian Sign Language</span>
@@ -706,7 +706,7 @@ export function PracticeScreen({
                 <button
                   type="button"
                   aria-pressed={deck === "contrast-ASL" || deck === "contrast-EthSL"}
-                  className={`rounded-xl border p-4 text-left hover:border-line hover:bg-raised ${deck === "contrast-ASL" || deck === "contrast-EthSL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
+                  className={`rounded-xl border p-2.5 text-left hover:border-line hover:bg-raised ${deck === "contrast-ASL" || deck === "contrast-EthSL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
                   onClick={() => chooseDeck(deck === "EthSL" || deck === "contrast-EthSL" ? "contrast-EthSL" : "contrast-ASL")}
                 >
                   <span className="block text-base font-semibold text-ink">Grammar contrast</span>
@@ -714,7 +714,7 @@ export function PracticeScreen({
                   <span className="mt-2 block text-xs text-muted">{contrastDrill("ASL").length} rounds</span>
                 </button>
               </div>
-              <p className="mt-3 max-w-xl text-sm text-muted">{ASL_NOTE}</p>
+              <p className="mt-2 max-w-xl text-sm text-muted">{ASL_NOTE}</p>
               {deck === "contrast-ASL" || deck === "contrast-EthSL" ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="text-sm text-muted">Language:</span>
@@ -732,15 +732,32 @@ export function PracticeScreen({
                 <p className="mt-3 max-w-xl text-sm text-accent">{ETHSL_DISCLAIMER}</p>
               ) : null}
               {deck ? (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm text-muted">{sessionLine(results[deck])}</p>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex flex-wrap gap-1.5 text-xs text-muted">
+                    <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
+                      Tried {sessionCounts(results[deck]).tried}
+                    </span>
+                    <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
+                      Seen {sessionCounts(results[deck]).seen}
+                    </span>
+                    <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
+                      Not scored {sessionCounts(results[deck]).notScored}
+                    </span>
+                    <span className="sr-only">{sessionLine(results[deck])}</span>
+                  </p>
                   {missedCardIds(results[deck], cards.map((item) => item.id)).length > 0 ? (
                     <button type="button" className={buttonClass("secondary")} onClick={retryMissed}>
                       Retry missed
                     </button>
                   ) : null}
                 </div>
-              ) : null}
+              ) : (
+                <p className="mt-2 flex flex-wrap gap-1.5 text-xs text-muted">
+                  <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">Tried 0</span>
+                  <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">Seen 0</span>
+                  <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">Not scored 0</span>
+                </p>
+              )}
               {mode === "summary" && deck ? (
                 <section className="mt-3" aria-label="Contrast summary">
                   <h2 className="text-sm font-semibold text-ink">Contrast summary</h2>
@@ -754,12 +771,12 @@ export function PracticeScreen({
                 </section>
               ) : null}
               {mode === "pick" ? (
-                <div className={deck?.startsWith("contrast") ? "mt-3 grid gap-2.5 sm:grid-cols-2" : "mt-3 flex flex-col gap-2"}>
+                <div className={deck?.startsWith("contrast") ? "mt-2 grid gap-2 sm:grid-cols-2" : "mt-2 flex flex-col gap-2"}>
                   {cards.map((item) => (
                     <button
                       key={item.id}
                       type="button"
-                      className="flex flex-col gap-1.5 rounded-xl border border-line-subtle bg-panel p-3 text-left"
+                      className="flex flex-col gap-1 rounded-xl border border-line-subtle bg-panel p-2.5 text-left"
                       onClick={() => {
                         setQueue(null);
                         queueRef.current = null;
@@ -767,7 +784,7 @@ export function PracticeScreen({
                       }}
                     >
                       <span
-                        className="text-xl font-semibold leading-tight text-ink"
+                        className="text-base font-semibold leading-tight text-ink"
                         lang={cardLang(item)}
                         style={cardLang(item) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}
                       >
@@ -842,8 +859,8 @@ export function PracticeScreen({
             </>
           ) : null}
         </div>
-        <div className="rounded-xl border border-line-subtle bg-panel p-2 lg:sticky lg:top-3">
-          <div className="relative mx-auto aspect-[4/3] w-full max-w-[340px] overflow-hidden rounded-xl border border-line-subtle bg-raised">
+        <div className="lg:sticky lg:top-2">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line-subtle bg-raised">
             {showPreview ? (
               <canvas
                 ref={canvasRef}

@@ -42,7 +42,7 @@ npm.cmd start
 
 `node -v` should print v20 or higher. `package.json` sets `"engines": { "node": ">=20" }`.
 
-Open `.env` and set `SMARTSPECTRA_API_KEY` to your Presage key. The file name is `.env`, copied from `.env.example`. The app reads only that variable. You can leave it blank and paste the key in Settings instead. Do not commit a real key.
+Open `.env` and set `SMARTSPECTRA_API_KEY` to your Presage key. The file name is `.env`, copied from `.env.example`. The app reads only that variable. You can leave it blank and paste the key in Settings. Settings is the button in the Home header. Do not commit a real key.
 
 `npm.cmd install` installs the packages in `package.json`, including Electron. `npm.cmd start` runs `node scripts/start-desktop.mjs`. That builds the desktop page, then opens the app.
 
@@ -99,7 +99,7 @@ Personal thresholds come from a 10 second calibration: neutral, then brows up, t
 - **Live mirror.** After calibration, one example sentence changes with the face: a statement, a yes or no question, a wh-question, a negative, or a yes. An ASL / EthSL toggle stays in memory. EthSL wording is a draft. The last five sentence changes stay on screen until Recalibrate, a camera change, or leaving. A short line under the large sentence says which eyebrow or head movement changed it. Four meters show brows up, brows lowered, head shake, and nod. **Recalibrate** runs calibration again. **Record sample** / **Stop & save sample** keeps up to 2 minutes of the 15 landmark points, with the calibration numbers when a profile exists. It saves no video and no key. **Show numbers** / **Hide numbers** draws those 15 indexes. Numbers stay off until you turn them on, and the button is disabled while the dots are off.
 - **Practice cards.** Six ASL cards and six EthSL cards. Each card names one face signal and a short grammar rule. **Grammar contrast** walks one coffee idea from a neutral face through brows up, brows lowered, head shake, and nod. A 3, 2, 1 countdown leads into 4 seconds of "Sign now." The result is a sentence and one chart. The chart's drop mark is the drop time from that result. Session counts stay in memory. **Retry missed** repeats cards that were not seen or not scored. **Recalibrate** is on this screen too, and a calibration from earlier in the same session is reused.
 - **Self test.** After calibration, 24 prompts: five brows up, five brows lowered, five shakes, five nods, and four neutral. A trial is right or wrong only at the end. A blocked face is not scored. The saved line says this is how well BrowsUp read the face, not a signing score. It reuses the same in-memory calibration, and **Recalibrate** is available.
-- **Judge mode.** No camera and no API key. It plays a simulated sample of 90 seconds through the same engine, guard, and round code. Home reaches it before consent, or press J. The public page is the same sample. Playback can run at 0.5×, 1×, or 2×, and the timeline can be scrubbed. Sections 1 to 9 jump. **Load sample** opens a `browsup-sample-v1` file and labels a recorded one RECORDED SAMPLE. A recorded mirror clip that includes a calibration profile is replayed with that profile. **Built-in sample** returns to the simulated file. A short tour for reviewers is in [JUDGE.md](JUDGE.md).
+- **Judge mode.** No camera and no API key. It is a card on Home, and it is also available before consent. Press J. The public page is the same sample. Playback controls sit in three groups: transport (Play, Restart, Step), speed (0.5×, 1×, 2×), and utilities (Show numbers, Save sample, Load sample, keyboard shortcuts). The timeline can be scrubbed. Sections 1 to 9 are a numbered strip. A panel titled "How the face changes the sentence" lists the face cue beside the sentence and highlights the row that is playing. The EthSL list is a draft and says a signer must check it. **Load sample** opens a `browsup-sample-v1` file and labels a recorded one RECORDED SAMPLE. A recorded mirror clip that includes a calibration profile is replayed with that profile. **Built-in sample** returns to the simulated file. A short tour for reviewers is in [JUDGE.md](JUDGE.md).
 
 ## 6. Limits
 
@@ -123,7 +123,7 @@ The camera is used to read those two face metrics and to draw the preview on thi
 
 What stays on the computer:
 
-- Consent and the chosen camera id, in local storage under `browsup.prefs`. That store does not hold the API key.
+- Consent, the chosen camera id, and the color theme, in local storage under `browsup.prefs`. The themes are Paper, Slate, Forest, and High contrast. That store does not hold the API key.
 - A key you type and do not save stays in page memory for that start only.
 - A key you choose to remember is encrypted with Electron `safeStorage` and written to `browsup-key.bin` in the app user-data folder. Settings says when a key is saved. Remove saved key deletes that file.
 - If no saved key exists, start uses `SMARTSPECTRA_API_KEY` from `.env`.

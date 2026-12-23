@@ -6,11 +6,12 @@ This page is a tour of BrowsUp. It does not report a camera result, an accuracy 
 
 1. Open [the replay page](https://aminsherif.github.io/nefastide-smartspectra/replay.html).
 2. The label is **SIMULATED SAMPLE**. Press Play. The sentence changes as the generated face moves.
-3. Press 1 through 9, or use the section buttons, to jump. The timeline can be dragged without stopping playback.
-4. Speed is 0.5×, 1×, or 2×. Comma and period change it when focus is not in a text field. `?` lists the other keys.
-5. **Load sample** opens a `browsup-sample-v1` file. A recorded file is labeled **RECORDED SAMPLE**. **Built-in sample** returns to the generated clip.
+3. The section strip is numbered 1 through 9. Press a number, or its button, to jump. The timeline can be dragged without stopping playback.
+4. Transport, speed, and utilities are separate groups. Speed is 0.5×, 1×, or 2×. Comma and period change it when focus is not in a text field. `?` lists the other keys.
+5. "How the face changes the sentence" puts the face cue beside the sentence and highlights the row that is playing. EthSL shows the draft line "Draft: a signer must check this card."
+6. **Load sample** opens a `browsup-sample-v1` file. A recorded file is labeled **RECORDED SAMPLE**. **Built-in sample** returns to the generated clip.
 
-The page does not open a camera and does not ask for an API key.
+The page does not open a camera and does not ask for an API key. Paper, Slate, Forest, and High contrast are built in. The choice is stored only as `theme` in `browsup.prefs`.
 
 ## What to look for in the desktop app
 
@@ -38,8 +39,8 @@ No real webcam run, Windows run, or real face has been recorded for this checkou
 | Time | What to show |
 | --- | --- |
 | 0:00 | Open the replay page. Point at **SIMULATED SAMPLE**. Press Play. |
-| 0:20 | Drag the timeline. Switch 0.5×, 1×, and 2×. Jump with sections 1 to 9. |
-| 0:45 | Show "How the face changes the sentence." Switch to the EthSL draft list and the draft badge. |
+| 0:20 | Drag the timeline. Use the speed group (0.5×, 1×, 2×). Jump with the numbered section strip, 1 to 9. |
+| 0:45 | Show "How the face changes the sentence." The playing row is highlighted. Switch to EthSL and the draft line. |
 | 1:05 | Mention **Load sample**. Do not play a file you do not have, and do not invent a result. |
 | 1:20 | Desktop Home: "Not calibrated yet" or "Calibration ready", and the key line if the desktop app shows one. |
 | 1:35 | Open Practice and the Grammar contrast list. Say the neutral step is "hold a neutral face." |

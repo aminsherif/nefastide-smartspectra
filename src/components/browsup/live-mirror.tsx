@@ -22,7 +22,7 @@ const USED = new Set<number>(USED_LANDMARKS);
 const MARKS = meterMarks();
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
 const ETHIOPIC_FONT =
-  '"Nyala", "Noto Sans Ethiopic", "Abyssinica SIL", "Ebrima", "Segoe UI", sans-serif';
+  '"Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", "Kefa", sans-serif';
 const RECORD_LIMIT_MS = 120_000;
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 
@@ -655,7 +655,7 @@ export function LiveMirrorScreen({
       <p className="mt-2 text-sm leading-snug text-muted">
         The face changes the sentence. This does not judge hands, emotion, or health.
       </p>
-      <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 items-start gap-3 overflow-hidden lg:grid-cols-2">
+      <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 items-start gap-3 overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)]">
         <div className="min-h-0 overflow-y-auto rounded-xl border border-line-subtle bg-panel p-4">
           {showAmharic ? (
             <p className="text-3xl font-semibold leading-tight text-ink lg:text-[2.25rem]">
@@ -715,9 +715,8 @@ export function LiveMirrorScreen({
             {hintOn ? "Turn the voice hint off" : "Turn the voice hint on"}
           </button>
         </div>
-        <div className="min-h-0">
-          <div className="rounded-xl border border-line-subtle bg-panel p-2">
-            <div className="relative mx-auto aspect-[4/3] w-full max-w-[380px] overflow-hidden rounded-xl border border-line-subtle bg-raised">
+        <div className="min-h-0 min-w-0">
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line-subtle bg-raised">
               <video
                 ref={videoRef}
                 className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
@@ -765,7 +764,6 @@ export function LiveMirrorScreen({
                 </p>
               ) : null}
             </div>
-          </div>
         </div>
       </div>
       {failure ? (

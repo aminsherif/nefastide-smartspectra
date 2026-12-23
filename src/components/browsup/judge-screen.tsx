@@ -63,10 +63,17 @@ const SIGNAL_FACE: Record<string, string> = {
 };
 
 function toolClass(active = false) {
-  const base = "rounded-md px-2.5 py-1 text-sm font-medium max-sm:min-h-11 max-sm:flex-1";
+  const base = "whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium max-sm:min-h-11 max-sm:flex-1";
   return active
     ? `${base} border border-accent bg-accent text-accent-ink`
     : `${base} border border-transparent text-ink hover:bg-raised`;
+}
+
+function utilClass(active = false) {
+  const base = "whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-medium";
+  return active
+    ? `${base} border-accent bg-accent text-accent-ink`
+    : `${base} border-line-subtle bg-panel text-ink hover:bg-raised`;
 }
 
 function speedLabel(rate: number) {
@@ -239,21 +246,29 @@ function GrammarContrast({ sentence }: { sentence: string }) {
   const eth = cardsFor("EthSL");
   const rowClass = (current: boolean) =>
     current
-      ? "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 border-l-2 border-accent bg-raised px-2 py-1 text-xs"
-      : "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 px-2 py-1 text-xs";
+      ? "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 border-l-2 border-accent bg-raised px-2.5 py-1 text-xs"
+      : "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 px-2.5 py-1 text-xs";
   return (
     <section className="mt-2 min-w-0" aria-labelledby="grammar-contrast-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="grammar-contrast-title" className="text-sm font-semibold text-ink">
           How the face changes the sentence
         </h2>
-        <div className="flex gap-1" role="group" aria-label="Grammar language">
+        <div
+          className="inline-flex gap-0.5 rounded-lg border border-line-subtle bg-panel p-0.5"
+          role="group"
+          aria-label="Grammar language"
+        >
           {(["ASL", "EthSL"] as const).map((name) => (
             <button
               key={name}
               type="button"
               aria-pressed={language === name}
-              className={toolClass(language === name)}
+              className={
+                language === name
+                  ? "whitespace-nowrap rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-ink"
+                  : "whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium text-ink hover:bg-raised"
+              }
               onClick={() => setLanguage(name)}
             >
               {name}
@@ -629,7 +644,7 @@ export function JudgeScreen({
       : "text-2xl leading-tight text-ink sm:text-3xl";
 
   return (
-    <main className="mx-auto flex w-full max-w-[1280px] flex-col px-4 py-2 lg:h-[100dvh] lg:max-h-[720px] lg:overflow-hidden">
+    <main className="mx-auto flex w-full max-w-[1280px] flex-col px-3 py-2 sm:px-4">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle bg-panel px-4 py-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Wordmark />
@@ -656,13 +671,13 @@ export function JudgeScreen({
       {view?.why && view.why !== hero ? (
         <p className="mt-1 max-w-4xl text-base leading-snug text-ink">{view.why}</p>
       ) : null}
-      <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 items-start gap-3 lg:grid-cols-2">
+      <div className="mt-2 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div>
           <canvas
             ref={canvasRef}
             width={640}
             height={480}
-            className="mx-auto aspect-[4/3] w-full max-w-[420px] rounded-xl border border-line-subtle bg-panel lg:h-[200px] lg:w-auto"
+            className="mx-auto aspect-[4/3] w-full max-w-[360px] rounded-xl border border-line-subtle bg-panel lg:h-[168px] lg:w-auto"
             aria-label={
               faceOn
                 ? showNumbers
@@ -673,7 +688,7 @@ export function JudgeScreen({
           />
           <p className="mt-1 text-center text-xs text-muted">Drawn from the face points BrowsUp uses.</p>
         </div>
-        <div className="flex min-h-0 min-w-0 flex-col lg:overflow-y-auto">
+        <div className="min-w-0">
           {view ? <Meters meters={view.meters} /> : null}
           {view?.chart ? (
             <div className="mt-1">
@@ -757,7 +772,7 @@ export function JudgeScreen({
         />
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 rounded-lg border border-line-subtle bg-panel p-1" role="group" aria-label="Playback">
+        <div className="flex max-sm:w-full flex-wrap items-center gap-1 rounded-lg border border-line-subtle bg-panel p-1" role="group" aria-label="Playback">
           <button type="button" className={toolClass(playing)} onClick={() => setPlaying((value) => !value)}>
             {playing ? "Pause" : "Play"}
           </button>
@@ -775,7 +790,7 @@ export function JudgeScreen({
             Step
           </button>
         </div>
-        <div className="flex items-center gap-1 rounded-lg border border-line-subtle bg-panel p-1" role="group" aria-label="Playback speed">
+        <div className="flex max-sm:w-full flex-wrap items-center gap-1 rounded-lg border border-line-subtle bg-panel p-1" role="group" aria-label="Playback speed">
           {PLAYBACK_SPEEDS.map((rate) => (
             <button
               key={rate}
@@ -788,33 +803,33 @@ export function JudgeScreen({
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex max-sm:w-full flex-wrap items-center gap-1.5">
           <button
             type="button"
-            className={toolClass(showNumbers)}
+            className={utilClass(showNumbers)}
             onClick={() => setShowNumbers((value) => !value)}
             aria-pressed={showNumbers}
           >
             {showNumbers ? "Hide numbers" : "Show numbers"}
           </button>
-          <button type="button" className={toolClass(false)} onClick={download}>
+          <button type="button" className={utilClass(false)} onClick={download}>
             Save sample
           </button>
-          <button type="button" className={toolClass(false)} onClick={() => fileRef.current?.click()}>
+          <button type="button" className={utilClass(false)} onClick={() => fileRef.current?.click()}>
             Load sample
           </button>
           {builtin ? null : (
-            <button type="button" className={toolClass(false)} onClick={useBuiltin}>
+            <button type="button" className={utilClass(false)} onClick={useBuiltin}>
               Built-in sample
             </button>
           )}
           <button
             type="button"
-            className={toolClass(helpOpen)}
+            className={utilClass(helpOpen)}
             aria-expanded={helpOpen}
             onClick={() => setHelpOpen((value) => !value)}
           >
-            <span className="font-mono">?</span> Keyboard shortcuts
+            ? Keyboard shortcuts
           </button>
         </div>
       </div>
@@ -861,8 +876,8 @@ export function JudgeScreen({
               title={`${number + 1}. ${item.title}`}
               className={
                 current
-                  ? "rounded-md bg-accent px-1 py-1 text-sm font-semibold text-accent-ink"
-                  : "rounded-md border border-line-subtle bg-panel px-1 py-1 text-sm text-ink"
+                  ? "whitespace-nowrap rounded-md bg-accent px-1 py-1 text-sm font-semibold text-accent-ink"
+                  : "whitespace-nowrap rounded-md border border-line-subtle bg-panel px-1 py-1 text-sm text-ink"
               }
               onClick={() => jump(item.id)}
             >
