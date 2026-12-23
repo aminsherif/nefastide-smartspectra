@@ -1,9 +1,20 @@
 import { useState } from "react";
 import { PRIVACY_DOC_URL } from "@/consent-gate.mjs";
+import type { ThemeId } from "./prefs";
 import { useFocusHeading } from "./focus-heading";
-import { Screen, Wordmark } from "./screen";
+import { AppHeader, Screen, ThemePicker, buttonClass } from "./screen";
 
-export function ConsentGate({ onAccept, onJudge }: { onAccept: () => void; onJudge?: () => void }) {
+export function ConsentGate({
+  onAccept,
+  onJudge,
+  theme,
+  onTheme,
+}: {
+  onAccept: () => void;
+  onJudge?: () => void;
+  theme?: ThemeId;
+  onTheme?: (theme: ThemeId) => void;
+}) {
   const headingRef = useFocusHeading();
   const [adult, setAdult] = useState(false);
   const [camera, setCamera] = useState(false);
@@ -18,12 +29,14 @@ export function ConsentGate({ onAccept, onJudge }: { onAccept: () => void; onJud
   }
 
   return (
-    <Screen>
-      <Wordmark />
-      <h1 ref={headingRef} tabIndex={-1} className="mt-3 font-serif text-4xl text-ink">
+    <Screen wide>
+      <AppHeader
+        right={theme && onTheme ? <ThemePicker value={theme} onChange={onTheme} compact /> : null}
+      />
+      <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-4xl text-ink">
         BrowsUp
       </h1>
-      <p className="mt-4 leading-relaxed text-[#d9d3c7]">
+      <p className="mt-4 leading-relaxed text-muted">
         This app is for adults. It is a webcam practice mirror for American Sign Language and
         Ethiopian Sign Language. The face carries grammar, such as raised eyebrows for a yes or no
         question. BrowsUp reads only the face. It does not judge hands, emotions, or health.
@@ -35,7 +48,7 @@ export function ConsentGate({ onAccept, onJudge }: { onAccept: () => void; onJud
           if (adult && camera) onAccept();
         }}
       >
-        <label className="flex items-start gap-3 text-sm leading-relaxed text-[#f4efe6]">
+        <label className="flex items-start gap-3 text-sm leading-relaxed text-ink">
           <input
             type="checkbox"
             className="mt-1"
@@ -44,7 +57,7 @@ export function ConsentGate({ onAccept, onJudge }: { onAccept: () => void; onJud
           />
           I am 18 or older.
         </label>
-        <label className="flex items-start gap-3 text-sm leading-relaxed text-[#f4efe6]">
+        <label className="flex items-start gap-3 text-sm leading-relaxed text-ink">
           <input
             type="checkbox"
             className="mt-1"
@@ -53,7 +66,7 @@ export function ConsentGate({ onAccept, onJudge }: { onAccept: () => void; onJud
           />
           I agree that the webcam may be used for face landmarks and talking detection.
         </label>
-        <div className="rounded-2xl border border-[#2c3340] bg-[#1a1f29] px-4 py-4 text-sm leading-relaxed text-[#c9c3b6]">
+        <div className="rounded-lg border border-line-subtle bg-panel px-4 py-4 text-sm leading-relaxed text-muted">
           <p>This app does not save webcam video.</p>
           <p className="mt-3">
             The desktop app constructs the SmartSpectra SDK with telemetry off. The SDK privacy note
@@ -64,14 +77,14 @@ export function ConsentGate({ onAccept, onJudge }: { onAccept: () => void; onJud
             API key is still used for server-validated authentication. This app does not add an
             upload of its own.
           </p>
-          <button type="button" className="mt-3 text-[#e7c27a] underline" onClick={openPrivacy}>
+          <button type="button" className="mt-3 text-accent underline" onClick={openPrivacy}>
             SDK privacy note
           </button>
         </div>
         <button
           type="submit"
           disabled={!adult || !camera}
-          className="mt-2 w-fit rounded-full bg-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#141820] disabled:cursor-not-allowed disabled:opacity-40"
+          className={`mt-2 w-fit ${buttonClass("primary")} disabled:cursor-not-allowed disabled:opacity-40`}
         >
           Continue
         </button>
@@ -79,7 +92,7 @@ export function ConsentGate({ onAccept, onJudge }: { onAccept: () => void; onJud
       {onJudge ? (
         <button
           type="button"
-          className="mt-6 w-fit rounded-full border border-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#f4efe6]"
+          className={`mt-6 w-fit ${buttonClass("secondary")}`}
           onClick={onJudge}
         >
           Judge mode (no camera)

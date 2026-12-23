@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { FACE_FOUND, trackingLiveLine } from "./a11y.mjs";
 import { contrast } from "./contrast.mjs";
+import { applyTheme, normalizeTheme, prefsWithTheme, THEME_IDS, THEMES } from "./themes.mjs";
 import { TOKENS } from "./tokens.mjs";
 
 const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
@@ -18,6 +19,55 @@ test("text is 4.5:1 and large text and controls are 3:1", () => {
   assert.ok(contrast(TOKENS.accentInk, TOKENS.accent) >= 4.5);
   assert.ok(contrast(TOKENS.line, TOKENS.paper) >= 3);
   assert.ok(contrast(TOKENS.ink, TOKENS.track) >= 3);
+});
+
+test("every theme meets the text and control contrast bars", () => {
+  const styles = readFileSync(join(root, "src/styles.css"), "utf8");
+  for (const id of THEME_IDS) {
+    const theme = THEMES[id];
+    assert.ok(contrast(theme.ink, theme.paper) >= 4.5, `${id} ink/paper`);
+    assert.ok(contrast(theme.muted, theme.paper) >= 4.5, `${id} muted/paper`);
+    assert.ok(contrast(theme.ink, theme.panel) >= 4.5, `${id} ink/panel`);
+    assert.ok(contrast(theme.muted, theme.panel) >= 4.5, `${id} muted/panel`);
+    assert.ok(contrast(theme.ink, theme.raised) >= 4.5, `${id} ink/raised`);
+    assert.ok(contrast(theme.accentInk, theme.accent) >= 4.5, `${id} accent ink`);
+    assert.ok(contrast(theme.accent, theme.paper) >= 3, `${id} accent/paper`);
+    assert.ok(contrast(theme.line, theme.paper) >= 3, `${id} line/paper`);
+    assert.ok(contrast(theme.line, theme.panel) >= 3, `${id} line/panel`);
+    assert.ok(contrast(theme.ink, theme.track) >= 3, `${id} ink/track`);
+    assert.ok(contrast(theme.canvasInk, theme.canvasBg) >= 4.5, `${id} canvas ink`);
+    assert.ok(contrast(theme.canvasAccent, theme.canvasBg) >= 3, `${id} canvas accent`);
+    assert.match(styles, new RegExp(`\\[data-theme="${id}"\\]`));
+  }
+  assert.equal(normalizeTheme("nope"), "paper");
+  assert.equal(normalizeTheme("forest"), "forest");
+  const fake = {
+    documentElement: { dataset: /** @type {Record<string, string>} */ ({}), style: { colorScheme: "" } },
+    querySelector: () => null,
+  };
+  assert.equal(applyTheme("contrast", /** @type {Document} */ (/** @type {unknown} */ (fake))), "contrast");
+  assert.equal(fake.documentElement.dataset.theme, "contrast");
+  assert.equal(fake.documentElement.style.colorScheme, "dark");
+  assert.equal(applyTheme("missing", undefined), "paper");
+});
+
+test("a theme write keeps consent and camera choice", () => {
+  const next = prefsWithTheme(
+    { adultConfirmed: true, cameraConsent: true, cameraId: "cam-1", theme: "paper", extra: "no" },
+    "forest",
+  );
+  assert.equal(next.theme, "forest");
+  assert.equal(next.adultConfirmed, true);
+  assert.equal(next.cameraConsent, true);
+  assert.equal(next.cameraId, "cam-1");
+  assert.equal("extra" in next, false);
+  const fallback = prefsWithTheme(next, "nope");
+  assert.equal(fallback.theme, "paper");
+  assert.equal(fallback.cameraId, "cam-1");
+  assert.equal(fallback.adultConfirmed, true);
+  const screen = readFileSync(join(root, "src/components/browsup/prefs.ts"), "utf8");
+  assert.match(screen, /writeThemePref/);
+  assert.match(screen, /prefsWithTheme/);
 });
 
 test("secondary borders are at least 3:1 against the page background", () => {

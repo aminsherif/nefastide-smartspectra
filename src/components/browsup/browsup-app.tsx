@@ -6,6 +6,7 @@ import { JudgeScreen } from "./judge-screen";
 import { LiveMirrorScreen } from "./live-mirror";
 import { PracticeScreen } from "./practice-screen";
 import { readPrefs, writePrefs, type Prefs } from "./prefs";
+import { applyTheme } from "@/design/themes.mjs";
 import { SelfTestScreen } from "./self-test-screen";
 import { SettingsPanel } from "./settings-panel";
 import { createFaceEngine } from "@/face-engine/engine.mjs";
@@ -25,13 +26,22 @@ export function BrowsUpApp() {
     setCalibration(null);
   }, [prefs.cameraId]);
 
+  useEffect(() => {
+    applyTheme(prefs.theme, document);
+  }, [prefs.theme]);
+
   function update(next: Prefs) {
     setPrefs(next);
     writePrefs(next);
   }
 
+  const themeProps = {
+    theme: prefs.theme,
+    onTheme: (theme: Prefs["theme"]) => update({ ...prefs, theme }),
+  };
+
   if (screen === "judge") {
-    return <JudgeScreen onBack={() => setScreen("home")} />;
+    return <JudgeScreen onBack={() => setScreen("home")} theme={prefs.theme} onTheme={themeProps.onTheme} />;
   }
 
   if (!consented) {
@@ -39,6 +49,8 @@ export function BrowsUpApp() {
       <ConsentGate
         onAccept={() => update({ ...prefs, adultConfirmed: true, cameraConsent: true })}
         onJudge={() => setScreen("judge")}
+        theme={prefs.theme}
+        onTheme={themeProps.onTheme}
       />
     );
   }
@@ -51,6 +63,8 @@ export function BrowsUpApp() {
         onDraftKey={setDraftKey}
         onChange={update}
         onBack={() => setScreen("home")}
+        theme={prefs.theme}
+        onTheme={themeProps.onTheme}
       />
     );
   }
@@ -114,6 +128,8 @@ export function BrowsUpApp() {
       prefs={prefs}
       draftKey={draftKey}
       calibrated={calibration != null}
+      theme={prefs.theme}
+      onTheme={themeProps.onTheme}
       onSettings={() => setScreen("settings")}
       onCameraTest={() => setScreen("test")}
       onLiveMirror={() => setScreen("mirror")}

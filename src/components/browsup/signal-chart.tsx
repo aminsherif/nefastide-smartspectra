@@ -30,28 +30,28 @@ export function SignalChart({ chart, compact = false }: { chart: Chart; compact?
   const threshLabelY = thresholdY < top + 16 ? thresholdY + 14 : thresholdY - 6;
   return (
     <div className="w-full">
-      <p className={compact ? "text-xs leading-tight text-[#f4efe6]" : "text-sm text-[#f4efe6]"}>{chart.text}</p>
+      <p className={compact ? "text-xs leading-tight text-ink" : "text-sm text-ink"}>{chart.text}</p>
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className={compact ? "mt-1 h-32 w-full sm:h-36" : "mt-2 h-40 w-full sm:h-44"}
         role="img"
         aria-hidden="true"
       >
-        <rect width={width} height={height} rx="12" fill="#1c1814" />
+        <rect width={width} height={height} rx="8" fill="var(--canvas-bg)" />
         <line
           x1={left}
           y1={top + plotH}
           x2={left + plotW}
           y2={top + plotH}
-          stroke="#8a8175"
+          stroke="var(--line)"
           strokeWidth="1"
         />
         {Array.from({ length: seconds + 1 }, (_, second) => {
           const x = xOf(second * 1000);
           return (
             <g key={second}>
-              <line x1={x} y1={top + plotH} x2={x} y2={top + plotH + 5} stroke="#8a8175" />
-              <text x={x} y={height - 8} textAnchor="middle" fill="#c9c3b6" fontSize="13">
+              <line x1={x} y1={top + plotH} x2={x} y2={top + plotH + 5} stroke="var(--line)" />
+              <text x={x} y={height - 8} textAnchor="middle" fill="var(--canvas-muted)" fontSize="13">
                 {second === seconds ? `${second} s` : second}
               </text>
             </g>
@@ -62,14 +62,14 @@ export function SignalChart({ chart, compact = false }: { chart: Chart; compact?
           y1={thresholdY}
           x2={left + plotW}
           y2={thresholdY}
-          stroke="#e7c27a"
+          stroke="var(--canvas-accent)"
           strokeWidth="2"
           strokeDasharray="8 5"
         />
-        <text x={left + plotW - 4} y={threshLabelY} textAnchor="end" fill="#e7c27a" fontSize="13">
+        <text x={left + plotW - 4} y={threshLabelY} textAnchor="end" fill="var(--canvas-accent)" fontSize="13">
           your threshold
         </text>
-        {line ? <path d={line} fill="none" stroke="#f4efe6" strokeWidth="2.5" /> : null}
+        {line ? <path d={line} fill="none" stroke="var(--canvas-ink)" strokeWidth="2.5" /> : null}
         {start == null ? null : (
           <g>
             <line
@@ -77,12 +77,12 @@ export function SignalChart({ chart, compact = false }: { chart: Chart; compact?
               y1={top}
               x2={start}
               y2={top + plotH}
-              stroke="#f4efe6"
+              stroke="var(--canvas-ink)"
               strokeWidth="1.5"
               strokeDasharray="1 4"
             />
-            <circle cx={start} cy={top + 8} r="4" fill="#f4efe6" />
-            <text x={start} y={top - 4} textAnchor="middle" fill="#f4efe6" fontSize="13">
+            <circle cx={start} cy={top + 8} r="4" fill="var(--canvas-ink)" />
+            <text x={start} y={top - 4} textAnchor="middle" fill="var(--canvas-ink)" fontSize="13">
               start
             </text>
           </g>
@@ -94,24 +94,24 @@ export function SignalChart({ chart, compact = false }: { chart: Chart; compact?
               y1={top}
               x2={drop}
               y2={top + plotH}
-              stroke="#e7c27a"
+              stroke="var(--canvas-accent)"
               strokeWidth="1.5"
               strokeDasharray="7 4"
             />
             <polygon
               points={`${drop},${top + 3} ${drop + 5},${top + 8} ${drop},${top + 13} ${drop - 5},${top + 8}`}
-              fill="#e7c27a"
+              fill="var(--canvas-accent)"
             />
-            <text x={drop} y={top + plotH - 6} textAnchor="middle" fill="#e7c27a" fontSize="13">
+            <text x={drop} y={top + plotH - 6} textAnchor="middle" fill="var(--canvas-accent)" fontSize="13">
               drop
             </text>
           </g>
         )}
         {end == null ? null : (
           <g>
-            <line x1={end} y1={top} x2={end} y2={top + plotH} stroke="#d9d3c7" strokeWidth="2" />
-            <rect x={end - 4} y={top + 4} width="8" height="8" fill="#d9d3c7" />
-            <text x={end} y={top - 4} textAnchor="middle" fill="#d9d3c7" fontSize="13">
+            <line x1={end} y1={top} x2={end} y2={top + plotH} stroke="var(--canvas-muted)" strokeWidth="2" />
+            <rect x={end - 4} y={top + 4} width="8" height="8" fill="var(--canvas-muted)" />
+            <text x={end} y={top - 4} textAnchor="middle" fill="var(--canvas-muted)" fontSize="13">
               end
             </text>
           </g>

@@ -227,17 +227,17 @@ export function CameraMirror({
           />
         </div>
       )}
-      <p className={showPreview ? "mt-2 text-sm text-[#c9c3b6]" : "text-sm text-[#c9c3b6]"}>
+      <p className={showPreview ? "mt-2 text-sm text-muted" : "text-sm text-muted"}>
         {live ? "Camera on." : "Camera off."}{" "}
         {talking == null ? "Talking: waiting." : talking ? "Talking: yes." : "Talking: no."}{" "}
         Measured frame rate: {fps.toFixed(1)}.
       </p>
-      {cue ? <p className="mt-2 text-sm text-[#e7c27a]">{cue}</p> : null}
-      {note ? <p className="mt-2 text-sm text-[#e7c27a]">{note}</p> : null}
+      {cue ? <p className="mt-2 text-sm text-warn">{cue}</p> : null}
+      {note ? <p className="mt-2 text-sm text-warn">{note}</p> : null}
       <div className="mt-2 flex flex-wrap gap-3">
         <button
           type="button"
-          className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820] disabled:opacity-50"
+          className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink disabled:opacity-50"
           onClick={() => void start()}
           disabled={busy || live}
         >
@@ -245,14 +245,14 @@ export function CameraMirror({
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          className="rounded-lg border border-line bg-panel px-4 py-2 text-sm text-ink disabled:opacity-50"
           onClick={() => void stop()}
           disabled={busy || !live}
         >
           Stop
         </button>
       </div>
-      <p className="mt-2 text-sm text-[#c9c3b6]">Esc also stops the camera.</p>
+      <p className="mt-2 text-sm text-muted">Esc also stops the camera.</p>
     </div>
   );
 }

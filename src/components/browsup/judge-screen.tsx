@@ -15,8 +15,10 @@ import { GRAMMAR_CONTRAST, grammarSignalForSentence, meterMarks } from "@/mirror
 import { ASL_NOTE, DRAFT_BADGE, cardsFor } from "@/practice/cards.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { useFocusHeading } from "./focus-heading";
-import { SignalMeter } from "./screen";
+import { readThemePref, writeThemePref, type ThemeId } from "./prefs";
+import { SignalMeter, ThemePicker } from "./screen";
 import { SignalChart } from "./signal-chart";
+import { applyTheme } from "@/design/themes.mjs";
 
 const REPO_URL = "https://github.com/aminsherif/nefastide-smartspectra";
 const INTRO =
@@ -286,7 +288,25 @@ function GrammarContrast({ sentence }: { sentence: string }) {
   );
 }
 
-export function JudgeScreen({ onBack }: { onBack?: () => void }) {
+export function JudgeScreen({
+  onBack,
+  theme,
+  onTheme,
+}: {
+  onBack?: () => void;
+  theme?: ThemeId;
+  onTheme?: (theme: ThemeId) => void;
+}) {
+  const [ownTheme, setOwnTheme] = useState<ThemeId>(() => theme ?? readThemePref());
+  const shownTheme = theme ?? ownTheme;
+  function chooseTheme(next: ThemeId) {
+    applyTheme(next, document);
+    if (onTheme) onTheme(next);
+    else {
+      writeThemePref(next);
+      setOwnTheme(next);
+    }
+  }
   const [sample, setSample] = useState<unknown>(null);
   const [builtin, setBuiltin] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -602,6 +622,9 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         <span aria-hidden="true">·</span>
         <span>{label}</span>
       </p>
+      <div className="mt-2 flex justify-end">
+        <ThemePicker value={shownTheme} onChange={chooseTheme} compact />
+      </div>
       <p className="mt-2 max-w-4xl text-sm leading-snug text-muted">{INTRO}</p>
       <h1 ref={headingRef} tabIndex={-1} className={`mt-1 ${heroClass}`}>
         {hero}

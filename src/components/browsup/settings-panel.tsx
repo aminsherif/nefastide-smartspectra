@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { Prefs } from "./prefs";
+import type { Prefs, ThemeId } from "./prefs";
 import { useFocusHeading } from "./focus-heading";
-import { Screen, Wordmark } from "./screen";
+import { AppHeader, Screen, ThemePicker, buttonClass } from "./screen";
 
 type CameraChoice = { id: string; name: string };
 
@@ -11,12 +11,16 @@ export function SettingsPanel({
   onDraftKey,
   onChange,
   onBack,
+  theme,
+  onTheme,
 }: {
   prefs: Prefs;
   draftKey: string;
   onDraftKey: (value: string) => void;
   onChange: (next: Prefs) => void;
   onBack: () => void;
+  theme: ThemeId;
+  onTheme: (theme: ThemeId) => void;
 }) {
   const headingRef = useFocusHeading();
   const desktop = Boolean(window.browsup?.isDesktop);
@@ -114,18 +118,18 @@ export function SettingsPanel({
   }
 
   return (
-    <Screen>
-      <Wordmark />
-      <h1 ref={headingRef} tabIndex={-1} className="mt-3 font-serif text-4xl text-ink">
+    <Screen wide>
+      <AppHeader right={<ThemePicker value={theme} onChange={onTheme} compact />} />
+      <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-4xl text-ink">
         Settings
       </h1>
-      <p className="mt-3 text-sm leading-relaxed text-[#c9c3b6]">
+      <p className="mt-3 text-sm leading-relaxed text-muted">
         A remembered API key is encrypted by the desktop app. It is not written into page storage.
         Camera choice is stored on this device under browsup.prefs.
       </p>
 
       <form className="mt-8 flex flex-col gap-3" onSubmit={(event) => void saveKey(event)}>
-        <label className="text-sm text-[#f4efe6]" htmlFor="api-key">
+        <label className="text-sm text-ink" htmlFor="api-key">
           API key
         </label>
         <input
@@ -134,9 +138,9 @@ export function SettingsPanel({
           autoComplete="off"
           value={draftKey}
           onChange={(event) => onDraftKey(event.target.value)}
-          className="rounded-xl border border-[#2c3340] bg-[#1a1f29] px-3 py-2 text-[#f4efe6]"
+          className="rounded-lg border border-line-subtle bg-panel px-3 py-2 text-ink"
         />
-        <label className="flex items-start gap-3 text-sm text-[#f4efe6]">
+        <label className="flex items-start gap-3 text-sm text-ink">
           <input
             type="checkbox"
             className="mt-1"
@@ -146,21 +150,14 @@ export function SettingsPanel({
           Remember the key on this device
         </label>
         <div className="flex flex-wrap gap-3">
-          <button
-            type="submit"
-            className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820]"
-          >
+          <button type="submit" className={buttonClass("primary")}>
             Save key
           </button>
-          <button
-            type="button"
-            className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
-            onClick={() => void clearSavedKey()}
-          >
+          <button type="button" className={buttonClass("secondary")} onClick={() => void clearSavedKey()}>
             Remove saved key
           </button>
         </div>
-        <p className="text-sm text-[#c9c3b6]">
+        <p className="text-sm text-muted">
           {hasSavedKey
             ? "A key is already saved on this device."
             : "No key is saved on this device."}
@@ -169,14 +166,14 @@ export function SettingsPanel({
       </form>
 
       <div className="mt-8 flex flex-col gap-3">
-        <label className="text-sm text-[#f4efe6]" htmlFor="camera">
+        <label className="text-sm text-ink" htmlFor="camera">
           Camera
         </label>
         <select
           id="camera"
           value={prefs.cameraId}
           onChange={(event) => onChange({ ...prefs, cameraId: event.target.value })}
-          className="rounded-xl border border-[#2c3340] bg-[#1a1f29] px-3 py-2 text-[#f4efe6]"
+          className="rounded-lg border border-line-subtle bg-panel px-3 py-2 text-ink"
         >
           <option value="">Default camera</option>
           {cameras.map((camera) => (
@@ -185,23 +182,19 @@ export function SettingsPanel({
             </option>
           ))}
         </select>
-        {cameraNote ? <p className="text-sm text-[#c9c3b6]">{cameraNote}</p> : null}
+        {cameraNote ? <p className="text-sm text-muted">{cameraNote}</p> : null}
         {!desktop ? (
-          <p className="text-sm text-[#c9c3b6]">The camera list is available in the desktop app.</p>
+          <p className="text-sm text-muted">The camera list is available in the desktop app.</p>
         ) : null}
       </div>
 
       <div className="mt-10 flex flex-wrap gap-3">
-        <button
-          type="button"
-          className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820]"
-          onClick={onBack}
-        >
+        <button type="button" className={buttonClass("primary")} onClick={onBack}>
           Back
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
+          className={buttonClass("secondary")}
           onClick={() => {
             onDraftKey("");
             onChange({ ...prefs, adultConfirmed: false, cameraConsent: false });

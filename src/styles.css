@@ -1,16 +1,107 @@
 @import "tailwindcss";
 
-@theme {
-  --color-paper: #141820;
-  --color-panel: #1c1814;
-  --color-ink: #f7f3ea;
-  --color-muted: #d5cdc1;
-  --color-accent: #e8c37a;
-  --color-accent-ink: #1a1408;
-  --color-line: #8d7f6c;
-  --color-track: #2c2822;
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
-  --font-serif: ui-serif, Georgia, serif;
+@theme inline {
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-line: var(--line);
+  --color-line-subtle: var(--line-subtle);
+  --color-track: var(--track);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root,
+[data-theme="paper"] {
+  --paper: #f5f6f8;
+  --panel: #ffffff;
+  --raised: #eef0f4;
+  --ink: #111827;
+  --muted: #4b5563;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --line: #6b7280;
+  --line-subtle: #d1d5db;
+  --track: #dfe3ea;
+  --ok: #15803d;
+  --warn: #a16207;
+  --danger: #b91c1c;
+  --canvas-bg: #eef0f4;
+  --canvas-ink: #111827;
+  --canvas-accent: #0f766e;
+  --canvas-muted: #4b5563;
+  color-scheme: light;
+}
+
+[data-theme="slate"] {
+  --paper: #111317;
+  --panel: #191c22;
+  --raised: #22262f;
+  --ink: #f0f2f5;
+  --muted: #b4bcc9;
+  --accent: #5ea1ff;
+  --accent-ink: #0a192f;
+  --line: #727d91;
+  --line-subtle: #2c313c;
+  --track: #252a34;
+  --ok: #4ade80;
+  --warn: #facc15;
+  --danger: #f87171;
+  --canvas-bg: #14181e;
+  --canvas-ink: #f0f2f5;
+  --canvas-accent: #5ea1ff;
+  --canvas-muted: #b4bcc9;
+  color-scheme: dark;
+}
+
+[data-theme="forest"] {
+  --paper: #0f1512;
+  --panel: #16201b;
+  --raised: #1e2b24;
+  --ink: #edf4ef;
+  --muted: #acc0b4;
+  --accent: #5cd6a0;
+  --accent-ink: #082417;
+  --line: #678273;
+  --line-subtle: #283930;
+  --track: #213029;
+  --ok: #5cd6a0;
+  --warn: #f2c94c;
+  --danger: #f87171;
+  --canvas-bg: #121a16;
+  --canvas-ink: #edf4ef;
+  --canvas-accent: #5cd6a0;
+  --canvas-muted: #acc0b4;
+  color-scheme: dark;
+}
+
+[data-theme="contrast"] {
+  --paper: #000000;
+  --panel: #0d0d0d;
+  --raised: #1a1a1a;
+  --ink: #ffffff;
+  --muted: #e5e5e5;
+  --accent: #66d9ff;
+  --accent-ink: #000000;
+  --line: #b8b8b8;
+  --line-subtle: #4a4a4a;
+  --track: #262626;
+  --ok: #7dffb3;
+  --warn: #ffe066;
+  --danger: #ff8080;
+  --canvas-bg: #000000;
+  --canvas-ink: #ffffff;
+  --canvas-accent: #66d9ff;
+  --canvas-muted: #e5e5e5;
+  color-scheme: dark;
 }
 
 button,
@@ -21,42 +112,60 @@ button,
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-sans);
 }
 
 h1,
 .hero,
 .instruction {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.hero,
+.instruction {
+  font-weight: 700;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+h1[tabindex="-1"]:focus-visible {
+  padding-inline: 0.25rem;
+  margin-inline: -0.25rem;
 }
 
 .wordmark {
   display: flex;
   align-items: center;
   gap: 0.45rem;
-  color: var(--color-ink);
-  font-size: 1rem;
+  color: var(--ink);
+  font-size: 0.95rem;
   font-weight: 650;
+  letter-spacing: -0.025em;
   line-height: 1;
 }
 
 .hero {
-  font-size: clamp(2.6rem, 5.5vw, 4.6rem);
-  line-height: 1.02;
-  color: var(--color-ink);
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  line-height: 1.05;
+  color: var(--ink);
 }
 
 .instruction {
-  font-size: clamp(2.7rem, 6vw, 4.4rem);
-  line-height: 1.02;
-  color: var(--color-ink);
+  font-size: clamp(2.4rem, 5.5vw, 3.8rem);
+  line-height: 1.05;
+  color: var(--ink);
 }
 
 .camera-screen {
@@ -78,7 +187,7 @@ h1,
 }
 
 input[type="checkbox"] {
-  accent-color: var(--color-accent);
+  accent-color: var(--accent);
   width: 1.15rem;
   height: 1.15rem;
 }
