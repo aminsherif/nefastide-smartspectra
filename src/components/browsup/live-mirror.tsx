@@ -3,6 +3,7 @@ import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
+import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
 import { whyForSentence } from "@/judge/play.mjs";
 import { LOOKING_TEXT, announceLine, calibrationCue, meterMarks, mirrorAfterCalibration, sentenceFor } from "@/mirror/sentence.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
@@ -16,6 +17,7 @@ import { SignalMeter, Wordmark } from "./screen";
 const USED = new Set<number>(USED_LANDMARKS);
 const MARKS = meterMarks();
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
+const RECORD_LIMIT_MS = 120_000;
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 
 type Point = { x: number; y: number } | null;
@@ -79,7 +81,14 @@ export function LiveMirrorScreen({
   const [blockText, setBlockText] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
   const [reused, setReused] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [recordMs, setRecordMs] = useState(0);
   const calibrationRef = useRef(calibration);
+  const recordingRef = useRef(false);
+  const framesRef = useRef<ReturnType<typeof compactFrame>[]>([]);
+  const recordOriginRef = useRef<number | null>(null);
+  const recordShownRef = useRef(-1);
+  const savingRef = useRef(false);
   const headingRef = useFocusHeading();
   const desktop = Boolean(window.browsup?.isDesktop);
   const showDotsRef = useRef(showDots);
@@ -105,7 +114,17 @@ export function LiveMirrorScreen({
     blockSpokenRef.current = "";
   }
 
+  function clearClip() {
+    recordingRef.current = false;
+    framesRef.current = [];
+    recordOriginRef.current = null;
+    recordShownRef.current = -1;
+    setRecording(false);
+    setRecordMs(0);
+  }
+
   function beginCalibration() {
+    clearClip();
     clearMirror();
     modeRef.current = "calibrate";
     setMode("calibrate");
@@ -220,6 +239,21 @@ export function LiveMirrorScreen({
       setPrompt("");
       return;
     }
+    if (recordingRef.current && typeof frame.tMs === "number" && Number.isFinite(frame.tMs)) {
+      if (recordOriginRef.current == null) recordOriginRef.current = frame.tMs;
+      const clipMs = Math.max(0, frame.tMs - recordOriginRef.current);
+      if (clipMs > RECORD_LIMIT_MS) {
+        void stopAndSave();
+      } else {
+        framesRef.current.push(compactFrame(clipMs, Array.isArray(frame.points) ? frame.points : []));
+        const shown = Math.floor(clipMs / 1000);
+        if (shown !== recordShownRef.current) {
+          recordShownRef.current = shown;
+          setRecordMs(clipMs);
+        }
+        if (clipMs >= RECORD_LIMIT_MS) void stopAndSave();
+      }
+    }
     const output = engineRef.current.push(sample);
     const spoken = sentenceFor(output.state, frame.tMs, heldRef.current);
     heldRef.current = spoken.held;
@@ -244,6 +278,9 @@ export function LiveMirrorScreen({
 
   useEffect(() => {
     return () => {
+      recordingRef.current = false;
+      framesRef.current = [];
+      recordOriginRef.current = null;
       unbindRef.current?.();
       unbindRef.current = null;
       void sessionRef.current?.stop();
@@ -300,6 +337,9 @@ export function LiveMirrorScreen({
   }, [running]);
 
   async function leave() {
+    recordingRef.current = false;
+    framesRef.current = [];
+    recordOriginRef.current = null;
     runningRef.current = false;
     try {
       await sessionRef.current?.stop();
@@ -420,6 +460,55 @@ export function LiveMirrorScreen({
     beginCalibration();
   }
 
+  function startRecording() {
+    if (!runningRef.current || modeRef.current !== "live" || recordingRef.current) return;
+    framesRef.current = [];
+    recordOriginRef.current = null;
+    recordShownRef.current = -1;
+    recordingRef.current = true;
+    setRecording(true);
+    setRecordMs(0);
+    setNote("");
+  }
+
+  async function stopAndSave() {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    const frames = framesRef.current.slice();
+    clearClip();
+    try {
+      if (frames.length === 0) {
+        setNote("No face points were recorded.");
+        return;
+      }
+      const body = buildRecordedSample({
+        frames,
+        profile: engineRef.current.getProfile(),
+      });
+      if (window.browsup?.saveResult) {
+        const saved = await window.browsup.saveResult(body);
+        if (saved?.ok && saved.path) {
+          setNote(`Saved. ${saved.path}`);
+          return;
+        }
+        setNote(saved?.message === "cancelled" ? "Not saved." : "The sample was not saved.");
+        return;
+      }
+      const blob = new Blob([JSON.stringify(body, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "browsup-recorded-sample.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      setNote("Saved browsup-recorded-sample.json on this computer.");
+    } catch {
+      setNote("The sample was not saved.");
+    } finally {
+      savingRef.current = false;
+    }
+  }
+
   const headline = blockText
     ? blockText
     : mode === "live"
@@ -503,6 +592,12 @@ export function LiveMirrorScreen({
       {failure ? (
         <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
       ) : null}
+      {recording ? (
+        <p className="mt-4 text-sm text-muted">
+          Recording points only ({Math.floor(recordMs / 1000)} s). No video.
+        </p>
+      ) : null}
+      {note && mode === "live" ? <p className="mt-3 text-sm text-muted">{note}</p> : null}
       <div className="mt-6 flex flex-wrap gap-3">
         {failure ? null : (
           <button
@@ -521,6 +616,17 @@ export function LiveMirrorScreen({
           disabled={busy}
         >
           Recalibrate
+        </button>
+        <button
+          type="button"
+          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          onClick={() => {
+            if (recordingRef.current) void stopAndSave();
+            else startRecording();
+          }}
+          disabled={busy || (!recording && !(running && mode === "live"))}
+        >
+          {recording ? "Stop & save sample" : "Record sample"}
         </button>
         {mode === "retry" ? (
           <button

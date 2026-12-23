@@ -3,12 +3,14 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { createFaceEngine } from "../face-engine/engine.mjs";
 import { meterMarks } from "../mirror/sentence.mjs";
+import { UP_SENTENCE } from "../mirror/sentence.mjs";
 import { shapeSignalChart } from "../practice/signal-chart.mjs";
 import { spaceAction } from "./controls.mjs";
 import { SAMPLE_DT_MS, generateSample } from "./generate.mjs";
 import { runSample } from "./play.mjs";
-import { judgeAccess, loadSample, sampleLabel, toSavedSample } from "./sample.mjs";
+import { buildRecordedSample, compactFrame, judgeAccess, loadSample, sampleLabel, toSavedSample } from "./sample.mjs";
 
 const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
@@ -39,6 +41,46 @@ test("loadSample labels a minimal recorded sample", () => {
   if (!loaded.ok) return;
   assert.equal(loaded.sample.source, "recorded");
   assert.equal(loaded.sample.label, "RECORDED SAMPLE");
+});
+
+test("buildRecordedSample keeps a recorded clip and its profile, and drops pictures", () => {
+  const empty = buildRecordedSample({ frames: [] });
+  assert.equal(/** @type {unknown[]} */ (empty.frames).length, 0);
+  assert.equal(/** @type {unknown[]} */ (empty.sections).length, 0);
+  const face = makeBrows(8);
+  const frames = [compactFrame(0, face), compactFrame(260, face), compactFrame(261, face)];
+  const profile = calibrateProfile();
+  assert.ok(profile);
+  const saved = buildRecordedSample({ frames, profile, title: "Brows up" });
+  assert.equal(saved.source, "recorded");
+  assert.equal(saved.label, "RECORDED SAMPLE");
+  const section = /** @type {{ kind?: string, title?: string }} */ (
+    /** @type {unknown[]} */ (saved.sections)[0]
+  );
+  assert.equal(section.kind, "mirror");
+  assert.equal(section.title, "Brows up");
+  assert.deepEqual(/** @type {{ profile?: unknown }} */ (saved).profile, profile);
+  assert.equal("image" in saved, false);
+  assert.equal("video" in saved, false);
+  assert.equal("jpeg" in saved, false);
+  assert.equal("apiKey" in saved, false);
+  const played = runSample(saved);
+  assert.equal(played.ok, true);
+  assert.equal(played.label, "RECORDED SAMPLE");
+  assert.ok(played.findings?.sentences.includes(UP_SENTENCE));
+  const without = runSample(buildRecordedSample({ frames, title: "Brows up" }));
+  assert.equal(without.findings?.sentences.includes(UP_SENTENCE), false);
+  const dropped = loadSample({
+    format: "browsup-sample-v1",
+    source: "recorded",
+    profile: "not-a-profile",
+    sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 10 }],
+    frames: [{ tMs: 0, points: [] }],
+  });
+  assert.equal(dropped.ok, true);
+  if (!dropped.ok) return;
+  assert.equal("profile" in dropped.sample, false);
+  assert.equal("profile" in toSavedSample(dropped.sample), false);
 });
 
 test("the loader rejects a bad file and a picture", () => {
@@ -297,4 +339,53 @@ test("Space plays only when focus is not a button or link", () => {
   assert.match(screen, /SIMULATED SAMPLE|played\.label/);
   assert.match(screen, /fillText\("No face"/);
 });
+
+/**
+ * @param {number} browLift
+ * @param {number} [pinch]
+ */
+function makeBrows(browLift, pinch = 0) {
+  /** @type {Record<number, [number, number]>} */
+  const raw = {
+    33: [0, 0],
+    133: [20, 0],
+    105: [10, -8 - browLift],
+    159: [10, -2],
+    362: [70, 0],
+    263: [50, 0],
+    334: [60, -8 - browLift],
+    386: [60, -2],
+    55: [16 + pinch, -6],
+    285: [44 - pinch, -6],
+    234: [-10, 10],
+    454: [80, 10],
+    10: [35, -50],
+    152: [35, 70],
+    1: [35, 20],
+  };
+  const points = Array.from({ length: 455 }, () => ({ x: 0, y: 0 }));
+  for (const [key, pair] of Object.entries(raw)) {
+    points[Number(key)] = { x: pair[0], y: pair[1] };
+  }
+  return points;
+}
+
+function calibrateProfile() {
+  const engine = createFaceEngine();
+  /** @type {["neutral" | "up" | "lowered", number, ReturnType<typeof makeBrows>][]} */
+  const phases = [
+    ["neutral", 0, makeBrows(0)],
+    ["up", 3500, makeBrows(8)],
+    ["lowered", 7000, makeBrows(-4, 8)],
+  ];
+  for (const [phase, start, points] of phases) {
+    for (let i = 0; i <= 30; i += 1) {
+      const t = phase === "lowered" ? 7000 + (3000 * i) / 30 : start + i * 100;
+      engine.calibrate({ tMs: t, points, stable: true, reset: false }, phase);
+    }
+  }
+  const result = engine.finishCalibration();
+  if (!result.ok) return null;
+  return engine.getProfile();
+}
 

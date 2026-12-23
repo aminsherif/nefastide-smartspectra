@@ -82,6 +82,14 @@ export function compactFrame(tMs, points) {
 }
 
 /**
+ * A calibration profile is a plain object. Anything else is dropped.
+ * @param {unknown} value
+ */
+function plainProfile(value) {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
  * @param {unknown} input
  * @returns {{ ok: true, sample: Record<string, unknown> } | { ok: false, reason: string }}
  */
@@ -129,14 +137,15 @@ export function loadSample(input) {
     }
   }
   const source = record.source === "recorded" ? "recorded" : "simulated";
-  return {
-    ok: true,
-    sample: {
-      ...record,
-      source,
-      label: sampleLabel(record.source),
-    },
+  /** @type {Record<string, unknown>} */
+  const sample = {
+    ...record,
+    source,
+    label: sampleLabel(record.source),
   };
+  if (plainProfile(record.profile)) sample.profile = record.profile;
+  else delete sample.profile;
+  return { ok: true, sample };
 }
 
 /**
@@ -161,7 +170,7 @@ export function toSavedSample(input) {
     };
   }
   const sample = loaded.sample;
-  return {
+  const saved = {
     format: SAMPLE_FORMAT,
     source: sample.source,
     label: sample.label,
@@ -170,7 +179,49 @@ export function toSavedSample(input) {
     formatNote: FORMAT_NOTE,
     sections: sample.sections,
     frames: sample.frames,
+    ...(plainProfile(sample.profile) ? { profile: sample.profile } : {}),
   };
+  return saved;
+}
+
+/**
+ * One recorded mirror clip. Empty frames are refused. Pictures and keys are not copied.
+ * @param {{ frames?: unknown, profile?: unknown, title?: unknown }} [input]
+ */
+export function buildRecordedSample(input = {}) {
+  const frames = Array.isArray(input.frames) ? input.frames : [];
+  if (frames.length === 0) {
+    return toSavedSample({
+      format: SAMPLE_FORMAT,
+      source: "recorded",
+      frames: [],
+      sections: [],
+    });
+  }
+  let last = 0;
+  for (const frame of frames) {
+    const tMs = frame && typeof frame === "object" ? /** @type {{ tMs?: unknown }} */ (frame).tMs : 0;
+    if (typeof tMs === "number" && Number.isFinite(tMs) && tMs > last) last = tMs;
+  }
+  const title = typeof input.title === "string" && input.title.trim() ? input.title.trim() : "Recorded mirror clip";
+  /** @type {Record<string, unknown>} */
+  const body = {
+    format: SAMPLE_FORMAT,
+    source: "recorded",
+    note: SAMPLE_NOTE,
+    sections: [
+      {
+        id: "recorded-mirror",
+        title,
+        kind: "mirror",
+        startMs: 0,
+        endMs: Math.max(100, last),
+      },
+    ],
+    frames,
+  };
+  if (plainProfile(input.profile)) body.profile = input.profile;
+  return toSavedSample(body);
 }
 
 /**

@@ -92,6 +92,7 @@ export function runSample(sample) {
   const sections = /** @type {Record<string, unknown>[]} */ (data.sections);
   const frames = /** @type {Record<string, unknown>[]} */ (data.frames);
   const engine = createFaceEngine();
+  if (data.profile) engine.loadProfile(data.profile);
   let failedEngine = createFaceEngine();
   let calDone = false;
   /** @type {{ ok: boolean, reason?: string } | null} */
