@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
+import { LOOKING_TEXT, announceLine, calibrationCue, meterMarks, mirrorAfterCalibration, sentenceFor } from "@/mirror/sentence.mjs";
+import { describeCameraFailure } from "@/tracking/failures.mjs";
 import {
-  LOOKING_TEXT,
-  announceLine,
-  calibrationCue,
-  meterMarks,
-  mirrorAfterCalibration,
-  sentenceFor,
-} from "@/mirror/sentence.mjs";
+  createGuardState,
+  landmarksUsable,
+  problemAnnouncement,
+  stepGuard,
+} from "@/tracking/guard.mjs";
+import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { Wordmark } from "./screen";
 
 const USED = new Set<number>(USED_LANDMARKS);
@@ -78,6 +79,10 @@ export function LiveMirrorScreen({
   const calStartRef = useRef<number | null>(null);
   const heldRef = useRef<Linger | null>(null);
   const announcedRef = useRef<{ text: string; atMs: number } | null>(null);
+  const guardRef = useRef(createGuardState());
+  const qualityRef = useRef<unknown>(null);
+  const blockRef = useRef("");
+  const blockSpokenRef = useRef("");
   const pointsRef = useRef<Point[]>([]);
   const runningRef = useRef(false);
   const [running, setRunning] = useState(false);
@@ -92,6 +97,8 @@ export function LiveMirrorScreen({
   const [hintOn, setHintOn] = useState(true);
   const [showDots, setShowDots] = useState(true);
   const [note, setNote] = useState("");
+  const [blockText, setBlockText] = useState("");
+  const [failure, setFailure] = useState<CameraFailure | null>(null);
   const desktop = Boolean(window.browsup?.isDesktop);
   const showDotsRef = useRef(showDots);
   showDotsRef.current = showDots;
@@ -109,6 +116,11 @@ export function LiveMirrorScreen({
     setAnnounced("");
     setMeters(null);
     setNote("");
+    setBlockText("");
+    guardRef.current = createGuardState();
+    qualityRef.current = null;
+    blockRef.current = "";
+    blockSpokenRef.current = "";
   }
 
   function attachStream(stream: unknown) {
@@ -127,6 +139,32 @@ export function LiveMirrorScreen({
     setTalking(frame.talking === true);
     const points = Array.isArray(frame.points) ? frame.points : [];
     pointsRef.current = points;
+    const stepped = stepGuard(guardRef.current, {
+      tMs: frame.tMs,
+      usable: landmarksUsable(points, frame.reset),
+      code: qualityRef.current,
+    });
+    guardRef.current = stepped.state;
+    if (stepped.status === "blocked") {
+      engineRef.current.reset();
+      heldRef.current = null;
+      setSentence("");
+      if (blockRef.current !== stepped.reason) {
+        blockRef.current = stepped.reason;
+        setBlockText(stepped.reason);
+      }
+      const say = problemAnnouncement(blockSpokenRef.current, stepped.reason);
+      if (say.speak) {
+        blockSpokenRef.current = say.previous;
+        setAnnounced(say.text);
+      }
+      return;
+    }
+    if (blockRef.current) {
+      blockRef.current = "";
+      setBlockText("");
+    }
+    blockSpokenRef.current = "";
     if (modeRef.current === "retry" || modeRef.current === "idle") return;
     const sample = {
       tMs: frame.tMs,
@@ -255,6 +293,7 @@ export function LiveMirrorScreen({
     }
     setBusy(true);
     setNote("");
+    setFailure(null);
     try {
       const typed = draftKey.trim();
       let apiKey = typed;
@@ -274,7 +313,7 @@ export function LiveMirrorScreen({
         apiKey = loaded.apiKey?.trim() ?? "";
       }
       if (!apiKey) {
-        setNote("Add an API key before starting the camera.");
+        setFailure(describeCameraFailure({ code: "key-missing" }));
         return;
       }
       await sessionRef.current?.stop();
@@ -286,8 +325,12 @@ export function LiveMirrorScreen({
           if (!runningRef.current) return;
           applyRef.current(frame);
         },
+        onQuality(code) {
+          qualityRef.current = code;
+        },
         onError(info) {
-          setNote(info.message || "The camera stopped.");
+          setFailure(describeCameraFailure(info));
+          setNote("");
           runningRef.current = false;
           setRunning(false);
         },
@@ -307,8 +350,18 @@ export function LiveMirrorScreen({
       runningRef.current = true;
       setRunning(true);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      setNote(message || "The camera did not start.");
+      const record =
+        error && typeof error === "object"
+          ? (error as { code?: unknown; message?: unknown; name?: unknown })
+          : {};
+      setFailure(
+        describeCameraFailure({
+          code: record.code,
+          message: typeof record.message === "string" ? record.message : "",
+          name: typeof record.name === "string" ? record.name : "",
+        }),
+      );
+      setNote("");
       runningRef.current = false;
       setRunning(false);
     } finally {
@@ -321,8 +374,13 @@ export function LiveMirrorScreen({
     resetPractice();
   }
 
-  const headline =
-    mode === "live" ? sentence || LOOKING_TEXT : mode === "retry" ? LOOKING_TEXT : prompt;
+  const headline = blockText
+    ? blockText
+    : mode === "live"
+      ? sentence || LOOKING_TEXT
+      : mode === "retry"
+        ? LOOKING_TEXT
+        : prompt;
   const secondsLeft = Math.max(0, Math.ceil(leftMs / 1000));
 
   return (
@@ -400,16 +458,20 @@ export function LiveMirrorScreen({
           </button>
         </div>
       </div>
-      {note && mode !== "retry" ? <p className="mt-4 text-sm text-[#e7c27a]">{note}</p> : null}
+      {failure ? (
+        <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
+      ) : null}
       <div className="mt-6 flex flex-wrap gap-3">
-        <button
-          type="button"
-          className="rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820] disabled:opacity-50"
-          onClick={() => void start()}
-          disabled={busy || running}
-        >
-          {running ? "Camera on" : "Start"}
-        </button>
+        {failure ? null : (
+          <button
+            type="button"
+            className="rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820] disabled:opacity-50"
+            onClick={() => void start()}
+            disabled={busy || running}
+          >
+            {running ? "Camera on" : "Start"}
+          </button>
+        )}
         <button
           type="button"
           className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"

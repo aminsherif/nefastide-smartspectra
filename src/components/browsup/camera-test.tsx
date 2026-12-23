@@ -15,6 +15,15 @@ import {
   toSavedResult,
 } from "@/camera/brow-test.mjs";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
+import { describeCameraFailure } from "@/tracking/failures.mjs";
+import {
+  createGuardState,
+  landmarksUsable,
+  problemAnnouncement,
+  stepGuard,
+  trackBlocks,
+} from "@/tracking/guard.mjs";
+import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { Wordmark } from "./screen";
 
 const USED = new Set<number>(USED_LANDMARKS);
@@ -36,6 +45,7 @@ type Samples = {
   steadyFrames: number;
   totalFrames: number;
   errors: { code: unknown; meaning: string }[];
+  tracking: { code: string; reason: string }[];
 };
 
 type Saved = ReturnType<typeof toSavedResult>;
@@ -54,6 +64,7 @@ function emptySamples(): Samples {
     steadyFrames: 0,
     totalFrames: 0,
     errors: [],
+    tracking: [],
   };
 }
 
@@ -119,6 +130,10 @@ export function CameraTestScreen({
   const startedAtRef = useRef(0);
   const endedRef = useRef<Ended | "">("");
   const runningRef = useRef(false);
+  const guardRef = useRef(createGuardState());
+  const guardStatusRef = useRef("ok");
+  const qualityCodeRef = useRef<unknown>(null);
+  const spokenRef = useRef("");
   const versionsRef = useRef({ app: "1.0.0", sdk: "" });
   const [running, setRunning] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -138,7 +153,10 @@ export function CameraTestScreen({
   const [errors, setErrors] = useState<{ code: unknown; meaning: string }[]>([]);
   const [showNumbers, setShowNumbers] = useState(false);
   const [highlightUsed, setHighlightUsed] = useState(true);
-  const [error14, setError14] = useState(false);
+  const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const [liveBlocks, setLiveBlocks] = useState(0);
+  const [blockReason, setBlockReason] = useState("");
+  const [spoken, setSpoken] = useState("");
   const [result, setResult] = useState<Saved | null>(null);
   const [savedPath, setSavedPath] = useState("");
   const desktop = Boolean(window.browsup?.isDesktop);
@@ -157,6 +175,35 @@ export function CameraTestScreen({
     }
     video.pause();
     video.srcObject = null;
+  }
+
+  function noteGuard(tMs: number, usable: boolean, code: unknown) {
+    const stepped = stepGuard(guardRef.current, { tMs, usable, code });
+    guardRef.current = stepped.state;
+    const edge = trackBlocks(samplesRef.current.tracking, guardStatusRef.current, stepped);
+    guardStatusRef.current = edge.status;
+    samplesRef.current.tracking = edge.log;
+    if (!edge.opened) {
+      if (stepped.status !== "blocked") spokenRef.current = "";
+      return;
+    }
+    setLiveBlocks(edge.log.length);
+    setBlockReason(stepped.reason);
+    const say = problemAnnouncement(spokenRef.current, stepped.reason);
+    if (say.speak) {
+      spokenRef.current = say.previous;
+      setSpoken(say.text);
+    }
+  }
+
+  function showFailure(info: { code?: unknown; message?: unknown; name?: unknown }) {
+    setFailure(
+      describeCameraFailure({
+        code: info.code,
+        message: typeof info.message === "string" ? info.message : "",
+        name: typeof info.name === "string" ? info.name : "",
+      }),
+    );
   }
 
   async function finish(ended: Ended) {
@@ -193,9 +240,9 @@ export function CameraTestScreen({
       brows,
       faceShare: faceShare(samples.faceFrames, samples.totalFrames),
       steadyShare: faceShare(samples.steadyFrames, samples.faceFrames),
+      tracking: samples.tracking,
       judgment,
     });
-    setError14(hadError14);
     setErrors(samples.errors.slice());
     setLiveRaise(brows.raisePct);
     setLiveLower(brows.lowerPct);
@@ -361,7 +408,6 @@ export function CameraTestScreen({
     setNote("");
     setSavedPath("");
     setResult(null);
-    setError14(false);
     setErrors([]);
     setLiveRaise(null);
     setLiveLower(null);
@@ -391,7 +437,7 @@ export function CameraTestScreen({
         apiKey = loaded.apiKey?.trim() ?? "";
       }
       if (!apiKey) {
-        setNote("Add an API key before starting the camera.");
+        setFailure(describeCameraFailure({ code: "key-missing" }));
         return;
       }
       await sessionRef.current?.stop();
@@ -399,6 +445,14 @@ export function CameraTestScreen({
       samplesRef.current = emptySamples();
       pointsRef.current = [];
       endedRef.current = "";
+      guardRef.current = createGuardState();
+      guardStatusRef.current = "ok";
+      qualityCodeRef.current = null;
+      spokenRef.current = "";
+      setFailure(null);
+      setLiveBlocks(0);
+      setBlockReason("");
+      setSpoken("");
       setLeftMs(TEST_MS);
       setPrompt("Neutral face");
       setSettle(true);
@@ -423,6 +477,7 @@ export function CameraTestScreen({
             samples.faceFrames += 1;
             if (frame.stable) samples.steadyFrames += 1;
           }
+          noteGuard(frame.tMs, landmarksUsable(points, frame.reset), qualityCodeRef.current);
           const elapsed = performance.now() - startedAtRef.current;
           const step = promptAt(elapsed);
           if (!step?.sampling) return;
@@ -448,8 +503,12 @@ export function CameraTestScreen({
           samples.errors.push({ code: info.code, meaning: errorMeaning(info.code) });
           if (samples.errors.length > 20) samples.errors.splice(0, samples.errors.length - 20);
           setErrors(samples.errors.slice());
-          setNote(`${String(info.code)}: ${errorMeaning(info.code)}`);
+          showFailure(info);
+          setNote("");
           if (!endedRef.current) void finishRef.current("error");
+        },
+        onQuality(code) {
+          qualityCodeRef.current = code;
         },
       });
       sessionRef.current = session;
@@ -461,15 +520,23 @@ export function CameraTestScreen({
         cameraConsent: true,
       });
       if (!opened.ok) {
-        setNote("The camera did not start.");
+        showFailure({ message: "The camera did not start." });
         return;
       }
       startedAtRef.current = performance.now();
       runningRef.current = true;
       setRunning(true);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      setNote(message || "The camera did not start.");
+      const record =
+        error && typeof error === "object"
+          ? (error as { code?: unknown; message?: unknown; name?: unknown })
+          : {};
+      showFailure({
+        code: record.code,
+        message: typeof record.message === "string" ? record.message : "",
+        name: typeof record.name === "string" ? record.name : "",
+      });
+      setNote("");
       runningRef.current = false;
       setRunning(false);
     } finally {
@@ -560,7 +627,12 @@ export function CameraTestScreen({
         <p>Brow to eyelid drop: {percentText(liveDrop)}</p>
         <p>Frames with a face: {liveFace}</p>
         <p>Steady face readings: {liveSteady}</p>
+        <p>Tracking blocks: {liveBlocks}</p>
       </div>
+      {blockReason ? <p className="mt-2 text-sm text-[#e7c27a]">{blockReason}</p> : null}
+      <p className="sr-only" aria-live="polite">
+        {spoken}
+      </p>
       {faceNote ? <p className="mt-2 text-sm text-[#e7c27a]">{faceNote}</p> : null}
       <p className="mt-2 text-sm leading-relaxed text-[#c9c3b6]">{FPS_DEFINITION}</p>
       {errors.length > 0 ? (
@@ -585,20 +657,21 @@ export function CameraTestScreen({
           </ul>
         </section>
       ) : null}
-      {note ? <p className="mt-3 text-sm text-[#e7c27a]">{note}</p> : null}
+      {result?.tracking && result.tracking.length > 0 ? (
+        <ul className="mt-3 text-sm text-[#d9d3c7]">
+          {result.tracking.map((item, index) => (
+            <li key={`${item.code}-${index}`}>
+              Tracking block: {item.reason || item.code}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {savedPath ? <p className="mt-2 text-sm text-[#d9d3c7]">Saved: {savedPath}</p> : null}
+      {failure ? <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void back()} /> : null}
+      {note ? <p className="mt-3 text-sm text-[#e7c27a]">{note}</p> : null}
 
       <div className="mt-6 flex flex-wrap gap-3">
-        {error14 ? (
-          <button
-            type="button"
-            className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820] disabled:opacity-50"
-            onClick={() => void start()}
-            disabled={busy || running}
-          >
-            Restart Camera
-          </button>
-        ) : (
+        {failure ? null : (
           <button
             type="button"
             className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820] disabled:opacity-50"

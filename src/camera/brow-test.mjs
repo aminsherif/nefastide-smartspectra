@@ -1,5 +1,6 @@
 // @ts-check
 import { classifySdkError } from "../stability-gate.mjs";
+import { describeCameraFailure } from "../tracking/failures.mjs";
 
 export { measureBrows } from "../face-engine/geometry.mjs";
 
@@ -214,13 +215,20 @@ export function faceReadingNote(perSecond) {
  * @param {unknown} code
  */
 export function errorMeaning(code) {
-  if (Number(code) === 14) return "Frames stayed too slow for too long.";
+  const described = describeCameraFailure({ code });
+  if (Number(code) === 14 || described.id === "error14") return described.title;
+  if (
+    described.id === "key-rejected" ||
+    described.id === "camera-busy" ||
+    described.id === "offline" ||
+    described.id === "permission-denied" ||
+    described.id === "key-missing"
+  ) {
+    return described.title;
+  }
   const kind = classifySdkError(code, "");
-  if (kind === "key-rejected") return "The API key was rejected.";
-  if (kind === "camera-unavailable") return "The camera could not be opened.";
   if (kind === "configuration") return "The camera session was not configured.";
   if (kind === "credits") return "The API key has no credit left.";
-  if (kind === "reconnecting") return "The session stopped after a network problem.";
   return "The camera session reported an error.";
 }
 
@@ -304,7 +312,7 @@ export function judgeCameraTest(input) {
         "error14",
         "Error 14",
         "fail",
-        "Frames stayed too slow for too long.",
+        "The camera is running too slowly.",
         "Press Restart Camera and try again.",
       ),
     );
@@ -468,6 +476,13 @@ export function toSavedResult(input) {
       perSecond: facePerSecond,
       warning: facePerSecond == null ? "" : faceReadingNote(facePerSecond),
     },
+    tracking: Array.isArray(src.tracking)
+      ? src.tracking.slice(0, 20).map((item) => {
+          const record =
+            item && typeof item === "object" ? /** @type {Record<string, unknown>} */ (item) : {};
+          return { code: shortText(record.code), reason: shortText(record.reason) };
+        })
+      : [],
     judgment: judgment
       ? {
           overall: shortText(judgment.overall),

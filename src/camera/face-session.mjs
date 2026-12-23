@@ -1,6 +1,7 @@
 // @ts-check
 import { clearSessionStop, registerSessionStop } from "./active-session.mjs";
 import { classifySdkError, faceMetricIds } from "../stability-gate.mjs";
+import { describeCameraFailure } from "../tracking/failures.mjs";
 
 /**
  * Landmark scale. check on a real face.
@@ -35,7 +36,7 @@ export const NORMALIZED_ABS_LIMIT = 1.5;
  *   decodeMetrics?: (buf: Uint8Array) => unknown,
  *   now?: () => number,
  *   onFrame?: (frame: FaceFrame) => void,
- *   onQuality?: (code: unknown) => void,
+ *   onQuality?: (code: unknown, tMs?: number | null) => void,
  *   onError?: (info: { code: unknown, message: string, reconnect: false }) => void,
  *   onFps?: (fps: number) => void,
  *   onStatus?: (status: string) => void,
@@ -338,19 +339,13 @@ function streamSize(media) {
 function publicLine(code) {
   if (code === "already-running") return "A camera session is already running.";
   if (code === "consent-required") return "Confirm the age and camera agreements first.";
-  if (code === "key-missing") return "Add an API key before starting the camera.";
-  if (code === "camera-unavailable") return "The camera could not be opened.";
   if (code === "decode") return "The face reading could not be read.";
+  const described = describeCameraFailure({ code });
+  if (described.id !== "stopped") return described.title;
   const kind = classifySdkError(code, "");
-  if (kind === "session-ended") return "The camera stopped because frames stayed too slow.";
-  if (kind === "key-rejected") return "The API key was rejected.";
-  if (kind === "camera-unavailable") return "The camera could not be opened.";
   if (kind === "configuration") return "The camera session was not configured.";
   if (kind === "credits") return "The API key has no remaining credit.";
-  if (kind === "reconnecting" || kind === "low-fps") {
-    return "The camera session stopped. It will not reconnect by itself.";
-  }
-  return "The camera session stopped.";
+  return described.title;
 }
 
 /**
@@ -378,9 +373,9 @@ function toPublicError(error, apiKey) {
     name === "NotFoundError" ||
     name === "NotReadableError"
   ) {
-    if (name === "NotAllowedError" || name === "NotFoundError" || name === "NotReadableError") {
-      code = "camera-unavailable";
-    }
+    if (name === "NotAllowedError") code = "permission-denied";
+    else if (name === "NotFoundError" || name === "NotReadableError") code = "camera-busy";
+    else code = "camera-unavailable";
   }
   let message = publicLine(code);
   if (apiKey && message.includes(apiKey)) message = message.split(apiKey).join("[redacted]");
@@ -531,8 +526,15 @@ export function createFaceSession(options = {}) {
         void stop();
       }
     });
-    onEvent("validationStatus", (/** @type {unknown} */ code) => {
-      options.onQuality?.(code);
+    onEvent("validationStatus", (/** @type {unknown} */ code, /** @type {unknown} */ timestampUs) => {
+      const micros =
+        typeof timestampUs === "number"
+          ? timestampUs
+          : typeof timestampUs === "bigint"
+            ? Number(timestampUs)
+            : null;
+      const tMs = micros == null || !Number.isFinite(micros) ? null : micros / 1000;
+      options.onQuality?.(code, tMs);
     });
     onEvent("error", (/** @type {unknown} */ code, /** @type {unknown} */ message) => {
       if (phase === "stopping" || phase === "idle") return;

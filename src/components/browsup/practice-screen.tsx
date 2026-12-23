@@ -4,6 +4,20 @@ import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
 import { ASL_NOTE, DRAFT_BADGE, cardsFor } from "@/practice/cards.mjs";
 import { SIGN_MS, roundCue, summarizeRound } from "@/practice/round.mjs";
+import { describeCameraFailure } from "@/tracking/failures.mjs";
+import {
+  createGuardState,
+  freshCardScore,
+  landmarksUsable,
+  noteTrackingBlock,
+  practiceOutcome,
+  problemAnnouncement,
+  roundElapsed,
+  startRoundClock,
+  stepGuard,
+  stepRoundClock,
+} from "@/tracking/guard.mjs";
+import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { Wordmark } from "./screen";
 
 const ETHIOPIC_FONT =
@@ -12,7 +26,7 @@ const ETHIOPIC_FONT =
 type Deck = "ASL" | "EthSL";
 type Card = ReturnType<typeof cardsFor>[number];
 type Mode = "idle" | "calibrate" | "retry" | "pick" | "count" | "sign" | "result";
-type Summary = ReturnType<typeof summarizeRound>;
+type Summary = ReturnType<typeof summarizeRound> & { notScored?: boolean };
 type RoundEvent = {
   name: Card["signal"];
   phase: "start" | "drop" | "end";
@@ -93,6 +107,12 @@ export function PracticeScreen({
   const wallRef = useRef(0);
   const originRef = useRef<number | null>(null);
   const eventsRef = useRef<RoundEvent[]>([]);
+  const guardRef = useRef(createGuardState());
+  const scoreRef = useRef(freshCardScore());
+  const clockRef = useRef(startRoundClock(0));
+  const blockRef = useRef("");
+  const spokenRef = useRef("");
+  const qualityRef = useRef<unknown>(null);
   const cardRef = useRef<Card | null>(null);
   const runningRef = useRef(false);
   const leaveRef = useRef<() => Promise<void>>(async () => undefined);
@@ -106,6 +126,9 @@ export function PracticeScreen({
   const [prompt, setPrompt] = useState("Neutral face. Look straight ahead and hold still.");
   const [note, setNote] = useState("");
   const [result, setResult] = useState<Summary | null>(null);
+  const [blockText, setBlockText] = useState("");
+  const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const [spoken, setSpoken] = useState("");
   const desktop = Boolean(window.browsup?.isDesktop);
   const cards = deck ? cardsFor(deck) : [];
 
@@ -140,7 +163,21 @@ export function PracticeScreen({
     if (modeRef.current !== "count" && modeRef.current !== "sign") return;
     const current = cardRef.current;
     if (!current) return;
-    setResult(summarizeRound({ target: current.signal, events: eventsRef.current, signMs: SIGN_MS }));
+    const outcome = practiceOutcome(scoreRef.current);
+    if (outcome.counted === "not scored") {
+      setResult({
+        kind: "none",
+        text: "Not scored.",
+        other: outcome.reason,
+        tip: "This card is not counted as right or wrong.",
+        marks: [],
+        notScored: true,
+      });
+    } else {
+      setResult(summarizeRound({ target: current.signal, events: eventsRef.current, signMs: SIGN_MS }));
+    }
+    setBlockText("");
+    blockRef.current = "";
     setPhase("result");
   }
   const finishRef = useRef(finishRound);
@@ -178,6 +215,36 @@ export function PracticeScreen({
       setNote("");
       setPhase("pick");
       return;
+    }
+    if (modeRef.current === "count" || modeRef.current === "sign") {
+      const stepped = stepGuard(guardRef.current, {
+        tMs: frame.tMs,
+        usable: landmarksUsable(frame.points, frame.reset),
+        code: qualityRef.current,
+      });
+      guardRef.current = stepped.state;
+      const now = performance.now();
+      if (stepped.status === "blocked") {
+        clockRef.current = stepRoundClock(clockRef.current, now, true);
+        scoreRef.current = noteTrackingBlock(scoreRef.current, stepped.reason);
+        if (blockRef.current !== stepped.reason) {
+          blockRef.current = stepped.reason;
+          setBlockText(stepped.reason);
+          engineRef.current.reset();
+          const say = problemAnnouncement(spokenRef.current, stepped.reason);
+          if (say.speak) {
+            spokenRef.current = say.previous;
+            setSpoken(say.text);
+          }
+        }
+        return;
+      }
+      clockRef.current = stepRoundClock(clockRef.current, now, false);
+      if (blockRef.current) {
+        blockRef.current = "";
+        setBlockText("");
+        spokenRef.current = "";
+      }
     }
     if (modeRef.current !== "sign") return;
     if (originRef.current == null) {
@@ -221,7 +288,7 @@ export function PracticeScreen({
   useEffect(() => {
     if (mode !== "count" && mode !== "sign") return undefined;
     const timer = window.setInterval(() => {
-      const elapsed = performance.now() - wallRef.current;
+      const elapsed = roundElapsed(clockRef.current, performance.now());
       const cue = roundCue(elapsed);
       if (!cue || cue.phase === "done") {
         finishRef.current();
@@ -279,6 +346,7 @@ export function PracticeScreen({
     }
     setBusy(true);
     setNote("");
+    setFailure(null);
     try {
       let apiKey = draftKey.trim();
       if (!apiKey) {
@@ -297,7 +365,7 @@ export function PracticeScreen({
         apiKey = loaded.apiKey?.trim() ?? "";
       }
       if (!apiKey) {
-        setNote("Add an API key before starting the camera.");
+        setFailure(describeCameraFailure({ code: "key-missing" }));
         return;
       }
       await sessionRef.current?.stop();
@@ -309,10 +377,15 @@ export function PracticeScreen({
           if (!runningRef.current) return;
           onFrameRef.current(frame);
         },
+        onQuality(code) {
+          qualityRef.current = code;
+        },
         onError(info) {
-          setNote(info.message || "The camera stopped.");
+          setFailure(describeCameraFailure(info));
+          setNote("");
           runningRef.current = false;
           setRunning(false);
+          setPhase("idle");
         },
       });
       sessionRef.current = session;
@@ -331,8 +404,18 @@ export function PracticeScreen({
       runningRef.current = true;
       setRunning(true);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "";
-      setNote(message || "The camera did not start.");
+      const record =
+        error && typeof error === "object"
+          ? (error as { code?: unknown; message?: unknown; name?: unknown })
+          : {};
+      setFailure(
+        describeCameraFailure({
+          code: record.code,
+          message: typeof record.message === "string" ? record.message : "",
+          name: typeof record.name === "string" ? record.name : "",
+        }),
+      );
+      setNote("");
       runningRef.current = false;
       setRunning(false);
       setPhase("idle");
@@ -346,8 +429,15 @@ export function PracticeScreen({
     setCard(next);
     eventsRef.current = [];
     originRef.current = null;
+    guardRef.current = createGuardState();
+    scoreRef.current = freshCardScore();
+    clockRef.current = startRoundClock(performance.now());
+    blockRef.current = "";
+    spokenRef.current = "";
     wallRef.current = performance.now();
     setResult(null);
+    setBlockText("");
+    setSpoken("");
     setCueText("3");
     setLeftMs(3000 + SIGN_MS);
     setPhase("count");
@@ -429,7 +519,11 @@ export function PracticeScreen({
       {card && (mode === "count" || mode === "sign" || mode === "result") ? (
         <div className="mt-6">
           <p
-            className="font-serif text-5xl leading-tight text-[#f4efe6]"
+            className={
+              blockText
+                ? "font-serif text-5xl leading-tight text-[#f4efe6] opacity-40"
+                : "font-serif text-5xl leading-tight text-[#f4efe6]"
+            }
             lang={card.language === "EthSL" ? "am" : "en"}
             style={card.language === "EthSL" ? { fontFamily: ETHIOPIC_FONT } : undefined}
           >
@@ -443,6 +537,10 @@ export function PracticeScreen({
             </p>
           ) : null}
           {deck === "ASL" ? <p className="mt-3 text-sm text-[#c9c3b6]">{ASL_NOTE}</p> : null}
+          {blockText ? <p className="mt-4 text-lg text-[#f4efe6]">{blockText}</p> : null}
+          <p className="sr-only" aria-live="polite">
+            {spoken}
+          </p>
           {mode !== "result" ? (
             <p className="mt-6 font-serif text-6xl text-[#e7c27a]" aria-live="polite">
               {cueText}
@@ -473,16 +571,32 @@ export function PracticeScreen({
 
       {mode === "result" && result ? (
         <section className="mt-6" aria-live="polite">
-          <Timeline marks={result.marks} />
+          {result.notScored ? (
+            <p className="font-serif text-3xl text-[#f4efe6]">Not scored</p>
+          ) : (
+            <Timeline marks={result.marks} />
+          )}
           <p className="mt-4 text-lg text-[#f4efe6]">{result.text}</p>
           {result.other ? <p className="mt-2 text-sm text-[#d9d3c7]">{result.other}</p> : null}
           <p className="mt-2 text-sm text-[#e7c27a]">{result.tip}</p>
         </section>
       ) : null}
 
+      {failure ? (
+        <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
+      ) : null}
       {note && mode !== "retry" ? <p className="mt-4 text-sm text-[#e7c27a]">{note}</p> : null}
 
       <div className="mt-6 flex flex-wrap gap-3">
+        {blockText && card ? (
+          <button
+            type="button"
+            className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820]"
+            onClick={() => beginRound(card)}
+          >
+            Try again
+          </button>
+        ) : null}
         {mode === "result" && card ? (
           <button
             type="button"
@@ -510,7 +624,7 @@ export function PracticeScreen({
             Try again
           </button>
         ) : null}
-        {!running ? (
+        {!running && !failure ? (
           <button
             type="button"
             className="rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820] disabled:opacity-50"

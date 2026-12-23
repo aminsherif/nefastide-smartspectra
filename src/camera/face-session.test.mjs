@@ -427,6 +427,43 @@ test("Escape, error 14, and page close stop every track and do not reconnect", a
   unbind();
 });
 
+test("error 14 releases all tracks and starts again only when start is called", async () => {
+  const tracks = [fakeTrack(), fakeTrack()];
+  const sdks = [fakeSdk(), fakeSdk()];
+  let builds = 0;
+  let streamIndex = 0;
+  /** @type {{ code: unknown, message: string, reconnect: false }[]} */
+  const errors = [];
+  const { session } = harness({
+    streamFactory() {
+      return fakeStream(tracks[Math.min(streamIndex, tracks.length - 1)] ?? fakeTrack());
+    },
+    createSdk() {
+      const next = sdks[Math.min(builds, sdks.length - 1)] ?? fakeSdk();
+      builds += 1;
+      return next;
+    },
+    onError(info) {
+      errors.push(info);
+    },
+  });
+  await session.start(consent);
+  assert.equal(builds, 1);
+  sdks[0]?.handlers.error(14, "slow super-secret-key", true);
+  assert.equal(tracks[0]?.stopped, true);
+  await session.stop();
+  assert.equal(session.status(), "idle");
+  assert.equal(builds, 1);
+  assert.equal(errors.at(-1)?.reconnect, false);
+  assert.equal(errors.at(-1)?.message, "The camera is running too slowly");
+  assert.equal(String(errors.at(-1)?.message).includes("super-secret-key"), false);
+  streamIndex = 1;
+  await session.start(consent);
+  assert.equal(builds, 2);
+  assert.equal(tracks[1]?.stopped, false);
+  await session.stop();
+});
+
 test("metrics decode into a plain frame and a measured frame rate", async () => {
   /** @type {{ points?: ({ x: number, y: number } | null)[], tMs?: number, talking?: boolean, width?: number, height?: number, code?: unknown }[]} */
   const frames = [];
