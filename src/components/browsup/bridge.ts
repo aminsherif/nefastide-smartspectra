@@ -1,7 +1,7 @@
 export type DesktopBridge = {
   isDesktop: true;
   openDoc: (url: string) => Promise<{ ok: boolean; message?: string }>;
-  keyStatus: () => Promise<{ ok: boolean; hasSavedKey: boolean; message?: string }>;
+  keyStatus: () => Promise<{ ok: boolean; hasSavedKey: boolean; hasEnvKey?: boolean; message?: string }>;
   saveKey: (opts: { apiKey?: string; remember?: boolean }) => Promise<{
     ok: boolean;
     hasSavedKey?: boolean;

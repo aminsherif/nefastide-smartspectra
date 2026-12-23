@@ -252,8 +252,9 @@ app.whenReady().then(async () => {
     );
   });
   ipcMain.handle("browsup:key-status", (event) => {
-    if (!trustedSender(event)) return { ok: false, hasSavedKey: false, message: "rejected" };
-    return { ok: true, hasSavedKey: hasSavedKey() };
+    if (!trustedSender(event)) return { ok: false, hasSavedKey: false, hasEnvKey: false, message: "rejected" };
+    const hasEnvKey = String(process.env.SMARTSPECTRA_API_KEY ?? "").trim().length > 0;
+    return { ok: true, hasSavedKey: hasSavedKey(), hasEnvKey };
   });
   ipcMain.handle("browsup:save-key", (event, opts) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };

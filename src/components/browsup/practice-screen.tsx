@@ -729,7 +729,7 @@ export function PracticeScreen({
                 <button
                   key={item.id}
                   type="button"
-                  className="rounded-2xl border border-[#3a3428] px-4 py-3 text-left"
+                  className="rounded-2xl border border-[#8d7f6c] px-4 py-3 text-left"
                   onClick={() => {
                     setQueue(null);
                     queueRef.current = null;
@@ -744,7 +744,7 @@ export function PracticeScreen({
                     {item.prompt}
                   </span>
                   <span className="mt-1 block text-sm text-[#c9c3b6]">{item.meaning}</span>
-                  <span className="mt-2 inline-block rounded-full border border-[#3a3428] px-2 py-1 text-xs text-[#f4efe6]">
+                  <span className="mt-2 inline-block rounded-full border border-[#8d7f6c] px-2 py-1 text-xs text-[#f4efe6]">
                     {ruleLabel(item.signal)}
                   </span>
                   {item.draft ? (
@@ -776,7 +776,7 @@ export function PracticeScreen({
           ) : null}
           <p className="mt-2 text-lg text-[#d9d3c7]">{card.meaning}</p>
           <p className="mt-1 text-sm text-[#c9c3b6]">{card.instruction}</p>
-          <p className="mt-2 w-fit rounded-full border border-[#3a3428] px-3 py-1 text-sm text-[#f4efe6]">
+          <p className="mt-2 w-fit rounded-full border border-[#8d7f6c] px-3 py-1 text-sm text-[#f4efe6]">
             {ruleLabel(card.signal)}
           </p>
           {card.draft ? (
@@ -854,7 +854,7 @@ export function PracticeScreen({
         {mode === "count" || mode === "sign" || mode === "result" ? (
           <button
             type="button"
-            className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+            className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
             onClick={showAllCards}
           >
             All cards
@@ -863,7 +863,7 @@ export function PracticeScreen({
         {mode === "result" ? (
           <button
             type="button"
-            className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+            className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
             onClick={nextCard}
           >
             Next card
@@ -890,7 +890,7 @@ export function PracticeScreen({
         ) : null}
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
           onClick={recalibrate}
           disabled={busy}
         >
@@ -898,7 +898,7 @@ export function PracticeScreen({
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
           onClick={() => void leave()}
         >
           Home
@@ -931,7 +931,7 @@ function cardLang(card: Card) {
 function deckButton(selected: boolean) {
   return selected
     ? "rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820]"
-    : "rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]";
+    : "rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]";
 }
 
 function plainResult(status: CardStatus | undefined) {

@@ -13,7 +13,7 @@ export function BrowsUpPlaceholder() {
         A webcam practice mirror for learning American Sign Language and Ethiopian Sign Language
         that reads only the face.
       </p>
-      <p className="mt-8 rounded-2xl border border-[#3a3428] bg-[#1c1814] px-5 py-4 text-base text-[#e7c27a]">
+      <p className="mt-8 rounded-2xl border border-[#8d7f6c] bg-[#1c1814] px-5 py-4 text-base text-[#e7c27a]">
         The desktop app opens the camera. This page does not.
       </p>
       <p className="mt-6 text-sm leading-relaxed text-[#c9c3b6]">

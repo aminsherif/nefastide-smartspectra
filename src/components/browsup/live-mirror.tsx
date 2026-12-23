@@ -605,7 +605,7 @@ export function LiveMirrorScreen({
             className={
               language === name
                 ? "rounded-full bg-[#e7c27a] px-3 py-1 text-sm font-semibold text-[#141820]"
-                : "rounded-full border border-[#3a3428] px-3 py-1 text-sm text-[#f4efe6]"
+                : "rounded-full border border-[#8d7f6c] px-3 py-1 text-sm text-[#f4efe6]"
             }
             onClick={() => chooseLanguage(name)}
           >
@@ -714,14 +714,14 @@ export function LiveMirrorScreen({
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
-              className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+              className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
               onClick={() => setShowDots((value) => !value)}
             >
               {showDots ? "Hide dots" : "Show dots"}
             </button>
             <button
               type="button"
-              className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+              className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
               onClick={() => setShowNumbers((value) => !value)}
               disabled={!showDots}
               aria-label={
@@ -759,7 +759,7 @@ export function LiveMirrorScreen({
         )}
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
           onClick={recalibrate}
           disabled={busy}
         >
@@ -767,7 +767,7 @@ export function LiveMirrorScreen({
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
           onClick={() => {
             if (recordingRef.current) void stopAndSave();
             else startRecording();
@@ -787,7 +787,7 @@ export function LiveMirrorScreen({
         ) : null}
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
           onClick={() => void leave()}
         >
           Home

@@ -13,7 +13,7 @@ export function CameraProblem({
 }) {
   if (!failure) return null;
   return (
-    <section className="mt-4 rounded-2xl border border-[#3a3428] bg-[#1c1814] px-5 py-4" aria-live="polite">
+    <section className="mt-4 rounded-2xl border border-[#8d7f6c] bg-[#1c1814] px-5 py-4" aria-live="polite">
       <p className="text-lg text-[#f4efe6]">{failure.title}</p>
       {failure.detail ? <p className="mt-2 text-sm text-[#d9d3c7]">{failure.detail}</p> : null}
       <ul className="mt-3 list-disc pl-5 text-sm text-[#d9d3c7]">

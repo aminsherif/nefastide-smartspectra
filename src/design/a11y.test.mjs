@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -18,6 +18,29 @@ test("text is 4.5:1 and large text and controls are 3:1", () => {
   assert.ok(contrast(TOKENS.accentInk, TOKENS.accent) >= 4.5);
   assert.ok(contrast(TOKENS.line, TOKENS.paper) >= 3);
   assert.ok(contrast(TOKENS.ink, TOKENS.track) >= 3);
+});
+
+test("secondary borders are at least 3:1 against the page background", () => {
+  const border = "#8d7f6c";
+  assert.ok(contrast(border, "#141820") >= 3);
+  assert.ok(contrast("#3a3428", "#141820") < 3);
+  /** @type {string[]} */
+  const files = [];
+  /**
+   * @param {string} dir
+   */
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (name.endsWith(".tsx")) files.push(full);
+    }
+  };
+  walk(join(root, "src"));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    assert.equal(readFileSync(file, "utf8").includes("border-[#3a3428]"), false, file);
+  }
 });
 
 test("a recovered face clears the problem and says face found once", () => {

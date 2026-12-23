@@ -154,7 +154,7 @@ export function SettingsPanel({
           </button>
           <button
             type="button"
-            className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+            className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
             onClick={() => void clearSavedKey()}
           >
             Remove saved key
@@ -201,7 +201,7 @@ export function SettingsPanel({
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+          className="rounded-full border border-[#8d7f6c] px-4 py-2 text-sm text-[#f4efe6]"
           onClick={() => {
             onDraftKey("");
             onChange({ ...prefs, adultConfirmed: false, cameraConsent: false });

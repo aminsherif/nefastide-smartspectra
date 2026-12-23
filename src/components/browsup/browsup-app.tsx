@@ -113,6 +113,7 @@ export function BrowsUpApp() {
     <HomeScreen
       prefs={prefs}
       draftKey={draftKey}
+      calibrated={calibration != null}
       onSettings={() => setScreen("settings")}
       onCameraTest={() => setScreen("test")}
       onLiveMirror={() => setScreen("mirror")}

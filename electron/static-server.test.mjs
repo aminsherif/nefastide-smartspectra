@@ -49,6 +49,12 @@ test("the desktop server answers from the built folder on loopback", async () =>
       req.end();
     });
     assert.equal(blocked, 400);
+    const missing = await fetch(`${server.origin}/assets/missing.js`);
+    assert.equal(missing.status, 404);
+    assert.equal((await missing.text()).includes("placeholder"), false);
+    const route = await fetch(`${server.origin}/practice`);
+    assert.equal(route.status, 200);
+    assert.match(await route.text(), /placeholder/);
   } finally {
     await server.close();
   }

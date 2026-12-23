@@ -69,7 +69,12 @@ export function startStaticServer(rootDir) {
       return;
     }
     let target = file;
+    const requestedExt = path.extname(file);
     if (!existsSync(target) || statSync(target).isDirectory()) {
+      if (requestedExt) {
+        send(404, "Missing file");
+        return;
+      }
       target = path.join(root, "index.html");
     }
     if (!existsSync(target) || statSync(target).isDirectory()) {

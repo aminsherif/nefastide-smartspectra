@@ -8,6 +8,25 @@ The face carries part of the grammar. Raised eyebrows can turn a sentence into a
 
 The no-camera sample is a simulated sample: [https://aminsherif.github.io/nefastide-smartspectra/replay.html](https://aminsherif.github.io/nefastide-smartspectra/replay.html). It starts with SIMULATED SAMPLE on the screen. It does not use a webcam, an API key, or the SmartSpectra SDK. **Load sample** can open a recorded `browsup-sample-v1` file, which is then labeled RECORDED SAMPLE. **Built-in sample** switches back to the simulated file.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  webcam[Webcam] --> sdk["SmartSpectra SDK FACE_LANDMARKS 11 and TALKING 13"]
+  sdk --> engine["Face engine: calibration, brow and head signals"]
+  engine --> mirror[Live mirror]
+  engine --> practice[Practice]
+  engine --> selftest[Self test]
+  sample["Recorded or built-in sample"] --> judge[Judge mode]
+  judge --> pages[GitHub Pages replay]
+```
+
+| Piece | What it is |
+| --- | --- |
+| Built-in sample | Generated landmarks. Not a recording of a person. |
+| Recorded sample | Landmark points only. No video. |
+| Real camera results | Not yet tested. |
+
 ## 2. Windows setup
 
 You need Node.js 20 or newer. In PowerShell:
@@ -77,10 +96,10 @@ Personal thresholds come from a 10 second calibration: neutral, then brows up, t
 ## 5. Screens
 
 - **Camera test.** The 3 minute check in section 3. It does not score signing.
-- **Live mirror.** After calibration, one example sentence changes with the face: a statement, a yes or no question, a wh-question, a negative, or a yes. A short line under that sentence says which eyebrow or head movement changed it. Four meters show brows up, brows lowered, head shake, and nod. **Recalibrate** runs calibration again. **Record sample** / **Stop & save sample** keeps up to 2 minutes of the 15 landmark points, with the calibration numbers when a profile exists. It saves no video and no key. **Show numbers** / **Hide numbers** draws those 15 indexes. Numbers stay off until you turn them on, and the button is disabled while the dots are off.
-- **Practice cards.** Six ASL cards and six EthSL cards. Each card names one face signal. A 3, 2, 1 countdown leads into 4 seconds of "Sign now." The result is a sentence and one chart. The chart's drop mark is the drop time from that result. **Recalibrate** is on this screen too, and a calibration from earlier in the same session is reused.
+- **Live mirror.** After calibration, one example sentence changes with the face: a statement, a yes or no question, a wh-question, a negative, or a yes. An ASL / EthSL toggle stays in memory. EthSL wording is a draft. The last five sentence changes stay on screen until Recalibrate, a camera change, or leaving. A short line under the large sentence says which eyebrow or head movement changed it. Four meters show brows up, brows lowered, head shake, and nod. **Recalibrate** runs calibration again. **Record sample** / **Stop & save sample** keeps up to 2 minutes of the 15 landmark points, with the calibration numbers when a profile exists. It saves no video and no key. **Show numbers** / **Hide numbers** draws those 15 indexes. Numbers stay off until you turn them on, and the button is disabled while the dots are off.
+- **Practice cards.** Six ASL cards and six EthSL cards. Each card names one face signal and a short grammar rule. **Grammar contrast** walks one coffee idea from a neutral face through brows up, brows lowered, head shake, and nod. A 3, 2, 1 countdown leads into 4 seconds of "Sign now." The result is a sentence and one chart. The chart's drop mark is the drop time from that result. Session counts stay in memory. **Retry missed** repeats cards that were not seen or not scored. **Recalibrate** is on this screen too, and a calibration from earlier in the same session is reused.
 - **Self test.** After calibration, 24 prompts: five brows up, five brows lowered, five shakes, five nods, and four neutral. A trial is right or wrong only at the end. A blocked face is not scored. The saved line says this is how well BrowsUp read the face, not a signing score. It reuses the same in-memory calibration, and **Recalibrate** is available.
-- **Judge mode.** No camera and no API key. It plays a simulated sample of 90 seconds through the same engine, guard, and round code. Home reaches it before consent, or press J. The public page is the same sample. **Load sample** opens a `browsup-sample-v1` file and labels a recorded one RECORDED SAMPLE. A recorded mirror clip that includes a calibration profile is replayed with that profile. **Built-in sample** returns to the simulated file.
+- **Judge mode.** No camera and no API key. It plays a simulated sample of 90 seconds through the same engine, guard, and round code. Home reaches it before consent, or press J. The public page is the same sample. Playback can run at 0.5×, 1×, or 2×, and the timeline can be scrubbed. Sections 1 to 9 jump. **Load sample** opens a `browsup-sample-v1` file and labels a recorded one RECORDED SAMPLE. A recorded mirror clip that includes a calibration profile is replayed with that profile. **Built-in sample** returns to the simulated file. A short tour for reviewers is in [JUDGE.md](JUDGE.md).
 
 ## 6. Limits
 
@@ -129,7 +148,7 @@ npm.cmd run pages
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the tests. `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app.
+`npm run check` is the typecheck, then lint, then the tests (141 tests on this checkout). `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app.
 
 Layout:
 

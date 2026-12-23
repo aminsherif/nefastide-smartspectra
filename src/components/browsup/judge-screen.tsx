@@ -240,7 +240,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
               className={
                 language === name
                   ? "rounded-full bg-[#e7c27a] px-2.5 py-1 text-xs font-semibold text-[#141820]"
-                  : "rounded-full border border-[#3a3428] px-2.5 py-1 text-xs text-[#f4efe6]"
+                  : "rounded-full border border-[#8d7f6c] px-2.5 py-1 text-xs text-[#f4efe6]"
               }
               onClick={() => setLanguage(name)}
             >
@@ -721,14 +721,14 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+          className="rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
           onClick={() => setIndex(0)}
         >
           Restart
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+          className="rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
           onClick={() => {
             setPlaying(false);
             setIndex((current) => Math.min(views.length - 1, current + 1));
@@ -745,7 +745,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
               className={
                 speed === rate
                   ? "rounded-full bg-[#e7c27a] px-3 py-2 text-sm font-semibold text-[#141820]"
-                  : "rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6]"
+                  : "rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6]"
               }
               onClick={() => setSpeed(rate)}
             >
@@ -755,7 +755,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         </div>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+          className="rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
           onClick={() => setShowNumbers((value) => !value)}
           aria-pressed={showNumbers}
         >
@@ -763,14 +763,14 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+          className="rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
           onClick={download}
         >
           Save sample
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+          className="rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
           onClick={() => fileRef.current?.click()}
         >
           Load sample
@@ -794,7 +794,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         {onBack ? (
           <button
             type="button"
-            className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6]"
+            className="rounded-full border border-[#8d7f6c] px-3 py-2 text-sm text-[#f4efe6]"
             onClick={onBack}
           >
             Back
@@ -836,7 +836,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
               className={
                 current
                   ? "rounded-full bg-[#e7c27a] px-2.5 py-1 text-sm font-semibold text-[#141820]"
-                  : "rounded-full border border-[#3a3428] px-2.5 py-1 text-sm text-[#f4efe6]"
+                  : "rounded-full border border-[#8d7f6c] px-2.5 py-1 text-sm text-[#f4efe6]"
               }
               onClick={() => jump(item.id)}
             >
@@ -848,7 +848,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-3 py-1 text-xs text-[#f4efe6]"
+          className="rounded-full border border-[#8d7f6c] px-3 py-1 text-xs text-[#f4efe6]"
           aria-expanded={helpOpen}
           onClick={() => setHelpOpen((value) => !value)}
         >
@@ -856,7 +856,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         </button>
       </div>
       {helpOpen ? (
-        <section aria-label="Keyboard shortcuts" className="mt-1 rounded-xl border border-[#3a3428] px-3 py-2 text-xs leading-snug text-[#f4efe6]">
+        <section aria-label="Keyboard shortcuts" className="mt-1 rounded-xl border border-[#8d7f6c] px-3 py-2 text-xs leading-snug text-[#f4efe6]">
           <h2 className="font-semibold">Keyboard shortcuts</h2>
           <ul className="mt-1 list-disc pl-4">
             <li>Space plays or pauses when no button is focused.</li>
