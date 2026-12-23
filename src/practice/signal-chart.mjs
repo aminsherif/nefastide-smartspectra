@@ -40,20 +40,6 @@ function seconds(value) {
 }
 
 /**
- * First time the line falls below the threshold after it has been on.
- * @param {{ tMs: number, value: number }[]} points
- * @param {number} threshold
- */
-function firstDrop(points, threshold) {
-  let above = false;
-  for (const point of points) {
-    if (point.value >= threshold) above = true;
-    else if (above) return point.tMs;
-  }
-  return null;
-}
-
-/**
  * @param {{
  *   signal?: unknown,
  *   samples?: unknown,
@@ -89,14 +75,12 @@ export function shapeSignalChart(input = {}) {
   };
   const alreadyOn =
     (points.length > 0 && points[0].value >= threshold) || marks.startMs === 0;
-  const dipped = firstDrop(points, threshold);
-  const dropMs = dipped != null ? dipped : marks.dropMs;
   const returned = input.returned === true && marks.endMs == null;
   const label = LABELS[signal];
   const startClause = alreadyOn ? "Already on at the start" : `Threshold crossed at ${seconds(marks.startMs)}`;
   const tail = returned
-    ? `dropped at ${seconds(dropMs)}, then came back, ended at none.`
-    : `dropped at ${seconds(dropMs)}, ended at ${seconds(marks.endMs)}.`;
+    ? `dropped at ${seconds(marks.dropMs)}, then came back, ended at none.`
+    : `dropped at ${seconds(marks.dropMs)}, ended at ${seconds(marks.endMs)}.`;
   const text = `${label}. ${startClause}, ${tail}`;
   return {
     signal,
@@ -104,7 +88,7 @@ export function shapeSignalChart(input = {}) {
     threshold,
     signMs,
     points,
-    marks: { startMs: marks.startMs, dropMs, endMs: marks.endMs },
+    marks,
     alreadyOn,
     returned,
     text,

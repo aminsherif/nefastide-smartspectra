@@ -1,55 +1,145 @@
 # BrowsUp
 
-BrowsUp is a desktop practice mirror for people learning American Sign Language and Ethiopian Sign Language. It reads the face only. It does not judge hands, emotions, or health.
+## 1. What BrowsUp does
 
-Status: in progress. The desktop app opens the camera, reads face landmarks and talking, and runs a 3 minute camera test. Practice cards are not built yet.
+BrowsUp is a practice mirror for people learning American Sign Language and Ethiopian Sign Language. It reads only the face. It does not read hands, emotions, or health.
 
-The browser page at [https://aminsherif.github.io/nefastide-smartspectra/](https://aminsherif.github.io/nefastide-smartspectra/) is a placeholder. It does not open a camera and it does not load `@smartspectra/node-sdk`.
+The face carries part of the grammar. Raised eyebrows can turn a sentence into a yes or no question. A head shake can make it negative. BrowsUp shows that on a camera, or on a sample that never opens one.
 
-## Install
+The no-camera sample is a simulated sample: [https://aminsherif.github.io/nefastide-smartspectra/replay.html](https://aminsherif.github.io/nefastide-smartspectra/replay.html). It says SIMULATED SAMPLE on the screen. It does not use a webcam, an API key, or the SmartSpectra SDK.
 
-Node.js 20 or newer.
+## 2. Windows setup
 
-```bash
-npm install
+You need Node.js 20 or newer. In PowerShell:
+
+```powershell
+node -v
+git clone https://github.com/aminsherif/nefastide-smartspectra.git
+cd nefastide-smartspectra
+Copy-Item .env.example .env
+npm.cmd install
+npm.cmd start
 ```
 
-## Start
+`node -v` should print v20 or higher. `package.json` sets `"engines": { "node": ">=20" }`.
 
-```bash
-cp .env.example .env
-npm start
+Open `.env` and set `SMARTSPECTRA_API_KEY` to your Presage key. The file name is `.env`, copied from `.env.example`. The app reads only that variable. You can leave it blank and paste the key in Settings instead. Do not commit a real key.
+
+`npm.cmd install` installs the packages in `package.json`, including Electron. `npm.cmd start` runs `node scripts/start-desktop.mjs`. That builds the desktop page, then opens the app.
+
+PowerShell often blocks `npm.ps1` because of the script execution policy. `npm.cmd` is the Node command that does not go through that policy. Use `npm.cmd` for `install` and `start`.
+
+After the window opens, confirm you are 18 or older and agree to the webcam. On Home, choose Camera test, or press C.
+
+If the camera is unplugged or another app has it, the app says "The camera is unplugged or busy." Close the other app or plug the camera in, then press Restart Camera. It does not start again by itself.
+
+Error 14 is `kSustainedLowFrameRate`. The app says "The camera is running too slowly," stops the session, and does not reconnect. Close other apps that use the camera, plug the camera directly into the computer, then press Restart Camera.
+
+## 3. Camera test
+
+On Home, choose Camera test or press C. The test runs for 3 minutes. Prompts cycle through a neutral face, raised eyebrows, neutral again, and lowered eyebrows. Each prompt stays up for 8 seconds. The first 2 seconds of a prompt are not used in the brow numbers.
+
+Pass means all of these, and only if the 3 minutes finish:
+
+- Average camera frame rate is at least 25.
+- Error 14 did not happen.
+- Brow raise is above 15% of the neutral reading.
+- Brow lowering is above 5% of the neutral reading.
+
+Stopping early is "not complete", not a pass. Face readings under 15 per second are a warning. They do not pass or fail the test.
+
+Choose Save results. A save dialog opens. The suggested file is `browsup-camera-test-<time>.json` in your Documents folder. Cancel leaves nothing saved. If the dialog itself fails, the app writes that file under its user-data folder in `camera-tests`. Save sample writes a separate landmarks sample through the same dialog.
+
+## 4. How each signal is used
+
+The session asks for two SDK metrics only: `FACE_LANDMARKS` (11) and `TALKING` (13). Blinking and expression metrics are not requested.
+
+| Metric | What the app does with it |
+| --- | --- |
+| `FACE_LANDMARKS` (11) | `x` and `y` for the points below, plus `stable`, `reset`, and a timestamp. |
+| `TALKING` (13) | The latest `detected` flag. The live mirror can show "Voice off: try it with your face only." Talking does not choose the sentence. |
+
+The landmark numbers follow a usual face-mesh order. They have not been checked on a real face.
+
+| Signal | Points | Rule in the code |
+| --- | --- | --- |
+| Brows up | Brow to upper eyelid: 105–159 and 334–386. Eye width: 33–133 and 362–263. | The average raise ratio must reach 60% of the way from this person's neutral pose to their raised pose, and stay there for 250 ms. |
+| Brows lowered | The same raise points, plus inner brows 55–285 divided by the outer eye distance 33–263. | Both the raise ratio and the inner-brow ratio must reach 60% of the way toward the lowered pose, and stay for 250 ms. Inner brows alone do not count. |
+| Head shake | Nose 1 along the cheek line 234–454. | Two direction changes, each at least 0.035 of that line, inside 1.6 seconds. The signal ends after 500 ms with no new movement. If a nod is also present, the shake must be more than 1.35 times the nod. |
+| Nod | Nose 1 along the forehead-to-chin line 10–152. | The same 1.6 second window and the same 500 ms quiet end as a shake. |
+
+250 ms is `HOLD_MS`: how long a brow signal must hold before it counts. 500 ms is `HEAD_QUIET_MS`: how long a shake or nod must stay quiet before it ends. The same 500 ms is `TRACK_GAP_MS`: a missing face, too much motion, or a face that is not toward the camera blocks only after it lasts that long. 1.6 seconds is `MOTION_WINDOW_MS` (1600 ms): head reversals outside that window do not count. A closed eye may keep the last brow reading for at most 400 ms.
+
+The other points used with these are the forehead 10, chin 152, and cheeks 234 and 454. The camera test lists the same fifteen indexes: 1, 10, 33, 55, 105, 133, 152, 159, 234, 263, 285, 334, 362, 386, 454.
+
+Personal thresholds come from a 10 second calibration: neutral, then brows up, then brows lowered.
+
+## 5. Screens
+
+- **Camera test.** The 3 minute check in section 3. It does not score signing.
+- **Live mirror.** After the 10 second calibration, one example sentence changes with the face: a statement, a yes or no question, a wh-question, a negative, or a yes. Four meters show brows up, brows lowered, head shake, and nod.
+- **Practice cards.** Six ASL cards and six EthSL cards. Each card names one face signal. A 3, 2, 1 countdown leads into 4 seconds of "Sign now." The result is a sentence and one chart. The chart's drop mark is the drop time from that result.
+- **Self test.** After calibration, 24 prompts: five brows up, five brows lowered, five shakes, five nods, and four neutral. A trial is right or wrong only at the end. A blocked face is not scored. The saved line says this is how well BrowsUp read the face, not a signing score.
+- **Judge mode.** No camera and no API key. It plays a simulated sample of 90 seconds through the same engine, guard, and round code. Home reaches it before consent, or press J. The public page is the same sample.
+
+## 6. Limits
+
+- One face. A second person blocks the round at once.
+- The light has to be usable: not too dim, not too bright. The face should be in the centre, not too close and not too far. The camera test wants an average of at least 25 frames per second. The capture asks for 640×480 at 30 frames per second as an ideal, not a guarantee.
+- The landmark numbers are not yet checked on a real face.
+- The EthSL cards are drafts. The screen says a signer must check them. No signer has reviewed this project yet.
+- The grammar is simplified. The mirror uses five fixed example sentences. Practice checks the named face movement, not the hands.
+
+## 7. Results
+
+Camera results: not tested yet.
+
+Self test accuracy: not tested yet.
+
+## 8. Consent and data handling
+
+The camera stays off until you check both boxes: you are 18 or older, and you agree that the webcam may be used for face landmarks and talking detection. Judge mode does not need that, because it never opens a camera.
+
+The camera is used to read those two face metrics and to draw the preview on this computer. The app does not save webcam video. Preview frames are not written to disk.
+
+What stays on the computer:
+
+- Consent and the chosen camera id, in local storage under `browsup.prefs`. That store does not hold the API key.
+- A key you type and do not save stays in page memory for that start only.
+- A key you choose to remember is encrypted with Electron `safeStorage` and written to `browsup-key.bin` in the app user-data folder. Settings says when a key is saved. Remove saved key deletes that file.
+- If no saved key exists, start uses `SMARTSPECTRA_API_KEY` from `.env`.
+
+The app constructs the SDK with `enableTelemetry: false` and with only `FACE_LANDMARKS` and `TALKING`. The [SDK privacy note](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy) says telemetry defaults to on. When it is on, Presage says the SDK sends aggregate measurement-session summaries and device-readiness reports over the same authenticated TLS channel as its other server requests. Those reports do not include raw video frames or measured physiological values. The same note says that when telemetry is disabled, the SDK starts no telemetry session and transmits nothing. This app does not add an upload of its own. The API key is still passed to the SDK so it can authenticate.
+
+Saved JSON is numbers and short text. A camera-test file has versions, the date, frame-rate numbers, brow percents, face share, tracking codes, error codes, and the pass or fail lines. It drops landmarks, pictures, and keys. A self-test file has counts, a confusion table, and timings, and it is labeled camera or SIMULATED SAMPLE. A judge sample file is the simulated points, also without a key.
+
+To delete them, delete the JSON files you saved. Use Remove saved key for the encrypted key. Withdraw agreement clears the two consent flags in `browsup.prefs`. There is no video file to delete.
+
+## 9. Development
+
+```powershell
+npm.cmd run check
+npm.cmd test
+npm.cmd run lint
+npm.cmd run dev
+npm.cmd run build
+npm.cmd run pages
+npm.cmd start
 ```
 
-`npm start` rebuilds the desktop page, copies it into place, then opens Electron. Put a Presage key in `.env` as `SMARTSPECTRA_API_KEY`, or paste it in Settings. Do not commit a real key. The camera waits until you confirm you are 18 or older and agree to the webcam.
+`npm run check` is the typecheck, then lint, then the tests. `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app.
 
-The desktop app does not save webcam video. It constructs the SDK with `enableTelemetry: false`. The consent screen links the SDK privacy note.
+Layout:
 
-## What the renderer receives
+- `electron/` is the desktop process, the key vault, and the camera permission
+- `src/camera/` is the camera session and the 3 minute test
+- `src/face-engine/` is the signal rules
+- `src/mirror/` maps a face state to a sentence
+- `src/practice/` is the cards, the round, and the signal chart
+- `src/self-test/` is the 24-prompt score
+- `src/tracking/` is the face guard and the silence watchdog
+- `src/judge/` is the simulated sample
+- `src/components/browsup/` is the screens
+- `replay.html` and `docs/` are the public sample
 
-After both agreements, Start can ask the main process for a key once (`browsup:session-key`). The reply is the saved vault key, or `SMARTSPECTRA_API_KEY` when nothing is saved. A key typed in Settings and not yet saved stays in page memory for that Start only. It is not written to `browsup.prefs`, and the app does not log it.
-
-Start constructs `SmartSpectraSDK` from `@smartspectra/node-sdk/renderer` with:
-
-- `apiKey`: that string
-- `requestedMetrics`: `MetricType.FACE_LANDMARKS` and `MetricType.TALKING` only
-- `enableTelemetry: false`
-
-The renderer SDK posts `{ kind: "configure", options }` on the preload `MessagePort`, including the API key, so the main process can construct its SDK. The main process does not print that payload. Omitting `enableTelemetry` would leave telemetry on, and omitting `requestedMetrics` would select the SDK default bundle, so both are always set.
-
-The page captures its own `MediaStream` at 640×480 and 30 fps (ideal) and calls `useMediaStream(stream)` before `start()`. The SDK does not stop that stream. The page stops every track on Stop, Esc, an error, and when the window closes. Error 14 (`kSustainedLowFrameRate`) stops the session and does not reconnect.
-
-The renderer receives protobuf metrics buffers on the SDK `metrics` event. It decodes them with `@smartspectra/node-sdk/messages` into `metrics.face.landmarks[]` (`value[].x`, `value[].y`, `stable`, `reset`, `timestamp`) and `metrics.face.talking[]` (`detected`, `stable`). The SDK worker also ships RGBA frames over the same bridge, because that is how `@smartspectra/node-sdk/renderer` feeds the main process. The app does not save those frames.
-
-Landmark `value` is `Point2dFloat`. The installed type comment calls it floating-point coordinates for precise positioning, normalized coordinates, and sub-pixel accuracy. `Point2dInt32` is the pixel type, and landmarks do not use it. The SDK states no numeric range and no point count. `scaleLandmarkPoints` treats a set as normalized when every finite absolute coordinate is at most 1.5, and otherwise treats the values as pixels. Check on a real face.
-
-## Layout
-
-- `electron/main.mjs` binds `bindSmartSpectraIpc`, the camera permission, and the key vault
-- `electron/preload.cjs` exposes `window.browsup` and loads `@smartspectra/node-sdk/preload`
-- `src/camera/face-session.mjs` is the camera session
-- `src/components/browsup/` is the consent gate, settings, and the mirror
-
-## License
-
-[MIT](LICENSE)
+License: [MIT](LICENSE). Copyright (c) 2026 Amin Mohammed.

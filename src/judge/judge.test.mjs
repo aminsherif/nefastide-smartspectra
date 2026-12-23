@@ -144,9 +144,10 @@ test("the signal chart is one line, not a raw series or a grade", () => {
     marks: { startMs: 400, dropMs: null, endMs: null },
   });
   assert.match(returned.text, /Threshold crossed at 0\.4 s/);
-  assert.match(returned.text, /dropped at 1\.0 s/);
+  assert.match(returned.text, /dropped at none/);
   assert.match(returned.text, /came back/);
   assert.match(returned.text, /ended at none/);
+  assert.doesNotMatch(returned.text, /1\.0 s/);
   assert.doesNotMatch(returned.text, /\d\.\d\d at /);
 
   const already = shapeSignalChart({
@@ -159,9 +160,26 @@ test("the signal chart is one line, not a raw series or a grade", () => {
     marks: { startMs: null, dropMs: null, endMs: null },
   });
   assert.match(already.text, /Already on at the start/);
-  assert.match(already.text, /dropped at 0\.8 s/);
+  assert.match(already.text, /dropped at none/);
   assert.doesNotMatch(already.text, /start none/i);
   assert.doesNotMatch(already.text, /Threshold crossed at none/);
+
+  const scoredDrop = shapeSignalChart({
+    signal: "up",
+    threshold,
+    samples: [
+      { tMs: 0, up: 0.2 },
+      { tMs: 600, up: 0.9 },
+      { tMs: 1400, up: 0.3 },
+      { tMs: 2000, up: 0.9 },
+      { tMs: 2800, up: 0.2 },
+    ],
+    marks: { startMs: 600, dropMs: 2800, endMs: 2900 },
+  });
+  assert.equal(scoredDrop.marks.dropMs, 2800);
+  assert.match(scoredDrop.text, /dropped at 2\.8 s/);
+  assert.match(scoredDrop.text, /ended at 2\.9 s/);
+  assert.doesNotMatch(scoredDrop.text, /1\.4 s/);
 
   const none = shapeSignalChart({
     signal: "nod",
@@ -203,6 +221,15 @@ test("judge results stay up for four seconds and each section is real", () => {
   assert.equal(high && dip && back && ended, true);
   assert.match(chart.text, /Threshold crossed at/);
   assert.doesNotMatch(chart.text, /\d\.\d\d at /);
+  const heldPractice = practice.filter((view) => view.holding && /dropped at \d/.test(view.line));
+  assert.ok(heldPractice.length > 0);
+  for (const view of heldPractice) {
+    const named = view.line.match(/dropped at (\d+\.\d) s/);
+    const dropMs = view.chart?.marks.dropMs;
+    assert.ok(named && view.chart && typeof dropMs === "number");
+    assert.match(view.chart.text, new RegExp(`dropped at ${named[1]} s`));
+    assert.equal((dropMs / 1000).toFixed(1), named[1]);
+  }
 
   const lost = views.filter((view) => view.sectionId === "not-scored");
   const sawBlank = lost.some((view) => !view.points.some(Boolean) && view.line.includes("Sign now"));
@@ -255,5 +282,6 @@ test("Space plays only when focus is not a button or link", () => {
   const screen = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
   assert.match(screen, /spaceAction/);
   assert.match(screen, /SIMULATED SAMPLE|played\.label/);
+  assert.match(screen, /fillText\("No face"/);
 });
 

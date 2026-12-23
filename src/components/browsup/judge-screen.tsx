@@ -56,7 +56,14 @@ function drawFace(canvas: HTMLCanvasElement, points: View["points"]) {
   ctx.fillRect(0, 0, width, height);
   const at = (index: number) => points[index] ?? null;
   const outline = OUTLINE.map(at);
-  if (outline.some((point) => !point)) return;
+  if (outline.some((point) => !point)) {
+    ctx.fillStyle = "#f4efe6";
+    ctx.font = "600 48px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("No face", width / 2, height / 2);
+    return;
+  }
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -264,6 +271,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
 
   const headingRef = useFocusHeading();
   const hero = view?.hero || "Nothing to play.";
+  const faceOn = Boolean(view?.points.some((point) => point));
   const heroClass =
     hero.length > 48
       ? "font-serif text-3xl leading-tight text-[#f4efe6]"
@@ -290,7 +298,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
             width={640}
             height={480}
             className="mx-auto aspect-[4/3] w-full max-h-[300px] rounded-2xl bg-[#1c1814]"
-            aria-label="Line face drawn from face points. Not a photo."
+            aria-label={faceOn ? "Line face drawn from face points. Not a photo." : "No face"}
           />
           <p className="mt-1 text-center text-xs text-[#c9c3b6]">Drawn from the face points BrowsUp uses.</p>
         </div>
