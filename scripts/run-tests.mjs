@@ -15,6 +15,7 @@ const files = [
   "src/mirror/sentence.test.mjs",
   "src/practice/round.test.mjs",
   "src/tracking/guard.test.mjs",
+  "src/judge/judge.test.mjs",
   "electron/page-guard.test.mjs",
   "electron/session-policy.test.mjs",
   "electron/static-server.test.mjs",

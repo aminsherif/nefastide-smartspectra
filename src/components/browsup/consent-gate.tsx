@@ -2,7 +2,7 @@ import { useState } from "react";
 import { PRIVACY_DOC_URL } from "@/consent-gate.mjs";
 import { Screen, Wordmark } from "./screen";
 
-export function ConsentGate({ onAccept }: { onAccept: () => void }) {
+export function ConsentGate({ onAccept, onJudge }: { onAccept: () => void; onJudge?: () => void }) {
   const [adult, setAdult] = useState(false);
   const [camera, setCamera] = useState(false);
 
@@ -72,6 +72,15 @@ export function ConsentGate({ onAccept }: { onAccept: () => void }) {
           Continue
         </button>
       </form>
+      {onJudge ? (
+        <button
+          type="button"
+          className="mt-6 w-fit rounded-full border border-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#f4efe6]"
+          onClick={onJudge}
+        >
+          Judge mode (no camera)
+        </button>
+      ) : null}
     </Screen>
   );
 }

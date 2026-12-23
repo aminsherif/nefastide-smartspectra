@@ -1,0 +1,181 @@
+// @ts-check
+/**
+ * BrowUp sample file, format browsup-sample-v1.
+ *
+ * {
+ *   format: "browsup-sample-v1",
+ *   source: "simulated" | "recorded",
+ *   seed?: number,
+ *   note: string,
+ *   label: "SIMULATED SAMPLE" | "RECORDED SAMPLE",
+ *   sections: { id, title, kind, startMs, endMs, signal? }[],
+ *   frames: { tMs, points, stable?, reset? }[]
+ * }
+ *
+ * points is a list of [index, x, y] for the landmarks the engine uses.
+ * There is no picture and no key. A missing source is treated as simulated.
+ */
+
+import { USED_LANDMARKS } from "../camera/brow-test.mjs";
+
+export const SAMPLE_FORMAT = "browsup-sample-v1";
+
+export const SAMPLE_NOTE =
+  "These are face points and stay on this computer until shared. No video.";
+
+export const FORMAT_NOTE =
+  "browsup-sample-v1. source is simulated or recorded. frames hold tMs and [index, x, y] points. No video.";
+
+const KINDS = new Set(["calibration", "mirror", "practice", "practice-lost", "calibration-fail"]);
+
+/**
+ * @param {unknown} source
+ */
+export function sampleLabel(source) {
+  return source === "recorded" ? "RECORDED SAMPLE" : "SIMULATED SAMPLE";
+}
+
+/**
+ * @param {unknown} triples
+ * @returns {({ x: number, y: number } | null)[]}
+ */
+export function pointsFromTriples(triples) {
+  /** @type {({ x: number, y: number } | null)[]} */
+  const points = Array.from({ length: 478 }, () => null);
+  if (!Array.isArray(triples)) return points;
+  for (const item of triples) {
+    if (!Array.isArray(item) || item.length < 3) continue;
+    const index = item[0];
+    const x = item[1];
+    const y = item[2];
+    if (typeof index !== "number" || !Number.isInteger(index) || index < 0 || index >= points.length) {
+      continue;
+    }
+    if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) {
+      continue;
+    }
+    points[index] = { x, y };
+  }
+  return points;
+}
+
+/**
+ * @param {number} tMs
+ * @param {unknown} points
+ */
+export function compactFrame(tMs, points) {
+  /** @type {number[][]} */
+  const triples = [];
+  if (Array.isArray(points)) {
+    for (const index of USED_LANDMARKS) {
+      const point = points[index];
+      if (!point || typeof point !== "object") continue;
+      const x = /** @type {{ x?: unknown }} */ (point).x;
+      const y = /** @type {{ y?: unknown }} */ (point).y;
+      if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) {
+        continue;
+      }
+      triples.push([index, Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000]);
+    }
+  }
+  return { tMs, points: triples, stable: triples.length > 0, reset: false };
+}
+
+/**
+ * @param {unknown} input
+ * @returns {{ ok: true, sample: Record<string, unknown> } | { ok: false, reason: string }}
+ */
+export function loadSample(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { ok: false, reason: "The sample file is not an object." };
+  }
+  const record = /** @type {Record<string, unknown>} */ (input);
+  if (record.format !== SAMPLE_FORMAT) return { ok: false, reason: "The sample format is not browsup-sample-v1." };
+  if ("image" in record || "video" in record || "jpeg" in record || "apiKey" in record) {
+    return { ok: false, reason: "The sample must not carry a picture or a key." };
+  }
+  if (!Array.isArray(record.frames) || record.frames.length === 0) {
+    return { ok: false, reason: "The sample has no frames." };
+  }
+  if (!Array.isArray(record.sections) || record.sections.length === 0) {
+    return { ok: false, reason: "The sample has no sections." };
+  }
+  /** @type {number} */
+  let last = -Infinity;
+  for (const frame of record.frames) {
+    if (!frame || typeof frame !== "object") return { ok: false, reason: "A frame is missing." };
+    const tMs = /** @type {{ tMs?: unknown }} */ (frame).tMs;
+    if (typeof tMs !== "number" || !Number.isFinite(tMs)) return { ok: false, reason: "A frame has no time." };
+    if (tMs < last) return { ok: false, reason: "Frame times go backwards." };
+    last = tMs;
+    const points = /** @type {{ points?: unknown }} */ (frame).points;
+    if (points != null && !Array.isArray(points)) return { ok: false, reason: "Frame points are not a list." };
+  }
+  for (const section of record.sections) {
+    if (!section || typeof section !== "object") return { ok: false, reason: "A section is missing." };
+    const item = /** @type {Record<string, unknown>} */ (section);
+    if (typeof item.id !== "string" || typeof item.title !== "string") {
+      return { ok: false, reason: "A section needs an id and a title." };
+    }
+    if (typeof item.kind !== "string" || !KINDS.has(item.kind)) {
+      return { ok: false, reason: "A section kind is not recognised." };
+    }
+    if (
+      typeof item.startMs !== "number" ||
+      typeof item.endMs !== "number" ||
+      !(item.endMs > item.startMs)
+    ) {
+      return { ok: false, reason: "A section has a bad time range." };
+    }
+  }
+  const source = record.source === "recorded" ? "recorded" : "simulated";
+  return {
+    ok: true,
+    sample: {
+      ...record,
+      source,
+      label: sampleLabel(record.source),
+    },
+  };
+}
+
+/**
+ * Keep only the documented fields. The label follows source.
+ * @param {unknown} input
+ */
+export function toSavedSample(input) {
+  const loaded = loadSample(input);
+  const source =
+    input && typeof input === "object" && /** @type {{ source?: unknown }} */ (input).source === "recorded"
+      ? "recorded"
+      : "simulated";
+  if (!loaded.ok) {
+    return {
+      format: SAMPLE_FORMAT,
+      source,
+      label: sampleLabel(source),
+      note: SAMPLE_NOTE,
+      formatNote: FORMAT_NOTE,
+      sections: [],
+      frames: [],
+    };
+  }
+  const sample = loaded.sample;
+  return {
+    format: SAMPLE_FORMAT,
+    source: sample.source,
+    label: sample.label,
+    seed: typeof sample.seed === "number" ? sample.seed : undefined,
+    note: typeof sample.note === "string" && sample.note.trim() ? sample.note : SAMPLE_NOTE,
+    formatNote: FORMAT_NOTE,
+    sections: sample.sections,
+    frames: sample.frames,
+  };
+}
+
+/**
+ * Judge mode never opens a camera, reads a key, or uses the network.
+ */
+export function judgeAccess() {
+  return { camera: false, apiKey: false, network: false, consentRequired: false };
+}

@@ -17,7 +17,7 @@ export default defineConfig(({ command, isPreview }) => ({
   },
   build: {
     rolldownOptions: {
-      onLog(_level, log, defaultHandler) {
+      onLog(level, log, defaultHandler) {
         if (log.code === "MODULE_LEVEL_DIRECTIVE") return;
         const message = typeof log.message === "string" ? log.message : "";
         if (message.includes("debugName")) return;

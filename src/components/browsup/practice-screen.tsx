@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
-import { calibrationCue, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
+import { calibrationCue, meterMarks, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
 import { ASL_NOTE, DRAFT_BADGE, cardsFor } from "@/practice/cards.mjs";
 import { SIGN_MS, roundCue, summarizeRound } from "@/practice/round.mjs";
+import { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import {
   createGuardState,
@@ -18,6 +19,7 @@ import {
   stepRoundClock,
 } from "@/tracking/guard.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
+import { SignalChart } from "./signal-chart";
 import { Wordmark } from "./screen";
 
 const ETHIOPIC_FONT =
@@ -26,7 +28,11 @@ const ETHIOPIC_FONT =
 type Deck = "ASL" | "EthSL";
 type Card = ReturnType<typeof cardsFor>[number];
 type Mode = "idle" | "calibrate" | "retry" | "pick" | "count" | "sign" | "result";
-type Summary = ReturnType<typeof summarizeRound> & { notScored?: boolean };
+type Summary = ReturnType<typeof summarizeRound> & {
+  notScored?: boolean;
+  chart?: ReturnType<typeof shapeSignalChart> | null;
+};
+type MeterSample = { tMs: number; up: number; lowered: number; shake: number; nod: number };
 type RoundEvent = {
   name: Card["signal"];
   phase: "start" | "drop" | "end";
@@ -99,6 +105,8 @@ export function PracticeScreen({
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const metersRef = useRef<MeterSample[]>([]);
   const sessionRef = useRef<ReturnType<typeof createFaceSession> | null>(null);
   const unbindRef = useRef<(() => void) | null>(null);
   const engineRef = useRef(createFaceEngine());
@@ -148,15 +156,23 @@ export function PracticeScreen({
   }
 
   function attachStream(stream: unknown) {
+    streamRef.current = stream instanceof MediaStream ? stream : null;
+    bindVideo();
+  }
+
+  function bindVideo() {
     const video = videoRef.current;
     if (!video) return;
-    if (stream instanceof MediaStream) {
-      video.srcObject = stream;
+    const stream = streamRef.current;
+    if (stream) {
+      if (video.srcObject !== stream) video.srcObject = stream;
       void video.play().catch(() => undefined);
       return;
     }
-    video.pause();
-    video.srcObject = null;
+    if (video.srcObject) {
+      video.pause();
+      video.srcObject = null;
+    }
   }
 
   function finishRound() {
@@ -164,6 +180,14 @@ export function PracticeScreen({
     const current = cardRef.current;
     if (!current) return;
     const outcome = practiceOutcome(scoreRef.current);
+    const summary = summarizeRound({ target: current.signal, events: eventsRef.current, signMs: SIGN_MS });
+    const mark = summary.marks.find((item) => item.name === current.signal) ?? null;
+    const chart = shapeSignalChart({
+      signal: current.signal,
+      samples: metersRef.current,
+      threshold: meterMarks()[current.signal],
+      marks: mark,
+    });
     if (outcome.counted === "not scored") {
       setResult({
         kind: "none",
@@ -172,9 +196,10 @@ export function PracticeScreen({
         tip: "This card is not counted as right or wrong.",
         marks: [],
         notScored: true,
+        chart,
       });
     } else {
-      setResult(summarizeRound({ target: current.signal, events: eventsRef.current, signMs: SIGN_MS }));
+      setResult({ ...summary, chart });
     }
     setBlockText("");
     blockRef.current = "";
@@ -253,6 +278,8 @@ export function PracticeScreen({
     }
     const output = engineRef.current.push(sample);
     const origin = originRef.current ?? frame.tMs;
+    metersRef.current.push({ tMs: frame.tMs - origin, ...output.meters });
+    if (metersRef.current.length > 400) metersRef.current.splice(0, metersRef.current.length - 400);
     for (const event of output.events) {
       eventsRef.current.push({
         name: event.name,
@@ -266,6 +293,10 @@ export function PracticeScreen({
   }
   const onFrameRef = useRef(onFrame);
   onFrameRef.current = onFrame;
+
+  useEffect(() => {
+    bindVideo();
+  });
 
   useEffect(() => {
     return () => {
@@ -322,7 +353,7 @@ export function PracticeScreen({
     };
     frameId = window.requestAnimationFrame(draw);
     return () => window.cancelAnimationFrame(frameId);
-  }, [running]);
+  }, [running, mode]);
 
   async function leave() {
     runningRef.current = false;
@@ -428,6 +459,7 @@ export function PracticeScreen({
     cardRef.current = next;
     setCard(next);
     eventsRef.current = [];
+    metersRef.current = [];
     originRef.current = null;
     guardRef.current = createGuardState();
     scoreRef.current = freshCardScore();
@@ -443,6 +475,22 @@ export function PracticeScreen({
     setPhase("count");
   }
 
+  function showAllCards() {
+    cardRef.current = null;
+    eventsRef.current = [];
+    metersRef.current = [];
+    originRef.current = null;
+    guardRef.current = createGuardState();
+    scoreRef.current = freshCardScore();
+    blockRef.current = "";
+    spokenRef.current = "";
+    setCard(null);
+    setResult(null);
+    setBlockText("");
+    setSpoken("");
+    setPhase("pick");
+  }
+
   function nextCard() {
     if (!deck || !card) return;
     const list = cardsFor(deck);
@@ -455,12 +503,19 @@ export function PracticeScreen({
   const activePrompt = card?.prompt ?? "";
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-6 py-10">
+    <main className="relative mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-[1024px] flex-col overflow-hidden px-4 py-3">
+      <video
+        ref={videoRef}
+        className="pointer-events-none absolute h-px w-px opacity-0"
+        muted
+        playsInline
+        autoPlay
+        aria-hidden="true"
+      />
       <Wordmark />
-      <h1 className="mt-3 font-serif text-4xl tracking-tight text-[#f4efe6]">Practice</h1>
-      <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#c9c3b6]">
-        One card at a time. The face movement is the only thing this screen watches.
-      </p>
+      <h1 className="font-serif text-2xl tracking-tight text-[#f4efe6]">Practice</h1>
+      <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="min-h-0 overflow-y-auto pr-1">
 
       {mode === "calibrate" && running ? (
         <div className="mt-6">
@@ -517,12 +572,13 @@ export function PracticeScreen({
       ) : null}
 
       {card && (mode === "count" || mode === "sign" || mode === "result") ? (
-        <div className="mt-6">
+        <>
+        <div className="mt-3">
           <p
             className={
               blockText
-                ? "font-serif text-5xl leading-tight text-[#f4efe6] opacity-40"
-                : "font-serif text-5xl leading-tight text-[#f4efe6]"
+                ? "font-serif text-4xl leading-tight text-[#f4efe6] opacity-40"
+                : "font-serif text-4xl leading-tight text-[#f4efe6]"
             }
             lang={card.language === "EthSL" ? "am" : "en"}
             style={card.language === "EthSL" ? { fontFamily: ETHIOPIC_FONT } : undefined}
@@ -542,52 +598,48 @@ export function PracticeScreen({
             {spoken}
           </p>
           {mode !== "result" ? (
-            <p className="mt-6 font-serif text-6xl text-[#e7c27a]" aria-live="polite">
+            <p className="mt-3 font-serif text-4xl text-[#e7c27a]" aria-live="polite">
               {cueText}
             </p>
           ) : null}
         </div>
+        {mode === "result" && result ? (
+          <section className="mt-3" aria-live="polite">
+            {result.notScored ? (
+              <p className="font-serif text-2xl text-[#f4efe6]">Not scored</p>
+            ) : (
+              <Timeline marks={result.marks} />
+            )}
+            <p className="mt-2 text-base text-[#f4efe6]">{result.text}</p>
+            {result.other ? <p className="mt-1 text-sm text-[#d9d3c7]">{result.other}</p> : null}
+            <p className="mt-1 text-sm text-[#e7c27a]">{result.tip}</p>
+            {result.chart ? <SignalChart chart={result.chart} /> : null}
+          </section>
+        ) : null}
+        </>
       ) : null}
-
-      {showPreview ? (
-        <div className="relative mt-6 overflow-hidden rounded-2xl bg-black">
-          <video
-            ref={videoRef}
-            className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
-            muted
-            playsInline
-            autoPlay
-            aria-hidden="true"
-          />
-          <canvas
-            ref={canvasRef}
-            width={640}
-            height={480}
-            className="block aspect-[4/3] w-full"
-            aria-label="Mirrored camera preview"
-          />
         </div>
-      ) : null}
-
-      {mode === "result" && result ? (
-        <section className="mt-6" aria-live="polite">
-          {result.notScored ? (
-            <p className="font-serif text-3xl text-[#f4efe6]">Not scored</p>
+        <div className="min-h-0">
+          {showPreview ? (
+            <canvas
+              ref={canvasRef}
+              width={640}
+              height={480}
+              className="block max-h-[420px] w-full rounded-2xl bg-black object-contain"
+              aria-label="Mirrored camera preview"
+            />
           ) : (
-            <Timeline marks={result.marks} />
+            <p className="text-sm text-[#c9c3b6]">The preview appears when the camera is on.</p>
           )}
-          <p className="mt-4 text-lg text-[#f4efe6]">{result.text}</p>
-          {result.other ? <p className="mt-2 text-sm text-[#d9d3c7]">{result.other}</p> : null}
-          <p className="mt-2 text-sm text-[#e7c27a]">{result.tip}</p>
-        </section>
-      ) : null}
+        </div>
+      </div>
 
       {failure ? (
         <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
       ) : null}
       {note && mode !== "retry" ? <p className="mt-4 text-sm text-[#e7c27a]">{note}</p> : null}
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="mt-2 flex flex-wrap gap-2">
         {blockText && card ? (
           <button
             type="button"
@@ -604,6 +656,15 @@ export function PracticeScreen({
             onClick={() => beginRound(card)}
           >
             Try again
+          </button>
+        ) : null}
+        {mode === "count" || mode === "sign" || mode === "result" ? (
+          <button
+            type="button"
+            className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+            onClick={showAllCards}
+          >
+            All cards
           </button>
         ) : null}
         {mode === "result" ? (

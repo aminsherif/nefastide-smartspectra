@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CameraTestScreen } from "./camera-test";
 import { ConsentGate } from "./consent-gate";
 import { HomeScreen } from "./home-screen";
+import { JudgeScreen } from "./judge-screen";
 import { LiveMirrorScreen } from "./live-mirror";
 import { PracticeScreen } from "./practice-screen";
 import { readPrefs, writePrefs, type Prefs } from "./prefs";
@@ -9,7 +10,9 @@ import { SettingsPanel } from "./settings-panel";
 
 export function BrowsUpApp() {
   const [prefs, setPrefs] = useState<Prefs>(() => readPrefs());
-  const [screen, setScreen] = useState<"home" | "settings" | "test" | "mirror" | "practice">("home");
+  const [screen, setScreen] = useState<"home" | "settings" | "test" | "mirror" | "practice" | "judge">(
+    "home",
+  );
   const [draftKey, setDraftKey] = useState("");
   const consented = prefs.adultConfirmed === true && prefs.cameraConsent === true;
 
@@ -18,10 +21,15 @@ export function BrowsUpApp() {
     writePrefs(next);
   }
 
+  if (screen === "judge") {
+    return <JudgeScreen onBack={() => setScreen("home")} />;
+  }
+
   if (!consented) {
     return (
       <ConsentGate
         onAccept={() => update({ ...prefs, adultConfirmed: true, cameraConsent: true })}
+        onJudge={() => setScreen("judge")}
       />
     );
   }
@@ -82,6 +90,7 @@ export function BrowsUpApp() {
       onCameraTest={() => setScreen("test")}
       onLiveMirror={() => setScreen("mirror")}
       onPractice={() => setScreen("practice")}
+      onJudge={() => setScreen("judge")}
     />
   );
 }

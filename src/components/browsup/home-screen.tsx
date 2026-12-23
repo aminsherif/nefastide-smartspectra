@@ -10,6 +10,7 @@ export function HomeScreen({
   onCameraTest,
   onLiveMirror,
   onPractice,
+  onJudge,
 }: {
   prefs: Prefs;
   draftKey: string;
@@ -17,6 +18,7 @@ export function HomeScreen({
   onCameraTest: () => void;
   onLiveMirror: () => void;
   onPractice: () => void;
+  onJudge: () => void;
 }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -26,10 +28,11 @@ export function HomeScreen({
       if (event.key === "c" || event.key === "C") onCameraTest();
       if (event.key === "l" || event.key === "L") onLiveMirror();
       if (event.key === "p" || event.key === "P") onPractice();
+      if (event.key === "j" || event.key === "J") onJudge();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onCameraTest, onLiveMirror, onPractice]);
+  }, [onCameraTest, onLiveMirror, onPractice, onJudge]);
 
   return (
     <Screen>
@@ -63,6 +66,14 @@ export function HomeScreen({
         Camera test
       </button>
       <p className="mt-2 text-sm text-[#c9c3b6]">Or press C.</p>
+      <button
+        type="button"
+        className="mt-4 w-fit rounded-full border border-[#f4efe6] px-5 py-2.5 text-sm font-medium text-[#f4efe6]"
+        onClick={onJudge}
+      >
+        Judge mode (no camera)
+      </button>
+      <p className="mt-2 text-sm text-[#c9c3b6]">Or press J. No camera and no API key.</p>
       <CameraMirror
         cameraId={prefs.cameraId}
         draftKey={draftKey}

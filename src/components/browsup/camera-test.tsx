@@ -15,6 +15,7 @@ import {
   toSavedResult,
 } from "@/camera/brow-test.mjs";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
+import { compactFrame, toSavedSample } from "@/judge/sample.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import {
   createGuardState,
@@ -134,6 +135,8 @@ export function CameraTestScreen({
   const guardStatusRef = useRef("ok");
   const qualityCodeRef = useRef<unknown>(null);
   const spokenRef = useRef("");
+  const recordRef = useRef(false);
+  const recordedRef = useRef<ReturnType<typeof compactFrame>[]>([]);
   const versionsRef = useRef({ app: "1.0.0", sdk: "" });
   const [running, setRunning] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -157,6 +160,8 @@ export function CameraTestScreen({
   const [liveBlocks, setLiveBlocks] = useState(0);
   const [blockReason, setBlockReason] = useState("");
   const [spoken, setSpoken] = useState("");
+  const [recordSample, setRecordSample] = useState(false);
+  const [recordedCount, setRecordedCount] = useState(0);
   const [result, setResult] = useState<Saved | null>(null);
   const [savedPath, setSavedPath] = useState("");
   const desktop = Boolean(window.browsup?.isDesktop);
@@ -164,6 +169,7 @@ export function CameraTestScreen({
   const highlightRef = useRef(highlightUsed);
   showNumbersRef.current = showNumbers;
   highlightRef.current = highlightUsed;
+  recordRef.current = recordSample;
 
   function attachStream(stream: unknown) {
     const video = videoRef.current;
@@ -211,6 +217,7 @@ export function CameraTestScreen({
     endedRef.current = ended;
     runningRef.current = false;
     setRunning(false);
+    setRecordedCount(recordedRef.current.length);
     try {
       await sessionRef.current?.stop();
     } catch {
@@ -449,6 +456,8 @@ export function CameraTestScreen({
       guardStatusRef.current = "ok";
       qualityCodeRef.current = null;
       spokenRef.current = "";
+      recordedRef.current = [];
+      setRecordedCount(0);
       setFailure(null);
       setLiveBlocks(0);
       setBlockReason("");
@@ -478,6 +487,13 @@ export function CameraTestScreen({
             if (frame.stable) samples.steadyFrames += 1;
           }
           noteGuard(frame.tMs, landmarksUsable(points, frame.reset), qualityCodeRef.current);
+          if (recordRef.current) {
+            recordedRef.current.push(compactFrame(frame.tMs, points));
+            if (recordedRef.current.length > 4000) {
+              recordedRef.current.splice(0, recordedRef.current.length - 4000);
+            }
+            if (recordedRef.current.length % 30 === 0) setRecordedCount(recordedRef.current.length);
+          }
           const elapsed = performance.now() - startedAtRef.current;
           const step = promptAt(elapsed);
           if (!step?.sampling) return;
@@ -553,6 +569,27 @@ export function CameraTestScreen({
       return;
     }
     setNote(saved?.message === "cancelled" ? "Not saved." : "The result was not saved.");
+  }
+
+  async function saveSample() {
+    const frames = recordedRef.current;
+    const last = frames.at(-1)?.tMs ?? 0;
+    const body = toSavedSample({
+      format: "browsup-sample-v1",
+      source: "recorded",
+      note: "These are face points and stay on this computer until shared. No video.",
+      sections: [
+        { id: "camera-test", title: "Camera test", kind: "mirror", startMs: 0, endMs: last + 1 },
+      ],
+      frames,
+    });
+    const saved = await window.browsup?.saveResult?.(body);
+    if (saved?.ok && saved.path) {
+      setSavedPath(saved.path);
+      setNote("");
+      return;
+    }
+    setNote(saved?.message === "cancelled" ? "Not saved." : "The sample was not saved.");
   }
 
   async function back() {
@@ -670,7 +707,20 @@ export function CameraTestScreen({
       {failure ? <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void back()} /> : null}
       {note ? <p className="mt-3 text-sm text-[#e7c27a]">{note}</p> : null}
 
-      <div className="mt-6 flex flex-wrap gap-3">
+      <label className="mt-4 flex items-start gap-3 text-sm text-[#f4efe6]">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={recordSample}
+          onChange={(event) => setRecordSample(event.target.checked)}
+        />
+        <span>
+          Record sample. Off unless you tick this. These are face points and stay on this computer
+          until shared. No video.
+          {recordedCount > 0 ? ` ${recordedCount} frames kept.` : ""}
+        </span>
+      </label>
+      <div className="mt-4 flex flex-wrap gap-3">
         {failure ? null : (
           <button
             type="button"
@@ -696,6 +746,14 @@ export function CameraTestScreen({
           disabled={!result || running}
         >
           Save results
+        </button>
+        <button
+          type="button"
+          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          onClick={() => void saveSample()}
+          disabled={recordedCount === 0 || running}
+        >
+          Save sample
         </button>
         <button
           type="button"

@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { toSavedResult } from "../src/camera/brow-test.mjs";
+import { toSavedSample } from "../src/judge/sample.mjs";
 import { readSavedKey, clearKey, hasSavedKey, saveKey } from "./key-vault.mjs";
 import { loadEnvFile } from "./load-env.mjs";
 import { CAMERA_PERMISSIONS_POLICY, allowPagePermission } from "./page-guard.mjs";
@@ -272,10 +273,12 @@ app.whenReady().then(async () => {
   });
   ipcMain.handle("browsup:save-result", async (event, payload) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
-    const body = toSavedResult(payload);
+    const sample =
+      payload && typeof payload === "object" && payload.format === "browsup-sample-v1";
+    const body = sample ? toSavedSample(payload) : toSavedResult(payload);
     const text = JSON.stringify(body, null, 2);
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const filename = `browsup-camera-test-${stamp}.json`;
+    const filename = sample ? `browsup-sample-${stamp}.json` : `browsup-camera-test-${stamp}.json`;
     let filePath = "";
     try {
       const choice = await dialog.showSaveDialog(mainWindow ?? undefined, {
