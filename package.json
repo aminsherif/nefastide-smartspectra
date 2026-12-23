@@ -1,7 +1,7 @@
 {
   "name": "browsup",
   "version": "1.0.0",
-  "description": "BrowsUp, a webcam practice mirror for American Sign Language and Ethiopian Sign Language that reads only the face",
+  "description": "SquintLens, a reading comfort tool that makes on-screen text larger when you squint or lean closer",
   "private": true,
   "sideEffects": false,
   "type": "module",

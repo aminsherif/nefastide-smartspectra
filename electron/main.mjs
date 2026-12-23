@@ -195,7 +195,7 @@ function createWindow(origin) {
     height: 800,
     minWidth: 360,
     minHeight: 640,
-    title: "BrowsUp",
+    title: "SquintLens",
     backgroundColor: "#0d171c",
     autoHideMenuBar: true,
     webPreferences: {
@@ -222,7 +222,7 @@ function createWindow(origin) {
     event.preventDefault();
   });
 
-  const fallback = `<!doctype html><html lang="en"><meta charset="utf-8"><title>BrowsUp</title><body style="margin:0;background:#141820;color:#f4efe6;font-family:Georgia,serif"><main style="max-width:36rem;padding:3rem"><h1>BrowsUp</h1><p>The page did not start. From the project folder, run npm start and leave this window open.</p></main></body></html>`;
+  const fallback = `<!doctype html><html lang="en"><meta charset="utf-8"><title>SquintLens</title><body style="margin:0;background:#141820;color:#f4efe6;font-family:Georgia,serif"><main style="max-width:36rem;padding:3rem"><h1>SquintLens</h1><p>The page did not start. From the project folder, run npm start and leave this window open.</p></main></body></html>`;
   if (!origin) {
     void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(fallback)}`);
   } else {

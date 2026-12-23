@@ -33,7 +33,7 @@ test("a recovered face clears the problem and says face found once", () => {
 
 test("the name, the live line, and the meters stay in the screens", () => {
   const wordmark = readFileSync(join(root, "src/components/browsup/screen.tsx"), "utf8");
-  assert.match(wordmark, /BrowsUp/);
+  assert.match(wordmark, /SquintLens/);
   assert.equal(wordmark.includes("Face practice mirror"), false);
   assert.match(wordmark, /above your mark/);
   assert.match(wordmark, /below your mark/);

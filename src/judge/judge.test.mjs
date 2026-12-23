@@ -44,7 +44,10 @@ test("the loader rejects a bad file and a picture", () => {
     loadSample({
       format: "browsup-sample-v1",
       sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 10 }],
-      frames: [{ tMs: 5, points: [] }, { tMs: 1, points: [] }],
+      frames: [
+        { tMs: 5, points: [] },
+        { tMs: 1, points: [] },
+      ],
     }).ok,
     false,
   );
@@ -96,17 +99,27 @@ test("judge mode does not ask for a camera, a key, or the network", () => {
     "src/judge/generate.mjs",
     "src/judge/play.mjs",
     "src/components/browsup/judge-screen.tsx",
+    "src/components/browsup/squint-judge.tsx",
+    "src/squint-engine/play.mjs",
+    "src/squint-engine/sample.mjs",
     "src/replay-main.tsx",
   ];
   for (const rel of files) {
     const text = readFileSync(join(root, rel), "utf8");
-    assert.equal(/getUserMedia|sessionKey|createFaceSession|@smartspectra|fetch\(/.test(text), false, rel);
+    assert.equal(
+      /getUserMedia|sessionKey|createFaceSession|@smartspectra|fetch\(/.test(text),
+      false,
+      rel,
+    );
   }
   const app = readFileSync(join(root, "src/components/browsup/browsup-app.tsx"), "utf8");
   const judgeAt = app.indexOf('screen === "judge"');
   const consentAt = app.indexOf("if (!consented)");
   assert.ok(judgeAt > -1 && consentAt > judgeAt);
-  assert.match(readFileSync(join(root, "src/components/browsup/consent-gate.tsx"), "utf8"), /Judge mode \(no camera\)/);
+  assert.match(
+    readFileSync(join(root, "src/components/browsup/consent-gate.tsx"), "utf8"),
+    /Judge mode \(no camera\)/,
+  );
 });
 
 test("the signal chart is one line, not a raw series or a grade", () => {
@@ -232,15 +245,23 @@ test("judge results stay up for four seconds and each section is real", () => {
   }
 
   const lost = views.filter((view) => view.sectionId === "not-scored");
-  const sawBlank = lost.some((view) => !view.points.some(Boolean) && view.line.includes("Sign now"));
-  const sawMessage = lost.some((view) => !view.points.some(Boolean) && view.line.includes("lost the face"));
+  const sawBlank = lost.some(
+    (view) => !view.points.some(Boolean) && view.line.includes("Sign now"),
+  );
+  const sawMessage = lost.some(
+    (view) => !view.points.some(Boolean) && view.line.includes("lost the face"),
+  );
   const sawReturn = lost.some(
-    (view) => view.points.some(Boolean) && view.line.includes("lost the face") && !view.line.startsWith("Not scored"),
+    (view) =>
+      view.points.some(Boolean) &&
+      view.line.includes("lost the face") &&
+      !view.line.startsWith("Not scored"),
   );
   const messageAt = lost.find((item) => item.line.includes("lost the face"));
   const sawRecovered = messageAt
     ? lost.some(
-        (view) => view.points.some(Boolean) && view.line.startsWith("Sign now") && view.tMs > messageAt.tMs,
+        (view) =>
+          view.points.some(Boolean) && view.line.startsWith("Sign now") && view.tMs > messageAt.tMs,
       )
     : false;
   assert.equal(sawBlank && sawMessage && sawReturn && sawRecovered, true);
@@ -250,7 +271,9 @@ test("judge results stay up for four seconds and each section is real", () => {
    * @param {string} sentence
    */
   function whyOf(id, sentence) {
-    return views.some((view) => view.sectionId === id && view.hero === sentence && view.why.length > 0);
+    return views.some(
+      (view) => view.sectionId === id && view.hero === sentence && view.why.length > 0,
+    );
   }
   assert.equal(whyOf("neutral", "YOU LIKE COFFEE."), true);
   assert.equal(whyOf("brows-up", "YOU LIKE COFFEE?"), true);
@@ -284,4 +307,3 @@ test("Space plays only when focus is not a button or link", () => {
   assert.match(screen, /SIMULATED SAMPLE|played\.label/);
   assert.match(screen, /fillText\("No face"/);
 });
-

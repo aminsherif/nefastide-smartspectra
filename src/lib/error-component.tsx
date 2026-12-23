@@ -23,7 +23,7 @@ export function AppErrorComponent({ error }: ErrorComponentProps) {
       role="alert"
     >
       <h1 ref={headingRef} tabIndex={-1} className="font-serif text-4xl text-ink">
-        BrowsUp
+        SquintLens
       </h1>
       <p className="mt-4 leading-relaxed text-[#d9d3c7]">
         This screen stopped. If a camera session was open, it was asked to stop.

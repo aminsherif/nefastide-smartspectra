@@ -12,6 +12,7 @@ const files = [
   "src/camera/face-session.test.mjs",
   "src/camera/brow-test.test.mjs",
   "src/face-engine/engine.test.mjs",
+  "src/squint-engine/engine.test.mjs",
   "src/mirror/sentence.test.mjs",
   "src/practice/round.test.mjs",
   "src/tracking/guard.test.mjs",

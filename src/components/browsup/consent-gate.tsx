@@ -21,12 +21,12 @@ export function ConsentGate({ onAccept, onJudge }: { onAccept: () => void; onJud
     <Screen>
       <Wordmark />
       <h1 ref={headingRef} tabIndex={-1} className="mt-3 font-serif text-4xl text-ink">
-        BrowsUp
+        SquintLens
       </h1>
       <p className="mt-4 leading-relaxed text-[#d9d3c7]">
-        This app is for adults. It is a webcam practice mirror for American Sign Language and
-        Ethiopian Sign Language. The face carries grammar, such as raised eyebrows for a yes or no
-        question. BrowsUp reads only the face. It does not judge hands, emotions, or health.
+        This app is for adults. SquintLens is a reading comfort tool. It can make on-screen text
+        larger when you squint or lean closer. It does not measure eyesight, diagnose vision, or
+        suggest treatment. The camera stays off until you agree below.
       </p>
       <form
         className="mt-8 flex flex-col gap-4"

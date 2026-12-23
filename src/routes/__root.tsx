@@ -1,7 +1,7 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "BrowsUp";
+const APP_NAME = "SquintLens";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -12,7 +12,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "A webcam practice mirror for learning American Sign Language and Ethiopian Sign Language that reads only the face.",
+          "SquintLens is a reading comfort tool. It can make on-screen text larger when you squint or lean closer. It does not diagnose vision.",
       },
       { name: "theme-color", content: "#141820" },
       { name: "color-scheme", content: "dark" },

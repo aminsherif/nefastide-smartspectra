@@ -108,13 +108,31 @@ test("mixed answers fill the confusion table and leave not scored out", () => {
   const list = buildPromptList();
   const trials = list.map((item, index) => {
     if (index < 4) {
-      return { id: item.id, prompt: item.signal, detected: null, notScored: true, detectionMs: null };
+      return {
+        id: item.id,
+        prompt: item.signal,
+        detected: null,
+        notScored: true,
+        detectionMs: null,
+      };
     }
     if (index === 4) {
-      return { id: item.id, prompt: item.signal, detected: "nod", notScored: false, detectionMs: 500 };
+      return {
+        id: item.id,
+        prompt: item.signal,
+        detected: "nod",
+        notScored: false,
+        detectionMs: 500,
+      };
     }
     if (index === 5) {
-      return { id: item.id, prompt: item.signal, detected: "up", notScored: false, detectionMs: 250 };
+      return {
+        id: item.id,
+        prompt: item.signal,
+        detected: "up",
+        notScored: false,
+        detectionMs: 250,
+      };
     }
     return {
       id: item.id,
@@ -238,7 +256,7 @@ test("one repeat replaces only the prompts that were not scored", () => {
   assert.equal(merged[1]?.notScored, false);
 });
 
-test("the self test screen is after consent and uses the shared watchdog", () => {
+test("the reading screen is after consent and camera screens use the shared watchdog", () => {
   const screen = readFileSync(join(root, "src/components/browsup/self-test-screen.tsx"), "utf8");
   const app = readFileSync(join(root, "src/components/browsup/browsup-app.tsx"), "utf8");
   const home = readFileSync(join(root, "src/components/browsup/home-screen.tsx"), "utf8");
@@ -249,11 +267,14 @@ test("the self test screen is after consent and uses the shared watchdog", () =>
   assert.match(screen, /observeReading/);
   assert.equal(screen.includes("100%"), false);
   assert.equal(screen.includes("getUserMedia"), false);
-  assert.match(home, /Self test/);
+  assert.match(home, /Read/);
+  assert.match(home, /Camera test/);
+  assert.match(home, /Settings/);
   const consentAt = app.indexOf("if (!consented)");
-  const selfAt = app.indexOf('screen === "selftest"');
-  assert.ok(consentAt > 0 && selfAt > consentAt);
+  const readAt = app.indexOf('screen === "reader"');
+  assert.ok(consentAt > 0 && readAt > consentAt);
   for (const file of [
+    "src/components/browsup/squint-reader.tsx",
     "src/components/browsup/practice-screen.tsx",
     "src/components/browsup/live-mirror.tsx",
     "src/components/browsup/camera-test.tsx",

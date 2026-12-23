@@ -2,18 +2,14 @@ import { useState } from "react";
 import { CameraTestScreen } from "./camera-test";
 import { ConsentGate } from "./consent-gate";
 import { HomeScreen } from "./home-screen";
-import { JudgeScreen } from "./judge-screen";
-import { LiveMirrorScreen } from "./live-mirror";
-import { PracticeScreen } from "./practice-screen";
 import { readPrefs, writePrefs, type Prefs } from "./prefs";
-import { SelfTestScreen } from "./self-test-screen";
 import { SettingsPanel } from "./settings-panel";
+import { SquintJudgeScreen } from "./squint-judge";
+import { SquintReaderScreen } from "./squint-reader";
 
 export function BrowsUpApp() {
   const [prefs, setPrefs] = useState<Prefs>(() => readPrefs());
-  const [screen, setScreen] = useState<
-    "home" | "settings" | "test" | "mirror" | "practice" | "selftest" | "judge"
-  >("home");
+  const [screen, setScreen] = useState<"home" | "settings" | "test" | "reader" | "judge">("reader");
   const [draftKey, setDraftKey] = useState("");
   const consented = prefs.adultConfirmed === true && prefs.cameraConsent === true;
 
@@ -23,7 +19,7 @@ export function BrowsUpApp() {
   }
 
   if (screen === "judge") {
-    return <JudgeScreen onBack={() => setScreen("home")} />;
+    return <SquintJudgeScreen onBack={() => setScreen("home")} />;
   }
 
   if (!consented) {
@@ -47,42 +43,6 @@ export function BrowsUpApp() {
     );
   }
 
-  if (screen === "practice") {
-    return (
-      <PracticeScreen
-        cameraId={prefs.cameraId}
-        draftKey={draftKey}
-        adultConfirmed={prefs.adultConfirmed}
-        cameraConsent={prefs.cameraConsent}
-        onBack={() => setScreen("home")}
-      />
-    );
-  }
-
-  if (screen === "selftest") {
-    return (
-      <SelfTestScreen
-        cameraId={prefs.cameraId}
-        draftKey={draftKey}
-        adultConfirmed={prefs.adultConfirmed}
-        cameraConsent={prefs.cameraConsent}
-        onBack={() => setScreen("home")}
-      />
-    );
-  }
-
-  if (screen === "mirror") {
-    return (
-      <LiveMirrorScreen
-        cameraId={prefs.cameraId}
-        draftKey={draftKey}
-        adultConfirmed={prefs.adultConfirmed}
-        cameraConsent={prefs.cameraConsent}
-        onBack={() => setScreen("home")}
-      />
-    );
-  }
-
   if (screen === "test") {
     return (
       <CameraTestScreen
@@ -95,15 +55,23 @@ export function BrowsUpApp() {
     );
   }
 
+  if (screen === "reader") {
+    return (
+      <SquintReaderScreen
+        cameraId={prefs.cameraId}
+        draftKey={draftKey}
+        adultConfirmed={prefs.adultConfirmed}
+        cameraConsent={prefs.cameraConsent}
+        onHome={() => setScreen("home")}
+      />
+    );
+  }
+
   return (
     <HomeScreen
-      prefs={prefs}
-      draftKey={draftKey}
       onSettings={() => setScreen("settings")}
       onCameraTest={() => setScreen("test")}
-      onLiveMirror={() => setScreen("mirror")}
-      onPractice={() => setScreen("practice")}
-      onSelfTest={() => setScreen("selftest")}
+      onRead={() => setScreen("reader")}
       onJudge={() => setScreen("judge")}
     />
   );

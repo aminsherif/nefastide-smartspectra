@@ -20,7 +20,12 @@ function pointAt(points, index) {
   if (!point || typeof point !== "object") return null;
   const x = /** @type {{ x?: unknown }} */ (point).x;
   const y = /** @type {{ y?: unknown }} */ (point).y;
-  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) {
+  if (
+    typeof x !== "number" ||
+    typeof y !== "number" ||
+    !Number.isFinite(x) ||
+    !Number.isFinite(y)
+  ) {
     return null;
   }
   return { x, y };
@@ -152,6 +157,54 @@ function readBrows(points) {
     innerLeft,
     innerRight,
   );
+}
+
+/**
+ * Eyelid opening and the outer-eye distance used by SquintLens.
+ * Landmark numbers follow the same mesh order as the camera test.
+ * They are not yet checked on a real face.
+ *
+ * Opening: distance between the upper and lower eyelid points, divided by
+ * eye width, then averaged.
+ * Left lids 159–145 over width 33–133. Right lids 386–374 over width 362–263.
+ * Outer eye distance is 33–263.
+ * @param {unknown} points
+ * @returns {{ openingRatio: number, outerEye: number, leftRatio: number, rightRatio: number } | null}
+ */
+export function measureEyeOpen(points) {
+  const leftOuter = pointAt(points, 33);
+  const leftInner = pointAt(points, 133);
+  const leftUpper = pointAt(points, 159);
+  const leftLower = pointAt(points, 145);
+  const rightOuter = pointAt(points, 362);
+  const rightInner = pointAt(points, 263);
+  const rightUpper = pointAt(points, 386);
+  const rightLower = pointAt(points, 374);
+  if (
+    !leftOuter ||
+    !leftInner ||
+    !leftUpper ||
+    !leftLower ||
+    !rightOuter ||
+    !rightInner ||
+    !rightUpper ||
+    !rightLower
+  ) {
+    return null;
+  }
+  const leftWidth = distance(leftOuter, leftInner);
+  const rightWidth = distance(rightOuter, rightInner);
+  const outerEye = distance(leftOuter, rightInner);
+  if (!(leftWidth > 0) || !(rightWidth > 0) || !(outerEye > 0)) return null;
+  const leftRatio = distance(leftUpper, leftLower) / leftWidth;
+  const rightRatio = distance(rightUpper, rightLower) / rightWidth;
+  if (!Number.isFinite(leftRatio) || !Number.isFinite(rightRatio)) return null;
+  return {
+    openingRatio: (leftRatio + rightRatio) / 2,
+    outerEye,
+    leftRatio,
+    rightRatio,
+  };
 }
 
 /**

@@ -36,7 +36,7 @@ export function Wordmark() {
   return (
     <p className="wordmark">
       <Mark />
-      <span>BrowsUp</span>
+      <span>SquintLens</span>
     </p>
   );
 }
