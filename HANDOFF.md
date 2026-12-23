@@ -22,7 +22,6 @@
 - No real camera, real face, or Windows machine has been run.
 - Judge mode's built-in file is still generated data from `src/judge/generate.mjs` (`src/judge/sample-data.json`). **Load sample** can play a recorded file, but no real face clip has been saved.
 - EthSL cards are drafts. No ASL or EthSL signer has reviewed the app.
-- `npm run build` and the desktop Vite build warn that a chunk is over 500 kB. The build still finishes.
 - No real screen reader (NVDA or Narrator) pass has been done. A 640×360 (200% of 1280×720) and 390×844 layout check found no horizontal overflow on Home, Judge mode, Live mirror, Practice, Self test, or Camera test (idle/generated states only).
 
 ## 3. What was never tested on a real camera

@@ -155,7 +155,19 @@ test("judge mode does not ask for a camera, a key, or the network", () => {
   ];
   for (const rel of files) {
     const text = readFileSync(join(root, rel), "utf8");
-    assert.equal(/getUserMedia|sessionKey|createFaceSession|@smartspectra|fetch\(/.test(text), false, rel);
+    assert.equal(/getUserMedia|sessionKey|createFaceSession|@smartspectra/.test(text), false, rel);
+    const fetches = text.match(/fetch\(/g) ?? [];
+    if (rel === "src/components/browsup/judge-screen.tsx") {
+      // Same-origin sample asset only. Judge mode still opens no camera, key, or API.
+      assert.deepEqual(fetches, ["fetch("]);
+      assert.match(text, /import sampleDataUrl from "@\/judge\/sample-data\.json\?url"/);
+      assert.match(text, /fetch\(sampleDataUrl,\s*\{[^}]*signal/);
+      assert.match(text, /new AbortController\(\)/);
+      assert.match(text, /Loading simulated sample…/);
+      assert.match(text, /Retry/);
+    } else {
+      assert.deepEqual(fetches, [], rel);
+    }
   }
   const app = readFileSync(join(root, "src/components/browsup/browsup-app.tsx"), "utf8");
   const judgeAt = app.indexOf('screen === "judge"');

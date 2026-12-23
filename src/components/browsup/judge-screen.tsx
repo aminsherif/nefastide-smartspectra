@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { spaceAction } from "@/judge/controls.mjs";
 import { runSample } from "@/judge/play.mjs";
-import sampleFile from "@/judge/sample-data.json";
+import sampleDataUrl from "@/judge/sample-data.json?url";
 import { loadSample, toSavedSample } from "@/judge/sample.mjs";
 import { meterMarks } from "@/mirror/sentence.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
@@ -199,9 +199,15 @@ function Meters({ meters }: { meters: Meters }) {
 }
 
 export function JudgeScreen({ onBack }: { onBack?: () => void }) {
-  const [sample, setSample] = useState<unknown>(sampleFile);
+  const [sample, setSample] = useState<unknown>(null);
   const [builtin, setBuiltin] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [builtinPhase, setBuiltinPhase] = useState<"loading" | "ready" | "error">("loading");
+  const [builtinError, setBuiltinError] = useState("");
+  const [builtinTick, setBuiltinTick] = useState(0);
+  const builtinCache = useRef<unknown>(null);
+  const inflightRef = useRef(false);
+  const activeRef = useRef(true);
   const played = useMemo(() => runSample(sample), [sample]);
   const views = useMemo(() => (played.ok ? (played.views as View[]) : []), [played]);
   const sections = useMemo(() => {
@@ -279,6 +285,67 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [sections, views, onBack]);
 
+  useEffect(() => {
+    if (builtinCache.current) {
+      if (activeRef.current) {
+        setSample(builtinCache.current);
+        setBuiltinPhase("ready");
+        setBuiltinError("");
+      }
+      return undefined;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    inflightRef.current = true;
+    let stopped = false;
+    if (activeRef.current) {
+      setBuiltinPhase("loading");
+      setBuiltinError("");
+    }
+    void (async () => {
+      try {
+        const response = await fetch(sampleDataUrl, { signal });
+        if (!response.ok) throw new Error("The simulated sample could not be loaded.");
+        let parsed: unknown;
+        try {
+          parsed = await response.json();
+        } catch {
+          throw new Error("The simulated sample is not valid JSON.");
+        }
+        const loaded = loadSample(parsed);
+        if (!loaded.ok) throw new Error(loaded.reason);
+        const prepared = runSample(loaded.sample);
+        if (!prepared.ok) {
+          throw new Error(prepared.reason || "The simulated sample could not be played.");
+        }
+        builtinCache.current = loaded.sample;
+        if (stopped || !activeRef.current) return;
+        setSample(loaded.sample);
+        setBuiltin(true);
+        setPlaying(false);
+        setIndex(0);
+        setBuiltinPhase("ready");
+        setBuiltinError("");
+      } catch (error) {
+        if (stopped || signal.aborted) return;
+        if (!activeRef.current) return;
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "The simulated sample could not be loaded.";
+        setBuiltinPhase("error");
+        setBuiltinError(message);
+      } finally {
+        if (!stopped) inflightRef.current = false;
+      }
+    })();
+    return () => {
+      stopped = true;
+      inflightRef.current = false;
+      controller.abort();
+    };
+  }, [builtinTick]);
+
   function jump(id: string) {
     const next = views.findIndex((item) => item.sectionId === id);
     if (next >= 0) setIndex(next);
@@ -296,11 +363,21 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
   }
 
   function useBuiltin() {
-    setSample(sampleFile);
-    setBuiltin(true);
     setLoadError("");
     setPlaying(false);
     setIndex(0);
+    activeRef.current = true;
+    setBuiltin(true);
+    if (builtinCache.current) {
+      setSample(builtinCache.current);
+      setBuiltinPhase("ready");
+      setBuiltinError("");
+      return;
+    }
+    setSample(null);
+    setBuiltinPhase("loading");
+    setBuiltinError("");
+    if (!inflightRef.current) setBuiltinTick((tick) => tick + 1);
   }
 
   async function onPick(event: ChangeEvent<HTMLInputElement>) {
@@ -322,6 +399,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
     setLoadError("");
     setPlaying(false);
     setIndex(0);
+    activeRef.current = false;
     setBuiltin(false);
     setSample(loaded.sample);
   }
@@ -481,6 +559,23 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
           </button>
         ) : null}
       </div>
+      {builtin && builtinPhase === "loading" ? (
+        <p role="status" className="mt-2 text-sm text-[#c9c3b6]">
+          Loading simulated sample…
+        </p>
+      ) : null}
+      {builtin && builtinPhase === "error" ? (
+        <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#e7c27a]">
+          <p>{builtinError}</p>
+          <button
+            type="button"
+            className="rounded-full border border-[#e7c27a] px-3 py-1 font-semibold text-[#e7c27a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+            onClick={useBuiltin}
+          >
+            Retry
+          </button>
+        </div>
+      ) : null}
       {loadError ? (
         <p role="alert" className="mt-2 text-sm text-[#e7c27a]">
           {loadError}
