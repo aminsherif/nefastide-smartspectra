@@ -678,6 +678,12 @@ export function CameraTestScreen({
         </div>
         <div className="flex min-h-0 flex-col">
           <p className="font-serif text-3xl leading-tight text-ink">{promptText}</p>
+          {!running && !result ? (
+            <p className="mt-1 text-sm leading-snug text-muted">
+              Sit about an arm's length from the webcam, with the light in front of your face, and keep
+              your eyes in the upper half of the frame.
+            </p>
+          ) : null}
           <p className="font-serif text-2xl text-accent">{clock(leftMs)}</p>
           {running && settle ? (
             <p className="text-xs text-muted">Settle, then hold. Samples start after that.</p>

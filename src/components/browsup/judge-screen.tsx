@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { spaceAction } from "@/judge/controls.mjs";
 import { runSample } from "@/judge/play.mjs";
 import sampleFile from "@/judge/sample-data.json";
-import { toSavedSample } from "@/judge/sample.mjs";
+import { loadSample, toSavedSample } from "@/judge/sample.mjs";
 import { meterMarks } from "@/mirror/sentence.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { useFocusHeading } from "./focus-heading";
@@ -186,15 +186,27 @@ function Meters({ meters }: { meters: Meters }) {
 }
 
 export function JudgeScreen({ onBack }: { onBack?: () => void }) {
-  const played = useMemo(() => runSample(sampleFile), []);
+  const [sample, setSample] = useState<unknown>(sampleFile);
+  const [builtin, setBuiltin] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const played = useMemo(() => runSample(sample), [sample]);
   const views = useMemo(() => (played.ok ? (played.views as View[]) : []), [played]);
-  const sections = useMemo(
-    () => (Array.isArray(sampleFile.sections) ? sampleFile.sections : []),
-    [],
-  );
+  const sections = useMemo(() => {
+    if (!sample || typeof sample !== "object" || !("sections" in sample)) return [];
+    const list = (sample as { sections?: unknown }).sections;
+    if (!Array.isArray(list)) return [];
+    return list.flatMap((item) => {
+      if (!item || typeof item !== "object") return [];
+      const id = (item as { id?: unknown }).id;
+      const title = (item as { title?: unknown }).title;
+      if (typeof id !== "string" || typeof title !== "string") return [];
+      return [{ id, title }];
+    });
+  }, [sample]);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const view = views[Math.min(index, Math.max(0, views.length - 1))];
   const label = played.label || "SIMULATED SAMPLE";
   const duration = played.ok ? played.durationMs : 0;
@@ -259,7 +271,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
   }
 
   function download() {
-    const body = toSavedSample(sampleFile);
+    const body = toSavedSample(sample);
     const blob = new Blob([JSON.stringify(body, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -267,6 +279,37 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
     link.download = "browsup-sample.json";
     link.click();
     URL.revokeObjectURL(url);
+  }
+
+  function useBuiltin() {
+    setSample(sampleFile);
+    setBuiltin(true);
+    setLoadError("");
+    setPlaying(false);
+    setIndex(0);
+  }
+
+  async function onPick(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch {
+      setLoadError("The file is not valid JSON.");
+      return;
+    }
+    const loaded = loadSample(parsed);
+    if (!loaded.ok) {
+      setLoadError(loaded.reason);
+      return;
+    }
+    setLoadError("");
+    setPlaying(false);
+    setIndex(0);
+    setBuiltin(false);
+    setSample(loaded.sample);
   }
 
   const headingRef = useFocusHeading();
@@ -366,6 +409,29 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         >
           Save sample
         </button>
+        <button
+          type="button"
+          className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+          onClick={() => fileRef.current?.click()}
+        >
+          Load sample
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          onChange={(event) => void onPick(event)}
+        />
+        {builtin ? null : (
+          <button
+            type="button"
+            className="rounded-full border border-[#f4efe6] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
+            onClick={useBuiltin}
+          >
+            Built-in sample
+          </button>
+        )}
         {onBack ? (
           <button
             type="button"
@@ -376,6 +442,11 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
           </button>
         ) : null}
       </div>
+      {loadError ? (
+        <p role="alert" className="mt-2 text-sm text-[#e7c27a]">
+          {loadError}
+        </p>
+      ) : null}
       <div className="mt-2 flex flex-wrap gap-1">
         {sections.map((item, number) => {
           const current = item.id === view?.sectionId;

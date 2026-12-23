@@ -184,26 +184,50 @@ export function CameraMirror({
     }
   }
 
+  const showPreview = !compact || live;
+
   return (
     <div className={compact ? "mt-4" : "mt-8"}>
-      <div className="relative overflow-hidden rounded-2xl bg-black">
-        <video
-          ref={videoRef}
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
-          muted
-          playsInline
-          autoPlay
-          aria-hidden="true"
-        />
-        <canvas
-          ref={canvasRef}
-          width={640}
-          height={480}
-          className={compact ? "block h-20 w-full object-cover" : "block aspect-[4/3] w-full"}
-          aria-label="Mirrored camera preview"
-        />
-      </div>
-      <p className="mt-2 text-sm text-[#c9c3b6]">
+      {compact ? (
+        <div className={live ? undefined : "sr-only"}>
+          <video
+            ref={videoRef}
+            className="pointer-events-none h-px w-px opacity-0"
+            muted
+            playsInline
+            autoPlay
+            aria-hidden="true"
+          />
+          {live ? (
+            <canvas
+              ref={canvasRef}
+              width={640}
+              height={480}
+              className="block h-28 w-auto max-w-full rounded-2xl object-contain"
+              aria-label="Mirrored camera preview"
+            />
+          ) : null}
+        </div>
+      ) : (
+        <div className="relative overflow-hidden rounded-2xl bg-black">
+          <video
+            ref={videoRef}
+            className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
+            muted
+            playsInline
+            autoPlay
+            aria-hidden="true"
+          />
+          <canvas
+            ref={canvasRef}
+            width={640}
+            height={480}
+            className="block aspect-[4/3] w-full"
+            aria-label="Mirrored camera preview"
+          />
+        </div>
+      )}
+      <p className={showPreview ? "mt-2 text-sm text-[#c9c3b6]" : "text-sm text-[#c9c3b6]"}>
         {live ? "Camera on." : "Camera off."}{" "}
         {talking == null ? "Talking: waiting." : talking ? "Talking: yes." : "Talking: no."}{" "}
         Measured frame rate: {fps.toFixed(1)}.

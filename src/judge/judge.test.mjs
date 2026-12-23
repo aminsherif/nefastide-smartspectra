@@ -28,6 +28,19 @@ test("a missing source is a simulated sample, and only recorded says recorded", 
   assert.equal("image" in saved, false);
 });
 
+test("loadSample labels a minimal recorded sample", () => {
+  const loaded = loadSample({
+    format: "browsup-sample-v1",
+    source: "recorded",
+    sections: [{ id: "a", title: "Recorded", kind: "mirror", startMs: 0, endMs: 10 }],
+    frames: [{ tMs: 0, points: [] }],
+  });
+  assert.equal(loaded.ok, true);
+  if (!loaded.ok) return;
+  assert.equal(loaded.sample.source, "recorded");
+  assert.equal(loaded.sample.label, "RECORDED SAMPLE");
+});
+
 test("the loader rejects a bad file and a picture", () => {
   assert.equal(loadSample(null).ok, false);
   assert.equal(loadSample({ format: "other" }).ok, false);

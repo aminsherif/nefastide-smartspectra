@@ -3,6 +3,7 @@ import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
+import { whyForSentence } from "@/judge/play.mjs";
 import { LOOKING_TEXT, announceLine, calibrationCue, meterMarks, mirrorAfterCalibration, sentenceFor } from "@/mirror/sentence.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import { landmarksUsable } from "@/tracking/guard.mjs";
@@ -426,6 +427,7 @@ export function LiveMirrorScreen({
       : mode === "retry"
         ? LOOKING_TEXT
         : prompt;
+  const why = mode === "live" && sentence ? whyForSentence(sentence) : "";
   const secondsLeft = Math.max(0, Math.ceil(leftMs / 1000));
 
   return (
@@ -440,6 +442,7 @@ export function LiveMirrorScreen({
       <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
         <div>
           <p className="hero">{headline}</p>
+          {why ? <p className="mt-2 max-w-xl text-base text-muted">{why}</p> : null}
           <p className="sr-only" aria-live="polite">
             {announced}
           </p>
