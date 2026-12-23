@@ -11,6 +11,7 @@ const files = [
   "src/signal-rate.test.mjs",
   "src/camera/face-session.test.mjs",
   "src/camera/brow-test.test.mjs",
+  "src/face-engine/engine.test.mjs",
   "electron/page-guard.test.mjs",
   "electron/session-policy.test.mjs",
   "electron/static-server.test.mjs",

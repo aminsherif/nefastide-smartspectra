@@ -1,0 +1,553 @@
+// @ts-check
+/**
+ * Deterministic face signals. Time comes from each frame. No clock, DOM, or SDK.
+ * Brow ratios come from geometry.mjs, the same copy the camera test uses.
+ */
+
+import { measurePose } from "./geometry.mjs";
+
+/** Brow signals must stay past the threshold this long before they count. */
+export const HOLD_MS = 250;
+
+/** Head reversals are counted only inside this window. */
+export const MOTION_WINDOW_MS = 1600;
+
+/** Movement below this fraction of the face axis is jitter, not a reversal. */
+export const MIN_REVERSAL = 0.035;
+
+/** When shake and nod both match, one must exceed the other by this factor. */
+export const CLEAR_MOTION_RATIO = 1.35;
+
+/** Personal setup has to cover this much time. */
+export const CALIBRATION_MS = 10_000;
+
+/** Samples required in each pose. */
+export const MIN_PHASE_SAMPLES = 5;
+
+/** Enter a brow state this far from neutral toward the pose. */
+export const ENTER_FRAC = 0.6;
+
+/** Leave a brow state only after it falls back to this fraction. */
+export const EXIT_FRAC = 0.35;
+
+/**
+ * Smallest pose gap that counts as separate from noise.
+ * Also used as a floor when the samples themselves are perfectly still.
+ */
+export const MIN_SEPARATION = 0.02;
+
+/** Eye opening below this fraction of the neutral opening is treated as closed. */
+const BLINK_OPEN_FRAC = 0.5;
+
+/** Head meter reaches 1 at this much of the face axis. */
+const METER_SPAN = 0.25;
+
+/**
+ * @typedef {"neutral" | "up" | "lowered" | "shake" | "nod" | "unknown"} FaceState
+ * @typedef {"neutral" | "up" | "lowered"} CalPhase
+ * @typedef {"up" | "lowered" | "shake" | "nod"} SignalName
+ * @typedef {"start" | "drop" | "end"} EventPhase
+ * @typedef {{
+ *   name: SignalName,
+ *   phase: EventPhase,
+ *   tMs: number,
+ *   startMs: number,
+ *   dropMs: number | null,
+ *   endMs: number | null,
+ * }} FaceEvent
+ * @typedef {{ up: number, lowered: number, shake: number, nod: number }} FaceMeters
+ * @typedef {{
+ *   state: FaceState,
+ *   meters: FaceMeters,
+ *   events: FaceEvent[],
+ *   reason: string,
+ * }} FaceOutput
+ * @typedef {{
+ *   tMs: number,
+ *   raiseRatio: number,
+ *   lowerRatio: number,
+ *   openingRatio: number,
+ * }} CalSample
+ * @typedef {{
+ *   neutralRaise: number,
+ *   upRaise: number,
+ *   loweredRaise: number,
+ *   neutralInner: number,
+ *   loweredInner: number,
+ *   neutralOpening: number,
+ * }} CalMedians
+ * @typedef {{
+ *   upEnter: number,
+ *   upExit: number,
+ *   lowRaiseEnter: number,
+ *   lowRaiseExit: number,
+ *   lowInnerEnter: number,
+ *   lowInnerExit: number,
+ * }} CalThresholds
+ * @typedef {{
+ *   ok: true,
+ *   reason: "",
+ *   medians: CalMedians,
+ *   noise: { raise: number, inner: number, opening: number },
+ *   thresholds: CalThresholds,
+ * } | { ok: false, reason: string }} CalResult
+ */
+
+/**
+ * @param {number[]} values
+ * @returns {number | null}
+ */
+function median(values) {
+  if (values.length === 0) return null;
+  const nums = values.slice().sort((a, b) => a - b);
+  const mid = Math.floor(nums.length / 2);
+  if (nums.length % 2 === 1) return nums[mid];
+  return (nums[mid - 1] + nums[mid]) / 2;
+}
+
+/**
+ * @param {number[]} values
+ * @param {number} med
+ */
+function mad(values, med) {
+  return median(values.map((value) => Math.abs(value - med))) ?? 0;
+}
+
+/**
+ * @param {number} value
+ */
+function clamp01(value) {
+  if (!Number.isFinite(value)) return 0;
+  if (value < 0) return 0;
+  if (value > 1) return 1;
+  return value;
+}
+
+/**
+ * @returns {FaceMeters}
+ */
+function zeroMeters() {
+  return { up: 0, lowered: 0, shake: 0, nod: 0 };
+}
+
+/**
+ * @param {CalSample[]} samples
+ * @param {(sample: CalSample) => number} pick
+ */
+function center(samples, pick) {
+  const values = samples.map(pick);
+  const med = median(values);
+  if (med == null) return null;
+  return { median: med, mad: mad(values, med) };
+}
+
+/**
+ * @param {number} pose
+ * @param {number} neutral
+ * @param {number} poseMad
+ * @param {number} neutralMad
+ * @param {boolean} expectLower
+ */
+function separated(pose, neutral, poseMad, neutralMad, expectLower) {
+  const gap = expectLower ? neutral - pose : pose - neutral;
+  const need = Math.max(Math.max(poseMad, neutralMad) * 2, MIN_SEPARATION);
+  return gap >= need;
+}
+
+/**
+ * @param {number} neutral
+ * @param {number} pose
+ * @param {number} frac
+ */
+function between(neutral, pose, frac) {
+  return neutral + (pose - neutral) * frac;
+}
+
+/**
+ * @param {{ tMs: number, pos: number }[]} samples
+ */
+function reversals(samples) {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const sample of samples) {
+    if (sample.pos < min) min = sample.pos;
+    if (sample.pos > max) max = sample.pos;
+  }
+  const range = samples.length ? max - min : 0;
+  let pivot = samples.length ? samples[0].pos : 0;
+  let dir = 0;
+  let count = 0;
+  for (let i = 1; i < samples.length; i += 1) {
+    const delta = samples[i].pos - pivot;
+    if (Math.abs(delta) < MIN_REVERSAL) continue;
+    const next = delta > 0 ? 1 : -1;
+    if (dir !== 0 && next !== dir) count += 1;
+    dir = next;
+    pivot = samples[i].pos;
+  }
+  return { count, range: Number.isFinite(range) ? range : 0 };
+}
+
+/**
+ * @param {SignalName} name
+ * @param {number} tMs
+ * @param {number} startMs
+ * @returns {FaceEvent}
+ */
+function startEvent(name, tMs, startMs) {
+  return { name, phase: "start", tMs, startMs, dropMs: null, endMs: null };
+}
+
+/**
+ * @param {SignalName} name
+ * @param {number} tMs
+ * @param {number} startMs
+ * @returns {FaceEvent[]}
+ */
+function releaseEvents(name, tMs, startMs) {
+  return [
+    { name, phase: "drop", tMs, startMs, dropMs: tMs, endMs: null },
+    { name, phase: "end", tMs, startMs, dropMs: tMs, endMs: tMs },
+  ];
+}
+
+/**
+ * @param {unknown} frame
+ */
+function readFrame(frame) {
+  if (!frame || typeof frame !== "object") return null;
+  const src = /** @type {{ tMs?: unknown, points?: unknown, stable?: unknown, reset?: unknown }} */ (
+    frame
+  );
+  if (typeof src.tMs !== "number" || !Number.isFinite(src.tMs)) return null;
+  return {
+    tMs: src.tMs,
+    points: src.points,
+    stable: src.stable === true,
+    reset: src.reset === true,
+  };
+}
+
+/**
+ * @returns {{
+ *   calibrate: (frame: unknown, phase: CalPhase) => boolean,
+ *   finishCalibration: () => CalResult,
+ *   push: (frame: unknown) => FaceOutput,
+ *   reset: () => void,
+ * }}
+ */
+export function createFaceEngine() {
+  /** @type {{ neutral: CalSample[], up: CalSample[], lowered: CalSample[] }} */
+  let samples = { neutral: [], up: [], lowered: [] };
+  let collecting = false;
+  /** @type {null | {
+   *   medians: CalMedians,
+   *   noise: { raise: number, inner: number, opening: number },
+   *   thresholds: CalThresholds,
+   * }} */
+  let profile = null;
+
+  /** @type {{ tMs: number, shake: number, nod: number }[]} */
+  let history = [];
+  /** @type {number | null} */
+  let lastT = null;
+  /** @type {{ raiseRatio: number, lowerRatio: number, openingRatio: number } | null} */
+  let heldBrows = null;
+
+  /** @type {{ kind: "up" | "lowered" | null, since: number, startMs: number, confirmed: boolean }} */
+  let brow = { kind: null, since: 0, startMs: 0, confirmed: false };
+  /** @type {{ kind: "shake" | "nod" | null, startMs: number }} */
+  let head = { kind: null, startMs: 0 };
+
+  function clearSamples() {
+    samples = { neutral: [], up: [], lowered: [] };
+    collecting = false;
+  }
+
+  /**
+   * @param {FaceEvent[]} events
+   */
+  function clearMotion(events) {
+    if (brow.confirmed && brow.kind) events.push(...releaseEvents(brow.kind, lastT ?? 0, brow.startMs));
+    if (head.kind) events.push(...releaseEvents(head.kind, lastT ?? 0, head.startMs));
+    history = [];
+    heldBrows = null;
+    lastT = null;
+    brow = { kind: null, since: 0, startMs: 0, confirmed: false };
+    head = { kind: null, startMs: 0 };
+  }
+
+  function reset() {
+    clearMotion([]);
+  }
+
+  /**
+   * @param {string} reason
+   * @returns {FaceOutput}
+   */
+  function unknown(reason) {
+    /** @type {FaceEvent[]} */
+    const events = [];
+    clearMotion(events);
+    return { state: "unknown", meters: zeroMeters(), events, reason };
+  }
+
+  /**
+   * @param {unknown} frame
+   * @param {CalPhase} phase
+   */
+  function calibrate(frame, phase) {
+    if (phase !== "neutral" && phase !== "up" && phase !== "lowered") return false;
+    const read = readFrame(frame);
+    if (!read || read.reset || !read.stable) return false;
+    const pose = measurePose(read.points);
+    if (!pose) return false;
+    if (!collecting) {
+      clearSamples();
+      profile = null;
+      collecting = true;
+      reset();
+    }
+    samples[phase].push({
+      tMs: read.tMs,
+      raiseRatio: pose.raiseRatio,
+      lowerRatio: pose.lowerRatio,
+      openingRatio: pose.openingRatio,
+    });
+    return true;
+  }
+
+  /**
+   * @returns {CalResult}
+   */
+  function finishCalibration() {
+    const neutral = samples.neutral;
+    const up = samples.up;
+    const lowered = samples.lowered;
+    const fail = (/** @type {string} */ reason) => {
+      clearSamples();
+      profile = null;
+      reset();
+      return /** @type {CalResult} */ ({ ok: false, reason });
+    };
+    if (neutral.length < MIN_PHASE_SAMPLES) {
+      return fail("Not enough neutral samples. Try again.");
+    }
+    if (up.length < MIN_PHASE_SAMPLES) return fail("Not enough brows-up samples. Try again.");
+    if (lowered.length < MIN_PHASE_SAMPLES) {
+      return fail("Not enough brows-lowered samples. Try again.");
+    }
+    const times = [...neutral, ...up, ...lowered].map((sample) => sample.tMs);
+    const span = Math.max(...times) - Math.min(...times);
+    if (!(span >= CALIBRATION_MS)) {
+      return fail("Calibration was shorter than 10 seconds. Try again.");
+    }
+    const neutralRaise = center(neutral, (sample) => sample.raiseRatio);
+    const upRaise = center(up, (sample) => sample.raiseRatio);
+    const loweredRaise = center(lowered, (sample) => sample.raiseRatio);
+    const neutralInner = center(neutral, (sample) => sample.lowerRatio);
+    const loweredInner = center(lowered, (sample) => sample.lowerRatio);
+    const neutralOpening = center(neutral, (sample) => sample.openingRatio);
+    if (
+      !neutralRaise ||
+      !upRaise ||
+      !loweredRaise ||
+      !neutralInner ||
+      !loweredInner ||
+      !neutralOpening
+    ) {
+      return fail("Not enough steady face samples. Try again.");
+    }
+    if (
+      !separated(
+        upRaise.median,
+        neutralRaise.median,
+        upRaise.mad,
+        neutralRaise.mad,
+        false,
+      )
+    ) {
+      return fail("Brows up did not separate from neutral noise. Try again.");
+    }
+    const innerOk = separated(
+      loweredInner.median,
+      neutralInner.median,
+      loweredInner.mad,
+      neutralInner.mad,
+      true,
+    );
+    const lidOk = separated(
+      loweredRaise.median,
+      neutralRaise.median,
+      loweredRaise.mad,
+      neutralRaise.mad,
+      true,
+    );
+    if (!innerOk || !lidOk) {
+      return fail(
+        innerOk !== lidOk
+          ? "Brows lowered needs a smaller inner-brow distance and a smaller brow-to-eyelid distance. Try again."
+          : "Brows lowered did not separate from neutral noise. Try again.",
+      );
+    }
+    /** @type {CalMedians} */
+    const medians = {
+      neutralRaise: neutralRaise.median,
+      upRaise: upRaise.median,
+      loweredRaise: loweredRaise.median,
+      neutralInner: neutralInner.median,
+      loweredInner: loweredInner.median,
+      neutralOpening: neutralOpening.median,
+    };
+    /** @type {CalThresholds} */
+    const thresholds = {
+      upEnter: between(medians.neutralRaise, medians.upRaise, ENTER_FRAC),
+      upExit: between(medians.neutralRaise, medians.upRaise, EXIT_FRAC),
+      lowRaiseEnter: between(medians.neutralRaise, medians.loweredRaise, ENTER_FRAC),
+      lowRaiseExit: between(medians.neutralRaise, medians.loweredRaise, EXIT_FRAC),
+      lowInnerEnter: between(medians.neutralInner, medians.loweredInner, ENTER_FRAC),
+      lowInnerExit: between(medians.neutralInner, medians.loweredInner, EXIT_FRAC),
+    };
+    const noise = {
+      raise: Math.max(neutralRaise.mad, upRaise.mad, loweredRaise.mad),
+      inner: Math.max(neutralInner.mad, loweredInner.mad),
+      opening: neutralOpening.mad,
+    };
+    profile = { medians, noise, thresholds };
+    clearSamples();
+    reset();
+    return { ok: true, reason: "", medians, noise, thresholds };
+  }
+
+  /**
+   * @param {number} raiseRatio
+   * @param {number} lowerRatio
+   * @param {CalThresholds} thresholds
+   * @param {"up" | "lowered" | null} confirmed
+   * @returns {"up" | "lowered" | null}
+   */
+  function rawBrow(raiseRatio, lowerRatio, thresholds, confirmed) {
+    const upOn =
+      confirmed === "up" ? raiseRatio >= thresholds.upExit : raiseRatio >= thresholds.upEnter;
+    const innerOn =
+      confirmed === "lowered"
+        ? lowerRatio <= thresholds.lowInnerExit
+        : lowerRatio <= thresholds.lowInnerEnter;
+    const lidOn =
+      confirmed === "lowered"
+        ? raiseRatio <= thresholds.lowRaiseExit
+        : raiseRatio <= thresholds.lowRaiseEnter;
+    const lowOn = innerOn && lidOn;
+    if (upOn && lowOn) return null;
+    if (lowOn) return "lowered";
+    if (upOn) return "up";
+    return null;
+  }
+
+  /**
+   * @param {unknown} frame
+   * @returns {FaceOutput}
+   */
+  function push(frame) {
+    const read = readFrame(frame);
+    if (!read) return unknown("missing-landmarks");
+    if (read.reset) return unknown("reset");
+    if (!read.stable) return unknown("unstable");
+    if (lastT != null && read.tMs < lastT) return unknown("time-reversed");
+    const pose = measurePose(read.points);
+    if (!pose) return unknown("missing-landmarks");
+    if (!profile) {
+      return { state: "unknown", meters: zeroMeters(), events: [], reason: "not-calibrated" };
+    }
+
+    const { medians, thresholds } = profile;
+    const closed =
+      pose.openingRatio < medians.neutralOpening * BLINK_OPEN_FRAC ||
+      (heldBrows != null && pose.openingRatio < heldBrows.openingRatio * 0.62);
+    /** @type {{ raiseRatio: number, lowerRatio: number, openingRatio: number }} */
+    let ratios;
+    if (closed && heldBrows) {
+      ratios = heldBrows;
+    } else if (closed) {
+      ratios = {
+        raiseRatio: medians.neutralRaise,
+        lowerRatio: medians.neutralInner,
+        openingRatio: medians.neutralOpening,
+      };
+      heldBrows = ratios;
+    } else {
+      ratios = {
+        raiseRatio: pose.raiseRatio,
+        lowerRatio: pose.lowerRatio,
+        openingRatio: pose.openingRatio,
+      };
+      heldBrows = ratios;
+    }
+
+    const upSpan = medians.upRaise - medians.neutralRaise;
+    const lowRaiseSpan = medians.neutralRaise - medians.loweredRaise;
+    const lowInnerSpan = medians.neutralInner - medians.loweredInner;
+    const meters = {
+      up: upSpan > 0 ? clamp01((ratios.raiseRatio - medians.neutralRaise) / upSpan) : 0,
+      lowered:
+        lowRaiseSpan > 0 && lowInnerSpan > 0
+          ? Math.min(
+              clamp01((medians.neutralRaise - ratios.raiseRatio) / lowRaiseSpan),
+              clamp01((medians.neutralInner - ratios.lowerRatio) / lowInnerSpan),
+            )
+          : 0,
+      shake: 0,
+      nod: 0,
+    };
+
+    history = history.filter((sample) => sample.tMs >= read.tMs - MOTION_WINDOW_MS);
+    history.push({ tMs: read.tMs, shake: pose.shakePos, nod: pose.nodPos });
+    const shake = reversals(history.map((sample) => ({ tMs: sample.tMs, pos: sample.shake })));
+    const nod = reversals(history.map((sample) => ({ tMs: sample.tMs, pos: sample.nod })));
+    meters.shake = clamp01(shake.range / METER_SPAN);
+    meters.nod = clamp01(nod.range / METER_SPAN);
+
+    const shakeOn = shake.count >= 2;
+    const nodOn = nod.count >= 2;
+    /** @type {"shake" | "nod" | null} */
+    let headKind = null;
+    if (shakeOn && nodOn) {
+      if (shake.range > nod.range * CLEAR_MOTION_RATIO) headKind = "shake";
+      else if (nod.range > shake.range * CLEAR_MOTION_RATIO) headKind = "nod";
+    } else if (shakeOn) headKind = "shake";
+    else if (nodOn) headKind = "nod";
+
+    const confirmed = brow.confirmed ? brow.kind : null;
+    const raw = rawBrow(ratios.raiseRatio, ratios.lowerRatio, thresholds, confirmed);
+
+    /** @type {FaceEvent[]} */
+    const events = [];
+    if (raw == null) {
+      if (brow.confirmed && brow.kind) events.push(...releaseEvents(brow.kind, read.tMs, brow.startMs));
+      brow = { kind: null, since: 0, startMs: 0, confirmed: false };
+    } else if (brow.kind !== raw) {
+      if (brow.confirmed && brow.kind) events.push(...releaseEvents(brow.kind, read.tMs, brow.startMs));
+      brow = { kind: raw, since: read.tMs, startMs: read.tMs, confirmed: false };
+    } else if (!brow.confirmed && read.tMs - brow.since >= HOLD_MS) {
+      brow.confirmed = true;
+      events.push(startEvent(raw, read.tMs, brow.startMs));
+    }
+
+    if (headKind !== head.kind) {
+      if (head.kind) events.push(...releaseEvents(head.kind, read.tMs, head.startMs));
+      if (headKind) {
+        head = { kind: headKind, startMs: read.tMs };
+        events.push(startEvent(headKind, read.tMs, read.tMs));
+      } else {
+        head = { kind: null, startMs: 0 };
+      }
+    }
+
+    lastT = read.tMs;
+    /** @type {FaceState} */
+    const state = head.kind ?? (brow.confirmed && brow.kind ? brow.kind : "neutral");
+    return { state, meters, events, reason: "" };
+  }
+
+  return { calibrate, finishCalibration, push, reset };
+}

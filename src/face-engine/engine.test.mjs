@@ -1,0 +1,546 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createFaceEngine, HOLD_MS, MOTION_WINDOW_MS } from "./engine.mjs";
+import { measureBrows, measurePose } from "./geometry.mjs";
+
+/**
+ * @typedef {{
+ *   browLift?: number,
+ *   pinch?: number,
+ *   lidDrop?: number,
+ *   shake?: number,
+ *   nod?: number,
+ *   scale?: number,
+ *   dx?: number,
+ *   dy?: number,
+ *   roll?: number,
+ * }} Pose
+ */
+
+const NOD_NEUTRAL = 70 / 120;
+
+/**
+ * @param {Pose} [opts]
+ */
+function makeFace(opts = {}) {
+  const browLift = opts.browLift ?? 0;
+  const pinch = opts.pinch ?? 0;
+  const lidDrop = opts.lidDrop ?? 0;
+  const shake = opts.shake ?? 0.5;
+  const nod = opts.nod ?? NOD_NEUTRAL;
+  const scale = opts.scale ?? 1;
+  const dx = opts.dx ?? 0;
+  const dy = opts.dy ?? 0;
+  const roll = opts.roll ?? 0;
+  const cos = Math.cos(roll);
+  const sin = Math.sin(roll);
+  /** @type {Record<number, [number, number]>} */
+  const raw = {
+    33: [0, 0],
+    133: [20, 0],
+    105: [10, -8 - browLift],
+    159: [10, -2 + lidDrop],
+    362: [70, 0],
+    263: [50, 0],
+    334: [60, -8 - browLift],
+    386: [60, -2 + lidDrop],
+    55: [16 + pinch, -6],
+    285: [44 - pinch, -6],
+    234: [-10, 10],
+    454: [80, 10],
+    10: [35, -50],
+    152: [35, 70],
+    1: [-10 + shake * 90, -50 + nod * 120],
+  };
+  const points = Array.from({ length: 455 }, () => ({ x: 0, y: 0 }));
+  for (const [key, pair] of Object.entries(raw)) {
+    const x = pair[0] - 35;
+    const y = pair[1] - 8;
+    points[Number(key)] = {
+      x: (x * cos - y * sin + 35) * scale + dx,
+      y: (x * sin + y * cos + 8) * scale + dy,
+    };
+  }
+  return points;
+}
+
+/**
+ * @param {number} tMs
+ * @param {Pose} [pose]
+ * @param {{ stable?: boolean, reset?: boolean, points?: unknown }} [flags]
+ */
+function frame(tMs, pose = {}, flags = {}) {
+  return {
+    tMs,
+    points: flags.points === undefined ? makeFace(pose) : flags.points,
+    stable: flags.stable !== false,
+    reset: flags.reset === true,
+  };
+}
+
+/**
+ * @param {import("./engine.mjs").createFaceEngine extends () => infer E ? E : never} engine
+ * @param {{ upLift?: number, lowLift?: number, pinch?: number, end?: number }} [adjust]
+ */
+function calibrate(engine, adjust = {}) {
+  const upLift = adjust.upLift ?? 8;
+  const lowLift = adjust.lowLift ?? -4;
+  const pinch = adjust.pinch ?? 8;
+  const end = adjust.end ?? 10_000;
+  /** @type {["neutral" | "up" | "lowered", number, Pose][]} */
+  const phases = [
+    ["neutral", 0, {}],
+    ["up", 3500, { browLift: upLift }],
+    ["lowered", 7000, { browLift: lowLift, pinch }],
+  ];
+  for (const [phase, start, pose] of phases) {
+    for (let i = 0; i <= 30; i += 1) {
+      const span = end - 7000;
+      const t = phase === "lowered" ? 7000 + (span * i) / 30 : start + i * 100;
+      engine.calibrate(frame(t, pose), phase);
+    }
+  }
+  return engine.finishCalibration();
+}
+
+/**
+ * @param {ReturnType<typeof createFaceEngine>} engine
+ * @param {Array<[number, number]>} samples
+ * @param {"shake" | "nod"} key
+ */
+function pushAxis(engine, samples, key) {
+  /** @type {ReturnType<typeof engine.push> | null} */
+  let last = null;
+  for (const [tMs, value] of samples) {
+    last = engine.push(frame(tMs, { [key]: value }));
+  }
+  return last;
+}
+
+function readyEngine() {
+  const engine = createFaceEngine();
+  const result = calibrate(engine);
+  assert.equal(result.ok, true, result.ok ? "" : result.reason);
+  return { engine, result };
+}
+
+test("brow and head measures ignore scale", () => {
+  const base = measurePose(makeFace());
+  const scaled = measurePose(makeFace({ scale: 3.5 }));
+  assert.ok(base && scaled);
+  assert.ok(Math.abs(base.raiseRatio - scaled.raiseRatio) < 1e-9);
+  assert.ok(Math.abs(base.lowerRatio - scaled.lowerRatio) < 1e-9);
+  assert.ok(Math.abs(base.shakePos - scaled.shakePos) < 1e-9);
+  assert.ok(Math.abs(base.nodPos - scaled.nodPos) < 1e-9);
+  assert.equal(measureBrows(makeFace({ scale: 2 }))?.raiseRatio, base.raiseRatio);
+});
+
+test("brow and head measures ignore position", () => {
+  const base = measurePose(makeFace());
+  const moved = measurePose(makeFace({ dx: 180, dy: -90 }));
+  assert.ok(base && moved);
+  assert.ok(Math.abs(base.raiseRatio - moved.raiseRatio) < 1e-9);
+  assert.ok(Math.abs(base.lowerRatio - moved.lowerRatio) < 1e-9);
+  assert.ok(Math.abs(base.shakePos - moved.shakePos) < 1e-9);
+  assert.ok(Math.abs(base.nodPos - moved.nodPos) < 1e-9);
+});
+
+test("brow and head measures ignore a small head roll", () => {
+  const base = measurePose(makeFace());
+  const rolled = measurePose(makeFace({ roll: (12 * Math.PI) / 180 }));
+  assert.ok(base && rolled);
+  assert.ok(Math.abs(base.raiseRatio - rolled.raiseRatio) < 1e-9);
+  assert.ok(Math.abs(base.lowerRatio - rolled.lowerRatio) < 1e-9);
+  assert.ok(Math.abs(base.openingRatio - rolled.openingRatio) < 1e-9);
+  assert.ok(Math.abs(base.shakePos - rolled.shakePos) < 1e-6);
+  assert.ok(Math.abs(base.nodPos - rolled.nodPos) < 1e-6);
+});
+
+test("a scaled, shifted, rolled face still reads as brows up", () => {
+  const { engine } = readyEngine();
+  const pose = { browLift: 8, scale: 2.2, dx: -40, dy: 25, roll: (8 * Math.PI) / 180 };
+  assert.notEqual(engine.push(frame(0, pose)).state, "up");
+  const held = engine.push(frame(HOLD_MS + 1, pose));
+  assert.equal(held.state, "up");
+  assert.ok(held.meters.up > 0.9);
+});
+
+test("brows up holds for 250 ms: 249 does not count and 251 does", () => {
+  const early = readyEngine().engine;
+  early.push(frame(0, { browLift: 8 }));
+  const at249 = early.push(frame(249, { browLift: 8 }));
+  assert.notEqual(at249.state, "up");
+  assert.equal(
+    at249.events.some((event) => event.phase === "start"),
+    false,
+  );
+
+  const late = readyEngine().engine;
+  late.push(frame(0, { browLift: 8 }));
+  const at251 = late.push(frame(251, { browLift: 8 }));
+  assert.equal(at251.state, "up");
+  const start = at251.events.find((event) => event.phase === "start");
+  assert.equal(start?.name, "up");
+  assert.equal(start?.startMs, 0);
+  assert.equal(start?.tMs, 251);
+});
+
+test("brows lowered holds for 250 ms and needs both movements", () => {
+  const { engine } = readyEngine();
+  const pose = { browLift: -4, pinch: 8 };
+  engine.push(frame(0, pose));
+  assert.notEqual(engine.push(frame(249, pose)).state, "lowered");
+  assert.equal(engine.push(frame(251, pose)).state, "lowered");
+});
+
+test("inner brows alone do not count as lowered", () => {
+  const { engine } = readyEngine();
+  engine.push(frame(0, { pinch: 8 }));
+  const out = engine.push(frame(400, { pinch: 8 }));
+  assert.notEqual(out.state, "lowered");
+  assert.equal(out.meters.lowered, 0);
+});
+
+test("a smaller brow-to-eyelid distance alone does not count as lowered", () => {
+  const { engine } = readyEngine();
+  engine.push(frame(0, { browLift: -4 }));
+  const out = engine.push(frame(400, { browLift: -4 }));
+  assert.notEqual(out.state, "lowered");
+  assert.equal(out.meters.lowered, 0);
+});
+
+test("a blink drops the upper eyelid and does not count as brows up", () => {
+  const { engine, result } = readyEngine();
+  assert.equal(result.ok, true);
+  const blink = makeFace({ lidDrop: 14 });
+  const raw = measurePose(blink);
+  assert.ok(raw);
+  assert.ok(result.ok);
+  assert.ok(raw.raiseRatio > result.thresholds.upEnter);
+  engine.push(frame(0, {}));
+  const out = engine.push(frame(300, {}, { points: blink }));
+  assert.notEqual(out.state, "up");
+  assert.ok(out.meters.up < 0.2);
+});
+
+test("hysteresis keeps brows up between the enter and exit cuts", () => {
+  const { engine } = readyEngine();
+  engine.push(frame(0, { browLift: 8 }));
+  assert.equal(engine.push(frame(251, { browLift: 8 })).state, "up");
+  const held = engine.push(frame(500, { browLift: 4 }));
+  assert.equal(held.state, "up");
+  const back = engine.push(frame(700, {}));
+  assert.equal(back.state, "neutral");
+  assert.equal(
+    back.events.some((event) => event.name === "up" && event.phase === "drop"),
+    true,
+  );
+});
+
+test("jitter inside the minimum movement is not a head shake", () => {
+  const { engine } = readyEngine();
+  const samples = [0, 80, 160, 240, 320, 400, 480, 560].map(
+    (tMs, index) => /** @type {[number, number]} */ ([tMs, index % 2 === 0 ? 0.5 : 0.51]),
+  );
+  const out = pushAxis(engine, samples, "shake");
+  assert.notEqual(out?.state, "shake");
+  assert.ok((out?.meters.shake ?? 1) < 0.2);
+});
+
+test("a slow head turn is not a shake", () => {
+  const { engine } = readyEngine();
+  /** @type {Array<[number, number]>} */
+  const samples = [];
+  for (let tMs = 0; tMs <= 2000; tMs += 100) {
+    samples.push([tMs, 0.4 + (0.35 * tMs) / 2000]);
+  }
+  const out = pushAxis(engine, samples, "shake");
+  assert.equal(out?.state, "neutral");
+  assert.ok((out?.meters.shake ?? 0) > 0.5);
+});
+
+test("one direction change is not a shake or a nod", () => {
+  const { engine } = readyEngine();
+  const shake = pushAxis(
+    engine,
+    [
+      [0, 0.5],
+      [200, 0.3],
+      [400, 0.7],
+    ],
+    "shake",
+  );
+  assert.notEqual(shake?.state, "shake");
+  const nod = pushAxis(
+    createFaceEngineAndCalibrate(),
+    [
+      [0, 0.4],
+      [200, 0.2],
+      [400, 0.65],
+    ],
+    "nod",
+  );
+  assert.notEqual(nod?.state, "nod");
+});
+
+test("two direction changes in the window are a shake", () => {
+  const { engine } = readyEngine();
+  const out = pushAxis(
+    engine,
+    [
+      [0, 0.5],
+      [200, 0.3],
+      [400, 0.7],
+      [600, 0.3],
+    ],
+    "shake",
+  );
+  assert.equal(out?.state, "shake");
+  assert.equal(out?.events.some((event) => event.name === "shake" && event.phase === "start"), true);
+});
+
+test("two direction changes in the window are a nod", () => {
+  const { engine } = readyEngine();
+  const out = pushAxis(
+    engine,
+    [
+      [0, 0.55],
+      [200, 0.3],
+      [400, 0.75],
+      [600, 0.35],
+    ],
+    "nod",
+  );
+  assert.equal(out?.state, "nod");
+});
+
+test("shake and nod together cancel when neither is clearly larger", () => {
+  const { engine } = readyEngine();
+  const values = [0.5, 0.3, 0.7, 0.3];
+  const last = values.map((value, index) =>
+    engine.push(frame(index * 200, { shake: value, nod: NOD_NEUTRAL + (value - 0.5) })),
+  );
+  const out = last[last.length - 1];
+  assert.equal(out.state, "neutral");
+  assert.notEqual(out.state, "shake");
+  assert.notEqual(out.state, "nod");
+});
+
+test("a clearly larger shake wins over a nod", () => {
+  const { engine } = readyEngine();
+  const shake = [0.5, 0.2, 0.85, 0.2];
+  const nod = [0.58, 0.5, 0.66, 0.5];
+  const outs = shake.map((value, index) =>
+    engine.push(frame(index * 200, { shake: value, nod: nod[index] })),
+  );
+  assert.equal(outs[outs.length - 1].state, "shake");
+});
+
+test("a clearly larger nod wins over a shake", () => {
+  const { engine } = readyEngine();
+  const nod = [0.5, 0.2, 0.85, 0.2];
+  const shake = [0.5, 0.42, 0.58, 0.42];
+  const outs = nod.map((value, index) =>
+    engine.push(frame(index * 200, { nod: value, shake: shake[index] })),
+  );
+  assert.equal(outs[outs.length - 1].state, "nod");
+});
+
+test("the 1.6 second window keeps a reversal on the edge and drops it 1 ms later", () => {
+  const { engine } = readyEngine();
+  const samples = [
+    [0, 0.5],
+    [100, 0.3],
+    [200, 0.7],
+    [300, 0.3],
+    [MOTION_WINDOW_MS, 0.3],
+  ];
+  const onEdge = pushAxis(
+    engine,
+    samples.map((sample) => /** @type {[number, number]} */ ([sample[0], sample[1]])),
+    "shake",
+  );
+  assert.equal(onEdge?.state, "shake");
+  const past = engine.push(frame(MOTION_WINDOW_MS + 1, { shake: 0.3 }));
+  assert.notEqual(past.state, "shake");
+});
+
+test("calibration stores medians and puts thresholds between the poses", () => {
+  const { result } = readyEngine();
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.ok(result.thresholds.upEnter > result.medians.neutralRaise);
+  assert.ok(result.thresholds.upEnter < result.medians.upRaise);
+  assert.ok(result.thresholds.upExit > result.medians.neutralRaise);
+  assert.ok(result.thresholds.upExit < result.thresholds.upEnter);
+  assert.ok(result.thresholds.lowInnerEnter < result.medians.neutralInner);
+  assert.ok(result.thresholds.lowInnerEnter > result.medians.loweredInner);
+  assert.ok(result.thresholds.lowRaiseEnter < result.medians.neutralRaise);
+  assert.ok(result.thresholds.lowRaiseEnter > result.medians.loweredRaise);
+  assert.equal(result.reason, "");
+});
+
+test("calibration shorter than 10 seconds fails and does not pretend", () => {
+  const engine = createFaceEngine();
+  const result = calibrate(engine, { end: 9000 });
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.match(result.reason, /10 seconds/);
+  assert.match(result.reason, /Try again/);
+  const later = engine.push(frame(0, { browLift: 8 }));
+  assert.equal(later.state, "unknown");
+  assert.equal(later.reason, "not-calibrated");
+  assert.notEqual(later.state, "up");
+});
+
+test("calibration fails when brows up stay inside the noise", () => {
+  const engine = createFaceEngine();
+  const result = calibrate(engine, { upLift: 0.2 });
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.match(result.reason, /Brows up/);
+  assert.match(result.reason, /Try again/);
+  assert.equal(engine.push(frame(300, { browLift: 8 })).state, "unknown");
+});
+
+test("calibration fails when brows lowered move only one way", () => {
+  const engine = createFaceEngine();
+  const result = calibrate(engine, { lowLift: 0, pinch: 8 });
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.match(result.reason, /both|inner-brow|eyelid/i);
+  assert.match(result.reason, /Try again/);
+  const retry = calibrate(engine);
+  assert.equal(retry.ok, true);
+});
+
+test("reset clears motion history so a partial shake cannot finish", () => {
+  const { engine } = readyEngine();
+  engine.push(frame(0, { shake: 0.5 }));
+  engine.push(frame(200, { shake: 0.3 }));
+  const cleared = engine.push(frame(400, { shake: 0.7 }, { reset: true }));
+  assert.equal(cleared.state, "unknown");
+  assert.equal(cleared.reason, "reset");
+  const after = pushAxis(
+    engine,
+    [
+      [600, 0.7],
+      [800, 0.3],
+    ],
+    "shake",
+  );
+  assert.notEqual(after?.state, "shake");
+  const again = pushAxis(
+    engine,
+    [
+      [1000, 0.5],
+      [1200, 0.3],
+      [1400, 0.7],
+      [1600, 0.3],
+    ],
+    "shake",
+  );
+  assert.equal(again?.state, "shake");
+});
+
+test("unstable or missing landmarks are unknown and clear the motion history", () => {
+  const { engine } = readyEngine();
+  engine.push(frame(0, { shake: 0.5 }));
+  engine.push(frame(200, { shake: 0.3 }));
+  const unstable = engine.push(frame(400, { shake: 0.7 }, { stable: false }));
+  assert.equal(unstable.state, "unknown");
+  assert.equal(unstable.reason, "unstable");
+  const missing = engine.push(frame(500, {}, { points: [] }));
+  assert.equal(missing.state, "unknown");
+  assert.equal(missing.reason, "missing-landmarks");
+  const tail = pushAxis(
+    engine,
+    [
+      [700, 0.7],
+      [900, 0.3],
+    ],
+    "shake",
+  );
+  assert.notEqual(tail?.state, "shake");
+});
+
+test("different frame rates agree on the hold and on a shake", () => {
+  /**
+   * @param {number} step
+   */
+  function holdResult(step) {
+    const engine = readyEngine().engine;
+    let early = false;
+    let late = false;
+    for (let tMs = 0; tMs <= 400; tMs += step) {
+      const state = engine.push(frame(tMs, { browLift: 8 })).state;
+      if (tMs < HOLD_MS && state === "up") early = true;
+      if (tMs >= HOLD_MS && state === "up") late = true;
+    }
+    return { early, late };
+  }
+  const fine = holdResult(40);
+  const coarse = holdResult(100);
+  assert.equal(fine.early, false);
+  assert.equal(coarse.early, false);
+  assert.equal(fine.late, true);
+  assert.equal(coarse.late, true);
+
+  /**
+   * @param {number} step
+   */
+  function shakeResult(step) {
+    const engine = readyEngine().engine;
+    const stops = [0.5, 0.3, 0.7, 0.3, 0.7];
+    /** @type {ReturnType<typeof engine.push> | null} */
+    let last = null;
+    for (let tMs = 0; tMs <= 800; tMs += step) {
+      const index = Math.min(stops.length - 1, Math.floor(tMs / 200));
+      last = engine.push(frame(tMs, { shake: stops[index] }));
+    }
+    return last?.state;
+  }
+  assert.equal(shakeResult(40), "shake");
+  assert.equal(shakeResult(100), "shake");
+});
+
+test("a finished brow signal reports start, drop, and end times", () => {
+  const { engine } = readyEngine();
+  engine.push(frame(0, { browLift: 8 }));
+  const started = engine.push(frame(251, { browLift: 8 }));
+  const start = started.events.find((event) => event.phase === "start");
+  assert.ok(start);
+  assert.equal(start?.startMs, 0);
+  assert.equal(start?.dropMs, null);
+  assert.equal(start?.endMs, null);
+  const done = engine.push(frame(800, {}));
+  const drop = done.events.find((event) => event.phase === "drop");
+  const end = done.events.find((event) => event.phase === "end");
+  assert.equal(drop?.startMs, 0);
+  assert.equal(drop?.dropMs, 800);
+  assert.equal(end?.endMs, 800);
+  assert.equal(end?.tMs, 800);
+  assert.equal(done.state, "neutral");
+});
+
+test("meters stay between 0 and 1", () => {
+  const { engine } = readyEngine();
+  const outputs = [
+    engine.push(frame(0, {})),
+    engine.push(frame(100, { browLift: 20, pinch: 10 })),
+    engine.push(frame(200, { browLift: -8, pinch: 10, shake: 0.1, nod: 0.9 })),
+  ];
+  for (const out of outputs) {
+    for (const value of Object.values(out.meters)) {
+      assert.ok(value >= 0 && value <= 1);
+    }
+  }
+  assert.equal(outputs[0].state, "neutral");
+});
+
+/**
+ * @returns {ReturnType<typeof createFaceEngine>}
+ */
+function createFaceEngineAndCalibrate() {
+  return readyEngine().engine;
+}

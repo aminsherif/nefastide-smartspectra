@@ -1,6 +1,8 @@
 // @ts-check
 import { classifySdkError } from "../stability-gate.mjs";
 
+export { measureBrows } from "../face-engine/geometry.mjs";
+
 /** Full camera test length. */
 export const TEST_MS = 180_000;
 
@@ -52,80 +54,6 @@ export function promptAt(elapsedMs) {
     text: step.text,
     sampling: into >= SETTLE_MS,
     settleLeftMs: Math.max(0, SETTLE_MS - into),
-  };
-}
-
-/**
- * @param {unknown} points
- * @param {number} index
- * @returns {{ x: number, y: number } | null}
- */
-function pointAt(points, index) {
-  if (!Array.isArray(points) || index < 0 || index >= points.length) return null;
-  const point = points[index];
-  if (!point || typeof point !== "object") return null;
-  const x = /** @type {{ x?: unknown }} */ (point).x;
-  const y = /** @type {{ y?: unknown }} */ (point).y;
-  if (
-    typeof x !== "number" ||
-    typeof y !== "number" ||
-    !Number.isFinite(x) ||
-    !Number.isFinite(y)
-  ) {
-    return null;
-  }
-  return { x, y };
-}
-
-/**
- * @param {{ x: number, y: number }} a
- * @param {{ x: number, y: number }} b
- */
-function distance(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-
-/**
- * Brow raise is the brow-to-upper-eyelid distance divided by eye width, averaged over both eyes.
- * Brow lowering is the inner-brow distance divided by the outer-eye distance.
- * Returns null when any point is missing. Landmark numbers must be checked on a real face.
- * @param {unknown} points
- * @returns {{ raiseRatio: number, lowerRatio: number } | null}
- */
-export function measureBrows(points) {
-  const leftOuter = pointAt(points, 33);
-  const leftInner = pointAt(points, 133);
-  const leftBrow = pointAt(points, 105);
-  const leftLid = pointAt(points, 159);
-  const rightOuter = pointAt(points, 362);
-  const rightInner = pointAt(points, 263);
-  const rightBrow = pointAt(points, 334);
-  const rightLid = pointAt(points, 386);
-  const innerLeft = pointAt(points, 55);
-  const innerRight = pointAt(points, 285);
-  if (
-    !leftOuter ||
-    !leftInner ||
-    !leftBrow ||
-    !leftLid ||
-    !rightOuter ||
-    !rightInner ||
-    !rightBrow ||
-    !rightLid ||
-    !innerLeft ||
-    !innerRight
-  ) {
-    return null;
-  }
-  const leftEye = distance(leftOuter, leftInner);
-  const rightEye = distance(rightOuter, rightInner);
-  const outerEye = distance(leftOuter, rightInner);
-  if (!(leftEye > 0) || !(rightEye > 0) || !(outerEye > 0)) return null;
-  const leftRaise = distance(leftBrow, leftLid) / leftEye;
-  const rightRaise = distance(rightBrow, rightLid) / rightEye;
-  return {
-    raiseRatio: (leftRaise + rightRaise) / 2,
-    lowerRatio: distance(innerLeft, innerRight) / outerEye,
   };
 }
 
