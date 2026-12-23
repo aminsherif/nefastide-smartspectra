@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+@theme {
+  --color-paper: #141820;
+  --color-panel: #1c1814;
+  --color-ink: #f7f3ea;
+  --color-muted: #d5cdc1;
+  --color-accent: #e8c37a;
+  --color-accent-ink: #1a1408;
+  --color-line: #8d7f6c;
+  --color-track: #2c2822;
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-serif: ui-serif, Georgia, serif;
+}
+
 button,
 [role="button"] {
   cursor: pointer;
@@ -8,11 +21,78 @@ button,
 body {
   margin: 0;
   min-height: 100vh;
-  background: #141820;
-  color: #f4efe6;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
 }
 
-h1 {
-  font-family: ui-serif, Georgia, serif;
+h1,
+.hero,
+.instruction {
+  font-family: var(--font-serif);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.hero {
+  font-size: clamp(2.6rem, 5.5vw, 4.6rem);
+  line-height: 1.02;
+  color: var(--color-ink);
+}
+
+.instruction {
+  font-size: clamp(2.7rem, 6vw, 4.4rem);
+  line-height: 1.02;
+  color: var(--color-ink);
+}
+
+.camera-screen {
+  margin-inline: auto;
+  display: flex;
+  width: 100%;
+  max-width: 1280px;
+  min-height: 100dvh;
+  flex-direction: column;
+  padding: 0.5rem 1rem 0.75rem;
+}
+
+@media (min-width: 1024px) and (min-height: 640px) {
+  .camera-screen {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+}
+
+input[type="checkbox"] {
+  accent-color: var(--color-accent);
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

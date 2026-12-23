@@ -55,7 +55,7 @@ function ramp(elapsed, keys) {
  * @param {number} tMs
  * @param {number} seed
  */
-function breathe(tMs, seed) {
+function liveliness(tMs, seed) {
   return {
     brow: 0.35 * Math.sin(tMs / 280 + seed * 0.2),
     pinch: 0.2 * Math.sin(tMs / 340 + seed * 0.5),
@@ -290,7 +290,7 @@ function poseAt(tMs, sections, seed) {
   };
   if (!section) return { blank: true, pose: sway };
   const elapsed = tMs - section.startMs;
-  const life = breathe(tMs, seed);
+  const life = liveliness(tMs, seed);
   if (section.id === "calibration") {
     return {
       blank: false,

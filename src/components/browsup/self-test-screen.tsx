@@ -17,11 +17,11 @@ import {
   shufflePrompts,
   toSelfTestExport,
 } from "@/self-test/score.mjs";
+import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import {
   freshCardScore,
   landmarksUsable,
-  problemAnnouncement,
   roundElapsed,
   startRoundClock,
   stepRoundClock,
@@ -35,6 +35,7 @@ import {
 } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
+import { useFocusHeading } from "./focus-heading";
 import { Wordmark } from "./screen";
 
 type Mode = "idle" | "calibrate" | "retry" | "intro" | "run" | "repeat" | "result";
@@ -143,6 +144,7 @@ export function SelfTestScreen({
   const [scoredCount, setScoredCount] = useState(0);
   const [report, setReport] = useState<Report | null>(null);
   const [savedPath, setSavedPath] = useState("");
+  const headingRef = useFocusHeading();
   const desktop = Boolean(window.browsup?.isDesktop);
 
   function setPhase(next: Mode) {
@@ -180,9 +182,9 @@ export function SelfTestScreen({
     blockRef.current = reason;
     setBlockText(reason);
     if (resetEngine) engineRef.current.reset();
-    const say = problemAnnouncement(spokenRef.current, reason);
+    const say = trackingLiveLine(spokenRef.current, true, reason);
     if (say.speak) {
-      spokenRef.current = say.previous;
+      spokenRef.current = say.text;
       setSpoken(say.text);
     }
   }
@@ -191,7 +193,9 @@ export function SelfTestScreen({
     if (!blockRef.current) return;
     blockRef.current = "";
     setBlockText("");
-    spokenRef.current = "";
+    const next = trackingLiveLine(spokenRef.current, false, "");
+    spokenRef.current = next.text;
+    if (next.speak) setSpoken(FACE_FOUND);
   }
 
   function startPromptClock() {
@@ -225,9 +229,22 @@ export function SelfTestScreen({
     else trialsRef.current.push(trial);
   }
 
+  function releaseCamera() {
+    runningRef.current = false;
+    setRunning(false);
+    streamRef.current = null;
+    const video = videoRef.current;
+    if (video) {
+      video.pause();
+      video.srcObject = null;
+    }
+    void sessionRef.current?.stop();
+  }
+
   function showResults(trials: Trial[]) {
     setReport(scoreTrials(trials));
     setPhase("result");
+    releaseCamera();
   }
 
   function finishPass() {
@@ -634,7 +651,13 @@ export function SelfTestScreen({
   }
 
   return (
-    <main className="relative mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-[1024px] flex-col overflow-hidden px-4 py-3">
+    <main
+      className={
+        mode === "result"
+          ? "mx-auto flex min-h-screen w-full max-w-[1100px] flex-col px-5 py-4"
+          : "relative mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-[1100px] flex-col overflow-hidden px-4 py-3"
+      }
+    >
       <video
         ref={videoRef}
         className="pointer-events-none absolute h-px w-px opacity-0"
@@ -649,8 +672,14 @@ export function SelfTestScreen({
         </p>
       ) : null}
       <Wordmark />
-      <h1 className="font-serif text-2xl tracking-tight text-[#f4efe6]">Self test</h1>
-      <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
+      <h1 ref={headingRef} tabIndex={-1} className="font-serif text-2xl text-ink">
+        Self test
+      </h1>
+      <div
+        className={
+          mode === "result" ? "mt-3" : running ? "mt-2 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2" : "mt-2 min-h-0 flex-1"
+        }
+      >
         <div className="min-h-0 overflow-y-auto pr-1">
           {mode === "calibrate" && running ? (
             <div className="mt-4">
@@ -677,8 +706,8 @@ export function SelfTestScreen({
               <p className="text-sm text-[#c9c3b6]">
                 Prompt {promptNo} of {promptTotal}
               </p>
-              <p className="mt-2 font-serif text-4xl text-[#f4efe6]">{instruction}</p>
-              <p className="mt-3 font-serif text-4xl text-[#e7c27a]" aria-live="polite">
+              <p className="instruction">{instruction}</p>
+              <p className="mt-2 font-serif text-2xl text-accent" aria-live="polite">
                 {paused ? "Paused" : cue}
               </p>
               {blockText ? <p className="mt-3 text-lg text-[#f4efe6]">{blockText}</p> : null}
@@ -758,6 +787,7 @@ export function SelfTestScreen({
             </section>
           ) : null}
         </div>
+        {mode === "result" ? null : (
         <div className="min-h-0">
           {running ? (
             <canvas
@@ -765,12 +795,13 @@ export function SelfTestScreen({
               width={640}
               height={480}
               className="block max-h-[420px] w-full rounded-2xl bg-black object-contain"
-              aria-label="Mirrored camera preview"
+              aria-label="Mirrored camera preview. Not a saved photo."
             />
           ) : (
-            <p className="text-sm text-[#c9c3b6]">The preview appears when the camera is on.</p>
+            <p className="text-sm text-muted">The preview appears when the camera is on.</p>
           )}
         </div>
+        )}
       </div>
       {failure ? (
         <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />

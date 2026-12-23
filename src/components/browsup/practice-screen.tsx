@@ -5,12 +5,12 @@ import { calibrationCue, meterMarks, mirrorAfterCalibration } from "@/mirror/sen
 import { ASL_NOTE, DRAFT_BADGE, cardsFor } from "@/practice/cards.mjs";
 import { SIGN_MS, roundCue, summarizeRound } from "@/practice/round.mjs";
 import { shapeSignalChart } from "@/practice/signal-chart.mjs";
+import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import {
   freshCardScore,
   landmarksUsable,
   practiceOutcome,
-  problemAnnouncement,
   roundElapsed,
   startRoundClock,
 } from "@/tracking/guard.mjs";
@@ -24,6 +24,7 @@ import {
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
 import { SignalChart } from "./signal-chart";
+import { useFocusHeading } from "./focus-heading";
 import { Wordmark } from "./screen";
 
 const ETHIOPIC_FONT =
@@ -93,6 +94,7 @@ export function PracticeScreen({
   const [result, setResult] = useState<Summary | null>(null);
   const [blockText, setBlockText] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const headingRef = useFocusHeading();
   const [spoken, setSpoken] = useState("");
   const desktop = Boolean(window.browsup?.isDesktop);
   const cards = deck ? cardsFor(deck) : [];
@@ -176,9 +178,9 @@ export function PracticeScreen({
     blockRef.current = reason;
     setBlockText(reason);
     if (resetEngine) engineRef.current.reset();
-    const say = problemAnnouncement(spokenRef.current, reason);
+    const say = trackingLiveLine(spokenRef.current, true, reason);
     if (say.speak) {
-      spokenRef.current = say.previous;
+      spokenRef.current = say.text;
       setSpoken(say.text);
     }
   }
@@ -187,7 +189,9 @@ export function PracticeScreen({
     if (!blockRef.current) return;
     blockRef.current = "";
     setBlockText("");
-    spokenRef.current = "";
+    const next = trackingLiveLine(spokenRef.current, false, "");
+    spokenRef.current = next.text;
+    if (next.speak) setSpoken(FACE_FOUND);
   }
 
   function applyTracking(
@@ -515,8 +519,10 @@ export function PracticeScreen({
         aria-hidden="true"
       />
       <Wordmark />
-      <h1 className="font-serif text-2xl tracking-tight text-[#f4efe6]">Practice</h1>
-      <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
+      <h1 ref={headingRef} tabIndex={-1} className="font-serif text-2xl text-ink">
+        Practice
+      </h1>
+      <div className={showPreview ? "mt-2 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2" : "mt-2 min-h-0 flex-1"}>
         <div className="min-h-0 overflow-y-auto pr-1">
 
       {mode === "calibrate" && running ? (
@@ -577,11 +583,7 @@ export function PracticeScreen({
         <>
         <div className="mt-3">
           <p
-            className={
-              blockText
-                ? "font-serif text-4xl leading-tight text-[#f4efe6] opacity-40"
-                : "font-serif text-4xl leading-tight text-[#f4efe6]"
-            }
+            className={blockText ? "hero opacity-40" : "hero"}
             lang={card.language === "EthSL" ? "am" : "en"}
             style={card.language === "EthSL" ? { fontFamily: ETHIOPIC_FONT } : undefined}
           >
@@ -600,7 +602,7 @@ export function PracticeScreen({
             {spoken}
           </p>
           {mode !== "result" ? (
-            <p className="mt-3 font-serif text-4xl text-[#e7c27a]" aria-live="polite">
+            <p className="mt-3 font-serif text-2xl text-accent" aria-live="polite">
               {cueText}
             </p>
           ) : null}

@@ -5,6 +5,8 @@ import sampleFile from "@/judge/sample-data.json";
 import { toSavedSample } from "@/judge/sample.mjs";
 import { meterMarks } from "@/mirror/sentence.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
+import { useFocusHeading } from "./focus-heading";
+import { SignalMeter } from "./screen";
 import { SignalChart } from "./signal-chart";
 
 const REPO_URL = "https://github.com/aminsherif/nefastide-smartspectra";
@@ -168,26 +170,10 @@ function drawFace(canvas: HTMLCanvasElement, points: View["points"]) {
 function Meters({ meters }: { meters: Meters }) {
   return (
     <div className="grid gap-2">
-      {METER_ROWS.map(([key, label]) => {
-        const value = Math.max(0, Math.min(1, meters[key]));
-        const mark = MARKS[key];
-        return (
-          <div key={key}>
-            <div className="flex justify-between text-xs text-[#d9d3c7]">
-              <span>{label}</span>
-              <span>{value.toFixed(2)}</span>
-            </div>
-            <div className="relative mt-1 h-3 rounded-full bg-[#2a261f]">
-              <div className="h-3 rounded-full bg-[#f4efe6]" style={{ width: `${value * 100}%` }} />
-              <span
-                className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[#e7c27a]"
-                style={{ left: `${mark * 100}%` }}
-              />
-            </div>
-          </div>
-        );
-      })}
-      <p className="text-xs text-[#c9c3b6]">The diamond is your threshold.</p>
+      {METER_ROWS.map(([key, label]) => (
+        <SignalMeter key={key} label={label} value={meters[key]} mark={MARKS[key]} />
+      ))}
+      <p className="text-xs text-muted">The diamond is your mark.</p>
     </div>
   );
 }
@@ -230,6 +216,12 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (!onBack) return;
+        event.preventDefault();
+        onBack();
+        return;
+      }
       const tag = (event.target as HTMLElement | null)?.tagName ?? "";
       if (event.key === " ") {
         if (spaceAction(tag) !== "play") return;
@@ -252,7 +244,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sections, views]);
+  }, [sections, views, onBack]);
 
   function jump(id: string) {
     const next = views.findIndex((item) => item.sectionId === id);
@@ -270,6 +262,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
     URL.revokeObjectURL(url);
   }
 
+  const headingRef = useFocusHeading();
   const hero = view?.hero || "Nothing to play.";
   const heroClass =
     hero.length > 48
@@ -278,11 +271,15 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
 
   return (
     <main className="mx-auto flex w-full max-w-[1280px] flex-col px-4 py-2 lg:h-[100dvh] lg:max-h-[720px] lg:overflow-hidden">
-      <p className="sticky top-0 z-30 -mx-4 bg-[#f4efe6] px-4 py-2 text-center text-lg font-bold tracking-wide text-[#141820]">
-        {label}
+      <p className="sticky top-0 z-30 -mx-4 flex items-center justify-center gap-3 bg-ink px-4 py-2 text-center text-lg font-bold tracking-wide text-accent-ink">
+        <span>BrowsUp</span>
+        <span aria-hidden="true">·</span>
+        <span>{label}</span>
       </p>
-      <p className="mt-2 max-w-4xl text-sm leading-snug text-[#d9d3c7]">{INTRO}</p>
-      <h1 className={`mt-1 ${heroClass}`}>{hero}</h1>
+      <p className="mt-2 max-w-4xl text-sm leading-snug text-muted">{INTRO}</p>
+      <h1 ref={headingRef} tabIndex={-1} className={`mt-1 ${heroClass}`}>
+        {hero}
+      </h1>
       {view?.why && view.why !== hero ? (
         <p className="mt-1 max-w-4xl text-base leading-snug text-[#f4efe6]">{view.why}</p>
       ) : null}
@@ -393,7 +390,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         })}
       </div>
       <p className="mt-1 text-xs text-[#c9c3b6]">
-        Space plays or pauses when no button is focused. R restarts. S or Right steps. 1 to 9 jump.{" "}
+        Space plays or pauses when no button is focused. Esc goes home. R restarts. S or Right steps. 1 to 9 jump.{" "}
         <a className="underline" href={REPO_URL}>
           Source repository
         </a>

@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { PRIVACY_DOC_URL } from "@/consent-gate.mjs";
+import { useFocusHeading } from "./focus-heading";
 import { Screen, Wordmark } from "./screen";
 
 export function ConsentGate({ onAccept, onJudge }: { onAccept: () => void; onJudge?: () => void }) {
+  const headingRef = useFocusHeading();
   const [adult, setAdult] = useState(false);
   const [camera, setCamera] = useState(false);
 
@@ -18,7 +20,9 @@ export function ConsentGate({ onAccept, onJudge }: { onAccept: () => void; onJud
   return (
     <Screen>
       <Wordmark />
-      <h1 className="mt-3 font-serif text-4xl tracking-tight text-[#f4efe6]">BrowsUp</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="mt-3 font-serif text-4xl text-ink">
+        BrowsUp
+      </h1>
       <p className="mt-4 leading-relaxed text-[#d9d3c7]">
         This app is for adults. It is a webcam practice mirror for American Sign Language and
         Ethiopian Sign Language. The face carries grammar, such as raised eyebrows for a yes or no

@@ -1,10 +1,14 @@
+import { useFocusHeading } from "./focus-heading";
 import { Screen, Wordmark } from "./screen";
 
 export function BrowsUpPlaceholder() {
+  const headingRef = useFocusHeading();
   return (
     <Screen>
       <Wordmark />
-      <h1 className="mt-3 font-serif text-5xl tracking-tight text-[#f4efe6]">BrowsUp</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="mt-3 font-serif text-5xl text-ink">
+        BrowsUp
+      </h1>
       <p className="mt-4 text-lg leading-relaxed text-[#d9d3c7]">
         A webcam practice mirror for learning American Sign Language and Ethiopian Sign Language
         that reads only the face.

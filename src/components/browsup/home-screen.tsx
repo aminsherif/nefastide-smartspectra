@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { CameraMirror } from "./camera-mirror";
 import type { Prefs } from "./prefs";
+import { useFocusHeading } from "./focus-heading";
 import { Screen, Wordmark } from "./screen";
 
 export function HomeScreen({
@@ -22,6 +23,7 @@ export function HomeScreen({
   onSelfTest: () => void;
   onJudge: () => void;
 }) {
+  const headingRef = useFocusHeading();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -40,11 +42,14 @@ export function HomeScreen({
   return (
     <Screen>
       <Wordmark />
-      <h1 className="mt-3 font-serif text-5xl tracking-tight text-[#f4efe6]">BrowsUp</h1>
-      <p className="mt-4 text-lg leading-relaxed text-[#d9d3c7]">
+      <h1 ref={headingRef} tabIndex={-1} className="mt-3 font-serif text-5xl text-ink">
+        BrowsUp
+      </h1>
+      <p className="mt-4 text-lg leading-relaxed text-muted">
         A webcam practice mirror for learning American Sign Language and Ethiopian Sign Language
         that reads only the face.
       </p>
+      <nav className="mt-8 flex flex-col gap-4" aria-label="Screens">
       <button
         type="button"
         className="mt-8 w-fit rounded-full bg-[#e7c27a] px-5 py-2.5 text-sm font-medium text-[#141820]"
@@ -84,7 +89,8 @@ export function HomeScreen({
       >
         Judge mode (no camera)
       </button>
-      <p className="mt-2 text-sm text-[#c9c3b6]">Or press J. No camera and no API key.</p>
+      <p className="text-sm text-muted">Or press J. No camera and no API key.</p>
+      </nav>
       <CameraMirror
         cameraId={prefs.cameraId}
         draftKey={draftKey}

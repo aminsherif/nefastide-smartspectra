@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Prefs } from "./prefs";
+import { useFocusHeading } from "./focus-heading";
 import { Screen, Wordmark } from "./screen";
 
 type CameraChoice = { id: string; name: string };
@@ -17,12 +18,23 @@ export function SettingsPanel({
   onChange: (next: Prefs) => void;
   onBack: () => void;
 }) {
+  const headingRef = useFocusHeading();
   const desktop = Boolean(window.browsup?.isDesktop);
   const [remember, setRemember] = useState(false);
   const [hasSavedKey, setHasSavedKey] = useState(false);
   const [keyNote, setKeyNote] = useState("");
   const [cameras, setCameras] = useState<CameraChoice[]>([]);
   const [cameraNote, setCameraNote] = useState(desktop ? "Looking for cameras." : "");
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      onBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onBack]);
 
   useEffect(() => {
     const bridge = window.browsup;
@@ -100,7 +112,9 @@ export function SettingsPanel({
   return (
     <Screen>
       <Wordmark />
-      <h1 className="mt-3 font-serif text-4xl tracking-tight text-[#f4efe6]">Settings</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="mt-3 font-serif text-4xl text-ink">
+        Settings
+      </h1>
       <p className="mt-3 text-sm leading-relaxed text-[#c9c3b6]">
         A remembered API key is encrypted by the desktop app. It is not written into page storage.
         Camera choice is stored on this device under browsup.prefs.
@@ -192,6 +206,7 @@ export function SettingsPanel({
           Withdraw agreement
         </button>
       </div>
+      <p className="mt-4 text-sm text-muted">Esc goes back.</p>
     </Screen>
   );
 }

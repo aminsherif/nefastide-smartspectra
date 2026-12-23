@@ -16,15 +16,16 @@ import {
 } from "@/camera/brow-test.mjs";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { compactFrame, toSavedSample } from "@/judge/sample.mjs";
+import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import {
   landmarksUsable,
-  problemAnnouncement,
   trackBlocks,
 } from "@/tracking/guard.mjs";
 import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
+import { useFocusHeading } from "./focus-heading";
 import { Wordmark } from "./screen";
 
 const USED = new Set<number>(USED_LANDMARKS);
@@ -165,6 +166,7 @@ export function CameraTestScreen({
   const [result, setResult] = useState<Saved | null>(null);
   const [savedPath, setSavedPath] = useState("");
   const desktop = Boolean(window.browsup?.isDesktop);
+  const headingRef = useFocusHeading();
   const showNumbersRef = useRef(showNumbers);
   const highlightRef = useRef(highlightUsed);
   showNumbersRef.current = showNumbers;
@@ -193,14 +195,21 @@ export function CameraTestScreen({
     const edge = trackBlocks(samplesRef.current.tracking, previous, result.stepped);
     samplesRef.current.tracking = edge.log;
     if (!edge.opened) {
-      if (result.stepped.status !== "blocked") spokenRef.current = "";
+      if (result.stepped.status !== "blocked") {
+        const say = trackingLiveLine(spokenRef.current, false, "");
+        if (say.speak) {
+          spokenRef.current = say.text;
+          setSpoken(FACE_FOUND);
+          setBlockReason("");
+        }
+      }
       return;
     }
     setLiveBlocks(edge.log.length);
     setBlockReason(result.stepped.reason);
-    const say = problemAnnouncement(spokenRef.current, result.stepped.reason);
+    const say = trackingLiveLine(spokenRef.current, true, result.stepped.reason);
     if (say.speak) {
-      spokenRef.current = say.previous;
+      spokenRef.current = say.text;
       setSpoken(say.text);
     }
   }
@@ -615,132 +624,132 @@ export function CameraTestScreen({
   }
 
   const judgment = result?.judgment;
+  const promptText = running ? prompt : result ? "Test ended" : "Ready when you are";
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-6 py-10">
-      <Wordmark />
-      <h1 className="mt-3 font-serif text-4xl tracking-tight text-[#f4efe6]">Camera test</h1>
-      <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#c9c3b6]">
-        Three minutes. Follow the prompt. This checks the camera and brow movement only. It does not
-        judge hands, emotion, or health.
-      </p>
-      <p className="mt-6 font-serif text-6xl text-[#f4efe6]" aria-live="polite">
-        {clock(leftMs)}
-      </p>
-      <p className="mt-2 text-2xl text-[#e7c27a]" aria-live="polite">
-        {running ? prompt : result ? "Test ended" : "Ready when you are"}
-      </p>
-      {running && settle ? (
-        <p className="mt-1 text-sm text-[#c9c3b6]">Settle, then hold. Samples start after that.</p>
+    <main className="camera-screen">
+      <header className="flex items-end justify-between gap-3">
+        <div>
+          <Wordmark />
+          <h1 ref={headingRef} tabIndex={-1} className="font-serif text-2xl text-ink">
+            Camera test
+          </h1>
+        </div>
+        <p className="text-sm text-muted">Esc stops the test and releases the camera.</p>
+      </header>
+      <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.05fr)_minmax(16rem,0.95fr)]">
+        <div className="flex min-h-0 flex-col">
+          <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-black">
+            <video
+              ref={videoRef}
+              className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
+              muted
+              playsInline
+              autoPlay
+              aria-hidden="true"
+            />
+            <canvas
+              ref={canvasRef}
+              width={640}
+              height={480}
+              className="h-full w-full object-contain"
+              aria-label="Mirrored camera preview with face dots. Not a saved photo."
+            />
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            Text is not mirrored. Check landmark numbers on a real face.
+          </p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="rounded-full border border-line px-3 py-1 text-sm text-ink"
+              onClick={() => setShowNumbers((value) => !value)}
+            >
+              {showNumbers ? "Hide numbers" : "Show numbers"}
+            </button>
+            <button
+              type="button"
+              className="rounded-full border border-line px-3 py-1 text-sm text-ink"
+              onClick={() => setHighlightUsed((value) => !value)}
+            >
+              {highlightUsed ? "Show all points" : "Highlight used points"}
+            </button>
+          </div>
+        </div>
+        <div className="flex min-h-0 flex-col">
+          <p className="font-serif text-3xl leading-tight text-ink">{promptText}</p>
+          <p className="font-serif text-2xl text-accent">{clock(leftMs)}</p>
+          {running && settle ? (
+            <p className="text-xs text-muted">Settle, then hold. Samples start after that.</p>
+          ) : null}
+          <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm leading-tight text-muted">
+            <p>Average frame rate: {liveFps}</p>
+            <p>Lowest frame rate: {liveLow}</p>
+            <p>Face readings: {liveFaceRate}</p>
+            <p>Brow raise: {percentText(liveRaise)}</p>
+            <p>Brow lowering: {percentText(liveLower)}</p>
+            <p>Eyelid drop: {percentText(liveDrop)}</p>
+            <p>Frames with a face: {liveFace}</p>
+            <p>Steady readings: {liveSteady}</p>
+            <p>Tracking blocks: {liveBlocks}</p>
+          </div>
+          {blockReason ? <p className="mt-1 text-sm text-accent">{blockReason}</p> : null}
+          {faceNote ? <p className="text-sm text-accent">{faceNote}</p> : null}
+          <p className="mt-1 text-xs leading-snug text-muted">{FPS_DEFINITION}</p>
+          {errors.length > 0 ? (
+            <ul className="mt-1 text-xs text-accent">
+              {errors.map((error, index) => (
+                <li key={`${String(error.code)}-${index}`}>
+                  Error {String(error.code)}: {error.meaning}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {judgment ? (
+            <section className="mt-2 min-h-0">
+              <p className="font-serif text-2xl text-ink">{overallWord(judgment.overall)}</p>
+              <ul className="mt-1 flex flex-col gap-0.5 text-xs leading-snug text-muted">
+                {judgment.items.map((item) => (
+                  <li key={item.id}>
+                    {statusWord(item.status)} — {item.label}. {item.detail} {item.fix ? item.fix : ""}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {result?.tracking && result.tracking.length > 0 ? (
+            <ul className="mt-1 text-xs text-muted">
+              {result.tracking.map((item, index) => (
+                <li key={`${item.code}-${index}`}>Tracking block: {item.reason || item.code}</li>
+              ))}
+            </ul>
+          ) : null}
+          {savedPath ? <p className="text-xs text-muted">Saved: {savedPath}</p> : null}
+          {note ? <p className="text-sm text-accent">{note}</p> : null}
+          <label className="mt-2 flex items-start gap-2 text-xs text-ink">
+            <input
+              type="checkbox"
+              checked={recordSample}
+              onChange={(event) => setRecordSample(event.target.checked)}
+            />
+            <span>
+              Record sample. Off unless you tick this. Face points stay on this computer. No video.
+              {recordedCount > 0 ? ` ${recordedCount} frames kept.` : ""}
+            </span>
+          </label>
+        </div>
+      </div>
+      {failure ? (
+        <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void back()} />
       ) : null}
-
-      <div className="relative mt-6 overflow-hidden rounded-2xl bg-black">
-        <video
-          ref={videoRef}
-          className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
-          muted
-          playsInline
-          autoPlay
-          aria-hidden="true"
-        />
-        <canvas
-          ref={canvasRef}
-          width={640}
-          height={480}
-          className="block aspect-[4/3] w-full"
-          aria-label="Mirrored camera preview with face dots"
-        />
-      </div>
-      <p className="mt-2 text-sm text-[#c9c3b6]">
-        Landmark numbers must be checked on a real face. Text is not mirrored.
-      </p>
-      <div className="mt-3 flex flex-wrap gap-3">
-        <button
-          type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
-          onClick={() => setShowNumbers((value) => !value)}
-        >
-          {showNumbers ? "Hide numbers" : "Show numbers"}
-        </button>
-        <button
-          type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
-          onClick={() => setHighlightUsed((value) => !value)}
-        >
-          {highlightUsed ? "Show all points" : "Highlight used points"}
-        </button>
-      </div>
-
-      <div className="mt-6 grid gap-2 text-sm text-[#d9d3c7] sm:grid-cols-2">
-        <p>Average camera frame rate: {liveFps}</p>
-        <p>Lowest camera frame rate: {liveLow}</p>
-        <p>Face readings per second: {liveFaceRate}</p>
-        <p>Brow raise: {percentText(liveRaise)}</p>
-        <p>Brow lowering: {percentText(liveLower)}</p>
-        <p>Brow to eyelid drop: {percentText(liveDrop)}</p>
-        <p>Frames with a face: {liveFace}</p>
-        <p>Steady face readings: {liveSteady}</p>
-        <p>Tracking blocks: {liveBlocks}</p>
-      </div>
-      {blockReason ? <p className="mt-2 text-sm text-[#e7c27a]">{blockReason}</p> : null}
       <p className="sr-only" aria-live="polite">
         {spoken}
       </p>
-      {faceNote ? <p className="mt-2 text-sm text-[#e7c27a]">{faceNote}</p> : null}
-      <p className="mt-2 text-sm leading-relaxed text-[#c9c3b6]">{FPS_DEFINITION}</p>
-      {errors.length > 0 ? (
-        <ul className="mt-3 text-sm text-[#e7c27a]">
-          {errors.map((error, index) => (
-            <li key={`${String(error.code)}-${index}`}>
-              Error {String(error.code)}: {error.meaning}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {judgment ? (
-        <section className="mt-6 rounded-2xl border border-[#3a3428] bg-[#1c1814] px-5 py-4">
-          <p className="font-serif text-3xl text-[#f4efe6]">{overallWord(judgment.overall)}</p>
-          <ul className="mt-3 flex flex-col gap-2 text-sm text-[#d9d3c7]">
-            {judgment.items.map((item) => (
-              <li key={item.id}>
-                {statusWord(item.status)} — {item.label}. {item.detail} {item.fix ? item.fix : ""}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      {result?.tracking && result.tracking.length > 0 ? (
-        <ul className="mt-3 text-sm text-[#d9d3c7]">
-          {result.tracking.map((item, index) => (
-            <li key={`${item.code}-${index}`}>
-              Tracking block: {item.reason || item.code}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {savedPath ? <p className="mt-2 text-sm text-[#d9d3c7]">Saved: {savedPath}</p> : null}
-      {failure ? <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void back()} /> : null}
-      {note ? <p className="mt-3 text-sm text-[#e7c27a]">{note}</p> : null}
-
-      <label className="mt-4 flex items-start gap-3 text-sm text-[#f4efe6]">
-        <input
-          type="checkbox"
-          className="mt-1"
-          checked={recordSample}
-          onChange={(event) => setRecordSample(event.target.checked)}
-        />
-        <span>
-          Record sample. Off unless you tick this. These are face points and stay on this computer
-          until shared. No video.
-          {recordedCount > 0 ? ` ${recordedCount} frames kept.` : ""}
-        </span>
-      </label>
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="mt-2 flex flex-wrap gap-2">
         {failure ? null : (
           <button
             type="button"
-            className="rounded-full bg-[#f4efe6] px-4 py-2 text-sm font-medium text-[#141820] disabled:opacity-50"
+            className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-accent-ink disabled:opacity-50"
             onClick={() => void start()}
             disabled={busy || running}
           >
@@ -749,7 +758,7 @@ export function CameraTestScreen({
         )}
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          className="rounded-full border border-line px-3 py-2 text-sm text-ink disabled:opacity-50"
           onClick={() => void finish("stopped")}
           disabled={!running}
         >
@@ -757,7 +766,7 @@ export function CameraTestScreen({
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          className="rounded-full border border-line px-3 py-2 text-sm text-ink disabled:opacity-50"
           onClick={() => void save()}
           disabled={!result || running}
         >
@@ -765,7 +774,7 @@ export function CameraTestScreen({
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          className="rounded-full border border-line px-3 py-2 text-sm text-ink disabled:opacity-50"
           onClick={() => void saveSample()}
           disabled={recordedCount === 0 || running}
         >
@@ -773,13 +782,12 @@ export function CameraTestScreen({
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+          className="rounded-full border border-line px-3 py-2 text-sm text-ink"
           onClick={() => void back()}
         >
           Back
         </button>
       </div>
-      <p className="mt-3 text-sm text-[#c9c3b6]">Esc stops the test and releases the camera.</p>
     </main>
   );
 }

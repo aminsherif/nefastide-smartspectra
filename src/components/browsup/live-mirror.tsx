@@ -2,16 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
+import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { LOOKING_TEXT, announceLine, calibrationCue, meterMarks, mirrorAfterCalibration, sentenceFor } from "@/mirror/sentence.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
-import {
-  landmarksUsable,
-  problemAnnouncement,
-} from "@/tracking/guard.mjs";
+import { landmarksUsable } from "@/tracking/guard.mjs";
 import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
-import { Wordmark } from "./screen";
+import { useFocusHeading } from "./focus-heading";
+import { SignalMeter, Wordmark } from "./screen";
 
 const USED = new Set<number>(USED_LANDMARKS);
 const MARKS = meterMarks();
@@ -28,34 +27,6 @@ type VideoFrame = {
   reset?: boolean;
   talking?: boolean;
 };
-
-function Meter({
-  label,
-  value,
-  mark,
-  markLabel,
-}: {
-  label: string;
-  value: number;
-  mark: number;
-  markLabel: string;
-}) {
-  const shown = Number.isFinite(value) ? value.toFixed(2) : "0.00";
-  const markText = mark.toFixed(2);
-  const width = `${Math.max(0, Math.min(1, value)) * 100}%`;
-  const tick = `${Math.max(0, Math.min(1, mark)) * 100}%`;
-  return (
-    <div>
-      <p className="text-sm text-[#f4efe6]">
-        {label}: {shown}. {markLabel}: {markText}.
-      </p>
-      <div className="relative mt-1 h-2 rounded-full bg-[#2a261f]" aria-hidden="true">
-        <div className="h-2 rounded-full bg-[#d9d3c7]" style={{ width }} />
-        <div className="absolute top-[-3px] h-3.5 w-0.5 bg-[#e7c27a]" style={{ left: tick }} />
-      </div>
-    </div>
-  );
-}
 
 export function LiveMirrorScreen({
   cameraId,
@@ -100,6 +71,7 @@ export function LiveMirrorScreen({
   const [note, setNote] = useState("");
   const [blockText, setBlockText] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const headingRef = useFocusHeading();
   const desktop = Boolean(window.browsup?.isDesktop);
   const showDotsRef = useRef(showDots);
   showDotsRef.current = showDots;
@@ -160,18 +132,24 @@ export function LiveMirrorScreen({
         blockRef.current = stepped.reason;
         setBlockText(stepped.reason);
       }
-      const say = problemAnnouncement(blockSpokenRef.current, stepped.reason);
+      const say = trackingLiveLine(blockSpokenRef.current, true, stepped.reason);
       if (say.speak) {
-        blockSpokenRef.current = say.previous;
+        blockSpokenRef.current = say.text;
         setAnnounced(say.text);
       }
       return;
     }
+    let recovered = false;
     if (blockRef.current) {
       blockRef.current = "";
       setBlockText("");
+      const say = trackingLiveLine(blockSpokenRef.current, false, "");
+      blockSpokenRef.current = say.text;
+      if (say.speak) {
+        setAnnounced(FACE_FOUND);
+        recovered = true;
+      }
     }
-    blockSpokenRef.current = "";
     if (!frame) return;
     if (modeRef.current === "retry" || modeRef.current === "idle") return;
     const sample = {
@@ -213,7 +191,7 @@ export function LiveMirrorScreen({
     setSentence(spoken.text);
     setMeters(output.meters);
     const next = announceLine(announcedRef.current, spoken.text, frame.tMs);
-    if (next.speak) {
+    if (next.speak && !recovered) {
       announcedRef.current = { text: next.text, atMs: next.atMs };
       setAnnounced(next.text);
     }
@@ -408,40 +386,31 @@ export function LiveMirrorScreen({
   const secondsLeft = Math.max(0, Math.ceil(leftMs / 1000));
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-6 py-10">
+    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-6 py-6">
       <Wordmark />
-      <h1 className="mt-3 font-serif text-4xl tracking-tight text-[#f4efe6]">Live mirror</h1>
-      <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#c9c3b6]">
+      <h1 ref={headingRef} tabIndex={-1} className="mt-2 font-serif text-3xl text-ink">
+        Live mirror
+      </h1>
+      <p className="mt-2 max-w-xl text-base leading-snug text-muted">
         The face changes the sentence. This does not judge hands, emotion, or health.
       </p>
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+      <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
         <div>
-          <p className="font-serif text-5xl leading-tight text-[#f4efe6] sm:text-6xl">{headline}</p>
+          <p className="hero">{headline}</p>
           <p className="sr-only" aria-live="polite">
             {announced}
           </p>
           {mode === "calibrate" && running ? (
-            <p className="mt-4 text-lg text-[#e7c27a]">{secondsLeft} seconds left</p>
+            <p className="mt-3 text-xl text-accent">{secondsLeft} seconds left</p>
           ) : null}
-          {mode === "retry" ? (
-            <p className="mt-4 text-lg text-[#e7c27a]">{note}</p>
-          ) : null}
+          {mode === "retry" ? <p className="mt-3 text-xl text-accent">{note}</p> : null}
           {mode === "live" && meters ? (
-            <div className="mt-6 flex flex-col gap-3">
-              <Meter label="Brows up" value={meters.up} mark={MARKS.up} markLabel="Your mark" />
-              <Meter
-                label="Brows lowered"
-                value={meters.lowered}
-                mark={MARKS.lowered}
-                markLabel="Your mark"
-              />
-              <Meter
-                label="Head shake"
-                value={meters.shake}
-                mark={MARKS.shake}
-                markLabel="Movement mark"
-              />
-              <Meter label="Nod" value={meters.nod} mark={MARKS.nod} markLabel="Movement mark" />
+            <div className="mt-5 flex flex-col gap-3">
+              <SignalMeter label="Brows up" value={meters.up} mark={MARKS.up} />
+              <SignalMeter label="Brows lowered" value={meters.lowered} mark={MARKS.lowered} />
+              <SignalMeter label="Head shake" value={meters.shake} mark={MARKS.shake} />
+              <SignalMeter label="Nod" value={meters.nod} mark={MARKS.nod} />
+              <p className="text-sm text-muted">The diamond is your mark.</p>
             </div>
           ) : null}
           {talking && hintOn ? (
