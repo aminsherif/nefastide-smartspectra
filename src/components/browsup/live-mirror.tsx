@@ -590,51 +590,96 @@ export function LiveMirrorScreen({
   const showAmharic = mode === "live" && !blockText && Boolean(amharic);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-6 py-6">
-      <Wordmark />
-      <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl text-ink">
-        Live mirror
-      </h1>
-      <p className="mt-2 max-w-xl text-base leading-snug text-muted">
+    <main className="mx-auto flex h-dvh max-h-[100dvh] w-full max-w-[1280px] flex-col overflow-hidden px-4 py-2">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Wordmark />
+          <h1 ref={headingRef} tabIndex={-1} className="text-xl text-ink">
+            Live mirror
+          </h1>
+          <div className="flex gap-1" role="group" aria-label="Sentence language">
+            {(["ASL", "EthSL"] as const).map((name) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={language === name}
+                className={language === name ? buttonClass("primary") : buttonClass("secondary")}
+                onClick={() => chooseLanguage(name)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          {language === "EthSL" ? <p className="text-xs font-semibold text-accent">{DRAFT_BADGE}</p> : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {failure ? null : (
+            <button
+              type="button"
+              className={`${buttonClass("primary")} disabled:opacity-50`}
+              onClick={() => void start()}
+              disabled={busy || running}
+            >
+              {running ? "Camera on" : "Start"}
+            </button>
+          )}
+          <button
+            type="button"
+            className={`${buttonClass("secondary")} disabled:opacity-50`}
+            onClick={recalibrate}
+            disabled={busy}
+          >
+            Recalibrate
+          </button>
+          <button
+            type="button"
+            className={`${buttonClass("secondary")} disabled:opacity-50`}
+            onClick={() => {
+              if (recordingRef.current) void stopAndSave();
+              else startRecording();
+            }}
+            disabled={busy || (!recording && !(running && mode === "live"))}
+          >
+            {recording ? "Stop & save sample" : "Record sample"}
+          </button>
+          {mode === "retry" ? (
+            <button type="button" className={buttonClass("primary")} onClick={recalibrate}>
+              Try again
+            </button>
+          ) : null}
+          <button type="button" className={buttonClass("secondary")} onClick={() => void leave()}>
+            Home
+          </button>
+        </div>
+      </header>
+      <p className="mt-2 text-sm leading-snug text-muted">
         The face changes the sentence. This does not judge hands, emotion, or health.
       </p>
-      <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Sentence language">
-        {(["ASL", "EthSL"] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-pressed={language === name}
-            className={
-              language === name
-                ? buttonClass("primary")
-                : buttonClass("secondary")
-            }
-            onClick={() => chooseLanguage(name)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-      {language === "EthSL" ? <p className="mt-2 text-sm font-semibold text-accent">{DRAFT_BADGE}</p> : null}
-      <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
-        <div>
+      <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 items-start gap-3 overflow-hidden lg:grid-cols-2">
+        <div className="min-h-0 overflow-y-auto rounded-xl border border-line-subtle bg-panel p-4">
           {showAmharic ? (
-            <p className="hero">
+            <p className="text-3xl font-semibold leading-tight text-ink lg:text-[2.25rem]">
               <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
                 {amharic}
               </span>
               {gloss ? <span>{` ${gloss}`}</span> : null}
             </p>
           ) : (
-            <p className="hero">{headline}</p>
+            <p className="text-3xl font-semibold leading-tight text-ink lg:text-[2.25rem]">{headline}</p>
           )}
-          {why ? <p className="mt-2 max-w-xl text-base text-muted">{why}</p> : null}
+          {why ? <p className="mt-1 text-sm text-muted">{why}</p> : null}
+          {mode === "calibrate" && running ? (
+            <p className="mt-2 text-lg text-accent">{secondsLeft} seconds left</p>
+          ) : null}
+          {mode === "retry" ? <p className="mt-2 text-lg text-accent">{note}</p> : null}
+          {mode === "live" && !reused && calLine ? <p className="mt-2 text-sm text-muted">{calLine}</p> : null}
+          {mode === "live" && reused ? <p className="mt-2 text-sm text-muted">{REUSED_NOTE}</p> : null}
           {recent.length > 0 ? (
-            <section className="mt-3" aria-label="Recent sentences">
+            <section className="mt-2" aria-label="Recent sentences">
               <h2 className="text-sm font-semibold text-ink">Recent sentences</h2>
-              <ul className="mt-1 grid gap-0.5 text-sm text-muted">
+              <ul className="mt-1 grid gap-0.5 text-sm leading-5 text-muted">
                 {recent.map((item) => (
-                  <li key={`${item.atMs}-${item.text}`}>
+                  <li key={`${item.atMs}-${item.text}`} className="truncate">
                     <span>{item.label}</span>{" "}
                     {item.amharic ? (
                       <>
@@ -654,88 +699,72 @@ export function LiveMirrorScreen({
           <p className="sr-only" aria-live="polite">
             {announced}
           </p>
-          {mode === "calibrate" && running ? (
-            <p className="mt-3 text-xl text-accent">{secondsLeft} seconds left</p>
-          ) : null}
-          {mode === "retry" ? <p className="mt-3 text-xl text-accent">{note}</p> : null}
-          {mode === "live" && !reused && calLine ? (
-            <p className="mt-3 text-sm text-muted">{calLine}</p>
-          ) : null}
-          {mode === "live" && reused ? (
-            <p className="mt-3 text-sm text-muted">{REUSED_NOTE}</p>
-          ) : null}
           {mode === "live" && meters ? (
-            <div className="mt-5 flex flex-col gap-3">
+            <div className="mt-3 grid gap-2">
               <SignalMeter label="Brows up" value={meters.up} mark={MARKS.up} />
               <SignalMeter label="Brows lowered" value={meters.lowered} mark={MARKS.lowered} />
               <SignalMeter label="Head shake" value={meters.shake} mark={MARKS.shake} />
               <SignalMeter label="Nod" value={meters.nod} mark={MARKS.nod} />
-              <p className="text-sm text-muted">The diamond is your mark.</p>
+              <p className="text-xs text-muted">The diamond is your mark.</p>
             </div>
           ) : null}
           {talking && hintOn ? (
-            <p className="mt-4 text-sm text-accent">Voice off: try it with your face only.</p>
+            <p className="mt-2 text-sm text-accent">Voice off: try it with your face only.</p>
           ) : null}
-          <button
-            type="button"
-            className="mt-3 text-sm text-muted underline"
-            onClick={() => setHintOn((value) => !value)}
-          >
+          <button type="button" className="mt-2 text-sm text-muted underline" onClick={() => setHintOn((value) => !value)}>
             {hintOn ? "Turn the voice hint off" : "Turn the voice hint on"}
           </button>
         </div>
-        <div>
-          <div className="relative overflow-hidden rounded-2xl bg-black">
-            <video
-              ref={videoRef}
-              className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
-              muted
-              playsInline
-              autoPlay
-              aria-hidden="true"
-            />
-            <canvas
-              ref={canvasRef}
-              width={640}
-              height={480}
-              className="block aspect-[4/3] w-full"
-              aria-label={
-                showDots
-                  ? showNumbers
-                    ? "Mirrored camera preview with face dots and landmark numbers. Not a saved photo."
-                    : "Mirrored camera preview with face dots. Not a saved photo."
-                  : "Mirrored camera preview. Not a saved photo."
-              }
-            />
-          </div>
-          {(mode === "calibrate" || mode === "live") && cue ? (
-            <p className="mt-2 text-sm text-accent" role="status">
-              {cue}
-            </p>
-          ) : null}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={buttonClass("secondary")}
-              onClick={() => setShowDots((value) => !value)}
-            >
-              {showDots ? "Hide dots" : "Show dots"}
-            </button>
-            <button
-              type="button"
-              className={`${buttonClass("secondary")} disabled:opacity-50`}
-              onClick={() => setShowNumbers((value) => !value)}
-              disabled={!showDots}
-              aria-label={
-                showDots
-                  ? showNumbers
-                    ? "Hide numbers"
-                    : "Show numbers"
-                  : "Show numbers. Turn the dots on first."
-              }
-            >
-              {showNumbers && showDots ? "Hide numbers" : "Show numbers"}
-            </button>
+        <div className="min-h-0">
+          <div className="rounded-xl border border-line-subtle bg-panel p-2">
+            <div className="relative overflow-hidden rounded-lg bg-raised">
+              <video
+                ref={videoRef}
+                className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
+                muted
+                playsInline
+                autoPlay
+                aria-hidden="true"
+              />
+              <canvas
+                ref={canvasRef}
+                width={640}
+                height={480}
+                className="block max-h-[280px] w-full object-contain"
+                aria-label={
+                  showDots
+                    ? showNumbers
+                      ? "Mirrored camera preview with face dots and landmark numbers. Not a saved photo."
+                      : "Mirrored camera preview with face dots. Not a saved photo."
+                    : "Mirrored camera preview. Not a saved photo."
+                }
+              />
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <button type="button" className={buttonClass("secondary")} onClick={() => setShowDots((value) => !value)}>
+                {showDots ? "Hide dots" : "Show dots"}
+              </button>
+              <button
+                type="button"
+                className={`${buttonClass("secondary")} disabled:opacity-50`}
+                onClick={() => setShowNumbers((value) => !value)}
+                disabled={!showDots}
+                aria-label={
+                  showDots
+                    ? showNumbers
+                      ? "Hide numbers"
+                      : "Show numbers"
+                    : "Show numbers. Turn the dots on first."
+                }
+              >
+                {showNumbers && showDots ? "Hide numbers" : "Show numbers"}
+              </button>
+              {(mode === "calibrate" || mode === "live") && cue ? (
+                <p className="rounded-md border border-line-subtle bg-raised px-2 py-1 text-sm text-accent" role="status">
+                  {cue}
+                </p>
+              ) : null}
+            </div>
           </div>
         </div>
       </div>
@@ -743,59 +772,12 @@ export function LiveMirrorScreen({
         <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
       ) : null}
       {recording ? (
-        <p className="mt-4 text-sm text-muted">
+        <p className="mt-1 text-xs text-muted">
           Recording points only ({Math.floor(recordMs / 1000)} s). No video.
         </p>
       ) : null}
-      {note && mode === "live" ? <p className="mt-3 text-sm text-muted">{note}</p> : null}
-      <div className="mt-6 flex flex-wrap gap-3">
-        {failure ? null : (
-          <button
-            type="button"
-            className={`${buttonClass("primary")} disabled:opacity-50`}
-            onClick={() => void start()}
-            disabled={busy || running}
-          >
-            {running ? "Camera on" : "Start"}
-          </button>
-        )}
-        <button
-          type="button"
-          className={`${buttonClass("secondary")} disabled:opacity-50`}
-          onClick={recalibrate}
-          disabled={busy}
-        >
-          Recalibrate
-        </button>
-        <button
-          type="button"
-          className={`${buttonClass("secondary")} disabled:opacity-50`}
-          onClick={() => {
-            if (recordingRef.current) void stopAndSave();
-            else startRecording();
-          }}
-          disabled={busy || (!recording && !(running && mode === "live"))}
-        >
-          {recording ? "Stop & save sample" : "Record sample"}
-        </button>
-        {mode === "retry" ? (
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            onClick={recalibrate}
-          >
-            Try again
-          </button>
-        ) : null}
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={() => void leave()}
-        >
-          Home
-        </button>
-      </div>
-      <p className="mt-3 text-sm text-muted">Esc goes home and turns the camera off.</p>
+      {note && mode === "live" ? <p className="mt-1 text-xs text-muted">{note}</p> : null}
+      <p className="mt-1 text-xs text-muted">Esc goes home and turns the camera off.</p>
     </main>
   );
 }

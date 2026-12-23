@@ -639,7 +639,7 @@ export function CameraTestScreen({
       </header>
       <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.05fr)_minmax(16rem,0.95fr)]">
         <div className="flex min-h-0 flex-col">
-          <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-black">
+          <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line-subtle bg-raised">
             <video
               ref={videoRef}
               className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
@@ -655,6 +655,11 @@ export function CameraTestScreen({
               className="h-full w-full object-contain"
               aria-label="Mirrored camera preview with face dots. Not a saved photo."
             />
+            {!running ? (
+              <p className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-muted">
+                The preview appears here when the test is running.
+              </p>
+            ) : null}
           </div>
           <p className="mt-1 text-xs text-muted">
             Text is not mirrored. Check landmark numbers on a real face.
@@ -677,27 +682,31 @@ export function CameraTestScreen({
           </div>
         </div>
         <div className="flex min-h-0 flex-col">
-          <p className="text-3xl leading-tight text-ink">{promptText}</p>
-          {!running && !result ? (
-            <p className="mt-1 text-sm leading-snug text-muted">
-              Sit about an arm's length from the webcam, with the light in front of your face, and keep
-              your eyes in the upper half of the frame.
-            </p>
-          ) : null}
-          <p className="text-2xl text-accent">{clock(leftMs)}</p>
-          {running && settle ? (
-            <p className="text-xs text-muted">Settle, then hold. Samples start after that.</p>
-          ) : null}
-          <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm leading-tight text-muted">
-            <p>Average frame rate: {liveFps}</p>
-            <p>Lowest frame rate: {liveLow}</p>
-            <p>Face readings: {liveFaceRate}</p>
-            <p>Brow raise: {percentText(liveRaise)}</p>
-            <p>Brow lowering: {percentText(liveLower)}</p>
-            <p>Eyelid drop: {percentText(liveDrop)}</p>
-            <p>Frames with a face: {liveFace}</p>
-            <p>Steady readings: {liveSteady}</p>
-            <p>Tracking blocks: {liveBlocks}</p>
+          <div className="mt-2 rounded-xl border border-line-subtle bg-panel p-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-2xl leading-tight text-ink">{promptText}</p>
+              <p className="text-2xl text-accent tabular">{clock(leftMs)}</p>
+            </div>
+            {!running && !result ? (
+              <p className="mt-1 text-sm leading-snug text-muted">
+                Sit about an arm's length from the webcam, with the light in front of your face, and keep
+                your eyes in the upper half of the frame.
+              </p>
+            ) : null}
+            {running && settle ? (
+              <p className="mt-1 text-xs text-muted">Settle, then hold. Samples start after that.</p>
+            ) : null}
+            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-sm leading-tight text-muted tabular">
+              <p>Average frame rate: {liveFps}</p>
+              <p>Lowest frame rate: {liveLow}</p>
+              <p>Face readings: {liveFaceRate}</p>
+              <p>Brow raise: {percentText(liveRaise)}</p>
+              <p>Brow lowering: {percentText(liveLower)}</p>
+              <p>Eyelid drop: {percentText(liveDrop)}</p>
+              <p>Frames with a face: {liveFace}</p>
+              <p>Steady readings: {liveSteady}</p>
+              <p>Tracking blocks: {liveBlocks}</p>
+            </div>
           </div>
           {blockReason ? <p className="mt-1 text-sm text-accent">{blockReason}</p> : null}
           {faceNote ? <p className="text-sm text-accent">{faceNote}</p> : null}

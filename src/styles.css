@@ -161,8 +161,10 @@ h1,
 }
 
 h1[tabindex="-1"]:focus-visible {
-  padding-inline: 0.25rem;
-  margin-inline: -0.25rem;
+  outline: none;
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  padding-left: 0.6rem;
+  border-radius: 2px;
 }
 
 .wordmark {

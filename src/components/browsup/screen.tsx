@@ -5,18 +5,20 @@ export function Screen({
   children,
   tight = false,
   wide = false,
+  max = "",
 }: {
   children: ReactNode;
   tight?: boolean;
   wide?: boolean;
+  max?: string;
 }) {
-  const width = wide ? "max-w-4xl" : "max-w-2xl";
+  const width = max || (wide ? "max-w-4xl" : "max-w-2xl");
   return (
     <main
       className={
         tight
-          ? `mx-auto flex min-h-dvh w-full ${width} flex-col justify-center px-6 py-4`
-          : `mx-auto flex min-h-dvh w-full ${width} flex-col justify-center px-6 py-8`
+          ? `mx-auto flex h-dvh w-full ${width} flex-col overflow-hidden px-5 py-3`
+          : `mx-auto flex min-h-dvh w-full ${width} flex-col justify-start px-6 py-5`
       }
     >
       {children}
@@ -78,11 +80,52 @@ export function ThemePicker({
   value,
   onChange,
   compact = false,
+  cards = false,
 }: {
   value: ThemeId;
   onChange: (theme: ThemeId) => void;
   compact?: boolean;
+  cards?: boolean;
 }) {
+  const blurbs: Record<ThemeId, string> = {
+    paper: "Daylight light",
+    slate: "Graphite dark",
+    forest: "Calm pine dark",
+    contrast: "Pure black high contrast",
+  };
+  if (cards) {
+    return (
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Color theme">
+        {THEME_IDS.map((id) => {
+          const theme = THEMES[id];
+          const selected = value === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={selected}
+              className={
+                selected
+                  ? "rounded-xl border border-accent bg-raised p-3 text-left"
+                  : "rounded-xl border border-line-subtle bg-panel p-3 text-left hover:border-line hover:bg-raised"
+              }
+              onClick={() => onChange(id)}
+            >
+              <span className="flex items-center justify-between gap-3">
+                <span className="text-sm font-semibold text-ink">{theme.label}</span>
+                <span className="flex gap-1" aria-hidden="true">
+                  <span className="h-3 w-3 rounded-full border border-line-subtle" style={{ background: theme.paper }} />
+                  <span className="h-3 w-3 rounded-full border border-line-subtle" style={{ background: theme.panel }} />
+                  <span className="h-3 w-3 rounded-full border border-line-subtle" style={{ background: theme.accent }} />
+                </span>
+              </span>
+              <span className="mt-1 block text-xs text-muted">{blurbs[id]}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap gap-1" role="group" aria-label="Color theme">
       {THEME_IDS.map((id) => {

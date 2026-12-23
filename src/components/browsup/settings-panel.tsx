@@ -118,92 +118,104 @@ export function SettingsPanel({
   }
 
   return (
-    <Screen wide>
-      <AppHeader right={<ThemePicker value={theme} onChange={onTheme} compact />} />
-      <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-4xl text-ink">
+    <Screen wide max="max-w-3xl">
+      <AppHeader
+        right={
+          <button type="button" className={buttonClass("secondary")} onClick={onBack}>
+            Back
+          </button>
+        }
+      />
+      <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-3xl text-ink">
         Settings
       </h1>
-      <p className="mt-3 text-sm leading-relaxed text-muted">
-        A remembered API key is encrypted by the desktop app. It is not written into page storage.
-        Camera choice is stored on this device under browsup.prefs.
-      </p>
-
-      <form className="mt-8 flex flex-col gap-3" onSubmit={(event) => void saveKey(event)}>
-        <label className="text-sm text-ink" htmlFor="api-key">
-          API key
-        </label>
-        <input
-          id="api-key"
-          type="password"
-          autoComplete="off"
-          value={draftKey}
-          onChange={(event) => onDraftKey(event.target.value)}
-          className="rounded-lg border border-line bg-panel px-3 py-2 text-ink"
-        />
-        <label className="flex items-start gap-3 text-sm text-ink">
+      <div className="mt-4 grid gap-3">
+        <section className="rounded-xl border border-line-subtle bg-panel p-5">
+          <h2 className="text-base font-semibold text-ink">Color theme</h2>
+          <p className="mt-1 text-sm text-muted">The choice stays on this device with your other settings.</p>
+          <div className="mt-3">
+            <ThemePicker value={theme} onChange={onTheme} cards />
+          </div>
+        </section>
+        <form className="rounded-xl border border-line-subtle bg-panel p-5" onSubmit={(event) => void saveKey(event)}>
+          <h2 className="text-base font-semibold text-ink">API key</h2>
+          <p className="mt-1 text-sm leading-snug text-muted">
+            A remembered API key is encrypted by the desktop app. It is not written into page storage.
+          </p>
+          <p className="mt-2 text-sm text-muted">
+            {hasSavedKey ? "A key is already saved on this device." : "No key is saved on this device."}
+            {keyNote ? ` ${keyNote}` : ""}
+          </p>
+          <label className="mt-3 block text-sm text-ink" htmlFor="api-key">
+            API key
+          </label>
           <input
-            type="checkbox"
-            className="mt-1"
-            checked={remember}
-            onChange={(event) => setRemember(event.target.checked)}
+            id="api-key"
+            type="password"
+            autoComplete="off"
+            value={draftKey}
+            onChange={(event) => onDraftKey(event.target.value)}
+            className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-ink"
           />
-          Remember the key on this device
-        </label>
-        <div className="flex flex-wrap gap-3">
-          <button type="submit" className={buttonClass("primary")}>
-            Save key
-          </button>
-          <button type="button" className={buttonClass("secondary")} onClick={() => void clearSavedKey()}>
-            Remove saved key
-          </button>
-        </div>
-        <p className="text-sm text-muted">
-          {hasSavedKey
-            ? "A key is already saved on this device."
-            : "No key is saved on this device."}
-          {keyNote ? ` ${keyNote}` : ""}
-        </p>
-      </form>
-
-      <div className="mt-8 flex flex-col gap-3">
-        <label className="text-sm text-ink" htmlFor="camera">
-          Camera
-        </label>
-        <select
-          id="camera"
-          value={prefs.cameraId}
-          onChange={(event) => onChange({ ...prefs, cameraId: event.target.value })}
-          className="rounded-lg border border-line bg-panel px-3 py-2 text-ink"
-        >
-          <option value="">Default camera</option>
-          {cameras.map((camera) => (
-            <option key={camera.id || camera.name} value={camera.id}>
-              {camera.name}
-            </option>
-          ))}
-        </select>
-        {cameraNote ? <p className="text-sm text-muted">{cameraNote}</p> : null}
-        {!desktop ? (
-          <p className="text-sm text-muted">The camera list is available in the desktop app.</p>
-        ) : null}
+          <label className="mt-3 flex items-start gap-3 text-sm text-ink">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={remember}
+              onChange={(event) => setRemember(event.target.checked)}
+            />
+            Remember the key on this device
+          </label>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="submit" className={buttonClass("primary")}>
+              Save key
+            </button>
+            <button type="button" className={buttonClass("secondary")} onClick={() => void clearSavedKey()}>
+              Remove saved key
+            </button>
+          </div>
+        </form>
+        <section className="rounded-xl border border-line-subtle bg-panel p-5">
+          <h2 className="text-base font-semibold text-ink">Camera</h2>
+          <p className="mt-1 text-sm text-muted">Camera choice is stored on this device under browsup.prefs.</p>
+          <label className="mt-3 block text-sm text-ink" htmlFor="camera">
+            Camera
+          </label>
+          <select
+            id="camera"
+            value={prefs.cameraId}
+            onChange={(event) => onChange({ ...prefs, cameraId: event.target.value })}
+            className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-ink"
+          >
+            <option value="">Default camera</option>
+            {cameras.map((camera) => (
+              <option key={camera.id || camera.name} value={camera.id}>
+                {camera.name}
+              </option>
+            ))}
+          </select>
+          {cameraNote ? <p className="mt-2 text-sm text-muted">{cameraNote}</p> : null}
+          {!desktop ? (
+            <p className="mt-2 text-sm text-muted">The camera list is available in the desktop app.</p>
+          ) : null}
+        </section>
+        <section className="rounded-xl border border-line-subtle bg-panel p-5">
+          <h2 className="text-base font-semibold text-ink">Data and agreement</h2>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className={buttonClass("secondary")}
+              onClick={() => {
+                onDraftKey("");
+                onChange({ ...prefs, adultConfirmed: false, cameraConsent: false });
+              }}
+            >
+              Withdraw agreement
+            </button>
+            <p className="text-sm text-muted">Esc goes back.</p>
+          </div>
+        </section>
       </div>
-
-      <div className="mt-10 flex flex-wrap gap-3">
-        <button type="button" className={buttonClass("primary")} onClick={onBack}>
-          Back
-        </button>
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={() => {
-            onDraftKey("");
-            onChange({ ...prefs, adultConfirmed: false, cameraConsent: false });
-          }}
-        >
-          Withdraw agreement
-        </button>
-      </div>
-      <p className="mt-4 text-sm text-muted">Esc goes back.</p>
     </Screen>
   );
 }

@@ -186,14 +186,25 @@ export function CameraMirror({
   }
 
   const showPreview = !compact || live;
+  const status = (
+    <p className="text-sm text-ink tabular">
+      {live ? "Camera on." : "Camera off."}
+      <span className="text-muted">
+        {" · "}
+        {talking == null ? "Talking: waiting." : talking ? "Talking: yes." : "Talking: no."}
+        {" · "}
+        Measured frame rate: {fps.toFixed(1)}.
+      </span>
+    </p>
+  );
 
-  return (
-    <div className={compact ? "mt-4" : "mt-8"}>
-      {compact ? (
-        <div className={live ? undefined : "sr-only"}>
+  if (compact) {
+    return (
+      <section className="relative mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-subtle bg-panel px-4 py-3">
+        <div className="min-w-0">
           <video
             ref={videoRef}
-            className="pointer-events-none h-px w-px opacity-0"
+            className="pointer-events-none absolute h-px w-px opacity-0"
             muted
             playsInline
             autoPlay
@@ -204,35 +215,59 @@ export function CameraMirror({
               ref={canvasRef}
               width={640}
               height={480}
-              className="block h-28 w-auto max-w-full rounded-2xl object-contain"
+              className="mb-2 block h-16 w-auto max-w-full rounded-lg border border-line-subtle object-contain"
               aria-label="Mirrored camera preview"
             />
-          ) : null}
+          ) : (
+            <canvas ref={canvasRef} width={640} height={480} className="hidden" aria-hidden="true" />
+          )}
+          {status}
+          <p className="mt-1 text-xs text-muted">Esc also stops the camera.</p>
+          {cue ? <p className="mt-1 text-sm text-warn">{cue}</p> : null}
+          {note ? <p className="mt-1 text-sm text-warn">{note}</p> : null}
         </div>
-      ) : (
-        <div className="relative overflow-hidden rounded-2xl bg-black">
-          <video
-            ref={videoRef}
-            className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
-            muted
-            playsInline
-            autoPlay
-            aria-hidden="true"
-          />
-          <canvas
-            ref={canvasRef}
-            width={640}
-            height={480}
-            className="block aspect-[4/3] w-full"
-            aria-label="Mirrored camera preview"
-          />
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={`${buttonClass("primary")} disabled:opacity-50`}
+            onClick={() => void start()}
+            disabled={busy || live}
+          >
+            Start
+          </button>
+          <button
+            type="button"
+            className={`${buttonClass("secondary")} disabled:opacity-50`}
+            onClick={() => void stop()}
+            disabled={busy || !live}
+          >
+            Stop
+          </button>
         </div>
-      )}
-      <p className={showPreview ? "mt-2 text-sm text-muted" : "text-sm text-muted"}>
-        {live ? "Camera on." : "Camera off."}{" "}
-        {talking == null ? "Talking: waiting." : talking ? "Talking: yes." : "Talking: no."}{" "}
-        Measured frame rate: {fps.toFixed(1)}.
-      </p>
+      </section>
+    );
+  }
+
+  return (
+    <div className="mt-8">
+      <div className="relative overflow-hidden rounded-xl border border-line-subtle bg-raised">
+        <video
+          ref={videoRef}
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
+          muted
+          playsInline
+          autoPlay
+          aria-hidden="true"
+        />
+        <canvas
+          ref={canvasRef}
+          width={640}
+          height={480}
+          className="block aspect-[4/3] w-full"
+          aria-label="Mirrored camera preview"
+        />
+      </div>
+      <div className={showPreview ? "mt-2" : ""}>{status}</div>
       {cue ? <p className="mt-2 text-sm text-warn">{cue}</p> : null}
       {note ? <p className="mt-2 text-sm text-warn">{note}</p> : null}
       <div className="mt-2 flex flex-wrap gap-3">

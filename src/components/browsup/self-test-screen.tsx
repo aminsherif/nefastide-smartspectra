@@ -704,7 +704,7 @@ export function SelfTestScreen({
       className={
         mode === "result"
           ? "mx-auto flex min-h-screen w-full max-w-[1100px] flex-col px-5 py-4"
-          : "relative mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-[1100px] flex-col overflow-hidden px-4 py-3"
+          : "relative mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-[1280px] flex-col overflow-hidden px-4 py-3"
       }
     >
       <video
@@ -716,43 +716,74 @@ export function SelfTestScreen({
         aria-hidden="true"
       />
       {label ? (
-        <p className="rounded-xl bg-accent px-4 py-3 text-center text-xl font-bold tracking-wide text-accent-ink">
+        <p className="rounded-xl bg-accent px-4 py-2 text-center text-lg font-bold tracking-wide text-accent-ink">
           {label}
         </p>
       ) : null}
-      <Wordmark />
-      <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
-        Self test
-      </h1>
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <Wordmark />
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
+            Self test
+          </h1>
+        </div>
+        <button type="button" className={buttonClass("secondary")} onClick={() => void leave()}>
+          Home
+        </button>
+      </header>
       <div
         className={
-          mode === "result" ? "mt-3" : running ? "mt-2 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2" : "mt-2 min-h-0 flex-1"
+          mode === "result" ? "mt-3" : running ? "mt-3 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2" : "mt-3 min-h-0 flex-1"
         }
       >
-        <div className="min-h-0 overflow-y-auto pr-1">
+        <div className={mode === "result" ? "" : "min-h-0 overflow-y-auto"}>
           {mode === "calibrate" && running ? (
-            <div className="mt-4">
+            <div>
               <p className="text-3xl text-ink">{prompt}</p>
               <p className="mt-2 text-lg text-accent">
                 {Math.max(0, Math.ceil(leftMs / 1000))} seconds left
               </p>
             </div>
           ) : null}
-          {mode === "retry" ? <p className="mt-4 text-lg text-accent">{note}</p> : null}
+          {mode === "retry" ? <p className="text-lg text-accent">{note}</p> : null}
           {mode === "intro" ? (
-            <div className="mt-4">
-              {reused ? <p className="mb-3 text-sm text-muted">{REUSED_NOTE}</p> : null}
-              <p className="text-lg text-ink">
+            <div className="max-w-xl rounded-xl border border-line-subtle bg-panel p-5">
+              {reused ? <p className="mb-2 text-sm text-muted">{REUSED_NOTE}</p> : null}
+              <p className="text-sm font-medium text-ink">24 prompts · ~3 s each · end-of-run summary</p>
+              <p className="mt-2 text-base text-ink">
                 24 prompts, in a random order. Each one has a short get-ready, about 3 seconds to do
                 it, then a rest.
               </p>
-              <p className="mt-3 text-sm text-muted">
+              <p className="mt-2 text-sm text-muted">
                 You will not see whether each one was right until the end.
               </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {!running && !failure ? (
+                  <button
+                    type="button"
+                    className={`${buttonClass("primary")} disabled:opacity-50`}
+                    onClick={() => void start()}
+                    disabled={busy}
+                  >
+                    Start
+                  </button>
+                ) : null}
+                <button type="button" className={buttonClass("primary")} onClick={beginFirst}>
+                  Begin
+                </button>
+                <button
+                  type="button"
+                  className={`${buttonClass("secondary")} disabled:opacity-50`}
+                  onClick={recalibrate}
+                  disabled={busy}
+                >
+                  Recalibrate
+                </button>
+              </div>
             </div>
           ) : null}
           {mode === "run" ? (
-            <div className="mt-4">
+            <div>
               <p className="text-sm text-muted">
                 Prompt {promptNo} of {promptTotal}
               </p>
@@ -767,7 +798,7 @@ export function SelfTestScreen({
             </div>
           ) : null}
           {mode === "repeat" ? (
-            <div className="mt-4">
+            <div>
               <p className="text-lg text-ink">
                 {repeatCount} not scored. {scoredCount} scored.
               </p>
@@ -777,7 +808,7 @@ export function SelfTestScreen({
             </div>
           ) : null}
           {mode === "result" && report ? (
-            <section className="mt-4" aria-live="polite">
+            <section aria-live="polite">
               <p className="text-3xl text-ink">
                 {report.result === "no result" ? "No result" : report.summary}
               </p>
@@ -838,19 +869,21 @@ export function SelfTestScreen({
           ) : null}
         </div>
         {mode === "result" ? null : (
-        <div className="min-h-0">
-          {running ? (
-            <canvas
-              ref={canvasRef}
-              width={640}
-              height={480}
-              className="block max-h-[420px] w-full rounded-2xl bg-black object-contain"
-              aria-label="Mirrored camera preview. Not a saved photo."
-            />
-          ) : (
-            <p className="text-sm text-muted">The preview appears when the camera is on.</p>
-          )}
-        </div>
+          <div className="min-h-0">
+            {running ? (
+              <canvas
+                ref={canvasRef}
+                width={640}
+                height={480}
+                className="block max-h-[320px] w-full rounded-xl border border-line-subtle bg-raised object-contain"
+                aria-label="Mirrored camera preview. Not a saved photo."
+              />
+            ) : mode === "intro" ? null : (
+              <p className="rounded-xl border border-line-subtle bg-panel px-4 py-8 text-center text-sm text-muted">
+                The preview appears when the camera is on.
+              </p>
+            )}
+          </div>
         )}
       </div>
       {failure ? (
@@ -858,61 +891,32 @@ export function SelfTestScreen({
       ) : null}
       {note && mode !== "retry" ? <p className="mt-2 text-sm text-accent">{note}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
-        {mode === "intro" ? (
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            onClick={beginFirst}
-          >
-            Begin
-          </button>
-        ) : null}
         {mode === "run" ? (
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            onClick={togglePause}
-          >
+          <button type="button" className={buttonClass("primary")} onClick={togglePause}>
             {paused ? "Resume" : "Pause"}
           </button>
         ) : null}
         {mode === "repeat" ? (
           <>
-            <button
-              type="button"
-              className={buttonClass("primary")}
-              onClick={beginRepeat}
-            >
+            <button type="button" className={buttonClass("primary")} onClick={beginRepeat}>
               Repeat not scored
             </button>
-            <button
-              type="button"
-              className={buttonClass("secondary")}
-              onClick={() => showResults(trialsRef.current)}
-            >
+            <button type="button" className={buttonClass("secondary")} onClick={() => showResults(trialsRef.current)}>
               Show results
             </button>
           </>
         ) : null}
         {mode === "result" ? (
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            onClick={() => void saveExport()}
-          >
+          <button type="button" className={buttonClass("primary")} onClick={() => void saveExport()}>
             Save results
           </button>
         ) : null}
         {mode === "retry" ? (
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            onClick={resetCalibration}
-          >
+          <button type="button" className={buttonClass("primary")} onClick={resetCalibration}>
             Try again
           </button>
         ) : null}
-        {!running && !failure ? (
+        {mode !== "intro" && !running && !failure ? (
           <button
             type="button"
             className={`${buttonClass("primary")} disabled:opacity-50`}
@@ -922,21 +926,16 @@ export function SelfTestScreen({
             Start
           </button>
         ) : null}
-        <button
-          type="button"
-          className={`${buttonClass("secondary")} disabled:opacity-50`}
-          onClick={recalibrate}
-          disabled={busy}
-        >
-          Recalibrate
-        </button>
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={() => void leave()}
-        >
-          Home
-        </button>
+        {mode !== "intro" ? (
+          <button
+            type="button"
+            className={`${buttonClass("secondary")} disabled:opacity-50`}
+            onClick={recalibrate}
+            disabled={busy}
+          >
+            Recalibrate
+          </button>
+        ) : null}
       </div>
       <p className="mt-2 text-sm text-muted">Esc stops and turns the camera off. Space pauses.</p>
     </main>

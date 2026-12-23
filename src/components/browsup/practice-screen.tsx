@@ -639,7 +639,7 @@ export function PracticeScreen({
   const activePrompt = card?.prompt ?? "";
 
   return (
-    <main className="relative mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-[1024px] flex-col overflow-hidden px-4 py-3">
+    <main className="relative mx-auto flex min-h-dvh w-full max-w-[1280px] flex-col px-4 py-3">
       <video
         ref={videoRef}
         className="pointer-events-none absolute h-px w-px opacity-0"
@@ -648,181 +648,200 @@ export function PracticeScreen({
         autoPlay
         aria-hidden="true"
       />
-      <Wordmark />
-      <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
-        Practice
-      </h1>
-      <div className={showPreview ? "mt-2 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2" : "mt-2 min-h-0 flex-1"}>
-        <div className="min-h-0 overflow-y-auto pr-1">
-
-      {mode === "calibrate" && running ? (
-        <div className="mt-6">
-          <p className="text-4xl text-ink">{prompt}</p>
-          <p className="mt-2 text-lg text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <Wordmark />
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
+            Practice
+          </h1>
         </div>
-      ) : null}
-      {mode === "retry" ? <p className="mt-6 text-lg text-accent">{note}</p> : null}
-
-      {mode === "pick" || mode === "summary" ? (
-        <div className="mt-6">
-          {reused ? <p className="mb-3 text-sm text-muted">{REUSED_NOTE}</p> : null}
-          <div className="flex flex-wrap gap-3" role="group" aria-label="Practice deck">
-            <button type="button" aria-pressed={deck === "ASL"} className={deckButton(deck === "ASL")} onClick={() => chooseDeck("ASL")}>
-              ASL
-            </button>
-            <button
-              type="button"
-              aria-pressed={deck === "EthSL"}
-              className={deckButton(deck === "EthSL")}
-              onClick={() => chooseDeck("EthSL")}
-            >
-              Ethiopian Sign Language
-            </button>
-            <button
-              type="button"
-              aria-pressed={deck === "contrast-ASL" || deck === "contrast-EthSL"}
-              className={deckButton(deck === "contrast-ASL" || deck === "contrast-EthSL")}
-              onClick={() => chooseDeck(deck === "EthSL" || deck === "contrast-EthSL" ? "contrast-EthSL" : "contrast-ASL")}
-            >
-              Grammar contrast
-            </button>
-          </div>
-          {deck === "contrast-ASL" || deck === "contrast-EthSL" ? (
-            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Contrast language">
-              <button type="button" aria-pressed={deck === "contrast-ASL"} className={deckButton(deck === "contrast-ASL")} onClick={() => chooseDeck("contrast-ASL")}>
-                ASL
-              </button>
-              <button type="button" aria-pressed={deck === "contrast-EthSL"} className={deckButton(deck === "contrast-EthSL")} onClick={() => chooseDeck("contrast-EthSL")}>
-                EthSL
-              </button>
-            </div>
-          ) : null}
-          {deck === "ASL" || deck === "contrast-ASL" ? <p className="mt-4 max-w-xl text-sm text-muted">{ASL_NOTE}</p> : null}
-          {deck === "EthSL" || deck === "contrast-EthSL" ? (
-            <p className="mt-4 max-w-xl text-sm text-accent">{ETHSL_DISCLAIMER}</p>
-          ) : null}
-          {deck ? <p className="mt-3 text-sm text-muted">{sessionLine(results[deck])}</p> : null}
-          {mode === "summary" && deck ? (
-            <section className="mt-4" aria-label="Contrast summary">
-              <h2 className="text-sm font-semibold text-ink">Contrast summary</h2>
-              <ul className="mt-2 grid gap-1 text-sm text-muted">
-                {cards.map((item) => (
-                  <li key={item.id}>
-                    {item.prompt} — {plainResult(results[deck]?.[item.id])}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {deck && missedCardIds(results[deck], cards.map((item) => item.id)).length > 0 ? (
-            <button
-              type="button"
-              className={`${buttonClass("secondary")} mt-3`}
-              onClick={retryMissed}
-            >
-              Retry missed
-            </button>
-          ) : null}
-          {mode === "pick" ? (
-            <div className="mt-4 flex flex-col gap-3">
-              {cards.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="rounded-2xl border border-line px-4 py-3 text-left"
-                  onClick={() => {
-                    setQueue(null);
-                    queueRef.current = null;
-                    beginRound(item);
-                  }}
-                >
-                  <span
-                    className="block text-2xl text-ink"
-                    lang={cardLang(item)}
-                    style={cardLang(item) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}
-                  >
-                    {item.prompt}
-                  </span>
-                  <span className="mt-1 block text-sm text-muted">{item.meaning}</span>
-                  <span className={`${buttonClass("secondary")} mt-2`}>
-                    {ruleLabel(item.signal)}
-                  </span>
-                  {item.draft ? (
-                    <span className={`${buttonClass("secondary")} mt-2`}>
-                      {DRAFT_BADGE}
-                    </span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      {card && (mode === "count" || mode === "sign" || mode === "result") ? (
-        <>
-        <div className="mt-3">
-          <p
-            className={blockText ? "hero opacity-40" : "hero"}
-            lang={cardLang(card)}
-            style={cardLang(card) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={`${buttonClass("secondary")} disabled:opacity-50`}
+            onClick={recalibrate}
+            disabled={busy}
           >
-            {activePrompt}
-          </p>
-          {deck?.startsWith("contrast") ? (
-            <p className="mt-2 text-sm text-accent">
-              Contrast {Math.max(1, cards.findIndex((item) => item.id === card.id) + 1)} of {cards.length}
-            </p>
+            Recalibrate
+          </button>
+          <button type="button" className={buttonClass("secondary")} onClick={() => void leave()}>
+            Home
+          </button>
+        </div>
+      </header>
+      <div className="mt-3 grid items-start gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(16rem,0.85fr)]">
+        <div className="min-w-0">
+          {mode === "calibrate" && running ? (
+            <div>
+              <p className="text-3xl text-ink">{prompt}</p>
+              <p className="mt-2 text-lg text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
+            </div>
           ) : null}
-          <p className="mt-2 text-lg text-muted">{card.meaning}</p>
-          <p className="mt-1 text-sm text-muted">{card.instruction}</p>
-          <p className={`${buttonClass("secondary")} w-fit mt-2`}>
-            {ruleLabel(card.signal)}
-          </p>
-          {card.draft ? (
-            <p className={`${buttonClass("secondary")} w-fit mt-3`}>
-              {DRAFT_BADGE}
-            </p>
+          {mode === "retry" ? <p className="text-lg text-accent">{note}</p> : null}
+
+          {mode === "pick" || mode === "summary" ? (
+            <div>
+              {reused ? <p className="mb-2 text-sm text-muted">{REUSED_NOTE}</p> : null}
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Practice deck">
+                <button type="button" aria-pressed={deck === "ASL"} className={deckButton(deck === "ASL")} onClick={() => chooseDeck("ASL")}>
+                  ASL
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={deck === "EthSL"}
+                  className={deckButton(deck === "EthSL")}
+                  onClick={() => chooseDeck("EthSL")}
+                >
+                  Ethiopian Sign Language
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={deck === "contrast-ASL" || deck === "contrast-EthSL"}
+                  className={deckButton(deck === "contrast-ASL" || deck === "contrast-EthSL")}
+                  onClick={() => chooseDeck(deck === "EthSL" || deck === "contrast-EthSL" ? "contrast-EthSL" : "contrast-ASL")}
+                >
+                  Grammar contrast
+                </button>
+              </div>
+              {deck === "contrast-ASL" || deck === "contrast-EthSL" ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-muted">Language:</span>
+                  <div className="flex gap-2" role="group" aria-label="Contrast language">
+                    <button type="button" aria-pressed={deck === "contrast-ASL"} className={deckButton(deck === "contrast-ASL")} onClick={() => chooseDeck("contrast-ASL")}>
+                      ASL
+                    </button>
+                    <button type="button" aria-pressed={deck === "contrast-EthSL"} className={deckButton(deck === "contrast-EthSL")} onClick={() => chooseDeck("contrast-EthSL")}>
+                      EthSL
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+              {deck === "ASL" || deck === "contrast-ASL" ? <p className="mt-3 max-w-xl text-sm text-muted">{ASL_NOTE}</p> : null}
+              {deck === "EthSL" || deck === "contrast-EthSL" ? (
+                <p className="mt-3 max-w-xl text-sm text-accent">{ETHSL_DISCLAIMER}</p>
+              ) : null}
+              {deck ? (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm text-muted">{sessionLine(results[deck])}</p>
+                  {missedCardIds(results[deck], cards.map((item) => item.id)).length > 0 ? (
+                    <button type="button" className={buttonClass("secondary")} onClick={retryMissed}>
+                      Retry missed
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+              {mode === "summary" && deck ? (
+                <section className="mt-3" aria-label="Contrast summary">
+                  <h2 className="text-sm font-semibold text-ink">Contrast summary</h2>
+                  <ul className="mt-2 grid gap-1 text-sm text-muted">
+                    {cards.map((item) => (
+                      <li key={item.id}>
+                        {item.prompt} — {plainResult(results[deck]?.[item.id])}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+              {mode === "pick" ? (
+                <div className="mt-3 flex flex-col gap-2">
+                  {cards.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className="flex flex-col gap-1.5 rounded-xl border border-line-subtle bg-panel p-3 text-left"
+                      onClick={() => {
+                        setQueue(null);
+                        queueRef.current = null;
+                        beginRound(item);
+                      }}
+                    >
+                      <span
+                        className="text-xl font-semibold leading-tight text-ink"
+                        lang={cardLang(item)}
+                        style={cardLang(item) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}
+                      >
+                        {item.prompt}
+                      </span>
+                      <span className="text-sm text-muted">{item.meaning}</span>
+                      <span className="flex flex-wrap gap-1.5">
+                        <span className="rounded-md border border-line-subtle bg-raised px-2 py-0.5 text-xs text-ink">
+                          {ruleLabel(item.signal)}
+                        </span>
+                        {item.draft ? (
+                          <span className="rounded-md border border-line-subtle bg-raised px-2 py-0.5 text-xs text-accent">
+                            {DRAFT_BADGE}
+                          </span>
+                        ) : null}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           ) : null}
-          {deck === "ASL" || deck === "contrast-ASL" ? <p className="mt-3 text-sm text-muted">{ASL_NOTE}</p> : null}
-          {deck === "EthSL" || deck === "contrast-EthSL" ? (
-            <p className="mt-3 text-sm text-accent">{ETHSL_DISCLAIMER}</p>
-          ) : null}
-          {blockText ? <p className="mt-4 text-lg text-ink">{blockText}</p> : null}
-          <p className="sr-only" aria-live="polite">
-            {spoken}
-          </p>
-          {mode !== "result" ? (
-            <p className="mt-3 text-2xl text-accent" aria-live="polite">
-              {cueText}
-            </p>
+
+          {card && (mode === "count" || mode === "sign" || mode === "result") ? (
+            <>
+              <div>
+                <p
+                  className={blockText ? "text-3xl font-semibold leading-tight text-ink opacity-40" : "text-3xl font-semibold leading-tight text-ink"}
+                  lang={cardLang(card)}
+                  style={cardLang(card) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}
+                >
+                  {activePrompt}
+                </p>
+                {deck?.startsWith("contrast") ? (
+                  <p className="mt-2 text-sm text-accent">
+                    Contrast {Math.max(1, cards.findIndex((item) => item.id === card.id) + 1)} of {cards.length}
+                  </p>
+                ) : null}
+                <p className="mt-2 text-lg text-muted">{card.meaning}</p>
+                <p className="mt-1 text-sm text-muted">{card.instruction}</p>
+                <p className="mt-2 w-fit rounded-md border border-line-subtle bg-raised px-2 py-0.5 text-xs text-ink">
+                  {ruleLabel(card.signal)}
+                </p>
+                {card.draft ? (
+                  <p className="mt-2 w-fit rounded-md border border-line-subtle bg-raised px-2 py-0.5 text-xs text-accent">
+                    {DRAFT_BADGE}
+                  </p>
+                ) : null}
+                {deck === "ASL" || deck === "contrast-ASL" ? <p className="mt-3 text-sm text-muted">{ASL_NOTE}</p> : null}
+                {deck === "EthSL" || deck === "contrast-EthSL" ? (
+                  <p className="mt-3 text-sm text-accent">{ETHSL_DISCLAIMER}</p>
+                ) : null}
+                {blockText ? <p className="mt-3 text-lg text-ink">{blockText}</p> : null}
+                <p className="sr-only" aria-live="polite">
+                  {spoken}
+                </p>
+                {mode !== "result" ? (
+                  <p className="mt-3 text-2xl text-accent" aria-live="polite">
+                    {cueText}
+                  </p>
+                ) : null}
+              </div>
+              {mode === "result" && result ? (
+                <section className="mt-3" aria-live="polite">
+                  {result.notScored ? <p className="text-2xl text-ink">Not scored</p> : null}
+                  <p className="mt-2 text-base text-ink">{result.text}</p>
+                  {result.other ? <p className="mt-1 text-sm text-muted">{result.other}</p> : null}
+                  <p className="mt-1 text-sm text-accent">{result.tip}</p>
+                  {result.chart ? <SignalChart chart={result.chart} /> : null}
+                </section>
+              ) : null}
+            </>
           ) : null}
         </div>
-        {mode === "result" && result ? (
-          <section className="mt-3" aria-live="polite">
-            {result.notScored ? (
-              <p className="text-2xl text-ink">Not scored</p>
-            ) : null}
-            <p className="mt-2 text-base text-ink">{result.text}</p>
-            {result.other ? <p className="mt-1 text-sm text-muted">{result.other}</p> : null}
-            <p className="mt-1 text-sm text-accent">{result.tip}</p>
-            {result.chart ? <SignalChart chart={result.chart} /> : null}
-          </section>
-        ) : null}
-        </>
-      ) : null}
-        </div>
-        <div className="min-h-0">
+        <div className="rounded-xl border border-line-subtle bg-panel p-2 lg:sticky lg:top-3">
           {showPreview ? (
             <canvas
               ref={canvasRef}
               width={640}
               height={480}
-              className="block max-h-[420px] w-full rounded-2xl bg-black object-contain"
+              className="block max-h-64 w-full rounded-lg bg-raised object-contain"
               aria-label="Mirrored camera preview. Not a saved photo."
             />
           ) : (
-            <p className="text-sm text-muted">The preview appears when the camera is on.</p>
+            <p className="px-2 py-8 text-center text-sm text-muted">The preview appears when the camera is on.</p>
           )}
         </div>
       </div>
@@ -830,51 +849,31 @@ export function PracticeScreen({
       {failure ? (
         <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
       ) : null}
-      {note && mode !== "retry" ? <p className="mt-4 text-sm text-accent">{note}</p> : null}
+      {note && mode !== "retry" ? <p className="mt-3 text-sm text-accent">{note}</p> : null}
 
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2 border-t border-line-subtle pt-3">
         {blockText && card ? (
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            onClick={() => beginRound(card)}
-          >
+          <button type="button" className={buttonClass("primary")} onClick={() => beginRound(card)}>
             Try again
           </button>
         ) : null}
         {mode === "result" && card ? (
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            onClick={() => beginRound(card)}
-          >
+          <button type="button" className={buttonClass("primary")} onClick={() => beginRound(card)}>
             Try again
           </button>
         ) : null}
         {mode === "count" || mode === "sign" || mode === "result" ? (
-          <button
-            type="button"
-            className={buttonClass("secondary")}
-            onClick={showAllCards}
-          >
+          <button type="button" className={buttonClass("secondary")} onClick={showAllCards}>
             All cards
           </button>
         ) : null}
         {mode === "result" ? (
-          <button
-            type="button"
-            className={buttonClass("secondary")}
-            onClick={nextCard}
-          >
+          <button type="button" className={buttonClass("secondary")} onClick={nextCard}>
             Next card
           </button>
         ) : null}
         {mode === "retry" ? (
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            onClick={resetCalibration}
-          >
+          <button type="button" className={buttonClass("primary")} onClick={resetCalibration}>
             Try again
           </button>
         ) : null}
@@ -888,23 +887,8 @@ export function PracticeScreen({
             Start
           </button>
         ) : null}
-        <button
-          type="button"
-          className={`${buttonClass("secondary")} disabled:opacity-50`}
-          onClick={recalibrate}
-          disabled={busy}
-        >
-          Recalibrate
-        </button>
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={() => void leave()}
-        >
-          Home
-        </button>
       </div>
-      <p className="mt-3 text-sm text-muted">Esc goes home and turns the camera off.</p>
+      <p className="mt-2 text-sm text-muted">Esc goes home and turns the camera off.</p>
     </main>
   );
 }
