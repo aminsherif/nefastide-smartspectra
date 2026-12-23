@@ -29,6 +29,8 @@ import { Wordmark } from "./screen";
 
 const ETHIOPIC_FONT =
   '"Nyala", "Noto Sans Ethiopic", "Abyssinica SIL", "Ebrima", "Segoe UI", sans-serif';
+const REUSED_NOTE = "Using your calibration from earlier in this session.";
+type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 
 type Deck = "ASL" | "EthSL";
 type Card = ReturnType<typeof cardsFor>[number];
@@ -53,12 +55,16 @@ export function PracticeScreen({
   adultConfirmed,
   cameraConsent,
   onBack,
+  calibration,
+  onCalibration,
 }: {
   cameraId: string;
   draftKey: string;
   adultConfirmed: boolean;
   cameraConsent: boolean;
   onBack: () => void;
+  calibration: SavedProfile;
+  onCalibration: (profile: SavedProfile) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -96,8 +102,14 @@ export function PracticeScreen({
   const [failure, setFailure] = useState<CameraFailure | null>(null);
   const headingRef = useFocusHeading();
   const [spoken, setSpoken] = useState("");
+  const [reused, setReused] = useState(false);
+  const calibrationRef = useRef(calibration);
   const desktop = Boolean(window.browsup?.isDesktop);
   const cards = deck ? cardsFor(deck) : [];
+
+  useEffect(() => {
+    calibrationRef.current = calibration;
+  }, [calibration]);
 
   function setPhase(next: Mode) {
     modeRef.current = next;
@@ -112,6 +124,24 @@ export function PracticeScreen({
     setLeftMs(CALIBRATION_MS);
     setResult(null);
     setNote("");
+    setReused(false);
+    blockRef.current = "";
+    setBlockText("");
+  }
+
+  function beginReused() {
+    const saved = calibrationRef.current;
+    if (!saved) return false;
+    engineRef.current = createFaceEngine();
+    calStartRef.current = null;
+    if (!engineRef.current.loadProfile(saved).ok) return false;
+    setResult(null);
+    setNote("");
+    setReused(true);
+    blockRef.current = "";
+    setBlockText("");
+    setPhase("pick");
+    return true;
   }
 
   function attachStream(stream: unknown) {
@@ -260,9 +290,13 @@ export function PracticeScreen({
       if (!view.calibrated) {
         setPhase("retry");
         setNote(view.message);
+        setReused(false);
         return;
       }
+      const profile = engineRef.current.getProfile();
+      if (profile) onCalibration(profile);
       setNote("");
+      setReused(false);
       setPhase("pick");
       return;
     }
@@ -372,7 +406,7 @@ export function PracticeScreen({
   }
   leaveRef.current = leave;
 
-  async function start() {
+  async function start(forceNew = false) {
     if (!desktop) {
       setNote("Open the desktop app to use the camera.");
       return;
@@ -407,7 +441,11 @@ export function PracticeScreen({
       }
       await sessionRef.current?.stop();
       unbindRef.current?.();
-      resetCalibration();
+      if (forceNew) {
+        calibrationRef.current = null;
+        onCalibration(null);
+      }
+      if (forceNew || !beginReused()) resetCalibration();
       const session = createFaceSession({
         onStream: attachStream,
         onFrame(frame) {
@@ -460,6 +498,16 @@ export function PracticeScreen({
     } finally {
       setBusy(false);
     }
+  }
+
+  function recalibrate() {
+    if (!runningRef.current) {
+      void start(true);
+      return;
+    }
+    calibrationRef.current = null;
+    onCalibration(null);
+    resetCalibration();
   }
 
   function beginRound(next: Card) {
@@ -535,6 +583,7 @@ export function PracticeScreen({
 
       {mode === "pick" ? (
         <div className="mt-6">
+          {reused ? <p className="mb-3 text-sm text-muted">{REUSED_NOTE}</p> : null}
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
@@ -697,6 +746,14 @@ export function PracticeScreen({
             Start
           </button>
         ) : null}
+        <button
+          type="button"
+          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          onClick={recalibrate}
+          disabled={busy}
+        >
+          Recalibrate
+        </button>
         <button
           type="button"
           className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"

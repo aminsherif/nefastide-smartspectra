@@ -639,3 +639,79 @@ test("meters stay between 0 and 1", () => {
 function createFaceEngineAndCalibrate() {
   return readyEngine().engine;
 }
+
+test("getProfile is empty until calibration and then returns a copy", () => {
+  const engine = createFaceEngine();
+  assert.equal(engine.getProfile(), null);
+  const result = calibrate(engine);
+  assert.equal(result.ok, true);
+  const profile = engine.getProfile();
+  assert.ok(profile);
+  if (!profile) return;
+  profile.medians.upRaise = -999;
+  profile.thresholds.upEnter = -999;
+  const again = engine.getProfile();
+  assert.ok(again);
+  if (!again) return;
+  assert.notEqual(again, profile);
+  assert.notEqual(again.medians, profile.medians);
+  assert.notEqual(again.medians.upRaise, -999);
+  assert.notEqual(again.thresholds.upEnter, -999);
+});
+
+test("loadProfile restores brow and head detection without a new calibration", () => {
+  const source = readyEngine().engine;
+  const saved = source.getProfile();
+  assert.ok(saved);
+  if (!saved) return;
+  const brows = createFaceEngine();
+  assert.equal(brows.getProfile(), null);
+  const loaded = brows.loadProfile(saved);
+  assert.equal(loaded.ok, true);
+  brows.push(frame(0, { browLift: 8 }));
+  assert.equal(brows.push(frame(251, { browLift: 8 })).state, "up");
+  const head = createFaceEngine();
+  assert.equal(head.loadProfile(saved).ok, true);
+  const shook = pushAxis(
+    head,
+    [
+      [0, 0.5],
+      [200, 0.3],
+      [400, 0.7],
+      [600, 0.3],
+    ],
+    "shake",
+  );
+  assert.equal(shook?.state, "shake");
+});
+
+test("loadProfile rejects a partial profile and does not replace the current one", () => {
+  const { engine } = readyEngine();
+  const saved = engine.getProfile();
+  assert.ok(saved);
+  if (!saved) return;
+  const partial = engine.loadProfile({
+    medians: { neutralRaise: 1 },
+    noise: saved.noise,
+    thresholds: saved.thresholds,
+  });
+  assert.equal(partial.ok, false);
+  const still = engine.getProfile();
+  assert.ok(still);
+  if (!still) return;
+  assert.equal(still.medians.neutralRaise, saved.medians.neutralRaise);
+  assert.equal(still.thresholds.upEnter, saved.thresholds.upEnter);
+  const fresh = createFaceEngine();
+  assert.equal(fresh.loadProfile(null).ok, false);
+  assert.equal(fresh.loadProfile(undefined).ok, false);
+  assert.equal(fresh.loadProfile({ medians: saved.medians, noise: saved.noise }).ok, false);
+  assert.equal(fresh.getProfile(), null);
+  const broken = engine.loadProfile({
+    medians: { ...saved.medians, neutralOpening: Number.POSITIVE_INFINITY },
+    noise: saved.noise,
+    thresholds: saved.thresholds,
+  });
+  assert.equal(broken.ok, false);
+  assert.equal(engine.getProfile()?.medians.neutralOpening, saved.medians.neutralOpening);
+});
+

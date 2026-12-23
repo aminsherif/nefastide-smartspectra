@@ -38,6 +38,9 @@ import { useSilenceWatch } from "./silence-watch";
 import { useFocusHeading } from "./focus-heading";
 import { Wordmark } from "./screen";
 
+type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
+const REUSED_NOTE = "Using your calibration from earlier in this session.";
+
 type Mode = "idle" | "calibrate" | "retry" | "intro" | "run" | "repeat" | "result";
 type PromptSignal = "up" | "lowered" | "shake" | "nod" | "neutral";
 type Trial = {
@@ -87,6 +90,8 @@ export function SelfTestScreen({
   cameraConsent,
   source = "camera",
   onBack,
+  calibration,
+  onCalibration,
 }: {
   cameraId: string;
   draftKey: string;
@@ -94,6 +99,8 @@ export function SelfTestScreen({
   cameraConsent: boolean;
   source?: "camera" | "simulated";
   onBack: () => void;
+  calibration: SavedProfile;
+  onCalibration: (profile: SavedProfile) => void;
 }) {
   const label = selfTestLabel(source);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -144,8 +151,14 @@ export function SelfTestScreen({
   const [scoredCount, setScoredCount] = useState(0);
   const [report, setReport] = useState<Report | null>(null);
   const [savedPath, setSavedPath] = useState("");
+  const [reused, setReused] = useState(false);
+  const calibrationRef = useRef(calibration);
   const headingRef = useFocusHeading();
   const desktop = Boolean(window.browsup?.isDesktop);
+
+  useEffect(() => {
+    calibrationRef.current = calibration;
+  }, [calibration]);
 
   function setPhase(next: Mode) {
     modeRef.current = next;
@@ -336,10 +349,14 @@ export function SelfTestScreen({
       if (!view.calibrated || !finished.ok) {
         setPhase("retry");
         setNote(view.message);
+        setReused(false);
         return;
       }
+      const profile = engineRef.current.getProfile();
+      if (profile) onCalibration(profile);
       thresholdsRef.current = finished.thresholds;
       setNote("");
+      setReused(false);
       setPhase("intro");
       return;
     }
@@ -480,10 +497,26 @@ export function SelfTestScreen({
     setPrompt("Neutral face. Look straight ahead and hold still.");
     setLeftMs(CALIBRATION_MS);
     setNote("");
+    setReused(false);
     clearBlock();
   }
 
-  async function start() {
+  function beginReused() {
+    const saved = calibrationRef.current;
+    if (!saved) return false;
+    engineRef.current = createFaceEngine();
+    calStartRef.current = null;
+    if (!engineRef.current.loadProfile(saved).ok) return false;
+    thresholdsRef.current = saved.thresholds;
+    rearm();
+    setNote("");
+    setReused(true);
+    clearBlock();
+    setPhase("intro");
+    return true;
+  }
+
+  async function start(forceNew = false) {
     if (!desktop) {
       setNote("Open the desktop app to use the camera.");
       return;
@@ -521,7 +554,11 @@ export function SelfTestScreen({
       stampsRef.current = [];
       trialsRef.current = [];
       repeatingRef.current = false;
-      resetCalibration();
+      if (forceNew) {
+        calibrationRef.current = null;
+        onCalibration(null);
+      }
+      if (forceNew || !beginReused()) resetCalibration();
       const session = createFaceSession({
         onStream: attachStream,
         onFrame(frame) {
@@ -587,6 +624,18 @@ export function SelfTestScreen({
     } finally {
       setBusy(false);
     }
+  }
+
+  function recalibrate() {
+    if (!runningRef.current) {
+      void start(true);
+      return;
+    }
+    calibrationRef.current = null;
+    onCalibration(null);
+    trialsRef.current = [];
+    repeatingRef.current = false;
+    resetCalibration();
   }
 
   function begin(list: { id: string; signal: PromptSignal }[]) {
@@ -692,6 +741,7 @@ export function SelfTestScreen({
           {mode === "retry" ? <p className="mt-4 text-lg text-[#e7c27a]">{note}</p> : null}
           {mode === "intro" ? (
             <div className="mt-4">
+              {reused ? <p className="mb-3 text-sm text-muted">{REUSED_NOTE}</p> : null}
               <p className="text-lg text-[#f4efe6]">
                 24 prompts, in a random order. Each one has a short get-ready, about 3 seconds to do
                 it, then a rest.
@@ -872,6 +922,14 @@ export function SelfTestScreen({
             Start
           </button>
         ) : null}
+        <button
+          type="button"
+          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
+          onClick={recalibrate}
+          disabled={busy}
+        >
+          Recalibrate
+        </button>
         <button
           type="button"
           className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"

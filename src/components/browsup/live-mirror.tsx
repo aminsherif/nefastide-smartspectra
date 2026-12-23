@@ -14,6 +14,8 @@ import { SignalMeter, Wordmark } from "./screen";
 
 const USED = new Set<number>(USED_LANDMARKS);
 const MARKS = meterMarks();
+const REUSED_NOTE = "Using your calibration from earlier in this session.";
+type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 
 type Point = { x: number; y: number } | null;
 type Mode = "idle" | "calibrate" | "live" | "retry";
@@ -34,12 +36,16 @@ export function LiveMirrorScreen({
   adultConfirmed,
   cameraConsent,
   onBack,
+  calibration,
+  onCalibration,
 }: {
   cameraId: string;
   draftKey: string;
   adultConfirmed: boolean;
   cameraConsent: boolean;
   onBack: () => void;
+  calibration: SavedProfile;
+  onCalibration: (profile: SavedProfile) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -71,30 +77,54 @@ export function LiveMirrorScreen({
   const [note, setNote] = useState("");
   const [blockText, setBlockText] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const [reused, setReused] = useState(false);
+  const calibrationRef = useRef(calibration);
   const headingRef = useFocusHeading();
   const desktop = Boolean(window.browsup?.isDesktop);
   const showDotsRef = useRef(showDots);
   showDotsRef.current = showDots;
 
-  function resetPractice() {
+  useEffect(() => {
+    calibrationRef.current = calibration;
+  }, [calibration]);
+
+  function clearMirror() {
     engineRef.current = createFaceEngine();
     calStartRef.current = null;
     heldRef.current = null;
     announcedRef.current = null;
-    modeRef.current = "calibrate";
-    setMode("calibrate");
-    setPrompt("Neutral face. Look straight ahead and hold still.");
-    setLeftMs(CALIBRATION_MS);
     setSentence("");
     setAnnounced("");
     setMeters(null);
-    setNote("");
     setBlockText("");
     watchRef.current = armWatch(performance.now());
     setWatchGen((value) => value + 1);
     qualityRef.current = null;
     blockRef.current = "";
     blockSpokenRef.current = "";
+  }
+
+  function beginCalibration() {
+    clearMirror();
+    modeRef.current = "calibrate";
+    setMode("calibrate");
+    setPrompt("Neutral face. Look straight ahead and hold still.");
+    setLeftMs(CALIBRATION_MS);
+    setReused(false);
+    setNote("");
+  }
+
+  function beginReused() {
+    const saved = calibrationRef.current;
+    if (!saved) return false;
+    clearMirror();
+    if (!engineRef.current.loadProfile(saved).ok) return false;
+    modeRef.current = "live";
+    setMode("live");
+    setPrompt("");
+    setReused(true);
+    setNote("");
+    return true;
   }
 
   function attachStream(stream: unknown) {
@@ -177,10 +207,14 @@ export function LiveMirrorScreen({
         setMode("retry");
         setNote(view.message);
         setSentence("");
+        setReused(false);
         return;
       }
+      const profile = engineRef.current.getProfile();
+      if (profile) onCalibration(profile);
       modeRef.current = "live";
       setMode("live");
+      setReused(false);
       setNote("");
       setPrompt("");
       return;
@@ -275,7 +309,7 @@ export function LiveMirrorScreen({
   }
   leaveRef.current = leave;
 
-  async function start() {
+  async function start(forceNew = false) {
     if (!desktop) {
       setNote("Open the desktop app to use the camera.");
       return;
@@ -311,7 +345,11 @@ export function LiveMirrorScreen({
       }
       await sessionRef.current?.stop();
       unbindRef.current?.();
-      resetPractice();
+      if (forceNew) {
+        calibrationRef.current = null;
+        onCalibration(null);
+      }
+      if (forceNew || !beginReused()) beginCalibration();
       const session = createFaceSession({
         onStream: attachStream,
         onFrame(frame) {
@@ -372,8 +410,13 @@ export function LiveMirrorScreen({
   }
 
   function recalibrate() {
-    if (!runningRef.current) return;
-    resetPractice();
+    if (!runningRef.current) {
+      void start(true);
+      return;
+    }
+    calibrationRef.current = null;
+    onCalibration(null);
+    beginCalibration();
   }
 
   const headline = blockText
@@ -404,6 +447,9 @@ export function LiveMirrorScreen({
             <p className="mt-3 text-xl text-accent">{secondsLeft} seconds left</p>
           ) : null}
           {mode === "retry" ? <p className="mt-3 text-xl text-accent">{note}</p> : null}
+          {mode === "live" && reused ? (
+            <p className="mt-3 text-sm text-muted">{REUSED_NOTE}</p>
+          ) : null}
           {mode === "live" && meters ? (
             <div className="mt-5 flex flex-col gap-3">
               <SignalMeter label="Brows up" value={meters.up} mark={MARKS.up} />
@@ -469,7 +515,7 @@ export function LiveMirrorScreen({
           type="button"
           className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6] disabled:opacity-50"
           onClick={recalibrate}
-          disabled={!running || busy}
+          disabled={busy}
         >
           Recalibrate
         </button>

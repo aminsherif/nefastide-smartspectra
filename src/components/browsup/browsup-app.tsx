@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CameraTestScreen } from "./camera-test";
 import { ConsentGate } from "./consent-gate";
 import { HomeScreen } from "./home-screen";
@@ -8,6 +8,9 @@ import { PracticeScreen } from "./practice-screen";
 import { readPrefs, writePrefs, type Prefs } from "./prefs";
 import { SelfTestScreen } from "./self-test-screen";
 import { SettingsPanel } from "./settings-panel";
+import { createFaceEngine } from "@/face-engine/engine.mjs";
+
+type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 
 export function BrowsUpApp() {
   const [prefs, setPrefs] = useState<Prefs>(() => readPrefs());
@@ -15,7 +18,12 @@ export function BrowsUpApp() {
     "home" | "settings" | "test" | "mirror" | "practice" | "selftest" | "judge"
   >("home");
   const [draftKey, setDraftKey] = useState("");
+  const [calibration, setCalibration] = useState<SavedProfile>(null);
   const consented = prefs.adultConfirmed === true && prefs.cameraConsent === true;
+
+  useEffect(() => {
+    setCalibration(null);
+  }, [prefs.cameraId]);
 
   function update(next: Prefs) {
     setPrefs(next);
@@ -55,6 +63,8 @@ export function BrowsUpApp() {
         adultConfirmed={prefs.adultConfirmed}
         cameraConsent={prefs.cameraConsent}
         onBack={() => setScreen("home")}
+        calibration={calibration}
+        onCalibration={setCalibration}
       />
     );
   }
@@ -67,6 +77,8 @@ export function BrowsUpApp() {
         adultConfirmed={prefs.adultConfirmed}
         cameraConsent={prefs.cameraConsent}
         onBack={() => setScreen("home")}
+        calibration={calibration}
+        onCalibration={setCalibration}
       />
     );
   }
@@ -79,6 +91,8 @@ export function BrowsUpApp() {
         adultConfirmed={prefs.adultConfirmed}
         cameraConsent={prefs.cameraConsent}
         onBack={() => setScreen("home")}
+        calibration={calibration}
+        onCalibration={setCalibration}
       />
     );
   }

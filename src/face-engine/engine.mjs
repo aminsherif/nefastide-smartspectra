@@ -110,6 +110,11 @@ export const METER_SPAN = 0.25;
  *   noise: { raise: number, inner: number, opening: number },
  *   thresholds: CalThresholds,
  * } | { ok: false, reason: string }} CalResult
+ * @typedef {{
+ *   medians: CalMedians,
+ *   noise: { raise: number, inner: number, opening: number },
+ *   thresholds: CalThresholds,
+ * }} FaceProfile
  */
 
 /**
@@ -256,10 +261,68 @@ function readFrame(frame) {
   };
 }
 
+const MEDIAN_KEYS = [
+  "neutralRaise",
+  "upRaise",
+  "loweredRaise",
+  "neutralInner",
+  "loweredInner",
+  "neutralOpening",
+  "loweredOpening",
+];
+const NOISE_KEYS = ["raise", "inner", "opening"];
+const THRESHOLD_KEYS = [
+  "upEnter",
+  "upExit",
+  "lowRaiseEnter",
+  "lowRaiseExit",
+  "lowInnerEnter",
+  "lowInnerExit",
+];
+
+/**
+ * Copy the named finite numbers, or null when any one is missing.
+ * @param {unknown} source
+ * @param {readonly string[]} keys
+ * @returns {Record<string, number> | null}
+ */
+function copyFinite(source, keys) {
+  if (!source || typeof source !== "object") return null;
+  /** @type {Record<string, number>} */
+  const copy = {};
+  const record = /** @type {Record<string, unknown>} */ (source);
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value !== "number" || !Number.isFinite(value)) return null;
+    copy[key] = value;
+  }
+  return copy;
+}
+
+/**
+ * @param {unknown} saved
+ * @returns {FaceProfile | null}
+ */
+function profileFrom(saved) {
+  if (!saved || typeof saved !== "object") return null;
+  const body = /** @type {Record<string, unknown>} */ (saved);
+  const medians = copyFinite(body.medians, MEDIAN_KEYS);
+  const noise = copyFinite(body.noise, NOISE_KEYS);
+  const thresholds = copyFinite(body.thresholds, THRESHOLD_KEYS);
+  if (!medians || !noise || !thresholds) return null;
+  return {
+    medians: /** @type {CalMedians} */ (medians),
+    noise: /** @type {FaceProfile["noise"]} */ (noise),
+    thresholds: /** @type {CalThresholds} */ (thresholds),
+  };
+}
+
 /**
  * @returns {{
  *   calibrate: (frame: unknown, phase: CalPhase) => boolean,
  *   finishCalibration: () => CalResult,
+ *   getProfile: () => FaceProfile | null,
+ *   loadProfile: (saved: unknown) => { ok: true } | { ok: false, reason: string },
  *   push: (frame: unknown) => FaceOutput,
  *   reset: () => void,
  * }}
@@ -457,6 +520,24 @@ export function createFaceEngine() {
     return { ok: true, reason: "", medians, noise, thresholds };
   }
 
+  /** @returns {FaceProfile | null} */
+  function getProfile() {
+    return profile ? profileFrom(profile) : null;
+  }
+
+  /**
+   * Restore a saved profile. A bad value leaves the current profile alone.
+   * @param {unknown} saved
+   * @returns {{ ok: true } | { ok: false, reason: string }}
+   */
+  function loadProfile(saved) {
+    const next = profileFrom(saved);
+    if (!next) return { ok: false, reason: "The calibration is incomplete." };
+    profile = next;
+    reset();
+    return { ok: true };
+  }
+
   /**
    * @param {number} raiseRatio
    * @param {number} lowerRatio
@@ -641,5 +722,5 @@ export function createFaceEngine() {
     return { state, meters, events, reason: "", steady: read.stable };
   }
 
-  return { calibrate, finishCalibration, push, reset };
+  return { calibrate, finishCalibration, getProfile, loadProfile, push, reset };
 }
