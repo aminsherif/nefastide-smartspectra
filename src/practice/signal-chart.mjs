@@ -1,7 +1,8 @@
 // @ts-check
 /**
- * Shape one practice signal for a small line chart.
- * No grade and no percent. The meter is already 0 to 1.
+ * Shape one practice signal for a line chart.
+ * The text is one line: signal, when it crossed, when it dropped, when it ended.
+ * It never lists the raw samples. No grade and no percent.
  */
 
 import { SIGN_MS } from "./round.mjs";
@@ -39,18 +40,32 @@ function seconds(value) {
 }
 
 /**
+ * First time the line falls below the threshold after it has been on.
+ * @param {{ tMs: number, value: number }[]} points
+ * @param {number} threshold
+ */
+function firstDrop(points, threshold) {
+  let above = false;
+  for (const point of points) {
+    if (point.value >= threshold) above = true;
+    else if (above) return point.tMs;
+  }
+  return null;
+}
+
+/**
  * @param {{
  *   signal?: unknown,
  *   samples?: unknown,
  *   threshold?: unknown,
  *   marks?: { startMs?: unknown, dropMs?: unknown, endMs?: unknown } | null,
  *   signMs?: unknown,
+ *   returned?: unknown,
  * }} [input]
  */
 export function shapeSignalChart(input = {}) {
   const signal = isSignal(input.signal) ? input.signal : "up";
-  const signMs =
-    typeof input.signMs === "number" && input.signMs > 0 ? input.signMs : SIGN_MS;
+  const signMs = typeof input.signMs === "number" && input.signMs > 0 ? input.signMs : SIGN_MS;
   const threshold =
     typeof input.threshold === "number" && Number.isFinite(input.threshold)
       ? Math.max(0, Math.min(1, input.threshold))
@@ -72,11 +87,26 @@ export function shapeSignalChart(input = {}) {
     dropMs: numOrNull(input.marks?.dropMs),
     endMs: numOrNull(input.marks?.endMs),
   };
+  const alreadyOn =
+    (points.length > 0 && points[0].value >= threshold) || marks.startMs === 0;
+  const dipped = firstDrop(points, threshold);
+  const dropMs = dipped != null ? dipped : marks.dropMs;
+  const returned = input.returned === true && marks.endMs == null;
   const label = LABELS[signal];
-  const series =
-    points.length === 0
-      ? "No samples."
-      : points.map((point) => `${point.value.toFixed(2)} at ${(point.tMs / 1000).toFixed(1)} s`).join(", ");
-  const text = `${label}. Threshold ${threshold.toFixed(2)}. ${series} Start ${seconds(marks.startMs)}, drop ${seconds(marks.dropMs)}, end ${seconds(marks.endMs)}.`;
-  return { signal, label, threshold, signMs, points, marks, text };
+  const startClause = alreadyOn ? "Already on at the start" : `Threshold crossed at ${seconds(marks.startMs)}`;
+  const tail = returned
+    ? `dropped at ${seconds(dropMs)}, then came back, ended at none.`
+    : `dropped at ${seconds(dropMs)}, ended at ${seconds(marks.endMs)}.`;
+  const text = `${label}. ${startClause}, ${tail}`;
+  return {
+    signal,
+    label,
+    threshold,
+    signMs,
+    points,
+    marks: { startMs: marks.startMs, dropMs, endMs: marks.endMs },
+    alreadyOn,
+    returned,
+    text,
+  };
 }

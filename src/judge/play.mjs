@@ -5,9 +5,18 @@
  */
 
 import { createFaceEngine } from "../face-engine/engine.mjs";
-import { calibrationCue, meterMarks, sentenceFor } from "../mirror/sentence.mjs";
+import {
+  LOWERED_SENTENCE,
+  NEUTRAL_SENTENCE,
+  NOD_SENTENCE,
+  SHAKE_SENTENCE,
+  UP_SENTENCE,
+  calibrationCue,
+  meterMarks,
+  sentenceFor,
+} from "../mirror/sentence.mjs";
 import { shapeSignalChart } from "../practice/signal-chart.mjs";
-import { SIGN_MS, roundCue, summarizeRound } from "../practice/round.mjs";
+import { COUNTDOWN_MS, SIGN_MS, roundCue, summarizeRound } from "../practice/round.mjs";
 import {
   createGuardState,
   freshCardScore,
@@ -17,6 +26,38 @@ import {
   stepGuard,
 } from "../tracking/guard.mjs";
 import { loadSample, pointsFromTriples, sampleLabel } from "./sample.mjs";
+
+/** @type {Record<string, string>} */
+const SENTENCE_WHY = {
+  [NEUTRAL_SENTENCE]: "The face is neutral, so this is a statement.",
+  [UP_SENTENCE]: "Eyebrows are up, so this is a yes or no question.",
+  [LOWERED_SENTENCE]: "Eyebrows are lowered, so this is a wh-question.",
+  [SHAKE_SENTENCE]: "The head is shaking, so this is a negative.",
+  [NOD_SENTENCE]: "The head is nodding, so this is a yes.",
+};
+
+/**
+ * @typedef {{
+ *   tMs: number,
+ *   sectionId: string,
+ *   line: string,
+ *   hero: string,
+ *   why: string,
+ *   prompt: string,
+ *   holding: boolean,
+ *   points: ({ x: number, y: number } | null)[],
+ *   chart: ReturnType<typeof shapeSignalChart> | null,
+ *   meters: { up: number, lowered: number, shake: number, nod: number },
+ * }} JudgeView
+ */
+
+/**
+ * @param {string | null | undefined} sentence
+ */
+export function whyForSentence(sentence) {
+  if (!sentence) return "";
+  return SENTENCE_WHY[sentence] ?? "";
+}
 
 /**
  * @param {Record<string, unknown>[]} sections
@@ -33,11 +74,20 @@ function sectionAt(sections, tMs) {
 }
 
 /**
+ * @param {unknown} value
+ */
+function textOf(value) {
+  return typeof value === "string" ? value : "";
+}
+
+/**
  * @param {unknown} sample
  */
 export function runSample(sample) {
   const loaded = loadSample(sample);
-  if (!loaded.ok) return { ok: false, reason: loaded.reason, views: [], findings: null, label: "" };
+  if (!loaded.ok) {
+    return { ok: false, reason: loaded.reason, views: /** @type {JudgeView[]} */ ([]), findings: null, label: "", durationMs: 0 };
+  }
   const data = loaded.sample;
   const sections = /** @type {Record<string, unknown>[]} */ (data.sections);
   const frames = /** @type {Record<string, unknown>[]} */ (data.frames);
@@ -66,8 +116,12 @@ export function runSample(sample) {
   let lostSummary = null;
   /** @type {{ ok: boolean, reason?: string } | null} */
   let failResult = null;
+  let failDone = false;
   const marks = meterMarks();
-  /** @type {Record<string, unknown>[]} */
+  const zeroMeters = { up: 0, lowered: 0, shake: 0, nod: 0 };
+  /** @type {typeof zeroMeters} */
+  let liveMeters = { ...zeroMeters };
+  /** @type {JudgeView[]} */
   const views = [];
 
   for (let index = 0; index < frames.length; index += 1) {
@@ -83,7 +137,12 @@ export function runSample(sample) {
     };
     const kind = typeof section?.kind === "string" ? section.kind : "";
     const sectionId = typeof section?.id === "string" ? section.id : "";
-    let line = typeof section?.title === "string" ? section.title : "";
+    const prompt = textOf(section?.prompt);
+    const instruction = textOf(section?.instruction);
+    let line = textOf(section?.title);
+    let hero = line;
+    let why = "";
+    let holding = false;
     /** @type {ReturnType<typeof shapeSignalChart> | null} */
     let chart = null;
 
@@ -96,19 +155,32 @@ export function runSample(sample) {
         line = cue.text;
       }
       if (!calDone && elapsed >= 10000) {
-        const result = engine.finishCalibration();
-        calResult = result;
+        calResult = engine.finishCalibration();
         calDone = true;
-        line = result.ok ? "Calibration finished." : result.reason;
-      } else if (calDone) {
-        line = calResult?.ok ? "Calibration finished." : calResult?.reason || line;
       }
+      if (calDone) {
+        holding = true;
+        line = calResult?.ok ? "Calibration finished." : calResult?.reason || "Try again.";
+        why = calResult?.ok
+          ? "Your threshold is set from this face."
+          : "The engine refused this calibration.";
+        if (calResult?.ok) {
+          const output = engine.push(engineFrame);
+          liveMeters = { ...output.meters };
+        }
+      } else {
+        why = "BrowsUp learns your own brow range here.";
+      }
+      hero = line;
     } else if (kind === "mirror") {
       const output = engine.push(engineFrame);
+      liveMeters = { ...output.meters };
       const spoken = sentenceFor(output.state, tMs, held);
       held = spoken.held;
       if (spoken.sentence) sentences.add(spoken.sentence);
       line = spoken.text;
+      hero = spoken.text;
+      why = whyForSentence(spoken.sentence) || "The points are missing, so there is no sentence.";
     } else if (kind === "practice" || kind === "practice-lost") {
       if (practiceId !== sectionId) {
         practiceId = sectionId;
@@ -119,16 +191,20 @@ export function runSample(sample) {
         guard = createGuardState();
       }
       const start = /** @type {number} */ (section?.startMs);
-      const cue = roundCue(tMs - start);
-      line = cue?.text || line;
-      const signal = section?.signal === "lowered" || section?.signal === "shake" || section?.signal === "nod"
-        ? section.signal
-        : "up";
-      if (cue?.signNow) {
-        if (practiceOrigin == null) {
-          engine.reset();
-          practiceOrigin = tMs;
-        }
+      const elapsed = tMs - start;
+      const cue = roundCue(elapsed);
+      const signal =
+        section?.signal === "lowered" || section?.signal === "shake" || section?.signal === "nod"
+          ? section.signal
+          : "up";
+      const signNow = elapsed >= COUNTDOWN_MS && elapsed < COUNTDOWN_MS + SIGN_MS;
+      if (elapsed >= COUNTDOWN_MS && practiceOrigin == null) {
+        engine.reset();
+        practiceOrigin = tMs;
+      }
+      /** @type {string} */
+      let status = cue?.text || line;
+      if (signNow) {
         const stepped = stepGuard(guard, {
           tMs,
           usable: landmarksUsable(points, frame?.reset === true),
@@ -137,11 +213,11 @@ export function runSample(sample) {
         guard = stepped.state;
         if (stepped.status === "blocked") {
           practiceScore = noteTrackingBlock(practiceScore, stepped.reason);
-          engine.reset();
-          line = stepped.reason;
+          status = stepped.reason;
         } else {
           const output = engine.push(engineFrame);
-          const origin = practiceOrigin;
+          liveMeters = { ...output.meters };
+          const origin = practiceOrigin ?? tMs;
           for (const event of output.events) {
             practiceEvents.push({
               name: event.name,
@@ -153,7 +229,10 @@ export function runSample(sample) {
             });
           }
           practiceMeters.push({ tMs: tMs - origin, ...output.meters });
+          status = cue?.phase === "sign" ? "Sign now" : status;
         }
+      }
+      if (practiceOrigin != null) {
         const story = summarizeRound({ target: signal, events: practiceEvents, signMs: SIGN_MS });
         const mark = story.marks.find((item) => item.name === signal) ?? null;
         chart = shapeSignalChart({
@@ -161,50 +240,66 @@ export function runSample(sample) {
           samples: practiceMeters,
           threshold: marks[signal],
           marks: mark,
+          returned: story.kind === "returned",
         });
       }
-      const next = frames[index + 1];
-      const nextSection = next ? sectionAt(sections, /** @type {number} */ (next.tMs)) : null;
-      if (practiceOrigin != null && nextSection?.id !== sectionId) {
+      if (elapsed >= COUNTDOWN_MS + SIGN_MS && practiceOrigin != null) {
+        holding = true;
         const outcome = practiceOutcome(practiceScore);
         if (outcome.counted === "not scored") {
           lostSummary = outcome;
-          line = `Not scored. ${outcome.reason}`;
+          status = `Not scored. ${outcome.reason}`;
         } else {
-          const signal =
-            section?.signal === "lowered" || section?.signal === "shake" || section?.signal === "nod"
-              ? section.signal
-              : "up";
           practiceSummary = summarizeRound({ target: signal, events: practiceEvents, signMs: SIGN_MS });
-          line = practiceSummary.text;
+          status = practiceSummary.text;
         }
+      } else if (cue?.phase === "count") {
+        status = instruction ? `${cue.text}. ${instruction}` : cue.text;
+      } else if (cue?.phase === "sign" && status === "Sign now" && instruction) {
+        status = `Sign now. ${instruction}`;
       }
+      line = status;
+      hero = prompt || line;
+      why = status;
     } else if (kind === "calibration-fail") {
       const start = /** @type {number} */ (section?.startMs);
       const elapsed = tMs - start;
-      const cue = calibrationCue(elapsed);
-      const phase = cue?.phase ?? "neutral";
-      failedEngine.calibrate(engineFrame, phase);
-      line = cue?.text || "Calibration";
-      const next = frames[index + 1];
-      const nextSection = next ? sectionAt(sections, /** @type {number} */ (next.tMs)) : null;
-      if (nextSection?.id !== sectionId) {
+      const cue = calibrationCue(Math.max(0, Math.min(elapsed, 10000)));
+      if (!failDone && cue && elapsed <= 10000) {
+        failedEngine.calibrate(engineFrame, cue.phase);
+        line = cue.text;
+        why = "The face keeps moving, but not enough to separate the poses.";
+      }
+      if (!failDone && elapsed >= 10000) {
         failResult = failedEngine.finishCalibration();
         failedEngine = createFaceEngine();
-        line = failResult.ok ? "Calibration finished." : failResult.reason || "Try again.";
+        failDone = true;
       }
+      if (failDone) {
+        holding = true;
+        line = failResult?.ok ? "Calibration finished." : failResult?.reason || "Try again.";
+        why = "This is the engine's own reason.";
+      }
+      hero = line;
     }
 
     views.push({
       tMs,
       sectionId,
       line,
+      hero,
+      why,
+      prompt,
+      holding,
       points,
       chart,
+      meters: { ...liveMeters },
     });
   }
 
-  const durationMs = frames.length ? /** @type {number} */ (frames[frames.length - 1]?.tMs) : 0;
+  const lastSection = sections.at(-1);
+  const durationMs =
+    lastSection && typeof lastSection.endMs === "number" ? lastSection.endMs : 0;
   return {
     ok: true,
     reason: "",

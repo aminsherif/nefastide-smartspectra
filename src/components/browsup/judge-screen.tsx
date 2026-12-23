@@ -1,19 +1,48 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { spaceAction } from "@/judge/controls.mjs";
 import { runSample } from "@/judge/play.mjs";
 import sampleFile from "@/judge/sample-data.json";
 import { toSavedSample } from "@/judge/sample.mjs";
+import { meterMarks } from "@/mirror/sentence.mjs";
+import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { SignalChart } from "./signal-chart";
-import { Wordmark } from "./screen";
 
 const REPO_URL = "https://github.com/aminsherif/nefastide-smartspectra";
+const INTRO =
+  "BrowsUp is a practice mirror for American and Ethiopian Sign Language, because eyebrows and head movement change what a sentence means.";
+const MARKS = meterMarks();
 
+type Chart = ReturnType<typeof shapeSignalChart>;
+type Meters = { up: number; lowered: number; shake: number; nod: number };
 type View = {
   tMs: number;
   sectionId: string;
-  line: string;
+  hero: string;
+  why: string;
+  holding: boolean;
   points: ({ x: number; y: number } | null)[];
-  chart: Parameters<typeof SignalChart>[0]["chart"] | null;
+  chart: Chart | null;
+  meters: Meters;
 };
+
+const OUTLINE = [10, 454, 152, 234];
+const LEFT_EYE = [33, 159, 133];
+const RIGHT_EYE = [362, 386, 263];
+const LEFT_BROW = [105, 55];
+const RIGHT_BROW = [334, 285];
+const METER_ROWS = [
+  ["up", "Brows up"],
+  ["lowered", "Brows lowered"],
+  ["shake", "Head shake"],
+  ["nod", "Nod"],
+] as const;
+
+function clock(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
 
 function drawFace(canvas: HTMLCanvasElement, points: View["points"]) {
   const ctx = canvas.getContext("2d");
@@ -21,17 +50,146 @@ function drawFace(canvas: HTMLCanvasElement, points: View["points"]) {
   const width = canvas.width;
   const height = canvas.height;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = "#141820";
+  ctx.fillStyle = "#1c1814";
   ctx.fillRect(0, 0, width, height);
+  const at = (index: number) => points[index] ?? null;
+  const outline = OUTLINE.map(at);
+  if (outline.some((point) => !point)) return;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const point of outline) {
+    if (!point) continue;
+    minX = Math.min(minX, point.x);
+    maxX = Math.max(maxX, point.x);
+    minY = Math.min(minY, point.y);
+    maxY = Math.max(maxY, point.y);
+  }
+  const spanX = maxX - minX || 1;
+  const spanY = maxY - minY || 1;
+  const pad = 36;
+  const scale = Math.min((width - pad * 2) / spanX, (height - pad * 2) / spanY);
+  const originX = (width - spanX * scale) / 2;
+  const originY = (height - spanY * scale) / 2;
+  const map = (point: { x: number; y: number }) => [
+    originX + (point.x - minX) * scale,
+    originY + (point.y - minY) * scale,
+  ];
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const mapped = outline.map((point) => (point ? map(point) : [0, 0]));
+  const topP = mapped[0] ?? [0, 0];
+  const rightP = mapped[1] ?? [0, 0];
+  const bottomP = mapped[2] ?? [0, 0];
+  const leftP = mapped[3] ?? [0, 0];
+  const cx = (leftP[0] + rightP[0]) / 2;
+  const cy = (topP[1] + bottomP[1]) / 2;
+  const rx = Math.max(1, Math.abs(rightP[0] - leftP[0]) / 2);
+  const ry = Math.max(1, Math.abs(bottomP[1] - topP[1]) / 2);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = "#f4efe6";
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+  for (const eye of [LEFT_EYE, RIGHT_EYE]) {
+    const pts = eye.map(at);
+    if (pts.some((point) => !point)) continue;
+    const [outer, lid, inner] = pts;
+    if (!outer || !lid || !inner) continue;
+    const [x0, y0] = map(outer);
+    const [x1, y1] = map(lid);
+    const [x2, y2] = map(inner);
+    const midX = (x0 + x2) / 2;
+    const midY = (y0 + y2) / 2;
+    const eyeW = Math.hypot(x2 - x0, y2 - y0) || 1;
+    let liftX = x1 - midX;
+    let liftY = y1 - midY;
+    const lift = Math.hypot(liftX, liftY);
+    const minLift = eyeW * 0.42;
+    if (lift < minLift) {
+      if (lift < 0.01) {
+        liftX = 0;
+        liftY = -minLift;
+      } else {
+        liftX = (liftX / lift) * minLift;
+        liftY = (liftY / lift) * minLift;
+      }
+    }
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(midX + liftX, midY + liftY, x2, y2);
+    ctx.quadraticCurveTo(midX - liftX * 0.35, midY - liftY * 0.35, x0, y0);
+    ctx.fillStyle = "#f4efe6";
+    ctx.fill();
+    ctx.strokeStyle = "#f4efe6";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(midX, midY + liftY * 0.15, Math.max(2.5, eyeW * 0.14), 0, Math.PI * 2);
+    ctx.fillStyle = "#1c1814";
+    ctx.fill();
+  }
+  ctx.strokeStyle = "#e7c27a";
+  ctx.lineWidth = 8;
+  for (const brow of [LEFT_BROW, RIGHT_BROW]) {
+    const [a, b] = brow.map(at);
+    if (!a || !b) continue;
+    const [x0, y0] = map(a);
+    const [x1, y1] = map(b);
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    ctx.beginPath();
+    ctx.moveTo(x0 - dx * 0.25, y0 - dy * 0.25);
+    ctx.lineTo(x1 + dx * 0.25, y1 + dy * 0.25);
+    ctx.stroke();
+  }
+  const nose = at(1);
+  if (nose) {
+    const [x, y] = map(nose);
+    ctx.beginPath();
+    ctx.moveTo(x, y - 10);
+    ctx.quadraticCurveTo(x + 8, y + 6, x, y + 16);
+    ctx.quadraticCurveTo(x - 8, y + 6, x, y - 10);
+    ctx.strokeStyle = "#f4efe6";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
   ctx.fillStyle = "#e7c27a";
   for (const point of points) {
     if (!point) continue;
-    const x = (point.x + 30) * 2.2;
-    const y = (point.y + 70) * 2;
+    const [x, y] = map(point);
     ctx.beginPath();
-    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.arc(x, y, 2.2, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+function Meters({ meters }: { meters: Meters }) {
+  return (
+    <div className="grid gap-2">
+      {METER_ROWS.map(([key, label]) => {
+        const value = Math.max(0, Math.min(1, meters[key]));
+        const mark = MARKS[key];
+        return (
+          <div key={key}>
+            <div className="flex justify-between text-xs text-[#d9d3c7]">
+              <span>{label}</span>
+              <span>{value.toFixed(2)}</span>
+            </div>
+            <div className="relative mt-1 h-3 rounded-full bg-[#2a261f]">
+              <div className="h-3 rounded-full bg-[#f4efe6]" style={{ width: `${value * 100}%` }} />
+              <span
+                className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[#e7c27a]"
+                style={{ left: `${mark * 100}%` }}
+              />
+            </div>
+          </div>
+        );
+      })}
+      <p className="text-xs text-[#c9c3b6]">The diamond is your threshold.</p>
+    </div>
+  );
 }
 
 export function JudgeScreen({ onBack }: { onBack?: () => void }) {
@@ -46,6 +204,9 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const view = views[Math.min(index, Math.max(0, views.length - 1))];
   const label = played.label || "SIMULATED SAMPLE";
+  const duration = played.ok ? played.durationMs : 0;
+  const sectionIndex = sections.findIndex((section) => section.id === view?.sectionId);
+  const section = sectionIndex >= 0 ? sections[sectionIndex] : null;
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -69,9 +230,9 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const tag = (event.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const tag = (event.target as HTMLElement | null)?.tagName ?? "";
       if (event.key === " ") {
+        if (spaceAction(tag) !== "play") return;
         event.preventDefault();
         setPlaying((value) => !value);
       } else if (event.key === "r" || event.key === "R") {
@@ -82,10 +243,10 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         setPlaying(false);
         setIndex((current) => Math.min(views.length - 1, current + 1));
       } else if (/^[1-9]$/.test(event.key)) {
-        const section = sections[Number(event.key) - 1];
-        if (!section) return;
+        const nextSection = sections[Number(event.key) - 1];
+        if (!nextSection) return;
         event.preventDefault();
-        const next = views.findIndex((item) => item.sectionId === section.id);
+        const next = views.findIndex((item) => item.sectionId === nextSection.id);
         if (next >= 0) setIndex(next);
       }
     };
@@ -109,51 +270,83 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
     URL.revokeObjectURL(url);
   }
 
+  const hero = view?.hero || "Nothing to play.";
+  const heroClass =
+    hero.length > 48
+      ? "font-serif text-3xl leading-tight text-[#f4efe6]"
+      : "font-serif text-4xl leading-tight text-[#f4efe6] sm:text-5xl";
+
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 py-4">
-      <p className="rounded-xl bg-[#f4efe6] px-4 py-3 text-center text-xl font-bold tracking-wide text-[#141820]">
+    <main className="mx-auto flex w-full max-w-[1280px] flex-col px-4 py-2 lg:h-[100dvh] lg:max-h-[720px] lg:overflow-hidden">
+      <p className="sticky top-0 z-30 -mx-4 bg-[#f4efe6] px-4 py-2 text-center text-lg font-bold tracking-wide text-[#141820]">
         {label}
       </p>
-      <Wordmark />
-      <h1 className="mt-2 font-serif text-3xl text-[#f4efe6]">Judge mode</h1>
-      <p className="mt-2 max-w-2xl text-sm text-[#d9d3c7]">
-        No camera and no API key. This plays a generated face. Space plays or pauses, R restarts, S
-        or Right arrow steps, and 1 to 9 jump to a section.
-      </p>
-      <p className="mt-3 text-lg text-[#f4efe6]">{view?.line || "Nothing to play."}</p>
-      <div className="mt-3 grid items-start gap-4 lg:grid-cols-2">
-        <canvas
-          ref={canvasRef}
-          width={320}
-          height={240}
-          className="w-full max-w-md rounded-2xl bg-[#141820]"
-          aria-label="Dot face from the sample. Not a photo."
-        />
+      <p className="mt-2 max-w-4xl text-sm leading-snug text-[#d9d3c7]">{INTRO}</p>
+      <h1 className={`mt-1 ${heroClass}`}>{hero}</h1>
+      {view?.why && view.why !== hero ? (
+        <p className="mt-1 max-w-4xl text-base leading-snug text-[#f4efe6]">{view.why}</p>
+      ) : null}
+      <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 items-start gap-3 lg:grid-cols-2">
         <div>
-          {view?.chart ? <SignalChart chart={view.chart} /> : null}
-          <p className="text-sm text-[#c9c3b6]">
-            {view ? `${(view.tMs / 1000).toFixed(1)} seconds` : ""}
-          </p>
+          <canvas
+            ref={canvasRef}
+            width={640}
+            height={480}
+            className="mx-auto aspect-[4/3] w-full max-h-[300px] rounded-2xl bg-[#1c1814]"
+            aria-label="Line face drawn from face points. Not a photo."
+          />
+          <p className="mt-1 text-center text-xs text-[#c9c3b6]">Drawn from the face points BrowsUp uses.</p>
+        </div>
+        <div className="min-w-0">
+          {view ? <Meters meters={view.meters} /> : null}
+          {view?.chart ? (
+            <div className="mt-3">
+              <SignalChart chart={view.chart} />
+            </div>
+          ) : null}
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-2">
+        <div className="flex items-baseline justify-between gap-3 text-sm text-[#f4efe6]">
+          <p>
+            {section ? `${sectionIndex + 1}. ${section.title}` : "Judge mode"}
+          </p>
+          <p>
+            {clock(view?.tMs ?? 0)} of {clock(duration)}
+          </p>
+        </div>
+        <div
+          className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#2a261f]"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={duration}
+          aria-valuenow={view?.tMs ?? 0}
+          aria-label="Sample time"
+        >
+          <div
+            className="h-full bg-[#e7c27a]"
+            style={{ width: duration > 0 ? `${Math.min(100, ((view?.tMs ?? 0) / duration) * 100)}%` : "0%" }}
+          />
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="rounded-full bg-[#e7c27a] px-4 py-2 text-sm font-medium text-[#141820]"
+          className="rounded-full bg-[#e7c27a] px-6 py-2.5 text-base font-semibold text-[#141820] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4efe6]"
           onClick={() => setPlaying((value) => !value)}
         >
           {playing ? "Pause" : "Play"}
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+          className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
           onClick={() => setIndex(0)}
         >
           Restart
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+          className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
           onClick={() => {
             setPlaying(false);
             setIndex((current) => Math.min(views.length - 1, current + 1));
@@ -163,7 +356,7 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         </button>
         <button
           type="button"
-          className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+          className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#e7c27a]"
           onClick={download}
         >
           Save sample
@@ -171,26 +364,36 @@ export function JudgeScreen({ onBack }: { onBack?: () => void }) {
         {onBack ? (
           <button
             type="button"
-            className="rounded-full border border-[#3a3428] px-4 py-2 text-sm text-[#f4efe6]"
+            className="rounded-full border border-[#3a3428] px-3 py-2 text-sm text-[#f4efe6]"
             onClick={onBack}
           >
             Back
           </button>
         ) : null}
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {sections.map((section, number) => (
-          <button
-            key={section.id}
-            type="button"
-            className="rounded-full border border-[#3a3428] px-3 py-1 text-sm text-[#f4efe6]"
-            onClick={() => jump(section.id)}
-          >
-            {number + 1}. {section.title}
-          </button>
-        ))}
+      <div className="mt-2 flex flex-wrap gap-1">
+        {sections.map((item, number) => {
+          const current = item.id === view?.sectionId;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-current={current ? "true" : undefined}
+              aria-label={`${number + 1}. ${item.title}`}
+              className={
+                current
+                  ? "rounded-full bg-[#e7c27a] px-2.5 py-1 text-sm font-semibold text-[#141820]"
+                  : "rounded-full border border-[#3a3428] px-2.5 py-1 text-sm text-[#f4efe6]"
+              }
+              onClick={() => jump(item.id)}
+            >
+              {number + 1}
+            </button>
+          );
+        })}
       </div>
-      <p className="mt-4 text-sm text-[#c9c3b6]">
+      <p className="mt-1 text-xs text-[#c9c3b6]">
+        Space plays or pauses when no button is focused. R restarts. S or Right steps. 1 to 9 jump.{" "}
         <a className="underline" href={REPO_URL}>
           Source repository
         </a>

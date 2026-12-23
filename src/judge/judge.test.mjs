@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { meterMarks } from "../mirror/sentence.mjs";
 import { shapeSignalChart } from "../practice/signal-chart.mjs";
-import { generateSample } from "./generate.mjs";
+import { spaceAction } from "./controls.mjs";
+import { SAMPLE_DT_MS, generateSample } from "./generate.mjs";
 import { runSample } from "./play.mjs";
 import { judgeAccess, loadSample, sampleLabel, toSavedSample } from "./sample.mjs";
 
@@ -56,7 +57,7 @@ test("the generator is repeatable", () => {
   assert.notDeepEqual(generateSample(8), generateSample(9));
   assert.ok(first.frames.length > 60);
   const end = first.sections.at(-1)?.endMs ?? 0;
-  assert.ok(end >= 60000 && end <= 90000);
+  assert.ok(end >= 88000 && end <= 92000, String(end));
 });
 
 test("the shipped sample matches the generator and the engine", () => {
@@ -72,13 +73,15 @@ test("the shipped sample matches the generator and the engine", () => {
     "YOU NOT LIKE COFFEE.",
     "YES, YOU LIKE COFFEE!",
   ]);
-  assert.equal(run.findings?.practiceKind, "returned");
-  assert.match(run.findings?.practiceText ?? "", /came back/);
+  assert.equal(run.findings?.practiceKind, "seen");
+  assert.match(run.findings?.practiceText ?? "", /went up/);
+  assert.match(run.findings?.practiceText ?? "", /ended/);
   assert.equal(run.findings?.lost, "not scored");
   assert.equal(run.findings?.lostRight, false);
   assert.equal(run.findings?.lostWrong, false);
   assert.equal(run.findings?.failedCalibration, true);
-  assert.ok((run.findings?.failedReason ?? "").length > 0);
+  assert.match(run.findings?.failedReason ?? "", /did not separate/);
+  assert.doesNotMatch(run.findings?.failedReason ?? "", /shorter than 10 seconds/);
 });
 
 test("judge mode does not ask for a camera, a key, or the network", () => {
@@ -106,24 +109,151 @@ test("judge mode does not ask for a camera, a key, or the network", () => {
   assert.match(readFileSync(join(root, "src/components/browsup/consent-gate.tsx"), "utf8"), /Judge mode \(no camera\)/);
 });
 
-test("the signal chart is numbers and a threshold, not a grade", () => {
-  const chart = shapeSignalChart({
+test("the signal chart is one line, not a raw series or a grade", () => {
+  const threshold = meterMarks().up;
+  const normal = shapeSignalChart({
     signal: "up",
-    threshold: meterMarks().up,
+    threshold,
     samples: [
       { tMs: 0, up: 0.2, lowered: 0, shake: 0, nod: 0 },
-      { tMs: 1000, up: 0.8, lowered: 0, shake: 0, nod: 0 },
+      { tMs: 300, up: 0.8, lowered: 0, shake: 0, nod: 0 },
+      { tMs: 1200, up: 0.4, lowered: 0, shake: 0, nod: 0 },
+      { tMs: 2000, up: 0.1, lowered: 0, shake: 0, nod: 0 },
     ],
-    marks: { startMs: 250, dropMs: 1200, endMs: null },
+    marks: { startMs: 300, dropMs: 1200, endMs: 2000 },
   });
-  assert.equal(chart.threshold, meterMarks().up);
-  assert.equal(chart.points.length, 2);
-  assert.match(chart.text, /Threshold 0.60/);
-  assert.match(chart.text, /0.80 at 1.0 s/);
-  assert.match(chart.text, /Start 0.3 s/);
-  assert.equal(chart.text.includes("%"), false);
-  assert.equal(/grade|score|percent/i.test(chart.text), false);
-  const empty = shapeSignalChart({ signal: "nod", samples: [] });
-  assert.equal(empty.points.length, 0);
-  assert.match(empty.text, /No samples/);
+  assert.equal(normal.threshold, threshold);
+  assert.equal(normal.points.length, 4);
+  assert.match(normal.text, /Threshold crossed at 0\.3 s/);
+  assert.match(normal.text, /dropped at 1\.2 s/);
+  assert.match(normal.text, /ended at 2\.0 s/);
+  assert.equal(normal.text.includes("%"), false);
+  assert.equal(/grade|score|percent/i.test(normal.text), false);
+  assert.doesNotMatch(normal.text, /\d\.\d\d at /);
+
+  const returned = shapeSignalChart({
+    signal: "up",
+    threshold,
+    returned: true,
+    samples: [
+      { tMs: 0, up: 0.1 },
+      { tMs: 400, up: 0.9 },
+      { tMs: 1000, up: 0.2 },
+      { tMs: 1600, up: 0.95 },
+    ],
+    marks: { startMs: 400, dropMs: null, endMs: null },
+  });
+  assert.match(returned.text, /Threshold crossed at 0\.4 s/);
+  assert.match(returned.text, /dropped at 1\.0 s/);
+  assert.match(returned.text, /came back/);
+  assert.match(returned.text, /ended at none/);
+  assert.doesNotMatch(returned.text, /\d\.\d\d at /);
+
+  const already = shapeSignalChart({
+    signal: "up",
+    threshold,
+    samples: [
+      { tMs: 0, up: 0.9 },
+      { tMs: 800, up: 0.4 },
+    ],
+    marks: { startMs: null, dropMs: null, endMs: null },
+  });
+  assert.match(already.text, /Already on at the start/);
+  assert.match(already.text, /dropped at 0\.8 s/);
+  assert.doesNotMatch(already.text, /start none/i);
+  assert.doesNotMatch(already.text, /Threshold crossed at none/);
+
+  const none = shapeSignalChart({
+    signal: "nod",
+    threshold: meterMarks().nod,
+    samples: [{ tMs: 0, nod: 0.01 }],
+  });
+  assert.equal(none.points.length, 1);
+  assert.match(none.text, /Threshold crossed at none, dropped at none, ended at none/);
+  assert.doesNotMatch(none.text, /0\.01/);
+  assert.equal(none.text.includes("No samples"), false);
 });
+
+test("judge results stay up for four seconds and each section is real", () => {
+  const run = runSample(generateSample(8));
+  assert.equal(run.ok, true);
+  const views = run.views;
+  for (const id of ["calibration", "practice", "not-scored", "failed-calibration"]) {
+    const rows = views.filter((view) => view.sectionId === id && view.holding);
+    assert.ok(rows.length >= 2, id);
+    const firstRow = rows[0];
+    const lastRow = rows.at(-1);
+    if (!firstRow || !lastRow) throw new Error(id);
+    const span = lastRow.tMs - firstRow.tMs + SAMPLE_DT_MS;
+    assert.ok(span >= 4000, `${id} ${span}`);
+  }
+  const practice = views.filter((view) => view.sectionId === "practice");
+  assert.ok(practice.every((view) => view.hero === "YOU WANT WATER?"));
+  const chart = practice.at(-1)?.chart;
+  assert.ok(chart);
+  const high = chart.points.some((point) => point.value >= chart.threshold);
+  const dip = chart.points.some((point, index) => {
+    const next = chart.points[index + 1];
+    return point.value >= chart.threshold && next && next.value < chart.threshold;
+  });
+  const back = chart.points.some((point, index) => index > 20 && point.value >= chart.threshold);
+  const lastPoint = chart.points.at(-1);
+  if (!lastPoint) throw new Error("missing chart point");
+  const ended = lastPoint.value < chart.threshold;
+  assert.equal(high && dip && back && ended, true);
+  assert.match(chart.text, /Threshold crossed at/);
+  assert.doesNotMatch(chart.text, /\d\.\d\d at /);
+
+  const lost = views.filter((view) => view.sectionId === "not-scored");
+  const sawBlank = lost.some((view) => !view.points.some(Boolean) && view.line.includes("Sign now"));
+  const sawMessage = lost.some((view) => !view.points.some(Boolean) && view.line.includes("lost the face"));
+  const sawReturn = lost.some(
+    (view) => view.points.some(Boolean) && view.line.includes("lost the face") && !view.line.startsWith("Not scored"),
+  );
+  const messageAt = lost.find((item) => item.line.includes("lost the face"));
+  const sawRecovered = messageAt
+    ? lost.some(
+        (view) => view.points.some(Boolean) && view.line.startsWith("Sign now") && view.tMs > messageAt.tMs,
+      )
+    : false;
+  assert.equal(sawBlank && sawMessage && sawReturn && sawRecovered, true);
+
+  /**
+   * @param {string} id
+   * @param {string} sentence
+   */
+  function whyOf(id, sentence) {
+    return views.some((view) => view.sectionId === id && view.hero === sentence && view.why.length > 0);
+  }
+  assert.equal(whyOf("neutral", "YOU LIKE COFFEE."), true);
+  assert.equal(whyOf("brows-up", "YOU LIKE COFFEE?"), true);
+  assert.match(
+    views.find((view) => view.hero === "YOU LIKE COFFEE?")?.why ?? "",
+    /Eyebrows are up, so this is a yes or no question/,
+  );
+  assert.equal(whyOf("brows-lowered", "WHAT COFFEE YOU LIKE?"), true);
+  assert.equal(whyOf("shake", "YOU NOT LIKE COFFEE."), true);
+  assert.equal(whyOf("nod", "YES, YOU LIKE COFFEE!"), true);
+
+  for (const view of views) {
+    const text = [view.line, view.hero, view.why, view.chart?.text ?? ""].join(" ");
+    assert.doesNotMatch(text, /\d\.\d\d at /);
+    assert.equal(text.includes("%"), false);
+  }
+});
+
+test("Space plays only when focus is not a button or link", () => {
+  assert.equal(spaceAction("BUTTON"), "native");
+  assert.equal(spaceAction("button"), "native");
+  assert.equal(spaceAction("A"), "native");
+  assert.equal(spaceAction("a"), "native");
+  assert.equal(spaceAction("INPUT"), "ignore");
+  assert.equal(spaceAction("TEXTAREA"), "ignore");
+  assert.equal(spaceAction("BODY"), "play");
+  assert.equal(spaceAction("DIV"), "play");
+  assert.equal(spaceAction(""), "play");
+  const screen = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
+  assert.match(screen, /spaceAction/);
+  assert.match(screen, /SIMULATED SAMPLE|played\.label/);
+});
+

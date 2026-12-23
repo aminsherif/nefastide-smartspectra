@@ -46,54 +46,6 @@ type RoundEvent = {
   endMs: number | null;
 };
 
-const SIGNAL_LABEL: Record<Card["signal"], string> = {
-  up: "Brows up",
-  lowered: "Brows lowered",
-  shake: "Head shake",
-  nod: "Nod",
-};
-
-function seconds(ms: number | null) {
-  return ms == null ? "none" : `${(ms / 1000).toFixed(1)} s`;
-}
-
-function Timeline({ marks }: { marks: Summary["marks"] }) {
-  return (
-    <div className="mt-4">
-      {marks.length === 0 ? <p className="text-sm text-[#d9d3c7]">No signal on the timeline.</p> : null}
-      {marks.map((mark) => {
-        const start = Math.max(0, Math.min(SIGN_MS, mark.startMs));
-        const endAt = mark.endMs == null ? SIGN_MS : Math.max(start, Math.min(SIGN_MS, mark.endMs));
-        const left = (start / SIGN_MS) * 100;
-        const width = ((endAt - start) / SIGN_MS) * 100;
-        const dropLeft = mark.dropMs == null ? null : (Math.max(0, Math.min(SIGN_MS, mark.dropMs)) / SIGN_MS) * 100;
-        return (
-          <div key={mark.name} className="mt-3">
-            <p className="text-sm text-[#f4efe6]">
-              {SIGNAL_LABEL[mark.name]}: start {seconds(mark.startMs)}, drop {seconds(mark.dropMs)}, end{" "}
-              {seconds(mark.endMs)}.
-            </p>
-            <div className="relative mt-1 h-6" aria-hidden="true">
-              <div className="absolute inset-x-0 top-2.5 h-1 rounded-full bg-[#2a261f]" />
-              <div
-                className="absolute top-1.5 h-3 rounded-full bg-[#e7c27a]"
-                style={{ left: `${left}%`, width: `${width}%` }}
-              />
-              {dropLeft == null ? null : (
-                <div className="absolute top-0 h-6 w-0.5 bg-[#f4efe6]" style={{ left: `${dropLeft}%` }} />
-              )}
-            </div>
-          </div>
-        );
-      })}
-      <p className="mt-2 text-sm text-[#c9c3b6]">
-        The bar starts when the face crosses your threshold. The mark is the drop. The end is when it
-        does not come back.
-      </p>
-    </div>
-  );
-}
-
 export function PracticeScreen({
   cameraId,
   draftKey,
@@ -192,6 +144,7 @@ export function PracticeScreen({
       samples: metersRef.current,
       threshold: meterMarks()[current.signal],
       marks: mark,
+      returned: summary.kind === "returned",
     });
     if (outcome.counted === "not scored") {
       setResult({
@@ -656,9 +609,7 @@ export function PracticeScreen({
           <section className="mt-3" aria-live="polite">
             {result.notScored ? (
               <p className="font-serif text-2xl text-[#f4efe6]">Not scored</p>
-            ) : (
-              <Timeline marks={result.marks} />
-            )}
+            ) : null}
             <p className="mt-2 text-base text-[#f4efe6]">{result.text}</p>
             {result.other ? <p className="mt-1 text-sm text-[#d9d3c7]">{result.other}</p> : null}
             <p className="mt-1 text-sm text-[#e7c27a]">{result.tip}</p>
