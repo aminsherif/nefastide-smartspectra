@@ -74,3 +74,28 @@ export function cueFromValidation(code, hint) {
   if (/\bok\b|good|pass/.test(blob)) return "ready";
   return null;
 }
+
+/** Plain words for a cue key. Validation code 14 is "Move closer.", not Error 14. */
+const CUE_LABELS = {
+  ready: "Ready.",
+  faceCamera: "Face the camera.",
+  onePerson: "Only one person in view.",
+  faceSize: "Adjust the distance.",
+  brighterLight: "Use brighter light.",
+  softerLight: "Soften the light.",
+  chestVisible: "Keep your face in the frame.",
+  holdStill: "Hold still.",
+  lowFps: "The camera is sending frames slowly.",
+  moveBack: "Move back.",
+  moveCloser: "Move closer.",
+  faceLower: "Lower your face in the frame.",
+  faceHigher: "Raise your face in the frame.",
+};
+
+/**
+ * @param {unknown} key
+ */
+export function cueLabel(key) {
+  if (typeof key !== "string") return "";
+  return CUE_LABELS[/** @type {keyof typeof CUE_LABELS} */ (key)] ?? "";
+}

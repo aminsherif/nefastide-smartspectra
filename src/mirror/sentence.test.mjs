@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { createFaceEngine } from "../face-engine/engine.mjs";
+import { DRAFT_BADGE } from "../practice/cards.mjs";
+import { pushRecentSentence } from "./history.mjs";
 import {
+  ETHSL_NEUTRAL,
   LOOKING_TEXT,
   LOWERED_SENTENCE,
   NEUTRAL_SENTENCE,
@@ -10,9 +16,12 @@ import {
   UP_SENTENCE,
   announceLine,
   calibrationCue,
+  calibrationSummary,
   mirrorAfterCalibration,
   sentenceFor,
 } from "./sentence.mjs";
+
+const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
 test("each face state maps to one exact sentence", () => {
   assert.equal(sentenceFor("neutral", 0, null).sentence, NEUTRAL_SENTENCE);
@@ -78,4 +87,74 @@ test("calibration failure keeps the engine reason and asks for a retry", () => {
   assert.equal(calibrationCue(6800)?.phase, "lowered");
   assert.equal(calibrationCue(10_000)?.phase, "lowered");
   assert.equal(calibrationCue(10_001), null);
+});
+
+test("recent sentences keep five changes, newest first", () => {
+  let list = pushRecentSentence([], { text: "YOU LIKE COFFEE." }, 0);
+  list = pushRecentSentence(list, { text: "YOU LIKE COFFEE." }, 12_000);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].label, "0:00");
+  list = pushRecentSentence(list, { text: "YOU LIKE COFFEE?" }, 12_000);
+  list = pushRecentSentence(list, { text: "WHAT COFFEE YOU LIKE?" }, 20_000);
+  list = pushRecentSentence(list, { text: "YOU NOT LIKE COFFEE." }, 30_000);
+  list = pushRecentSentence(list, { text: "YES, YOU LIKE COFFEE!" }, 40_000);
+  list = pushRecentSentence(list, { text: "YOU LIKE COFFEE." }, 75_000);
+  assert.deepEqual(
+    list.map((item) => item.text),
+    [
+      "YOU LIKE COFFEE.",
+      "YES, YOU LIKE COFFEE!",
+      "YOU NOT LIKE COFFEE.",
+      "WHAT COFFEE YOU LIKE?",
+      "YOU LIKE COFFEE?",
+    ],
+  );
+  assert.equal(list[0].label, "1:15");
+  assert.equal(list.at(-1)?.label, "0:12");
+  assert.equal(pushRecentSentence(list, { text: "   " }, 80_000), list);
+});
+
+test("EthSL maps each face state to a draft card, and ASL stays the coffee set", () => {
+  assert.equal(sentenceFor("neutral", 0, null, "ASL").text, NEUTRAL_SENTENCE);
+  assert.equal(sentenceFor("up", 0, null, "ASL").text, UP_SENTENCE);
+  assert.equal(sentenceFor("lowered", 0, null, "ASL").text, LOWERED_SENTENCE);
+  assert.equal(sentenceFor("shake", 0, null, "ASL").text, SHAKE_SENTENCE);
+  assert.equal(sentenceFor("nod", 0, null, "ASL").text, NOD_SENTENCE);
+  assert.equal(sentenceFor("up", 0, null, "ASL").draft, false);
+  const up = sentenceFor("up", 0, null, "EthSL");
+  assert.equal(up.amharic, "ቡና ይፈልጋሉ?");
+  assert.equal(up.gloss, "Do you want coffee?");
+  assert.equal(up.draft, true);
+  const lowered = sentenceFor("lowered", 0, null, "EthSL");
+  assert.equal(lowered.amharic, "ስምዎ ማን ነው?");
+  assert.equal(lowered.gloss, "What is your name?");
+  const shake = sentenceFor("shake", 0, null, "EthSL");
+  assert.equal(shake.amharic, "አልገባኝም።");
+  assert.equal(shake.gloss, "I don't understand.");
+  const held = sentenceFor("shake", 0, null, "EthSL");
+  assert.equal(sentenceFor("neutral", 500, held.held, "EthSL").amharic, "አልገባኝም።");
+  const nod = sentenceFor("nod", 0, null, "EthSL");
+  assert.equal(nod.amharic, "አዎ፣ ዝግጁ ነኝ።");
+  assert.equal(nod.gloss, "Yes, I'm ready.");
+  const neutral = sentenceFor("neutral", 0, null, "EthSL");
+  assert.equal(neutral.text, ETHSL_NEUTRAL);
+  assert.equal(neutral.amharic, "");
+  assert.equal(DRAFT_BADGE, "Draft: a signer must check this card");
+  const summary = calibrationSummary({
+    medians: { neutralRaise: 0, upRaise: 1, loweredRaise: -1 },
+    thresholds: { upEnter: 0.6, lowRaiseEnter: -0.6 },
+  });
+  assert.equal(
+    summary,
+    "Calibrated to your face. Brow raise 60% of your range. Brow lowering 60% of your range.",
+  );
+  assert.equal(calibrationSummary(null), "Calibrated to your face.");
+  const mirror = readFileSync(join(root, "src/components/browsup/live-mirror.tsx"), "utf8");
+  assert.match(mirror, /DRAFT_BADGE/);
+  assert.match(mirror, /lang="am"/);
+  assert.match(mirror, /Noto Sans Ethiopic/);
+  assert.match(mirror, /Recent sentences/);
+  assert.match(mirror, /cueLabel/);
+  assert.equal(mirror.includes("browsup.prefs"), false);
+  assert.equal(mirror.includes("toFixed"), false);
 });

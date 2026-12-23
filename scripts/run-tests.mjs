@@ -18,6 +18,7 @@ const files = [
   "src/tracking/watchdog.test.mjs",
   "src/self-test/score.test.mjs",
   "src/design/a11y.test.mjs",
+  "src/quality-cues.test.mjs",
   "src/judge/judge.test.mjs",
   "electron/page-guard.test.mjs",
   "electron/session-policy.test.mjs",

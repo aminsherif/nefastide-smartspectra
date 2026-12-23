@@ -5,7 +5,10 @@ import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
 import { whyForSentence } from "@/judge/play.mjs";
-import { LOOKING_TEXT, announceLine, calibrationCue, meterMarks, mirrorAfterCalibration, sentenceFor } from "@/mirror/sentence.mjs";
+import { LOOKING_TEXT, announceLine, calibrationCue, calibrationSummary, meterMarks, mirrorAfterCalibration, sentenceFor } from "@/mirror/sentence.mjs";
+import { pushRecentSentence } from "@/mirror/history.mjs";
+import { DRAFT_BADGE } from "@/practice/cards.mjs";
+import { cueFromValidation, cueLabel } from "@/quality-cues.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import { landmarksUsable } from "@/tracking/guard.mjs";
 import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
@@ -17,6 +20,8 @@ import { SignalMeter, Wordmark } from "./screen";
 const USED = new Set<number>(USED_LANDMARKS);
 const MARKS = meterMarks();
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
+const ETHIOPIC_FONT =
+  '"Nyala", "Noto Sans Ethiopic", "Abyssinica SIL", "Ebrima", "Segoe UI", sans-serif';
 const RECORD_LIMIT_MS = 120_000;
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 
@@ -24,6 +29,8 @@ type Point = { x: number; y: number } | null;
 type Mode = "idle" | "calibrate" | "live" | "retry";
 type Linger = { sentence: string; untilMs: number };
 type Meters = { up: number; lowered: number; shake: number; nod: number };
+type Deck = "ASL" | "EthSL";
+type RecentLine = { text: string; amharic: string; gloss: string; label: string; atMs: number };
 
 type VideoFrame = {
   tMs: number;
@@ -90,16 +97,32 @@ export function LiveMirrorScreen({
   const recordOriginRef = useRef<number | null>(null);
   const recordShownRef = useRef(-1);
   const savingRef = useRef(false);
+  const liveStartRef = useRef<number | null>(null);
+  const recentRef = useRef<RecentLine[]>([]);
+  const [recent, setRecent] = useState<RecentLine[]>([]);
+  const [language, setLanguage] = useState<Deck>("ASL");
+  const [cue, setCue] = useState("");
+  const [calLine, setCalLine] = useState("");
+  const [amharic, setAmharic] = useState("");
+  const [gloss, setGloss] = useState("");
   const headingRef = useFocusHeading();
   const desktop = Boolean(window.browsup?.isDesktop);
   const showDotsRef = useRef(showDots);
   const showNumbersRef = useRef(showNumbers);
+  const languageRef = useRef<Deck>("ASL");
   showDotsRef.current = showDots;
   showNumbersRef.current = showNumbers;
+  languageRef.current = language;
 
   useEffect(() => {
     calibrationRef.current = calibration;
   }, [calibration]);
+
+  useEffect(() => {
+    recentRef.current = [];
+    liveStartRef.current = null;
+    setRecent([]);
+  }, [cameraId]);
 
   function clearMirror() {
     engineRef.current = createFaceEngine();
@@ -110,6 +133,12 @@ export function LiveMirrorScreen({
     setAnnounced("");
     setMeters(null);
     setBlockText("");
+    setAmharic("");
+    setGloss("");
+    setCalLine("");
+    recentRef.current = [];
+    liveStartRef.current = null;
+    setRecent([]);
     watchRef.current = armWatch(performance.now());
     setWatchGen((value) => value + 1);
     qualityRef.current = null;
@@ -230,6 +259,8 @@ export function LiveMirrorScreen({
         setMode("retry");
         setNote(view.message);
         setSentence("");
+        setAmharic("");
+        setGloss("");
         setReused(false);
         return;
       }
@@ -238,6 +269,7 @@ export function LiveMirrorScreen({
       modeRef.current = "live";
       setMode("live");
       setReused(false);
+      setCalLine(calibrationSummary(profile));
       setNote("");
       setPrompt("");
       return;
@@ -257,11 +289,26 @@ export function LiveMirrorScreen({
         if (clipMs >= RECORD_LIMIT_MS) void stopAndSave();
       }
     }
+    if (liveStartRef.current == null && Number.isFinite(frame.tMs)) liveStartRef.current = frame.tMs;
     const output = engineRef.current.push(sample);
-    const spoken = sentenceFor(output.state, frame.tMs, heldRef.current);
+    const spoken = sentenceFor(output.state, frame.tMs, heldRef.current, languageRef.current);
     heldRef.current = spoken.held;
     setSentence(spoken.text);
+    setAmharic(spoken.amharic);
+    setGloss(spoken.gloss);
     setMeters(output.meters);
+    if (spoken.sentence) {
+      const origin = liveStartRef.current ?? frame.tMs;
+      const nextRecent = pushRecentSentence(
+        recentRef.current,
+        { text: spoken.text, amharic: spoken.amharic, gloss: spoken.gloss },
+        frame.tMs - origin,
+      );
+      if (nextRecent !== recentRef.current) {
+        recentRef.current = nextRecent;
+        setRecent(nextRecent);
+      }
+    }
     const next = announceLine(announcedRef.current, spoken.text, frame.tMs);
     if (next.speak && !recovered) {
       announcedRef.current = { text: next.text, atMs: next.atMs };
@@ -418,6 +465,8 @@ export function LiveMirrorScreen({
         },
         onQuality(code) {
           qualityRef.current = code;
+          const key = cueFromValidation(code, "");
+          setCue(key ? cueLabel(key) : "");
         },
         onError(info) {
           setFailure(describeCameraFailure(info));
@@ -460,6 +509,12 @@ export function LiveMirrorScreen({
     } finally {
       setBusy(false);
     }
+  }
+
+  function chooseLanguage(next: Deck) {
+    languageRef.current = next;
+    heldRef.current = null;
+    setLanguage(next);
   }
 
   function recalibrate() {
@@ -528,8 +583,9 @@ export function LiveMirrorScreen({
       : mode === "retry"
         ? LOOKING_TEXT
         : prompt;
-  const why = mode === "live" && sentence ? whyForSentence(sentence) : "";
+  const why = mode === "live" && language === "ASL" && sentence ? whyForSentence(sentence) : "";
   const secondsLeft = Math.max(0, Math.ceil(leftMs / 1000));
+  const showAmharic = mode === "live" && !blockText && Boolean(amharic);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-6 py-6">
@@ -540,10 +596,59 @@ export function LiveMirrorScreen({
       <p className="mt-2 max-w-xl text-base leading-snug text-muted">
         The face changes the sentence. This does not judge hands, emotion, or health.
       </p>
+      <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Sentence language">
+        {(["ASL", "EthSL"] as const).map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={language === name}
+            className={
+              language === name
+                ? "rounded-full bg-[#e7c27a] px-3 py-1 text-sm font-semibold text-[#141820]"
+                : "rounded-full border border-[#3a3428] px-3 py-1 text-sm text-[#f4efe6]"
+            }
+            onClick={() => chooseLanguage(name)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {language === "EthSL" ? <p className="mt-2 text-sm font-semibold text-[#e7c27a]">{DRAFT_BADGE}</p> : null}
       <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">
         <div>
-          <p className="hero">{headline}</p>
+          {showAmharic ? (
+            <p className="hero">
+              <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
+                {amharic}
+              </span>
+              {gloss ? <span>{` ${gloss}`}</span> : null}
+            </p>
+          ) : (
+            <p className="hero">{headline}</p>
+          )}
           {why ? <p className="mt-2 max-w-xl text-base text-muted">{why}</p> : null}
+          {recent.length > 0 ? (
+            <section className="mt-3" aria-label="Recent sentences">
+              <h2 className="text-sm font-semibold text-[#f4efe6]">Recent sentences</h2>
+              <ul className="mt-1 grid gap-0.5 text-sm text-[#c9c3b6]">
+                {recent.map((item) => (
+                  <li key={`${item.atMs}-${item.text}`}>
+                    <span>{item.label}</span>{" "}
+                    {item.amharic ? (
+                      <>
+                        <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
+                          {item.amharic}
+                        </span>
+                        {item.gloss ? <span>{` ${item.gloss}`}</span> : null}
+                      </>
+                    ) : (
+                      item.text
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <p className="sr-only" aria-live="polite">
             {announced}
           </p>
@@ -551,6 +656,9 @@ export function LiveMirrorScreen({
             <p className="mt-3 text-xl text-accent">{secondsLeft} seconds left</p>
           ) : null}
           {mode === "retry" ? <p className="mt-3 text-xl text-accent">{note}</p> : null}
+          {mode === "live" && !reused && calLine ? (
+            <p className="mt-3 text-sm text-muted">{calLine}</p>
+          ) : null}
           {mode === "live" && reused ? (
             <p className="mt-3 text-sm text-muted">{REUSED_NOTE}</p>
           ) : null}
@@ -598,6 +706,11 @@ export function LiveMirrorScreen({
               }
             />
           </div>
+          {(mode === "calibrate" || mode === "live") && cue ? (
+            <p className="mt-2 text-sm text-[#e7c27a]" role="status">
+              {cue}
+            </p>
+          ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"

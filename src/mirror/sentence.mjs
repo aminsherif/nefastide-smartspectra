@@ -5,6 +5,7 @@
  */
 
 import { CALIBRATION_MS, ENTER_FRAC, METER_SPAN, MIN_REVERSAL } from "../face-engine/engine.mjs";
+import { cardsFor } from "../practice/cards.mjs";
 
 export const NEUTRAL_SENTENCE = "YOU LIKE COFFEE.";
 export const UP_SENTENCE = "YOU LIKE COFFEE?";
@@ -14,6 +15,44 @@ export const NOD_SENTENCE = "YES, YOU LIKE COFFEE!";
 export const LOOKING_TEXT = "Looking for your face";
 export const LINGER_MS = 1000;
 export const ANNOUNCE_GAP_MS = 1000;
+export const ETHSL_NEUTRAL = "Neutral face: statement.";
+
+const ETH_UP = cardsFor("EthSL").find((card) => card.id === "eth-coffee");
+const ETH_LOWERED = cardsFor("EthSL").find((card) => card.id === "eth-name");
+const ETH_SHAKE = cardsFor("EthSL").find((card) => card.id === "eth-understand");
+const ETH_NOD = cardsFor("EthSL").find((card) => card.id === "eth-ready");
+
+/**
+ * @param {"neutral" | "up" | "lowered" | "shake" | "nod"} state
+ * @param {"ASL" | "EthSL"} language
+ */
+function lineFor(state, language) {
+  if (language === "EthSL") {
+    const card =
+      state === "up" ? ETH_UP : state === "lowered" ? ETH_LOWERED : state === "shake" ? ETH_SHAKE : state === "nod" ? ETH_NOD : null;
+    if (!card) {
+      return { text: ETHSL_NEUTRAL, sentence: ETHSL_NEUTRAL, amharic: "", gloss: "", draft: true };
+    }
+    return {
+      text: `${card.prompt} ${card.meaning}`,
+      sentence: card.prompt,
+      amharic: card.prompt,
+      gloss: card.meaning,
+      draft: true,
+    };
+  }
+  const sentence =
+    state === "up"
+      ? UP_SENTENCE
+      : state === "lowered"
+        ? LOWERED_SENTENCE
+        : state === "shake"
+          ? SHAKE_SENTENCE
+          : state === "nod"
+            ? NOD_SENTENCE
+            : NEUTRAL_SENTENCE;
+  return { text: sentence, sentence, amharic: "", gloss: "", draft: false };
+}
 
 /** Face movement beside the sentence it changes. Notes are meanings, not scores. */
 export const GRAMMAR_CONTRAST = [
@@ -67,30 +106,106 @@ export function calibrationCue(elapsedMs) {
 }
 
 /**
- * @typedef {{ sentence: string, untilMs: number }} Linger
- * @typedef {{ text: string, sentence: string | null, held: Linger | null }} Spoken
+ * @typedef {{
+ *   sentence: string,
+ *   untilMs: number,
+ *   text?: string,
+ *   amharic?: string,
+ *   gloss?: string,
+ *   draft?: boolean,
+ * }} Linger
+ * @typedef {{
+ *   text: string,
+ *   sentence: string | null,
+ *   held: Linger | null,
+ *   amharic: string,
+ *   gloss: string,
+ *   draft: boolean,
+ * }} Spoken
  */
 
 /**
  * @param {unknown} state
  * @param {number} tMs
  * @param {Linger | null | undefined} held
+ * @param {unknown} [language]
  * @returns {Spoken}
  */
-export function sentenceFor(state, tMs, held) {
+export function sentenceFor(state, tMs, held, language) {
+  const lang = language === "EthSL" ? "EthSL" : "ASL";
   if (state === "unknown" || state == null || state === "") {
-    return { text: LOOKING_TEXT, sentence: null, held: null };
+    return { text: LOOKING_TEXT, sentence: null, held: null, amharic: "", gloss: "", draft: false };
   }
   if (state === "shake" || state === "nod") {
-    const sentence = state === "shake" ? SHAKE_SENTENCE : NOD_SENTENCE;
-    return { text: sentence, sentence, held: { sentence, untilMs: tMs + LINGER_MS } };
+    const line = lineFor(state, lang);
+    return {
+      ...line,
+      held: {
+        sentence: line.sentence,
+        untilMs: tMs + LINGER_MS,
+        text: line.text,
+        amharic: line.amharic,
+        gloss: line.gloss,
+        draft: line.draft,
+      },
+    };
   }
   if (held && Number.isFinite(held.untilMs) && Number.isFinite(tMs) && tMs < held.untilMs) {
-    return { text: held.sentence, sentence: held.sentence, held };
+    return {
+      text: typeof held.text === "string" ? held.text : held.sentence,
+      sentence: held.sentence,
+      held,
+      amharic: typeof held.amharic === "string" ? held.amharic : "",
+      gloss: typeof held.gloss === "string" ? held.gloss : "",
+      draft: held.draft === true,
+    };
   }
-  const sentence =
-    state === "up" ? UP_SENTENCE : state === "lowered" ? LOWERED_SENTENCE : NEUTRAL_SENTENCE;
-  return { text: sentence, sentence, held: null };
+  const face = state === "up" || state === "lowered" ? state : "neutral";
+  return { ...lineFor(face, lang), held: null };
+}
+
+/**
+ * Brow marks as a percent of this face's own range. No health wording.
+ * @param {unknown} profile
+ */
+export function calibrationSummary(profile) {
+  const base = "Calibrated to your face.";
+  const body = profile && typeof profile === "object" ? /** @type {Record<string, unknown>} */ (profile) : null;
+  const medians =
+    body?.medians && typeof body.medians === "object"
+      ? /** @type {Record<string, unknown>} */ (body.medians)
+      : null;
+  const thresholds =
+    body?.thresholds && typeof body.thresholds === "object"
+      ? /** @type {Record<string, unknown>} */ (body.thresholds)
+      : null;
+  const raise = rangeFraction(medians?.neutralRaise, medians?.upRaise, thresholds?.upEnter);
+  const lowered = rangeFraction(medians?.neutralRaise, medians?.loweredRaise, thresholds?.lowRaiseEnter);
+  if (raise == null || lowered == null) return base;
+  return `${base} Brow raise ${Math.round(raise * 100)}% of your range. Brow lowering ${Math.round(lowered * 100)}% of your range.`;
+}
+
+/**
+ * @param {unknown} neutral
+ * @param {unknown} pose
+ * @param {unknown} threshold
+ */
+function rangeFraction(neutral, pose, threshold) {
+  if (
+    typeof neutral !== "number" ||
+    typeof pose !== "number" ||
+    typeof threshold !== "number" ||
+    !Number.isFinite(neutral) ||
+    !Number.isFinite(pose) ||
+    !Number.isFinite(threshold)
+  ) {
+    return null;
+  }
+  const span = pose - neutral;
+  if (span === 0) return null;
+  const fraction = (threshold - neutral) / span;
+  if (!Number.isFinite(fraction)) return null;
+  return Math.min(1, Math.max(0, fraction));
 }
 
 /**
