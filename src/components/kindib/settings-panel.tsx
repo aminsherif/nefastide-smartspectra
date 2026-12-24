@@ -4,6 +4,8 @@ import { MotionSwitch, ShortcutSwitch, ThemeChoice } from "./comfort";
 import { useFocusHeading } from "./focus-heading";
 import { Screen, StatusLine, Wordmark, buttonClass } from "./screen";
 
+const KEY_NOT_REMOVED = "The saved key could not be removed. It is still on this device. Close Kindib, open it again, and try once more.";
+
 type CameraChoice = { id: string; name: string };
 
 export function SettingsPanel({
@@ -91,7 +93,9 @@ export function SettingsPanel({
       setKeyNote(
         result.message === "key-store-unavailable"
           ? "This computer cannot encrypt a saved key."
-          : "The key was not saved.",
+          : result.message === "key-not-removed"
+            ? KEY_NOT_REMOVED
+            : "The key was not saved.",
       );
       return;
     }
@@ -107,11 +111,11 @@ export function SettingsPanel({
   }
 
   async function clearSavedKey() {
-    const result = await window.kindib?.clearKey();
-    if (result?.ok) {
-      setHasSavedKey(false);
-      setKeyNote("The saved key was removed.");
-    }
+    const bridge = window.kindib;
+    if (!bridge) return;
+    const result = await bridge.clearKey().catch(() => null);
+    if (result?.ok) setHasSavedKey(false);
+    setKeyNote(result?.ok ? "The saved key was removed." : KEY_NOT_REMOVED);
   }
 
   return (

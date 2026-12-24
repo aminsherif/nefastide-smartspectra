@@ -31,6 +31,12 @@ app.commandLine.appendSwitch("use-fake-device-for-media-stream", "device-count=1
 process.env.SMARTSPECTRA_API_KEY = "smoke-test-not-a-real-key";
 dialog.showSaveDialog = async () => ({ canceled: false, filePath: reportFile });
 
+/** Electron can fetch a spelling dictionary from Google at startup. Kindib turns that off. */
+const dictionaries = [];
+app.on("session-created", (made) => {
+  made.on("spellcheck-dictionary-download-begin", (_event, language) => dictionaries.push(language));
+});
+
 /** The question about an unsaved run. It answers "Go back" until the end. */
 const questions = [];
 let closeAnswer = 0;
@@ -295,6 +301,8 @@ async function run() {
   closeAnswer = 1;
   console.log("ok - an unsaved run was asked about, and going back kept the app open");
   if (pageProblem) throw new Error(pageProblem);
+  assert.deepEqual(dictionaries, []);
+  console.log("ok - no spelling dictionary was asked for");
 }
 
 const guard = setTimeout(() => {

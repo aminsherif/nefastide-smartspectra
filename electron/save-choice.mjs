@@ -27,6 +27,23 @@ export function applySaveKey(body, vault) {
 }
 
 /**
+ * A key file that is already absent counts as removed. Any other error means
+ * the key may still be on the disk, so it is never reported as removed.
+ * @param {() => void} unlink
+ * @returns {{ ok: boolean, hasSavedKey: boolean, message?: string }}
+ */
+export function removeKeyFile(unlink) {
+  try {
+    unlink();
+  } catch (error) {
+    if (/** @type {{ code?: unknown } | null} */ (error)?.code !== "ENOENT") {
+      return { ok: false, hasSavedKey: true, message: "key-not-removed" };
+    }
+  }
+  return { ok: true, hasSavedKey: false };
+}
+
+/**
  * @param {unknown} payload
  */
 export function saveDialogTitle(payload) {

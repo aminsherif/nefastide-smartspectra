@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { SELF_TEST_FORMAT } from "../src/self-test/score.mjs";
-import { applySaveKey, saveDialogTitle } from "./save-choice.mjs";
+import { applySaveKey, removeKeyFile, saveDialogTitle } from "./save-choice.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -53,4 +53,17 @@ test("the save dialog title follows the export format", () => {
   assert.equal(main.includes('if (body.remember !== true) return clearKey()'), false);
   assert.equal(main.includes('title: "Save camera test"'), false);
   assert.match(settings, /Using this key for this session only\. Any saved key is unchanged\./);
+});
+
+test("a key is reported as removed only when its file is gone", () => {
+  /** @param {string} code */
+  const failWith = (code) => () => {
+    throw Object.assign(new Error(code), { code });
+  };
+  const gone = { ok: true, hasSavedKey: false };
+  assert.deepEqual(removeKeyFile(() => {}), gone);
+  assert.deepEqual(removeKeyFile(failWith("ENOENT")), gone);
+  for (const code of ["EPERM", "EBUSY", "EACCES"]) {
+    assert.deepEqual(removeKeyFile(failWith(code)), { ok: false, hasSavedKey: true, message: "key-not-removed" }, code);
+  }
 });

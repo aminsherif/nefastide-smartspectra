@@ -106,7 +106,7 @@ The fun is in getting it wrong. Forget your eyebrows and you have told your gues
 | What | Where | How to delete it |
 | --- | --- | --- |
 | Your consent, camera choice, theme, and switches | The app's local storage | In the app's data folder. A new launch does not read the old ones |
-| API key, only if you tick **Remember** | `kindib-key.bin` in the app's data folder, encrypted through Electron `safeStorage`. If the computer can't encrypt it, the app refuses to save it | **Remove saved key** in Settings |
+| API key, only if you tick **Remember** | `kindib-key.bin` in the app's data folder, encrypted through Electron `safeStorage`. If the computer can't encrypt it, the app refuses to save it | **Remove saved key** in Settings. If the file can't be deleted, the app says so |
 | API key, if you put it in `.env` instead | Plain text in the project folder | Delete it from the file |
 | Cloth picture, run report, camera test, self test, and recorded clip | Where you choose in the save window, only when you press save. If that window fails to open, the app puts the JSON files in `camera-tests` in its data folder | Delete the file |
 | Your calibration, the run you are playing, face points during a recording or a camera test, and a key you typed | Memory only | Close the app. **Start over** clears the run, **Withdraw agreement** clears the typed key, and **Clear** empties the live mirror's list |
@@ -119,7 +119,7 @@ A recorded clip holds 15 face points for each frame, their times, and, from the 
 
 - **The SmartSpectra SDK** gets the camera frames and your API key inside the app. Presage's documentation says the SDK computes its metrics on the device, and needs the internet to check the key and the subscription. I have not inspected that traffic.
 - **SDK telemetry is off.** It is on by default, and Kindib starts the SDK with `enableTelemetry: false`. Presage says that with it off, the SDK [starts no telemetry session and transmits nothing](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy).
-- **Electron**, which the app is built on, asks a Google server for a spelling dictionary when it starts. Kindib puts nothing of yours in that request.
+- **Electron**, which the app is built on, normally asks a Google server for a spelling dictionary when it starts. Kindib turns that off.
 - **Kindib itself** uploads nothing. It has no server, no accounts, and no analytics.
 
 The SDK also makes its own folder, `SmartSpectraSDK`, in the app's cache folder. Kindib writes nothing there. [ACE TO FILL: after a real run, look in that folder and say what is in it, or delete this bracket.]
@@ -142,7 +142,7 @@ The SDK also makes its own folder, `SmartSpectraSDK`, in the app's cache folder.
 - Self test, 24 prompts: [ACE TO FILL: right, wrong, not scored. This is how well Kindib read one face, not a signing score.]
 - Landmark points on a real face: [ACE TO FILL: did all 15 sit in the right place with Show numbers on?]
 
-The 298 automated tests pass. They use generated face points, so they say nothing about a real camera.
+The 299 automated tests pass. They use generated face points, so they say nothing about a real camera.
 
 ## What it can't do
 

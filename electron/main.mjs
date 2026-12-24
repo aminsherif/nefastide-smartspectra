@@ -159,6 +159,10 @@ function installGuards(origin) {
   setAllowedOrigin(origin);
   serverOrigin = origin || serverOrigin;
   const ses = session.defaultSession;
+  // Otherwise Electron asks a Google server for a spelling dictionary at startup.
+  // Turning the checker off does not stop that request. An empty language list does.
+  ses.setSpellCheckerEnabled(false);
+  ses.setSpellCheckerLanguages([]);
   // The window preload is sandboxed and cannot load the SDK preload itself.
   // Register it here, before the window exists. Electron 33 runs this list
   // even when sandbox is true.

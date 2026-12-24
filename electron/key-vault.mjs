@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { app, safeStorage } from "electron";
+import { removeKeyFile } from "./save-choice.mjs";
 
 function keyFile() {
   return path.join(app.getPath("userData"), "kindib-key.bin");
@@ -43,12 +44,7 @@ export function saveKey(apiKey) {
 }
 
 export function clearKey() {
-  try {
-    if (existsSync(keyFile())) unlinkSync(keyFile());
-  } catch {
-    /* already gone */
-  }
-  return { ok: true, hasSavedKey: false };
+  return removeKeyFile(() => unlinkSync(keyFile()));
 }
 
 /**
