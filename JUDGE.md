@@ -7,7 +7,7 @@ This page is a tour of BrowsUp. It does not report a camera result, an accuracy 
 1. Open [the replay page](https://aminsherif.github.io/nefastide-smartspectra/replay.html).
 2. The label is **SIMULATED SAMPLE**. Press Play. The sentence changes as the generated face moves.
 3. The section strip is numbered 1 through 9. Press a number, or its button, to jump. The timeline can be dragged without stopping playback.
-4. Transport, speed, and utilities are separate groups. Speed is 0.5×, 1×, or 2×. Comma and period change it when focus is not in a text field. `?` lists the other keys.
+4. Transport, speed, and utilities are separate groups. Speed is 0.5×, 1×, or 2×. Comma and period change it when focus is not in a text field. `?` opens a Keyboard shortcuts dialog. Esc, `?`, Close, or the backdrop closes that dialog first. Esc goes home only when the dialog is closed.
 5. "How the face changes the sentence" puts the face cue beside the sentence and highlights the row that is playing. EthSL shows the draft line "Draft: a signer must check this card."
 6. **Load sample** opens a `browsup-sample-v1` file. A recorded file is labeled **RECORDED SAMPLE**. **Built-in sample** returns to the generated clip.
 

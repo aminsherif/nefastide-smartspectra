@@ -828,6 +828,7 @@ export function SelfTestScreen({
                   Recalibrate
                 </button>
               </div>
+              <p className="mt-3 max-w-md text-xs leading-snug text-muted">{SELF_TEST_DISCLAIMER}</p>
               {blockText ? <p className="mt-3 text-lg text-ink">{blockText}</p> : null}
               <p className="sr-only" aria-live="polite">
                 {spoken}

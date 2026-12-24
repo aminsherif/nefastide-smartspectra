@@ -171,6 +171,11 @@ h1[tabindex="-1"]:focus-visible {
   border-radius: 2px;
 }
 
+.deck-choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 [lang="am"] {
   font-family: "Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", "Kefa", var(--font-sans);
 }

@@ -638,6 +638,9 @@ export function PracticeScreen({
     if (modeRef.current === "summary") setPhase("pick");
   }
 
+  const tallDeck = deck == null;
+  const deckChoice = (selected: boolean) =>
+    `${tallDeck ? "flex min-h-36 flex-col p-4" : "px-3 py-2"} deck-choice rounded-xl border text-left hover:border-line hover:bg-raised ${selected ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`;
   const showPreview = running && mode !== "idle";
   const activePrompt = card?.prompt ?? "";
 
@@ -689,32 +692,32 @@ export function PracticeScreen({
                 <button
                   type="button"
                   aria-pressed={deck === "ASL"}
-                  className={`flex min-h-36 flex-col rounded-xl border p-4 text-left hover:border-line hover:bg-raised ${deck === "ASL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
+                  className={deckChoice(deck === "ASL")}
                   onClick={() => chooseDeck("ASL")}
                 >
                   <span className="block text-base font-semibold text-ink">ASL</span>
-                  <span className="mt-1 block text-sm text-muted">Coffee sentences, one signal each.</span>
-                  <span className="mt-auto block pt-3 text-xs text-muted">{cardsFor("ASL").length} cards</span>
+                  {tallDeck ? <span className="mt-1 block text-sm text-muted">Coffee sentences, one signal each.</span> : null}
+                  <span className={tallDeck ? "mt-auto block pt-3 text-xs text-muted" : "mt-1 block text-xs text-muted"}>{cardsFor("ASL").length} cards</span>
                 </button>
                 <button
                   type="button"
                   aria-pressed={deck === "EthSL"}
-                  className={`flex min-h-36 flex-col rounded-xl border p-4 text-left hover:border-line hover:bg-raised ${deck === "EthSL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
+                  className={deckChoice(deck === "EthSL")}
                   onClick={() => chooseDeck("EthSL")}
                 >
                   <span className="block text-base font-semibold text-ink">Ethiopian Sign Language</span>
-                  <span className="mt-1 block text-sm text-muted">Draft cards for a signer to check.</span>
-                  <span className="mt-auto block pt-3 text-xs text-muted">{cardsFor("EthSL").length} cards</span>
+                  {tallDeck ? <span className="mt-1 block text-sm text-muted">Draft cards for a signer to check.</span> : null}
+                  <span className={tallDeck ? "mt-auto block pt-3 text-xs text-muted" : "mt-1 block text-xs text-muted"}>{cardsFor("EthSL").length} cards</span>
                 </button>
                 <button
                   type="button"
                   aria-pressed={deck === "contrast-ASL" || deck === "contrast-EthSL"}
-                  className={`flex min-h-36 flex-col rounded-xl border p-4 text-left hover:border-line hover:bg-raised ${deck === "contrast-ASL" || deck === "contrast-EthSL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
+                  className={deckChoice(deck === "contrast-ASL" || deck === "contrast-EthSL")}
                   onClick={() => chooseDeck(deck === "EthSL" || deck === "contrast-EthSL" ? "contrast-EthSL" : "contrast-ASL")}
                 >
                   <span className="block text-base font-semibold text-ink">Grammar contrast</span>
-                  <span className="mt-1 block text-sm text-muted">One idea through each face signal.</span>
-                  <span className="mt-auto block pt-3 text-xs text-muted">{contrastDrill("ASL").length} rounds</span>
+                  {tallDeck ? <span className="mt-1 block text-sm text-muted">One idea through each face signal.</span> : null}
+                  <span className={tallDeck ? "mt-auto block pt-3 text-xs text-muted" : "mt-1 block text-xs text-muted"}>{contrastDrill("ASL").length} rounds</span>
                 </button>
               </div>
               <div className="mt-3 flex flex-wrap items-start justify-between gap-3">

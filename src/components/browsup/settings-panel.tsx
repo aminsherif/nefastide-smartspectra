@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Prefs, ThemeId } from "./prefs";
 import { useFocusHeading } from "./focus-heading";
-import { AppHeader, Screen, ThemePicker, buttonClass } from "./screen";
+import { Screen, ThemePicker, Wordmark, buttonClass } from "./screen";
 
 type CameraChoice = { id: string; name: string };
 
@@ -119,13 +119,12 @@ export function SettingsPanel({
 
   return (
     <Screen wide max="max-w-3xl">
-      <AppHeader
-        right={
-          <button type="button" className={buttonClass("secondary")} onClick={onBack}>
-            Back
-          </button>
-        }
-      />
+      <header className="flex items-center justify-between gap-2 border-b border-line-subtle pb-3">
+        <Wordmark />
+        <button type="button" className={buttonClass("secondary")} onClick={onBack}>
+          Back
+        </button>
+      </header>
       <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-2xl text-ink">
         Settings
       </h1>

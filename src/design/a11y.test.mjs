@@ -140,6 +140,32 @@ test("screens do not keep the old dark gold palette", () => {
   }
 });
 
+test("headings take focus and shortcuts open as a dialog", () => {
+  for (const rel of [
+    "src/components/browsup/home-screen.tsx",
+    "src/components/browsup/judge-screen.tsx",
+    "src/components/browsup/live-mirror.tsx",
+    "src/components/browsup/practice-screen.tsx",
+  ]) {
+    const source = readFileSync(join(root, rel), "utf8");
+    assert.match(source, /useFocusHeading/, rel);
+    assert.match(source, /tabIndex=\{-1\}/, rel);
+  }
+  const judge = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
+  assert.match(judge, /role="dialog"/);
+  assert.match(judge, /aria-modal="true"/);
+  assert.match(judge, /aria-labelledby="keyboard-shortcuts-title"/);
+  assert.match(judge, /aria-expanded=\{helpOpen\}/);
+  const practice = readFileSync(join(root, "src/components/browsup/practice-screen.tsx"), "utf8");
+  assert.match(practice, /deck-choice/);
+  const styles = readFileSync(join(root, "src/styles.css"), "utf8");
+  assert.match(styles, /\.deck-choice:focus-visible/);
+  const settings = readFileSync(join(root, "src/components/browsup/settings-panel.tsx"), "utf8");
+  const back = settings.indexOf("onClick={onBack}");
+  const camera = settings.indexOf('htmlFor="camera"');
+  assert.ok(back > 0 && back < camera);
+});
+
 test("a recovered face clears the problem and says face found once", () => {
   const lost = "I lost the face. Look at the camera.";
   const many = "I can only follow one face. Ask the other person to step out of view.";

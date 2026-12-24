@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { spaceAction } from "@/judge/controls.mjs";
 import {
@@ -374,6 +374,8 @@ export function JudgeScreen({
   const [liveLine, setLiveLine] = useState("");
   const [speed, setSpeed] = useState<(typeof PLAYBACK_SPEEDS)[number]>(1);
   const [helpOpen, setHelpOpen] = useState(false);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const helpCloseRef = useRef<HTMLButtonElement>(null);
   const [seekGen, setSeekGen] = useState(0);
   const seekingRef = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -445,6 +447,10 @@ export function JudgeScreen({
     return () => window.cancelAnimationFrame(frame);
   }, [playing, index, views, speed, seekGen]);
 
+  useLayoutEffect(() => {
+    if (helpOpen) helpCloseRef.current?.focus();
+  }, [helpOpen]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !view) return;
@@ -453,17 +459,19 @@ export function JudgeScreen({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" || (helpOpen && event.key === "?")) {
         if (helpOpen) {
           event.preventDefault();
           setHelpOpen(false);
+          helpButtonRef.current?.focus();
           return;
         }
-        if (!onBack) return;
+        if (event.key !== "Escape" || !onBack) return;
         event.preventDefault();
         onBack();
         return;
       }
+      if (helpOpen) return;
       const tag = (event.target as HTMLElement | null)?.tagName ?? "";
       if (spaceAction(tag) === "ignore") return;
       if (event.key === "?") {
@@ -829,34 +837,16 @@ export function JudgeScreen({
               Built-in sample
             </button>
           )}
-          <div className="relative">
-            <button
-              type="button"
-              className={utilClass(helpOpen)}
-              aria-expanded={helpOpen}
-              onClick={() => setHelpOpen((value) => !value)}
-            >
-              ? Keyboard shortcuts
-            </button>
-            {helpOpen ? (
-              <section
-                aria-label="Keyboard shortcuts"
-                className="fixed bottom-3 right-3 z-30 w-[min(24rem,calc(100vw-1.5rem))] rounded-xl border border-line bg-panel px-3 py-2 text-xs leading-snug text-ink shadow-lg"
-              >
-                <h2 className="font-semibold">Keyboard shortcuts</h2>
-                <ul className="mt-1 list-disc pl-4">
-                  <li>Space plays or pauses when no button is focused.</li>
-                  {onBack ? <li>Esc goes home. Esc closes this panel first.</li> : <li>Esc closes this panel.</li>}
-                  <li>R restarts.</li>
-                  <li>S or Right steps forward one frame.</li>
-                  <li>A or Left steps back one frame.</li>
-                  <li>1 to 9 jump to a section.</li>
-                  <li>Comma slows down. Period speeds up.</li>
-                  <li>? opens or closes this list.</li>
-                </ul>
-              </section>
-            ) : null}
-          </div>
+          <button
+            ref={helpButtonRef}
+            type="button"
+            className={utilClass(helpOpen)}
+            aria-expanded={helpOpen}
+            aria-controls="keyboard-shortcuts-dialog"
+            onClick={() => setHelpOpen((value) => !value)}
+          >
+            ? Keyboard shortcuts
+          </button>
         </div>
       </div>
       <input
@@ -919,6 +909,46 @@ export function JudgeScreen({
           Source repository
         </a>
       </p>
+      {helpOpen ? (
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center bg-ink/40 p-3"
+          onClick={() => {
+            setHelpOpen(false);
+            helpButtonRef.current?.focus();
+          }}
+        >
+          <section
+            id="keyboard-shortcuts-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="keyboard-shortcuts-title"
+            className="w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-line bg-panel px-3 py-2 text-xs leading-snug text-ink shadow-lg"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="keyboard-shortcuts-title" className="font-semibold">
+                Keyboard shortcuts
+              </h2>
+              <button ref={helpCloseRef} type="button" className={buttonClass("secondary")} onClick={() => {
+                setHelpOpen(false);
+                helpButtonRef.current?.focus();
+              }}>
+                Close
+              </button>
+            </div>
+            <ul className="mt-1 list-disc pl-4">
+              <li>Space plays or pauses when no button is focused.</li>
+              {onBack ? <li>Esc goes home. Esc closes this panel first.</li> : <li>Esc closes this panel.</li>}
+              <li>R restarts.</li>
+              <li>S or Right steps forward one frame.</li>
+              <li>A or Left steps back one frame.</li>
+              <li>1 to 9 jump to a section.</li>
+              <li>Comma slows down. Period speeds up.</li>
+              <li>? opens or closes this list.</li>
+            </ul>
+          </section>
+        </div>
+      ) : null}
     </main>
   );
 }

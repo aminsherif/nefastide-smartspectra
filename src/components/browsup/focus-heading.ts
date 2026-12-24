@@ -1,9 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 export function useFocusHeading() {
   const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    ref.current?.focus();
+  useLayoutEffect(() => {
+    ref.current?.focus({ preventScroll: true });
   }, []);
   return ref;
 }
