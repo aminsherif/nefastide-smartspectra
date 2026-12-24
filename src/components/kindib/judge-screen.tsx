@@ -806,7 +806,7 @@ export function JudgeScreen({
           </p>
         </div>
         <div
-          className="own-colors relative mt-1 h-1.5 w-full overflow-hidden bg-track"
+          className="own-colors pointer-events-none relative mt-1 h-1.5 w-full overflow-hidden bg-track"
           aria-hidden="true"
         >
           {sections.map((item, number) => {
@@ -840,10 +840,10 @@ export function JudgeScreen({
               ))
             : null}
         </div>
-        {/* Taller than it looks, and over the colors above, so a finger that lands on either one moves it. */}
+        {/* 44 px to press. The box starts at the top of the colored bar, so the bar can be pressed too, and the track stays thin. */}
         <input
           type="range"
-          className="relative -mt-1.5 block h-11 w-full accent-accent"
+          className="-mt-1.5 block h-11 w-full accent-accent"
           min={0}
           max={Math.max(duration, 1)}
           step={1}
@@ -950,7 +950,8 @@ export function JudgeScreen({
       ) : null}
       <nav className="mt-2 sm:mt-1" aria-label="Sample sections">
         <span className="sr-only">Sections</span>
-        <div className="grid grid-cols-5 gap-1 sm:grid-cols-9">
+        {/* Nine in a row are 44 px wide only from 500 px. Below that they stand in two rows, all in view. */}
+        <div className="grid grid-cols-5 gap-1 min-[500px]:grid-cols-9">
         {sections.map((item, number) => {
           const current = item.id === view?.sectionId;
           return (

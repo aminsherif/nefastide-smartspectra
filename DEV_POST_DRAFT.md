@@ -49,7 +49,7 @@ Faces differ, so it starts with a 7.5 second calibration: neutral, brows up, bro
 
 - A brow signal must get 60% of the way from your neutral face to your own raised or lowered face, and stay there for 250 ms.
 - A shake or a nod needs two changes of direction inside 1.6 seconds.
-- In Three Cups, the signal you held longest over the four seconds decides what the guest understood.
+- In Three Cups, a question is read from the brows first and an answer from the head first. The one you held longest over the four seconds decides what the guest understood.
 
 The readings also lift the coffee pot while you sign, so you see your face doing something before the answer comes.
 
@@ -57,10 +57,11 @@ The readings also lift the coffee pot while you sign, so you see your face doing
 
 - **Sound is off until you turn it on.** Every sound has a caption, such as [coffee pours], either way. The app never needs hearing.
 - **Color is never the only sign.** Each movement has its own stitch shape, and the finished cloth is also described in words.
-- **It works from the keyboard,** and the single-key shortcuts can be turned off. When a button goes away, focus moves to the next button or the page title. Focused controls show a clear ring.
+- **It works from the keyboard,** and the single-key shortcuts can be turned off. When a button goes away, focus moves to the next button or the page title.
 - **Changes are sent to screen readers as short, polite messages:** the guest's answer, each calibration step, a lost face, and a face that is back.
 - **Reduced motion is respected,** from the system setting or a switch in the app. The cup is simply full, with the same words beside it.
-- **Four themes,** including high contrast. Until you pick one, the app follows your system's setting for more contrast. With a system contrast theme, the page uses its colors.
+- **Four themes,** including high contrast, which comes on by itself if your system asks for more contrast.
+- **Large enough to read and press.** Words are at least 14 px, and the buttons in the game and the replay are at least 44×44 px, down to a 320 px wide screen.
 - **One problem, one message, one button.** A closed privacy shutter or an unplugged camera doesn't cost you a cup you already served.
 
 These were checked with automated tests, an accessibility checker, and a browser. No screen reader user has tried it, and no Deaf person has tested it. [ACE TO FILL: change this sentence only if one of them has.]
