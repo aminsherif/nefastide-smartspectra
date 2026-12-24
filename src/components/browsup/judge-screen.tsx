@@ -72,7 +72,7 @@ function utilClass(active = false) {
   const base = "whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-medium max-sm:min-h-10";
   return active
     ? `${base} border-accent bg-accent text-accent-ink`
-    : `${base} border-line-subtle bg-panel text-ink hover:bg-raised`;
+    : `${base} border-line bg-panel text-ink hover:bg-raised`;
 }
 
 function speedLabel(rate: number) {
@@ -259,7 +259,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
           ) : null}
         </div>
         <div
-          className="inline-flex gap-0.5 rounded-lg border border-line-subtle bg-panel p-0.5"
+          className="inline-flex gap-0.5 rounded-lg border border-line bg-panel p-0.5"
           role="group"
           aria-label="Grammar language"
         >
@@ -303,7 +303,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
               return (
                 <li key={card.id} className={rowClass(current)} aria-current={current ? "true" : undefined}>
                   <span className="font-medium text-ink">{current ? `Now: ${face}` : face}</span>
-                  <span className="min-w-0 text-muted">
+                  <span className="min-w-0 text-balance text-muted">
                     <span lang="am">{card.prompt}</span>
                     {` — ${card.meaning}`}
                   </span>
@@ -818,7 +818,7 @@ export function JudgeScreen({
         />
       </div>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex max-sm:w-full flex-wrap items-center gap-1 rounded-lg border border-line-subtle bg-panel p-1" role="group" aria-label="Playback">
+        <div className="flex max-sm:w-full flex-wrap items-center gap-1 rounded-lg border border-line bg-panel p-1" role="group" aria-label="Playback">
           <button type="button" className={toolClass(playing)} onClick={() => setPlaying((value) => !value)}>
             {playing ? "Pause" : "Play"}
           </button>
@@ -836,7 +836,7 @@ export function JudgeScreen({
             Step
           </button>
         </div>
-        <div className="flex max-sm:w-full flex-wrap items-center gap-1 rounded-lg border border-line-subtle bg-panel p-1" role="group" aria-label="Playback speed">
+        <div className="flex max-sm:w-full flex-wrap items-center gap-1 rounded-lg border border-line bg-panel p-1" role="group" aria-label="Playback speed">
           {PLAYBACK_SPEEDS.map((rate) => (
             <button
               key={rate}
@@ -925,7 +925,7 @@ export function JudgeScreen({
               className={
                 current
                   ? "max-sm:min-h-10 whitespace-nowrap rounded-md bg-accent px-1 py-1 text-sm font-semibold text-accent-ink"
-                  : "max-sm:min-h-10 whitespace-nowrap rounded-md border border-line-subtle bg-panel px-1 py-1 text-sm text-ink"
+                  : "max-sm:min-h-10 whitespace-nowrap rounded-md border border-line bg-panel px-1 py-1 text-sm text-ink"
               }
               onClick={() => jump(item.id)}
             >

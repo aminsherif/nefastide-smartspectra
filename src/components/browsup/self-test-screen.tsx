@@ -740,7 +740,7 @@ export function SelfTestScreen({
           mode === "result" ? "mt-3" : running ? "mt-2 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)]" : "mt-3"
         }
       >
-        <div className={mode === "result" ? "" : "lg:min-h-0 lg:overflow-y-auto"}>
+        <div className={mode === "result" ? "" : "lg:-mx-1 lg:min-h-0 lg:overflow-y-auto lg:px-1 lg:pb-1"}>
           {mode === "calibrate" && running ? (
             <div>
               <p className="text-3xl text-ink">{prompt}</p>

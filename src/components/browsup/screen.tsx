@@ -111,7 +111,7 @@ export function ThemePicker({
               className={
                 selected
                   ? "rounded-xl border border-accent bg-raised p-3 text-left"
-                  : "rounded-xl border border-line-subtle bg-panel p-3 text-left hover:border-line hover:bg-raised"
+                  : "rounded-xl border border-line bg-panel p-3 text-left hover:border-accent hover:bg-raised"
               }
               onClick={() => onChange(id)}
             >
@@ -143,8 +143,8 @@ export function ThemePicker({
             title={theme.note}
             className={
               selected
-                ? `inline-flex items-center gap-1.5 rounded-md border border-line bg-raised px-2 py-1 text-xs font-medium text-ink max-sm:gap-1 max-sm:px-1.5 ${nowrap ? "max-sm:px-1 max-sm:text-[11px]" : ""}`
-                : `inline-flex items-center gap-1.5 rounded-md border border-line-subtle bg-panel px-2 py-1 text-xs text-muted hover:bg-raised hover:text-ink max-sm:gap-1 max-sm:px-1.5 ${nowrap ? "max-sm:px-1 max-sm:text-[11px]" : ""}`
+                ? `inline-flex items-center gap-1.5 rounded-md border border-accent bg-raised px-2 py-1 text-xs font-medium text-ink max-sm:gap-1 max-sm:px-1.5 ${nowrap ? "max-sm:px-1 max-sm:text-[11px]" : ""}`
+                : `inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-2 py-1 text-xs text-muted hover:bg-raised hover:text-ink max-sm:gap-1 max-sm:px-1.5 ${nowrap ? "max-sm:px-1 max-sm:text-[11px]" : ""}`
             }
             onClick={() => onChange(id)}
           >

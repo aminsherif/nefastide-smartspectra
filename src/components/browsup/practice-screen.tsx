@@ -647,7 +647,7 @@ export function PracticeScreen({
       tallDeck
         ? "flex min-h-36 flex-col p-4"
         : "inline-flex min-h-10 items-center px-3 py-1 sm:flex sm:flex-col sm:items-stretch sm:px-3 sm:py-2"
-    } deck-choice rounded-xl border text-left hover:border-line hover:bg-raised ${selected ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`;
+    } deck-choice rounded-xl border text-left hover:border-accent hover:bg-raised ${selected ? "border-accent bg-raised" : "border-line bg-panel"}`;
   const showPreview = running && mode !== "idle";
   const activePrompt = card?.prompt ?? "";
 
@@ -817,7 +817,7 @@ export function PracticeScreen({
                     <button
                       key={item.id}
                       type="button"
-                      className="flex flex-col gap-1 rounded-xl border border-line-subtle bg-panel p-3 text-left"
+                      className="flex flex-col gap-1 rounded-xl border border-line bg-panel p-3 text-left hover:border-accent hover:bg-raised"
                       onClick={() => {
                         setQueue(null);
                         queueRef.current = null;
@@ -914,7 +914,9 @@ export function PracticeScreen({
           ) : null}
         </div>
         <div className="flex flex-col gap-2 lg:sticky lg:top-2">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line-subtle bg-raised">
+          <div
+            className={`relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line-subtle bg-raised ${failure ? "lg:max-h-60" : ""}`}
+          >
             {showPreview ? (
               <canvas
                 ref={canvasRef}

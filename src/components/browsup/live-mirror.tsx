@@ -726,7 +726,9 @@ export function LiveMirrorScreen({
           </button>
         </div>
         <div className="min-h-0 min-w-0">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line-subtle bg-raised">
+          <div
+            className={`relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line-subtle bg-raised ${failure ? "lg:max-h-60" : ""}`}
+          >
               <video
                 ref={videoRef}
                 className="pointer-events-none absolute inset-0 h-full w-full opacity-0"

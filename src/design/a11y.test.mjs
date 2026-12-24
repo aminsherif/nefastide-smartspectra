@@ -221,11 +221,17 @@ test("the mark is a diamond and labels do not fade", () => {
   for (const name of readdirSync(join(root, "src/components/browsup"))) {
     const source = readFileSync(join(root, "src/components/browsup", name), "utf8");
     assert.equal(/disabled:opacity-/.test(source), false, name);
+    // Anything with a hover state is a control, so its border uses the 3:1 line token.
+    assert.equal(/border-line-subtle[^"`]*hover:/.test(source), false, name);
   }
   for (const id of THEME_IDS) {
     const theme = THEMES[id];
     assert.ok(contrast(theme.ink, theme.raised) >= 4.5, id);
     assert.ok(contrast(theme.muted, theme.raised) >= 4.5, id);
-    assert.ok(contrast(theme.accent, theme.raised) >= 3, id);
+    for (const back of [theme.paper, theme.panel, theme.raised]) {
+      assert.ok(contrast(theme.accent, back) >= 3, id);
+    }
+    assert.ok(contrast(theme.line, theme.paper) >= 3, id);
+    assert.ok(contrast(theme.line, theme.panel) >= 3, id);
   }
 });

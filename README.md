@@ -101,6 +101,8 @@ Personal thresholds come from a 10 second calibration: neutral, then brows up, t
 - **Self test.** After calibration, 24 prompts: five brows up, five brows lowered, five shakes, five nods, and four neutral. A trial is right or wrong only at the end. A blocked face is not scored. The saved line says this is how well BrowsUp read the face, not a signing score. It reuses the same in-memory calibration, and **Recalibrate** is available.
 - **Judge mode.** No camera and no API key. It is a card on Home, and it is also available before consent. Press J. The public page is the same sample. Playback controls sit in three groups: transport (Play, Restart, Step), speed (0.5×, 1×, 2×), and utilities (Show numbers, Save sample, Load sample, keyboard shortcuts). The timeline can be scrubbed. Sections 1 to 9 are a numbered strip. A panel titled "How the face changes the sentence" lists the face cue beside the sentence and highlights the row that is playing. The EthSL list is a draft and says a signer must check it. **Load sample** opens a `browsup-sample-v1` file and labels a recorded one RECORDED SAMPLE. A recorded mirror clip that includes a calibration profile is replayed with that profile. **Built-in sample** returns to the simulated file. A short tour for reviewers is in [JUDGE.md](JUDGE.md).
 
+The meters on Live mirror, Practice, Self test, and Judge mode mark your threshold with a diamond. Live mirror shows a "Camera on" status while the camera runs. In Judge mode, `?` opens the Keyboard shortcuts dialog, and Esc closes it. There are four color themes: Paper, Slate, Forest, and High contrast. Below desktop width, the camera preview sits under the controls.
+
 ## 6. Limits
 
 - One face. A second person blocks the round at once.
@@ -114,6 +116,8 @@ Personal thresholds come from a 10 second calibration: neutral, then brows up, t
 Camera results: not tested yet.
 
 Self test accuracy: not tested yet.
+
+The screens have been checked only with automated tests and generated landmarks on Linux. These still need a person: the Windows app with a real key and webcam, the landmark numbers on a real face, a screen reader, and an ASL and an EthSL signer.
 
 ## 8. Consent and data handling
 

@@ -115,7 +115,7 @@ export function HomeScreen({
       <nav className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6" aria-label="Screens">
         <button
           type="button"
-          className="rounded-xl border border-accent/60 bg-panel p-4 text-left transition hover:border-line hover:bg-raised lg:col-span-2"
+          className="rounded-xl border border-accent bg-panel p-4 text-left transition hover:bg-raised lg:col-span-2"
           onClick={onLiveMirror}
         >
           <span className="flex items-center justify-between gap-2">
@@ -126,7 +126,7 @@ export function HomeScreen({
         </button>
         <button
           type="button"
-          className="rounded-xl border border-line-subtle bg-panel p-4 text-left transition hover:border-line hover:bg-raised lg:col-span-2"
+          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-2"
           onClick={onPractice}
         >
           <span className="flex items-center justify-between gap-2">
@@ -137,7 +137,7 @@ export function HomeScreen({
         </button>
         <button
           type="button"
-          className="rounded-xl border border-line-subtle bg-panel p-4 text-left transition hover:border-line hover:bg-raised lg:col-span-2"
+          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-2"
           onClick={onSelfTest}
         >
           <span className="flex items-center justify-between gap-2">
@@ -148,7 +148,7 @@ export function HomeScreen({
         </button>
         <button
           type="button"
-          className="rounded-xl border border-line-subtle bg-panel p-4 text-left transition hover:border-line hover:bg-raised lg:col-span-3"
+          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-3"
           onClick={onCameraTest}
         >
           <span className="flex items-center justify-between gap-2">
@@ -159,7 +159,7 @@ export function HomeScreen({
         </button>
         <button
           type="button"
-          className="rounded-xl border border-line-subtle bg-panel p-4 text-left transition hover:border-line hover:bg-raised lg:col-span-3"
+          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-3"
           onClick={onJudge}
         >
           <span className="flex items-center justify-between gap-2">

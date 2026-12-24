@@ -193,7 +193,7 @@ export function CameraMirror({
         {" · "}
         {talking == null ? "Talking: waiting." : talking ? "Talking: yes." : "Talking: no."}
         {" · "}
-        Measured frame rate: {fps.toFixed(1)}.
+        Measured frame rate: {live && fps > 0 ? fps.toFixed(1) : "not measured"}.
       </span>
     </p>
   );
