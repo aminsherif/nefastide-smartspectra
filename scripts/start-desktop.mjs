@@ -51,7 +51,8 @@ const child = spawn(electronPath, ["."], {
   cwd: root,
   stdio: "inherit",
   env,
-  windowsHide: true,
+  // On Windows this option hides the app window itself, not only a console.
+  windowsHide: false,
 });
 
 child.on("error", (error) => {

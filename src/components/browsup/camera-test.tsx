@@ -569,7 +569,11 @@ export function CameraTestScreen({
       }
     };
     frame = window.requestAnimationFrame(draw);
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      // Do not leave the last picture of the person on the screen.
+      canvas.width = canvas.width || 640;
+    };
   }, [running]);
 
   useEffect(() => {

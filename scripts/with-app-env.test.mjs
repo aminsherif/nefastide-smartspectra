@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { projectRoot, resolveCommand } from "./with-app-env.mjs";
 
@@ -24,4 +25,11 @@ test("commands other than vite are left unchanged", () => {
     command: "eslint",
     args: [".", "--max-warnings", "0"],
   });
+});
+
+test("npm start does not ask Windows to hide the app window", () => {
+  const source = readFileSync(new URL("./start-desktop.mjs", import.meta.url), "utf8");
+  const launch = source.slice(source.indexOf("spawn(electronPath"));
+  assert.match(launch, /windowsHide: false/);
+  assert.doesNotMatch(launch, /windowsHide: true/);
 });

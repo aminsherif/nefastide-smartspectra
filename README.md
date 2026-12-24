@@ -50,13 +50,21 @@ PowerShell often blocks `npm.ps1` because of the script execution policy. `npm.c
 
 After the window opens, confirm you are 18 or older and agree to the webcam. On Home, choose Camera test, or press C.
 
-If the camera is unplugged or another app has it, the app says "The camera is unplugged or busy." Close the other app or plug the camera in, then press Restart Camera. It does not start again by itself.
+If the camera is unplugged or another app has it, the app says "The camera is unplugged or busy." Close the other app or plug the camera in, then press Restart Camera. A camera another app has just let go of is tried three times before that message appears.
 
 Error 14 is `kSustainedLowFrameRate`. The app says "The camera is running too slowly," stops the session, and does not reconnect. Close other apps that use the camera, plug the camera directly into the computer, then press Restart Camera.
 
 ## 3. Camera test
 
-On Home, choose Camera test or press C. The test runs for 3 minutes. Prompts cycle through a neutral face, raised eyebrows, neutral again, and lowered eyebrows. Each prompt stays up for 8 seconds. The first 2 seconds of a prompt are not used in the brow numbers.
+On Home, choose Camera test or press C.
+
+**Opening the camera.** The app asks for 640×480 at 30 frames per second, reads back what the camera gave, and counts the frames for about a second. If it is slow, which is common in dim light, the app tries a shorter shutter time and then 640×360 and 1280×720, and keeps the fastest. Windows webcams that do not offer a manual shutter skip that step.
+
+**A 15 second check** runs first: key, camera, black picture or closed shutter, light, face, and frame rate. Each problem gets one sentence that says how to fix it. Dim light and a small face are shown but do not stop a camera that keeps up. If Error 14 or a network error arrives during the check, the camera is started again once by itself.
+
+**The test** then runs for 3 minutes. Prompts cycle through a neutral face, raised eyebrows, neutral again, and lowered eyebrows. Each prompt stays up for 8 seconds. The first 2 seconds of a prompt are not used in the brow numbers. A frame counts for the prompt that was on screen when the picture was taken. Frames with the head turned, nodded, or tilted away from your own neutral position are left out and counted.
+
+**One extra round.** If the holds for a brow reading disagree with each other, or your head moved through most of them, a 32 second round reads it again once. That new number is used whether it is higher or lower, and both are saved. A clear reading below the mark is a fail and gets no extra round.
 
 Pass means all of these, and only if the 3 minutes finish:
 
@@ -67,7 +75,7 @@ Pass means all of these, and only if the 3 minutes finish:
 
 Stopping early is "not complete", not a pass. Face readings under 15 per second are a warning. They do not pass or fail the test.
 
-Choose Save results. A save dialog opens. The suggested file is `browsup-camera-test-<time>.json` in your Documents folder. Cancel leaves nothing saved. If the dialog itself fails, the app writes that file under its user-data folder in `camera-tests`. Save sample writes a separate landmarks sample through the same dialog.
+Choose Save results. A save dialog opens. The report has the camera mode asked for and given, every mode that was tried, the frame rates, the check, errors, restarts, the brow numbers with any extra round, and `failReasons` in plain sentences. It has no pictures, landmarks, key, or camera name. The suggested file is `browsup-camera-test-<time>.json` in your Documents folder. Cancel leaves nothing saved. If the dialog itself fails, the app writes that file under its user-data folder in `camera-tests`. Save sample writes a separate landmarks sample through the same dialog.
 
 ## 4. How each signal is used
 
@@ -117,7 +125,7 @@ Camera results: not tested yet.
 
 Self test accuracy: not tested yet.
 
-The screens have been checked only with automated tests and generated landmarks on Linux. These still need a person: the Windows app with a real key and webcam, the landmark numbers on a real face, a screen reader, and an ASL and an EthSL signer.
+The screens have been checked with automated tests, generated landmarks, and a GitHub Windows machine that opens the app with a fake webcam. These still need a person: a real key with a real webcam, the landmark numbers on a real face, a screen reader, and an ASL and an EthSL signer.
 
 ## 8. Consent and data handling
 
@@ -152,12 +160,12 @@ npm.cmd run pages
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the tests (147 tests on this checkout). `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app.
+`npm run check` is the typecheck, then lint, then the tests (173 tests on this checkout). `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx electron scripts/desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key. The Windows workflow runs the check, loads the SDK, runs that script, and runs `npm start`.
 
 Layout:
 
 - `electron/` is the desktop process, the key vault, and the camera permission
-- `src/camera/` is the camera session and the 3 minute test
+- `src/camera/` is the camera session, the camera modes, the 15 second check, and the 3 minute test
 - `src/face-engine/` is the signal rules
 - `src/mirror/` maps a face state to a sentence
 - `src/practice/` is the cards, the round, and the signal chart

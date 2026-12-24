@@ -45,6 +45,7 @@ jobs:
             if ($window) { break }
           }
           Get-Content $log, "start.err.log"
+          Get-Process electron -ErrorAction SilentlyContinue | Format-Table Id, MainWindowHandle, MainWindowTitle
           if (-not $window) { throw "npm start did not open the BrowsUp window" }
           "npm start opened the window: $($window.MainWindowTitle)"
           taskkill /PID $app.Id /T /F
