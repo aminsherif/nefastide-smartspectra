@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react";
+import type { Panel } from "@/cups/weave.mjs";
+import { ClothPanel } from "./cloth";
 import { CUPS, CUPS_NOTE, FACE_NAME, endingLine, sameSigns, storyRecord, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
 
 const ETHIOPIC_FONT =
@@ -29,6 +31,15 @@ const BROWS: Record<Mood, [string, string]> = {
   leaving: ["rotate(-7deg)", "rotate(7deg)"],
 };
 
+/** The guest shows a face to copy. */
+const SHOWN: Record<FaceSaid, { brows: [string, string]; mouth: string }> = {
+  neutral: { brows: ["none", "none"], mouth: MOUTH.waiting },
+  up: { brows: ["translateY(-21px)", "translateY(-21px)"], mouth: MOUTH.asking },
+  lowered: { brows: ["translateY(8px) rotate(13deg)", "translateY(8px) rotate(-13deg)"], mouth: "M482 198 Q500 192 518 198" },
+  shake: { brows: ["translateY(3px) rotate(6deg)", "translateY(3px) rotate(-6deg)"], mouth: "M482 198 Q500 193 518 198" },
+  nod: { brows: ["translateY(-5px)", "translateY(-5px)"], mouth: "M476 193 Q500 208 524 193" },
+};
+
 /** Where each cup stands, from left to right. */
 const cupX = (at: number) => 584 + at * 60;
 
@@ -48,40 +59,98 @@ function Basket({ x, y, r }: { x: number; y: number; r: number }) {
   );
 }
 
-function Guest({ mood }: { mood: Mood }) {
-  const [left, right] = BROWS[mood];
+/** Curls along the edge of the hair. */
+const HAIR = [[432, 116], [430, 92], [440, 68], [458, 50], [480, 41], [502, 38], [524, 42], [545, 52], [561, 70], [570, 94], [568, 118]];
+
+function Guest({ mood, shows }: { mood: Mood; shows?: FaceSaid | null }) {
+  const [left, right] = shows ? SHOWN[shows].brows : BROWS[mood];
+  const mouth = shows ? SHOWN[shows].mouth : MOUTH[mood];
+  const open = shows ? shows === "up" : mood === "asking";
+  const smile = !shows && mood === "pleased";
+  const turn = shows === "shake" || shows === "nod" ? ` cup-head-${shows}` : smile ? " cup-head-glad" : "";
   return (
     <g className={`cup-guest cup-guest-${mood}`}>
       <path d="M358 350 Q360 268 446 248 L554 248 Q640 268 642 350 Z" fill="var(--s-cloth)" />
       <path d="M560 250 Q640 268 642 350 L588 350 Q596 292 560 250 Z" fill="var(--s-cloth-shade)" />
+      <path d="M392 276 Q384 312 388 350 M420 262 Q400 306 412 350 M604 276 Q616 312 610 350" fill="none" stroke="var(--s-cloth-fold)" strokeWidth="3" strokeLinecap="round" />
       <path d="M474 210 L474 252 Q500 282 526 252 L526 210 Z" fill="var(--s-skin-shade)" />
       <path d="M436 250 Q470 300 566 350 L526 350 Q440 310 410 262 Z" fill="var(--s-berry)" />
       <path d="M423 256 Q456 306 546 350" fill="none" stroke="var(--s-straw)" strokeWidth="5" strokeDasharray="7 7" />
       <path d="M474 248 Q500 284 526 248 L542 251 Q500 306 446 251 Z" fill="var(--s-cloth)" />
-      <g className="cup-head">
+      <g className={`cup-head${turn}`}>
         <path d="M424 142 Q412 40 500 38 Q588 40 576 142 Q572 176 560 186 L440 186 Q428 176 424 142 Z" fill="var(--s-hair)" />
+        {HAIR.map(([x, y]) => (
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="13" fill="var(--s-hair)" />
+        ))}
         <ellipse cx="438" cy="154" rx="10" ry="15" fill="var(--s-skin-shade)" />
         <ellipse cx="562" cy="154" rx="10" ry="15" fill="var(--s-skin-shade)" />
         <path d="M440 136 Q440 78 500 78 Q560 78 560 136 Q562 238 500 240 Q438 238 440 136 Z" fill="var(--s-skin)" />
         <path d="M544 98 Q560 112 560 136 Q562 238 500 240 Q548 214 544 98 Z" fill="var(--s-skin-shade)" />
+        <path d="M452 176 Q458 190 470 192" fill="none" stroke="var(--s-skin-light)" strokeWidth="7" strokeLinecap="round" />
+        {shows === "up" || (!shows && mood === "asking") ? (
+          <path d="M474 86 Q500 80 526 86" fill="none" stroke="var(--s-skin-shade)" strokeWidth="3.5" strokeLinecap="round" />
+        ) : null}
+        {shows === "lowered" ? (
+          <path d="M495 118 L493 131 M505 118 L507 131" fill="none" stroke="var(--s-skin-line)" strokeWidth="3" strokeLinecap="round" />
+        ) : null}
+        <g className={`cup-gaze ${shows === "up" || open ? "cup-gaze-wide" : shows === "lowered" ? "cup-gaze-narrow" : ""}`}>
         <g className="cup-eyes">
           <ellipse cx="474" cy="147" rx="11" ry="8" fill="var(--s-cloth)" />
           <ellipse cx="526" cy="147" rx="11" ry="8" fill="var(--s-cloth)" />
-          <circle cx="475" cy="147" r="5.6" fill="var(--s-hair)" />
-          <circle cx="525" cy="147" r="5.6" fill="var(--s-hair)" />
+          <g className="cup-look">
+            <circle cx="475" cy="147" r="6.4" fill="var(--s-hair)" />
+            <circle cx="525" cy="147" r="6.4" fill="var(--s-hair)" />
+            <circle cx="477.5" cy="144.5" r="1.9" fill="var(--s-cloth)" />
+            <circle cx="527.5" cy="144.5" r="1.9" fill="var(--s-cloth)" />
+          </g>
+          <path d="M462 145 Q474 135 486 145 M514 145 Q526 135 538 145" fill="none" stroke="var(--s-skin-line)" strokeWidth="3" strokeLinecap="round" />
+        </g>
         </g>
         <path className="cup-brow" style={{ transform: left }} d="M455 131 Q471 116 491 127" fill="none" stroke="var(--s-hair)" strokeWidth="8" strokeLinecap="round" />
         <path className="cup-brow" style={{ transform: right }} d="M509 127 Q529 116 545 131" fill="none" stroke="var(--s-hair)" strokeWidth="8" strokeLinecap="round" />
         <path d="M500 150 Q496 168 490 174 Q500 181 510 174" fill="none" stroke="var(--s-skin-line)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
         <path
-          d={MOUTH[mood]}
-          fill={mood === "pleased" ? "var(--s-cloth)" : mood === "asking" ? "var(--s-skin-line)" : "none"}
+          d={mouth}
+          fill={smile ? "var(--s-cloth)" : open ? "var(--s-skin-line)" : "none"}
           stroke="var(--s-skin-line)"
           strokeWidth="4"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       </g>
+    </g>
+  );
+}
+
+const BARE: Panel = [];
+
+/** Popcorn is served with the coffee. */
+function Popcorn() {
+  return (
+    <g aria-hidden="true">
+      {[[812, 312], [828, 303], [846, 306], [862, 301], [879, 310], [838, 294], [854, 292], [870, 298], [822, 314], [846, 314], [868, 314]].map(([x, y]) => (
+        <g key={`${x}-${y}`}>
+          <circle cx={x} cy={y} r="9" fill="var(--s-cloth)" />
+          <circle cx={x + 5} cy={y + 4} r="5" fill="var(--s-cloth-shade)" />
+          <circle cx={x - 2} cy={y + 2} r="2" fill="var(--s-straw)" />
+        </g>
+      ))}
+      <path d="M798 312 Q802 340 830 341 L862 341 Q890 340 894 312 Q846 324 798 312 Z" fill="var(--s-straw)" />
+      <path d="M801 322 Q846 334 891 322" fill="none" stroke="var(--s-berry)" strokeWidth="5" strokeDasharray="10 7" />
+    </g>
+  );
+}
+
+function Incense() {
+  return (
+    <g aria-hidden="true">
+      <g className="cup-smoke" fill="none" stroke="var(--s-cloth)" strokeLinecap="round">
+        <path d="M940 296 q-16 -26 0 -52 t0 -52 t0 -52 t0 -52" strokeWidth="6" />
+        <path d="M946 298 q14 -22 0 -44 t2 -44 t-2 -44" strokeWidth="4" />
+      </g>
+      <path d="M916 298 H968 Q966 320 950 324 L956 338 H928 L934 324 Q918 320 916 298 Z" fill="var(--s-clay)" />
+      <path d="M920 306 H964" stroke="var(--s-berry)" strokeWidth="4" />
+      <ellipse cx="942" cy="298" rx="22" ry="5" fill="var(--s-ember)" />
     </g>
   );
 }
@@ -136,26 +205,54 @@ function Cup({ x, full, now, pouring }: { x: number; full: boolean; now: boolean
  * the same in every theme except High contrast.
  * `lift` is how far the face is toward the one this cup needs, from 0 to 1.
  * The pot rises with it. `pouring` plays the pour for the current cup.
+ * `shows` makes the guest act out a face to copy. `cloth` is what has been woven.
  */
-export function CupScene({ story, mood, lift = 0, pouring = false }: { story: Story; mood: Mood; lift?: number; pouring?: boolean }) {
+export function CupScene({
+  story,
+  mood,
+  lift = 0,
+  pouring = false,
+  shows = null,
+  cloth = [],
+}: {
+  story: Story;
+  mood: Mood;
+  lift?: number;
+  pouring?: boolean;
+  shows?: FaceSaid | null;
+  cloth?: Panel[];
+}) {
   const rise = Math.min(1, Math.max(0, lift));
   const pourX = cupX(story.index);
   const served = story.served.filter(Boolean).length;
-  const label = `Drawing. Your guest ${MOOD_WORDS[mood]}. ${served} of 3 cups served.`;
+  const label = `Drawing. Your guest ${shows ? `shows a ${FACE_NAME[shows]}` : MOOD_WORDS[mood]}. ${served} of 3 cups served.`;
   const potStyle = {
     "--pour-x": `${pourX}px`,
     transform: `translate(262px, ${248 - rise * 30}px) rotate(${-rise * 12}deg) scale(1)`,
   } as CSSProperties;
   return (
-    <svg viewBox="0 0 1000 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label={label} className="cup-scene">
-      <rect x="-200" y="-300" width="1400" height="700" fill="var(--s-wall)" />
-      <path d="M-200 -300 L330 -300 L700 400 L-200 400 Z" fill="var(--s-wall-light)" />
+    <svg viewBox={story.over ? "-260 0 1520 400" : "0 0 1000 400"} preserveAspectRatio="xMidYMax slice" role="img" aria-label={label} className={`cup-scene cup-time-${story.index}`}>
+      <rect x="-400" y="-300" width="1800" height="700" fill="var(--s-wall)" />
+      <path d="M-400 -300 L330 -300 L700 400 L-400 400 Z" fill="var(--s-wall-light)" />
+      <circle className="cup-glow" cx="500" cy="190" r="230" fill="var(--s-glow)" />
+      <circle className="cup-glow" cx="500" cy="190" r="165" fill="var(--s-glow)" />
       <Basket x={742} y={92} r={54} />
       <Basket x={872} y={138} r={74} />
-      <Guest mood={mood} />
-      <rect x="-200" y="336" width="1400" height="90" fill="var(--s-wood)" />
-      <rect x="-200" y="336" width="1400" height="7" fill="var(--s-wood-light)" />
-      <path d="M-200 368 H1200" stroke="var(--s-wood-deep)" strokeWidth="3" strokeDasharray="190 26 90 14" />
+      <Guest mood={mood} shows={shows} />
+      <Incense />
+      <rect x="-400" y="336" width="1800" height="90" fill="var(--s-wood)" />
+      <rect x="-400" y="336" width="1800" height="7" fill="var(--s-wood-light)" />
+      <rect x="-400" y="394" width="1800" height="30" fill="var(--s-wood-deep)" />
+      <rect x="24" y="345" width="956" height="55" fill="var(--s-wood-deep)" />
+      <rect x="20" y="341" width="960" height="55" fill="var(--s-cloth)" />
+      <path d="M20 396 H980" stroke="var(--s-cloth)" strokeWidth="9" strokeDasharray="2.5 5" />
+      <g transform="translate(50 344.5) scale(5 2.85)">
+        {CUPS.map((cup, at) => (
+          <ClothPanel key={cup.id} panel={cloth[at] ?? BARE} at={at} />
+        ))}
+      </g>
+      <path d="M548 340 L556 331 H742 L750 340 Z" fill="var(--s-wood-light)" />
+      <Popcorn />
       <ellipse cx="332" cy="339" rx="56" ry="6" fill="var(--s-wood-deep)" />
       {story.served[1] ? (
         <g aria-hidden="true">
@@ -174,6 +271,21 @@ export function CupScene({ story, mood, lift = 0, pouring = false }: { story: St
       <g aria-hidden="true" className={pouring ? "cup-pot cup-pot-pours" : "cup-pot"} style={potStyle}>
         <Pot />
       </g>
+    </svg>
+  );
+}
+
+const ARROW = { fill: "none", stroke: "var(--s-straw)", strokeWidth: 7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+
+/** The guest alone, showing one face. */
+export function FacePortrait({ face, className = "" }: { face: FaceSaid; className?: string }) {
+  return (
+    <svg viewBox="385 14 230 256" role="img" aria-label={`Drawing of a ${FACE_NAME[face]}.`} className={`cup-colors face-portrait ${className}`}>
+      <rect x="385" y="14" width="230" height="256" fill="var(--s-wall)" />
+      <path d="M385 14 H475 L590 270 H385 Z" fill="var(--s-wall-light)" />
+      <Guest mood="waiting" shows={face} />
+      {face === "shake" ? <path d="M412 250 H588 M426 238 L412 250 L426 262 M574 238 L588 250 L574 262" {...ARROW} /> : null}
+      {face === "nod" ? <path d="M594 90 V190 M582 104 L594 90 L606 104 M582 176 L594 190 L606 176" {...ARROW} /> : null}
     </svg>
   );
 }

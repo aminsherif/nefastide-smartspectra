@@ -84,6 +84,16 @@ export function meterMarks() {
 }
 
 /**
+ * The face a calibration prompt asks for, so a drawing can show it.
+ * @param {string} prompt
+ * @returns {"neutral" | "up" | "lowered"}
+ */
+export function poseForPrompt(prompt) {
+  if (/^raise/i.test(prompt)) return "up";
+  return /^lower/i.test(prompt) ? "lowered" : "neutral";
+}
+
+/**
  * @param {number} elapsedMs
  * @returns {{ phase: "neutral" | "up" | "lowered", text: string, leftMs: number } | null}
  */

@@ -1,8 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createTableSound } from "@/cups/sound.mjs";
+import { PANEL_COLUMNS, pickedPanel, type Panel } from "@/cups/weave.mjs";
+import { FinishedCloth } from "./cloth";
 import { FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
 import { CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
 import { Wordmark, buttonClass } from "./screen";
+
+const NO_CLOTH: Panel[] = [[], [], []];
 
 /** The same story and the same guest, with buttons in place of the camera. */
 export function ThreeCupsPreview({
@@ -15,6 +20,10 @@ export function ThreeCupsPreview({
   const headingRef = useFocusHeading();
   const [story, setStory] = useState(startStory);
   const [said, setSaid] = useState<FaceSaid | null>(null);
+  const [cloth, setCloth] = useState(NO_CLOTH);
+  const [soundOn, setSoundOn] = useState(true);
+  const soundRef = useRef(createTableSound());
+  const weaveRef = useRef(0);
   const cup = currentCup(story);
   const reaction = said ? cup.reactions[said] : null;
   const served = !story.over && story.served[story.index];
@@ -30,12 +39,45 @@ export function ThreeCupsPreview({
     return () => window.removeEventListener("keydown", onKey);
   }, [onBack]);
 
+  useEffect(() => {
+    const sound = soundRef.current;
+    return () => {
+      window.clearInterval(weaveRef.current);
+      sound.close();
+    };
+  }, []);
+
+  /** Weave the made-up movement in, a few stitches at a time. */
+  function weave(face: FaceSaid) {
+    const at = story.index;
+    const panel = pickedPanel(face);
+    const put = (part: Panel) => setCloth((now) => now.map((old, index) => (index === at ? part : old)));
+    window.clearInterval(weaveRef.current);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      put(panel);
+      return;
+    }
+    let shown = 0;
+    weaveRef.current = window.setInterval(() => {
+      shown += 2;
+      put(panel.slice(0, shown));
+      if (shown >= PANEL_COLUMNS) window.clearInterval(weaveRef.current);
+    }, 33);
+  }
+
   function choose(face: FaceSaid) {
+    weave(face);
+    if (face === cup.wants) soundRef.current.pour();
+    else soundRef.current.wrong();
     setStory(speak(story, face).story);
     setSaid(face);
   }
 
   function goOn() {
+    if (cloth[story.index].length > 0 && said) {
+      window.clearInterval(weaveRef.current);
+      setCloth(cloth.map((old, index) => (index === story.index ? pickedPanel(said) : old)));
+    }
     setStory(nextCup(story));
     setSaid(null);
     headingRef.current?.focus({ preventScroll: true });
@@ -50,12 +92,25 @@ export function ThreeCupsPreview({
             Three Cups
           </h1>
         </div>
-        <button type="button" className={buttonClass("secondary")} onClick={onBack}>
-          {backLabel}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={buttonClass("ghost")}
+            aria-pressed={soundOn}
+            onClick={() => {
+              soundRef.current.setOn(!soundOn);
+              setSoundOn(!soundOn);
+            }}
+          >
+            {soundOn ? "Sound on" : "Sound off"}
+          </button>
+          <button type="button" className={buttonClass("secondary")} onClick={onBack}>
+            {backLabel}
+          </button>
+        </div>
       </header>
-      <section className="cup-stage">
-        <CupScene story={story} mood={mood} pouring={!story.over && said === cup.wants} />
+      <section className={story.over ? "cup-stage cup-stage-end" : "cup-stage"}>
+        <CupScene story={story} mood={mood} pouring={!story.over && said === cup.wants} cloth={cloth} />
         <div className={reaction ? "cup-bubble cup-bubble-says" : "cup-bubble"} aria-live="polite">
           {story.over ? <CupEnding story={story} /> : null}
           {!story.over && !reaction ? <CupHeading story={story} /> : null}
@@ -64,11 +119,13 @@ export function ThreeCupsPreview({
         </div>
       </section>
       {story.over ? (
-        <div className="mt-4">
+        <div>
+          <FinishedCloth panels={cloth} picked />
           <button
             type="button"
-            className={buttonClass("primary")}
+            className={`${buttonClass("primary")} mt-4`}
             onClick={() => {
+              setCloth(NO_CLOTH);
               setStory(startStory());
               setSaid(null);
             }}

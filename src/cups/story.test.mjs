@@ -16,7 +16,7 @@ import {
   storyRecord,
 } from "./story.mjs";
 import { createFaceEngine, CALIBRATION_MS } from "../face-engine/engine.mjs";
-import { calibrationCue } from "../mirror/sentence.mjs";
+import { calibrationCue, poseForPrompt } from "../mirror/sentence.mjs";
 
 /** @param {string} name @param {number} startMs @param {number | null} endMs */
 function held(name, startMs, endMs) {
@@ -182,4 +182,12 @@ test("made-up faces go through the real face engine to the right guest", () => {
   assert.equal(line((at) => (at > 600 ? poses.lowered : {}), "brows"), "lowered");
   assert.equal(line((at) => (at > 500 && at < 2300 ? { turn: swing(at) } : {}), "head"), "shake");
   assert.equal(line((at) => (at > 500 && at < 2300 ? { nod: swing(at) } : {}), "head"), "nod");
+});
+
+test("the drawing shows the same face the calibration asks for", () => {
+  for (const at of [0, 1000, 4000, 9000]) {
+    const cue = calibrationCue(at);
+    assert.ok(cue);
+    assert.equal(poseForPrompt(cue.text), cue.phase);
+  }
 });

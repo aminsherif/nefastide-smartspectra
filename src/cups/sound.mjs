@@ -1,0 +1,76 @@
+// @ts-check
+/**
+ * Small sounds for the coffee table. They are made in the browser, so there is
+ * no sound file. Nothing is recorded and the microphone is never used.
+ */
+
+/** @returns {{ pour: () => void, wrong: () => void, setOn: (on: boolean) => void, close: () => void }} */
+export function createTableSound() {
+  /** @type {AudioContext | null} */
+  let ctx = null;
+  let on = true;
+
+  function open() {
+    if (!on || typeof AudioContext === "undefined") return null;
+    ctx ??= new AudioContext();
+    if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
+    return ctx;
+  }
+
+  /** @param {AudioContext} audio @param {number} pitch @param {number} at @param {number} length @param {number} loud */
+  function note(audio, pitch, at, length, loud) {
+    const tone = audio.createOscillator();
+    const level = audio.createGain();
+    tone.frequency.value = pitch;
+    level.gain.setValueAtTime(0.0001, at);
+    level.gain.exponentialRampToValueAtTime(loud, at + 0.008);
+    level.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    tone.connect(level).connect(audio.destination);
+    tone.start(at);
+    tone.stop(at + length);
+  }
+
+  return {
+    /** Runs with the picture: the stream starts at 0.8 s and stops at 1.9 s. */
+    pour() {
+      const audio = open();
+      if (!audio) return;
+      const start = audio.currentTime + 0.8;
+      const length = 1.15;
+      const noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let at = 0; at < data.length; at += 1) data[at] = Math.random() * 2 - 1;
+      const source = audio.createBufferSource();
+      source.buffer = noise;
+      // A filling cup sounds higher as the space above the coffee gets smaller.
+      const cup = audio.createBiquadFilter();
+      cup.type = "bandpass";
+      cup.Q.value = 3.5;
+      cup.frequency.setValueAtTime(480, start);
+      cup.frequency.exponentialRampToValueAtTime(1500, start + length);
+      const level = audio.createGain();
+      level.gain.setValueAtTime(0.0001, start);
+      level.gain.exponentialRampToValueAtTime(0.22, start + 0.12);
+      level.gain.setValueAtTime(0.22, start + length - 0.2);
+      level.gain.exponentialRampToValueAtTime(0.0001, start + length);
+      source.connect(cup).connect(level).connect(audio.destination);
+      source.start(start);
+      note(audio, 1870, start + 1.45, 0.5, 0.07);
+      note(audio, 2790, start + 1.45, 0.3, 0.035);
+    },
+    /** Two soft low notes. It is a question from the guest, not a buzzer. */
+    wrong() {
+      const audio = open();
+      if (!audio) return;
+      note(audio, 262, audio.currentTime + 0.05, 0.28, 0.08);
+      note(audio, 311, audio.currentTime + 0.27, 0.42, 0.08);
+    },
+    setOn(next) {
+      on = next;
+    },
+    close() {
+      void ctx?.close().catch(() => undefined);
+      ctx = null;
+    },
+  };
+}

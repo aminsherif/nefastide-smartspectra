@@ -7,8 +7,9 @@ This page is a tour of Kindib (ቅንድብ, the Amharic word for eyebrow). It d
 1. Open [the public page](https://aminsherif.github.io/nefastide-smartspectra/replay.html). It opens on **Three Cups**. This version has no camera, and it says so.
 2. The line is YOU WANT COFFEE. Pick **Neutral face**. The guest says "Oh, do I?" and the cup stays empty.
 3. Pick **Raised brows**. The signs are the same, but now it is a question, so the coffee is poured. Both meanings are shown side by side.
-4. Play the other two cups. On the third, try **Nod** first and the guest gets up to leave.
-5. Press **See the face signals** for the replay, or open `replay.html#replay`. The label is **SIMULATED SAMPLE**. Press Play and the sentence changes as the generated face moves. Press 1 to 9 to jump, and `?` for the shortcuts. **Load sample** opens a `kindib-sample-v1` file, and a recorded one is labeled **RECORDED SAMPLE**.
+4. Watch the cloth on the table. Each face weaves its own pattern, and the finished cloth can be saved at the end. On this page the movement is made up. In the desktop app it is your own.
+5. Play the other two cups. On the third, try **Nod** first and the guest gets up to leave.
+6. Press **See the face signals** for the replay, or open `replay.html#replay`. The label is **SIMULATED SAMPLE**. Press Play and the sentence changes as the generated face moves. Press 1 to 9 to jump, and `?` for the shortcuts. **Load sample** opens a `kindib-sample-v1` file, and a recorded one is labeled **RECORDED SAMPLE**.
 
 The page does not open a camera and does not ask for an API key. Paper, Slate, Forest, and High contrast are built in. The choice is stored only as `theme` in `kindib.prefs`.
 
@@ -38,9 +39,9 @@ No real webcam or real face has been recorded for this checkout. The Windows run
 | Time | What to show |
 | --- | --- |
 | 0:00 | Desktop app, Three Cups, camera on. Sign YOU WANT COFFEE with a flat face. The guest says "Oh, do I?" and the cup stays empty. |
-| 0:15 | Same signs, brows up. The pot lifts while your brows rise, then the coffee pours. Point at the two meanings shown side by side. |
+| 0:15 | Same signs, brows up. The pot lifts and the cloth turns green while your brows rise, then the coffee pours. Keep the sound on. Point at the two meanings shown side by side. |
 | 0:30 | Second cup: SUGAR WHERE with lowered brows. Third cup: nod by mistake so the guest gets up, then shake your head so they stay. |
-| 0:55 | Live mirror: the example sentence changes with the face. |
+| 0:55 | The finished cloth. Say that every stitch is a moment of your own face, and press **Save the cloth**. |
 | 1:10 | Camera test: show the saved report from this laptop, if there is one. |
 | 1:25 | The replay at `replay.html#replay`. Point at **SIMULATED SAMPLE** and show "How the face changes the sentence." |
 | 1:45 | Say the limits out loud: face only, ASL lines in an Ethiopian setting, EthSL drafts, no signer review yet. |

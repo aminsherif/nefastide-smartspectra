@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { FACES } from "./story.mjs";
+import { CLOTH_ROWS, PANEL_COLUMNS, clothCells, pickedPanel, weavePanel } from "./weave.mjs";
+
+/** @param {number} ms @param {(at: number) => object} read @param {number} [every] */
+function readings(ms, read, every = 40) {
+  /** @type {any[]} */
+  const list = [];
+  for (let tMs = 0; tMs < ms; tMs += every) list.push({ tMs, up: 0, lowered: 0, face: "neutral", ...read(tMs) });
+  return list;
+}
+
+test("the cloth grows with the line and stops at its edge", () => {
+  assert.deepEqual(weavePanel([], 4000), []);
+  assert.equal(weavePanel(readings(2000, () => ({})), 4000).length, PANEL_COLUMNS / 2);
+  assert.equal(weavePanel(readings(5000, () => ({})), 4000).length, PANEL_COLUMNS);
+});
+
+test("raised and lowered brows weave in opposite directions, when they happened", () => {
+  const panel = weavePanel(
+    readings(4000, (at) => (at < 1000 ? {} : at < 2500 ? { up: 1, face: "up" } : { lowered: 1, face: "lowered" })),
+    4000,
+  );
+  assert.deepEqual(panel[5], { level: 0, face: "neutral" });
+  assert.deepEqual(panel[25], { level: 1, face: "up" });
+  assert.deepEqual(panel[50], { level: -1, face: "lowered" });
+});
+
+test("a slow camera leaves no holes, and a lost face leaves bare thread", () => {
+  assert.equal(weavePanel(readings(4000, () => ({}), 100), 4000).includes(null), false);
+  const lost = weavePanel(readings(4000, () => ({})).filter((item) => item.tMs < 1000 || item.tMs > 3000), 4000);
+  assert.equal(lost[10] === null, false);
+  assert.equal(lost[30], null);
+  assert.equal(lost[50] === null, false);
+});
+
+test("two people who move differently get different cloth, and it is mirrored", () => {
+  const early = clothCells(weavePanel(readings(4000, (at) => (at < 1500 ? { up: 1, face: "up" } : {})), 4000));
+  const late = clothCells(weavePanel(readings(4000, (at) => (at > 2500 ? { up: 1, face: "up" } : {})), 4000));
+  assert.notDeepEqual(early, late);
+  const keys = new Set(early.map((cell) => `${cell.x},${cell.y},${cell.tone}`));
+  for (const cell of early) assert.ok(keys.has(`${cell.x},${CLOTH_ROWS - 1 - cell.y},${cell.tone}`));
+});
+
+test("each face has its own pattern and every stitch stays on the cloth", () => {
+  const seen = new Set();
+  for (const face of FACES) {
+    const cells = clothCells(pickedPanel(face), PANEL_COLUMNS);
+    seen.add(JSON.stringify(cells.map((cell) => [cell.x, cell.y])));
+    for (const cell of cells) {
+      assert.ok(cell.y >= 0 && cell.y < CLOTH_ROWS && Number.isInteger(cell.y));
+      assert.ok(cell.x >= PANEL_COLUMNS && cell.x < PANEL_COLUMNS * 2);
+    }
+  }
+  assert.equal(seen.size, FACES.length);
+});

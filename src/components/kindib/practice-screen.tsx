@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
-import { calibrationCue, meterMarks, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
+import { calibrationCue, meterMarks, mirrorAfterCalibration, poseForPrompt } from "@/mirror/sentence.mjs";
 import { ASL_NOTE, DRAFT_BADGE, ETHSL_DISCLAIMER, cardsFor, ruleLabel } from "@/practice/cards.mjs";
 import { contrastDrill } from "@/practice/contrast.mjs";
 import { missedCardIds, noteResult, resultStatus, sessionCounts, sessionLine } from "@/practice/progress.mjs";
@@ -26,6 +26,8 @@ import {
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
 import { SignalChart } from "./signal-chart";
+import { FacePortrait } from "./cup-scene";
+import { FaceGuide } from "./face-guide";
 import { useFocusHeading } from "./focus-heading";
 import { SignalMeter, Wordmark, buttonClass } from "./screen";
 import { fitCanvas } from "./fit-canvas";
@@ -684,10 +686,14 @@ export function PracticeScreen({
           </button>
         </div>
       </header>
-      <div className="mt-2 grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
+      <div className={`mt-2 grid items-start gap-3 ${mode === "idle" && !running && !failure ? "" : "lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]"}`}>
         <div className="min-w-0">
+          {!running && !failure && mode === "idle" ? (
+            <FaceGuide title="Practise one face at a time" note="Pick a card, sign it, and see when your face started and when it dropped." />
+          ) : null}
           {mode === "calibrate" && running ? (
             <div>
+              <FacePortrait face={poseForPrompt(prompt)} className="face-portrait-small mb-3" />
               <p className="text-3xl text-ink">{prompt}</p>
               <p className="mt-2 text-lg text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
             </div>
@@ -915,7 +921,7 @@ export function PracticeScreen({
             </>
           ) : null}
         </div>
-        <div className="flex flex-col gap-2 lg:sticky lg:top-2">
+        <div className={mode === "idle" && !running && !failure ? "hidden" : "flex flex-col gap-2 lg:sticky lg:top-2"}>
           <div
             className={`relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line-subtle bg-raised ${failure ? "lg:max-h-60" : ""}`}
           >

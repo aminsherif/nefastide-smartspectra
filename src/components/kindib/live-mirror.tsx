@@ -6,7 +6,7 @@ import { readCanvasColors } from "@/design/themes.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
 import { whyForSentence } from "@/judge/play.mjs";
-import { LOOKING_TEXT, announceLine, calibrationCue, calibrationSummary, meterMarks, mirrorAfterCalibration, sentenceFor } from "@/mirror/sentence.mjs";
+import { LOOKING_TEXT, announceLine, calibrationCue, calibrationSummary, meterMarks, mirrorAfterCalibration, sentenceFor, poseForPrompt } from "@/mirror/sentence.mjs";
 import { pushRecentSentence } from "@/mirror/history.mjs";
 import { DRAFT_BADGE } from "@/practice/cards.mjs";
 import { cueFromValidation, cueLabel } from "@/quality-cues.mjs";
@@ -15,6 +15,8 @@ import { landmarksUsable } from "@/tracking/guard.mjs";
 import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
+import { FacePortrait } from "./cup-scene";
+import { FaceGuide } from "./face-guide";
 import { useFocusHeading } from "./focus-heading";
 import { SignalMeter, Wordmark, buttonClass } from "./screen";
 import { fitCanvas } from "./fit-canvas";
@@ -665,7 +667,12 @@ export function LiveMirrorScreen({
       <p className="mt-1 text-sm leading-snug text-muted lg:mt-2">
         The face changes the sentence. This does not judge hands, emotion, or health.
       </p>
-      <div className="mt-2 grid grid-cols-1 items-start gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)] lg:overflow-hidden">
+      {!running && !failure ? (
+        <div className="mt-4">
+          <FaceGuide title="One line, five faces" note="Press Start, copy a face, and watch the sentence change." />
+        </div>
+      ) : null}
+      <div className={running || failure ? "mt-2 grid grid-cols-1 items-start gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)] lg:overflow-hidden" : "hidden"}>
         <div className="rounded-xl border border-line-subtle bg-panel p-4 lg:min-h-0 lg:overflow-y-auto">
           {showAmharic ? (
             <p className="text-balance text-3xl font-semibold leading-tight text-ink lg:text-[2.25rem]">
@@ -679,7 +686,10 @@ export function LiveMirrorScreen({
           )}
           {why ? <p className="mt-1 text-sm text-muted">{why}</p> : null}
           {mode === "calibrate" && running ? (
-            <p className="mt-2 text-lg text-accent">{secondsLeft} seconds left</p>
+            <div className="mt-3 flex items-center gap-4">
+              <FacePortrait face={poseForPrompt(headline)} className="face-portrait-small" />
+              <p className="text-lg text-accent">Copy your guest. {secondsLeft} seconds left</p>
+            </div>
           ) : null}
           {mode === "retry" ? <p className="mt-2 text-lg text-accent">{note}</p> : null}
           {mode === "live" && !reused && calLine ? <p className="mt-2 text-sm text-muted">{calLine}</p> : null}

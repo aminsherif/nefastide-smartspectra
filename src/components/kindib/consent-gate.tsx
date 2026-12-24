@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PRIVACY_DOC_URL } from "@/consent-gate.mjs";
 import { startStory } from "@/cups/story.mjs";
+import { SAMPLE_CLOTH } from "@/cups/weave.mjs";
 import { CupScene } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
 import { Wordmark, buttonClass } from "./screen";
@@ -39,7 +40,7 @@ export function ConsentGate({
         ) : null}
       </header>
       <section className="cup-stage">
-        <CupScene story={STORY} mood="waiting" />
+        <CupScene story={STORY} mood="waiting" cloth={SAMPLE_CLOTH} />
         <div className="cup-hero">
           <h1 ref={headingRef} tabIndex={-1}>
             Before the coffee, two questions.

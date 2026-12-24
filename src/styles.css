@@ -259,7 +259,8 @@ input[type="checkbox"] {
 }
 
 /* The coffee scene. Its colors belong to the picture, so the themes leave them alone. */
-.cup-stage {
+.cup-stage,
+.cup-colors {
   --s-wall: #a63f2b;
   --s-wall-light: #b54a33;
   --s-wall-deep: #7f2c1f;
@@ -280,6 +281,14 @@ input[type="checkbox"] {
   --s-clay-light: #5d5257;
   --s-coffee: #2b130b;
   --s-cup-edge: #b99b7c;
+  --s-cloth-fold: #d5c2a8;
+  --s-skin-light: #a2603c;
+  --s-indigo: #2b4a9b;
+  --s-ember: #ff8a3c;
+  --s-glow: rgb(255 214 140 / 9%);
+}
+
+.cup-stage {
   position: relative;
   aspect-ratio: 5 / 2;
   overflow: hidden;
@@ -296,6 +305,17 @@ input[type="checkbox"] {
   --s-wood-light: #ffffff;
   --s-wood-deep: #000000;
   border: 1px solid var(--line);
+}
+
+/* At the end the finished cloth gets the room. */
+@media (min-width: 861px) {
+  .cup-stage-end {
+    aspect-ratio: 3.8 / 1;
+  }
+
+  .cup-stage-end .cup-bubble {
+    width: 35%;
+  }
 }
 
 .cup-page {
@@ -428,6 +448,7 @@ input[type="checkbox"] {
 }
 
 .cup-hero p {
+  max-width: 15.5rem;
   margin-top: 0.75rem;
   font-size: 1.1rem;
   line-height: 1.35;
@@ -504,6 +525,58 @@ input[type="checkbox"] {
   }
 }
 
+/* The afternoon passes over the three cups. */
+.cup-time-1 {
+  --s-wall: #a34a22;
+  --s-wall-light: #c4652c;
+  --s-glow: rgb(255 206 110 / 13%);
+}
+
+.cup-time-2 {
+  --s-wall: #4b2142;
+  --s-wall-light: #6c2f4c;
+  --s-wall-deep: #321329;
+  --s-glow: rgb(255 170 90 / 16%);
+}
+
+[data-theme="contrast"] .cup-scene {
+  --s-wall: #474747;
+  --s-wall-light: #474747;
+  --s-wall-deep: #1a1a1a;
+}
+
+.cup-scene > rect,
+.cup-scene > path,
+.cup-glow {
+  transition: fill 1600ms ease;
+}
+
+.finished-cloth {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  border-radius: 6px;
+  background: var(--s-cloth);
+}
+
+.face-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.face-portrait {
+  display: block;
+  width: 100%;
+  border-radius: 16px;
+}
+
+.face-portrait-small {
+  width: 150px;
+  flex: none;
+}
+
 /* The reduced motion rule below also covers these. */
 .cup-guest,
 .cup-brow,
@@ -522,6 +595,49 @@ input[type="checkbox"] {
   transform-box: fill-box;
   transform-origin: center;
   animation: cup-blink 4600ms linear infinite;
+}
+
+.cup-head {
+  transform-box: view-box;
+  transform-origin: 500px 240px;
+  animation: cup-breathe 4200ms ease-in-out infinite alternate;
+}
+
+.cup-head-shake {
+  animation: cup-shake 900ms ease-in-out infinite alternate;
+}
+
+.cup-head-nod {
+  animation: cup-nod 520ms ease-in-out infinite alternate;
+}
+
+.cup-head-glad {
+  animation: cup-nod 420ms ease-in-out 4 alternate;
+}
+
+.cup-gaze {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 250ms ease-out;
+}
+
+.cup-gaze-wide {
+  transform: scaleY(1.28);
+}
+
+.cup-gaze-narrow {
+  transform: scaleY(0.78);
+}
+
+.cup-look {
+  animation: cup-look 9s ease-in-out infinite;
+}
+
+.cup-smoke {
+  opacity: 0.4;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: cup-steam 5200ms ease-in-out infinite alternate;
 }
 
 .cup-fill {
@@ -581,6 +697,46 @@ input[type="checkbox"] {
   71%,
   100% {
     opacity: 0;
+  }
+}
+
+@keyframes cup-breathe {
+  to {
+    transform: translateY(2.5px) rotate(0.6deg);
+  }
+}
+
+@keyframes cup-shake {
+  from {
+    transform: translateX(-11px) rotate(-3deg) skewY(-2deg);
+  }
+
+  to {
+    transform: translateX(11px) rotate(3deg) skewY(2deg);
+  }
+}
+
+@keyframes cup-nod {
+  from {
+    transform: translateY(-3px) scaleY(1.01);
+  }
+
+  to {
+    transform: translateY(13px) scaleY(0.96);
+  }
+}
+
+@keyframes cup-look {
+  0%,
+  56%,
+  74%,
+  100% {
+    transform: translateX(0);
+  }
+
+  60%,
+  70% {
+    transform: translateX(3.5px);
   }
 }
 

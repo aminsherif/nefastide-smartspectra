@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { startStory } from "@/cups/story.mjs";
+import { SAMPLE_CLOTH } from "@/cups/weave.mjs";
 import { CupScene } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
 import { Kbd, Wordmark, buttonClass } from "./screen";
@@ -99,12 +100,12 @@ export function HomeScreen({
         </div>
       </header>
       <section className="cup-stage">
-        <CupScene story={STORY} mood="asking" />
+        <CupScene story={STORY} mood="asking" cloth={SAMPLE_CLOTH} />
         <div className="cup-hero">
           <h1 ref={headingRef} tabIndex={-1}>
             In sign language, your eyebrows ask the question.
           </h1>
-          <p>Host coffee for a guest who answers your face.</p>
+          <p>Host coffee for a guest who answers your face. Weave a cloth with it.</p>
           <button type="button" onClick={onThreeCups}>
             Play Three Cups <Kbd>3</Kbd>
           </button>

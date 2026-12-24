@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { FACE_NAME, currentCup, faceSaid, guestMood, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
+import { createTableSound } from "@/cups/sound.mjs";
+import { weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, meterMarks, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
@@ -11,6 +13,7 @@ import { applyRoundTracking, armWatch, nextRoundClock, observeReading, tickWatch
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
 import { fitCanvas } from "./fit-canvas";
+import { FinishedCloth } from "./cloth";
 import { useFocusHeading } from "./focus-heading";
 import { SignalMeter, Wordmark, buttonClass } from "./screen";
 import { useSilenceWatch } from "./silence-watch";
@@ -22,6 +25,7 @@ type LineEvent = { name: string; phase: string; startMs: number; endMs: number |
 
 const MARKS = meterMarks();
 const NO_METERS: Meters = { up: 0, lowered: 0, shake: 0, nod: 0 };
+const NO_CLOTH: Panel[] = [[], [], []];
 const FIRST_PROMPT = "Neutral face. Look straight ahead and hold still.";
 
 export function ThreeCupsScreen({
@@ -62,6 +66,12 @@ export function ThreeCupsScreen({
   const qualityRef = useRef<unknown>(null);
   const calibrationRef = useRef(calibration);
   const storyRef = useRef(startStory());
+  const readingsRef = useRef<Reading[]>([]);
+  const soundRef = useRef(createTableSound());
+  const [cloth, setCloth] = useState(NO_CLOTH);
+  const [soundOn, setSoundOn] = useState(true);
+  const [shows, setShows] = useState<FaceSaid | null>(null);
+  const [pose, setPose] = useState<FaceSaid>("neutral");
   const headingRef = useFocusHeading();
   const [story, setStory] = useState(storyRef.current);
   const [mode, setMode] = useState<Mode>("idle");
@@ -142,7 +152,17 @@ export function ThreeCupsScreen({
     video.srcObject = null;
   }
 
+  /** Weave what has been read so far into the panel for this cup. */
+  function weave() {
+    const at = storyRef.current.index;
+    const panel = weavePanel(readingsRef.current, SIGN_MS - 100);
+    setCloth((now) => (now[at].length === panel.length ? now : now.map((old, index) => (index === at ? panel : old))));
+  }
+
   function beginLine() {
+    readingsRef.current = [];
+    setShows(null);
+    weave();
     eventsRef.current = [];
     framesRef.current = 0;
     originRef.current = null;
@@ -171,6 +191,8 @@ export function ThreeCupsScreen({
     const next = speak(storyRef.current, said);
     keepStory(next.story);
     setReaction(next.reaction);
+    if (next.served) soundRef.current.pour();
+    else if (said != null) soundRef.current.wrong();
     setUnseen(said == null ? scoreRef.current.reason || "There were too few face readings." : "");
     clearBlockNow();
     setPhase("reply");
@@ -179,6 +201,7 @@ export function ThreeCupsScreen({
   finishRef.current = finishLine;
 
   function goOn() {
+    setShows(null);
     keepStory(nextCup(storyRef.current));
     clearReply();
     setPhase(storyRef.current.over ? "over" : "ready");
@@ -186,6 +209,7 @@ export function ThreeCupsScreen({
 
   function startOver() {
     keepStory(startStory());
+    setCloth(NO_CLOTH);
     clearReply();
     setPhase(runningRef.current ? "ready" : "idle");
   }
@@ -243,6 +267,7 @@ export function ThreeCupsScreen({
       if (cue) {
         engineRef.current.calibrate(sample, cue.phase);
         setPrompt(cue.text);
+        setPose(cue.phase as FaceSaid);
         setLeftMs(cue.leftMs);
       }
       if (elapsed < CALIBRATION_MS) return;
@@ -267,6 +292,8 @@ export function ThreeCupsScreen({
     if (usable && output.state !== "unknown") {
       framesRef.current += 1;
       setSeenNow(output.state);
+      readingsRef.current.push({ tMs: frame.tMs - origin, up: output.meters.up, lowered: output.meters.lowered, face: output.state });
+      weave();
     }
     setMeters(output.meters);
     for (const event of output.events) {
@@ -290,7 +317,9 @@ export function ThreeCupsScreen({
   });
 
   useEffect(() => {
+    const sound = soundRef.current;
     return () => {
+      sound.close();
       unbindRef.current?.();
       unbindRef.current = null;
       void sessionRef.current?.stop();
@@ -460,6 +489,17 @@ export function ThreeCupsScreen({
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={buttonClass("ghost")}
+            aria-pressed={soundOn}
+            onClick={() => {
+              soundRef.current.setOn(!soundOn);
+              setSoundOn(!soundOn);
+            }}
+          >
+            {soundOn ? "Sound on" : "Sound off"}
+          </button>
           {running ? (
             <button type="button" className={buttonClass("ghost")} onClick={recalibrate} disabled={busy || inLine}>
               Recalibrate
@@ -471,8 +511,8 @@ export function ThreeCupsScreen({
         </div>
       </header>
 
-      <section className="cup-stage">
-        <CupScene story={story} mood={mood} lift={mode === "sign" ? meters[cup.wants] : 0} pouring={pouring} />
+      <section className={story.over ? "cup-stage cup-stage-end" : "cup-stage"}>
+        <CupScene story={story} mood={mood} lift={mode === "sign" ? meters[cup.wants] : 0} pouring={pouring} cloth={cloth} shows={mode === "calibrate" ? pose : shows} />
         <div className={mode === "reply" && reaction ? "cup-bubble cup-bubble-says" : "cup-bubble"}>
           {mode === "idle" ? (
             <>
@@ -484,7 +524,7 @@ export function ThreeCupsScreen({
           ) : null}
           {mode === "calibrate" ? (
             <>
-              <p className="text-sm text-muted">First, Kindib learns your face.</p>
+              <p className="text-sm text-muted">First, Kindib learns your face. Copy your guest.</p>
               <p className="cup-quote mt-1">{prompt}</p>
               <p className="mt-2 text-lg font-semibold text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
             </>
@@ -508,7 +548,7 @@ export function ThreeCupsScreen({
           </div>
           {mode === "over" ? <CupEnding story={story} /> : null}
         </div>
-        <div className={running ? "cup-camera" : "hidden"}>
+        <div className={running && mode !== "over" ? "cup-camera" : "hidden"}>
           <canvas ref={canvasRef} width={640} height={480} aria-label="Mirrored camera preview. Not a saved photo." />
           <p className={mode === "sign" ? "cup-sees cup-sees-live" : "cup-sees"}>
             {blockText ||
@@ -527,12 +567,13 @@ export function ThreeCupsScreen({
         {spoken}
       </p>
 
+      {mode === "over" ? <FinishedCloth panels={cloth} /> : null}
       <div className="mt-3 grid items-start gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div>
           {mode === "reply" && reaction ? <p className="text-lg font-semibold leading-snug text-ink">{reaction.why}</p> : null}
           {inLine ? (
             <p className="text-lg font-semibold leading-snug text-ink">
-              {mode === "sign" ? "Sign it now. Watch the pot." : "Get ready to sign."}
+              {mode === "sign" ? "Sign it now. Your face is weaving the cloth." : "Get ready to sign."}
             </p>
           ) : null}
           {mode === "ready" ? <p className="text-lg font-semibold leading-snug text-ink">Sign the line and let your face do its part.</p> : null}
@@ -555,6 +596,16 @@ export function ThreeCupsScreen({
         {mode === "ready" ? (
           <button key={`ready-${story.index}`} type="button" autoFocus className={buttonClass("primary")} onClick={beginLine}>
             Sign the line
+          </button>
+        ) : null}
+        {mode === "ready" || (mode === "reply" && !served) ? (
+          <button
+            type="button"
+            className={buttonClass("secondary")}
+            aria-pressed={shows !== null}
+            onClick={() => setShows(shows ? null : cup.wants)}
+          >
+            {shows ? "Stop showing" : "Show me the face"}
           </button>
         ) : null}
         {mode === "reply" && !served ? (

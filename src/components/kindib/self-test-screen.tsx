@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession, fpsFromStamps } from "@/camera/face-session.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
-import { calibrationCue, meterMarks, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
+import { calibrationCue, meterMarks, mirrorAfterCalibration, poseForPrompt } from "@/mirror/sentence.mjs";
 import {
   INCOMPLETE_TEXT,
   PROMPT_SIGNALS,
@@ -35,6 +35,8 @@ import {
 } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
+import { FacePortrait } from "./cup-scene";
+import { FaceGuide } from "./face-guide";
 import { useFocusHeading } from "./focus-heading";
 import { Wordmark, SignalMeter, buttonClass } from "./screen";
 import { fitCanvas } from "./fit-canvas";
@@ -743,8 +745,12 @@ export function SelfTestScreen({
         }
       >
         <div className={mode === "result" ? "" : "lg:-mx-1 lg:min-h-0 lg:overflow-y-auto lg:px-1 lg:pb-1"}>
+          {!running && !failure && mode === "idle" ? (
+            <FaceGuide title="How well can Kindib read your face?" note="24 prompts in a random order. You see the result only at the end." />
+          ) : null}
           {mode === "calibrate" && running ? (
             <div>
+              <FacePortrait face={poseForPrompt(prompt)} className="face-portrait-small mb-3" />
               <p className="text-3xl text-ink">{prompt}</p>
               <p className="mt-2 text-lg text-accent">
                 {Math.max(0, Math.ceil(leftMs / 1000))} seconds left
@@ -920,7 +926,7 @@ export function SelfTestScreen({
                   aria-label="Mirrored camera preview. Not a saved photo."
                 />
               </div>
-            ) : mode === "intro" ? null : (
+            ) : mode === "intro" || (mode === "idle" && !failure) ? null : (
               <p className="rounded-xl border border-line-subtle bg-panel px-4 py-8 text-center text-sm text-muted">
                 The preview appears when the camera is on.
               </p>
