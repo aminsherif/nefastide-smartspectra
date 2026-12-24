@@ -504,6 +504,8 @@ export function JudgeScreen({
         onBack();
         return;
       }
+      // Ctrl+R and the like belong to the browser.
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       const tag = (event.target as HTMLElement | null)?.tagName ?? "";
       if (spaceAction(tag) === "ignore") return;
       if (event.key === "?") {

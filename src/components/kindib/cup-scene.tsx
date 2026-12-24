@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Panel } from "@/cups/weave.mjs";
 import { ClothPanel, Tibeb, TibebRing } from "./cloth";
-import { CUPS, CUPS_NOTE, FACE_NAME, endingLine, sameSigns, cupCue, storyRecord, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
+import { CUPS, CUPS_NOTE, FACE_NAME, endingLine, sameSigns, cupCue, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
 
 const ETHIOPIC_FONT =
   '"Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", "Kefa", sans-serif';
@@ -344,22 +344,22 @@ export function CupScene({
     transform: `translate(280px, ${248 - rise * 30}px) rotate(${-rise * 12}deg) scale(1)`,
   } as CSSProperties;
   return (
-    <svg viewBox={story.over ? "-340 0 1680 400" : "0 0 1000 400"} preserveAspectRatio="xMidYMax slice" role="img" aria-label={label} className="cup-scene">
+    <svg viewBox={story.over ? "-500 0 2000 400" : "0 0 1000 400"} preserveAspectRatio="xMidYMax slice" role="img" aria-label={label} className="cup-scene">
       <defs>
         <radialGradient id="cup-fire">
           <stop offset="0" stopColor="var(--s-fire)" stopOpacity="0.55" />
           <stop offset="1" stopColor="var(--s-fire)" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <rect className="cup-air" x="-400" y="-300" width="1800" height="700" fill="var(--s-wall)" />
+      <rect className="cup-air" x="-600" y="-300" width="2200" height="700" fill="var(--s-wall)" />
       <path className="cup-air cup-window" d={LIGHT[story.index]} fill="var(--s-light)" />
-      <rect className="cup-air" x="-400" y="262" width="1800" height="80" fill="var(--s-wall-low)" />
+      <rect className="cup-air" x="-600" y="262" width="2200" height="80" fill="var(--s-wall-low)" />
       <ellipse className="cup-air cup-firelight" cx="720" cy="320" rx="520" ry="250" fill="url(#cup-fire)" />
       <Basket />
       <Guest mood={mood} shows={shows} />
-      <rect x="-400" y="337" width="1800" height="100" fill="var(--s-wood)" />
-      <path d="M-400 337 H1400" stroke="var(--s-contour)" strokeWidth="3" />
-      <Tibeb d="M-400 370 H1400" size={14} period={20} color="var(--s-wood-light)" />
+      <rect x="-600" y="337" width="2200" height="100" fill="var(--s-wood)" />
+      <path d="M-600 337 H1600" stroke="var(--s-contour)" strokeWidth="3" />
+      <Tibeb d="M-600 370 H1600" size={14} period={20} color="var(--s-wood-light)" />
       <rect x="20" y="342" width="960" height="54" fill="var(--s-cloth)" />
       <path d="M22.5 396 H980" stroke="var(--s-cloth)" strokeWidth="9" strokeDasharray="2.5 5" />
       <path d="M33 346 V392 M39 346 V392 M961 346 V392 M967 346 V392" stroke="var(--s-cloth-fold)" strokeWidth="2.5" strokeDasharray="4 3" />
@@ -431,12 +431,12 @@ export function CupHeading({ story }: { story: Story }) {
   const cup = CUPS[story.index];
   return (
     <div>
-      <p className="text-sm text-accent">
+      <h2 className="text-base text-accent">
         {cup.order}: {cup.name}{" "}
         <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
           {cup.amharic}
         </span>
-      </p>
+      </h2>
       <p className="mt-2 text-lg font-semibold leading-snug text-ink">{cup.goal}</p>
       <p className="cup-line">
         <span className="sr-only">Sign: </span>
@@ -481,21 +481,7 @@ export function SameSigns({ story }: { story: Story }) {
 }
 
 export function CupEnding({ story }: { story: Story }) {
-  return (
-    <section aria-live="polite">
-      <h2 className="cup-quote">{endingLine(story)}</h2>
-      <ul className="mt-3 grid gap-2 text-sm leading-snug text-muted">
-        {storyRecord(story).map((row) => (
-          <li key={row.id}>
-            <span className="font-medium text-ink">
-              {row.name}, {row.served ? "served" : "not served"}.
-            </span>{" "}
-            {row.saw}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+  return <h2 className="cup-quote">{endingLine(story)}</h2>;
 }
 
 /** Everything the scene has to say about its limits, once. `children` is what only this version needs. */

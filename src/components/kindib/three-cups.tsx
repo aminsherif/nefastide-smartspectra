@@ -13,13 +13,14 @@ import { applyRoundTracking, armWatch, nextRoundClock, observeReading, tickWatch
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
 import { fitCanvas } from "./fit-canvas";
-import { FinishedCloth } from "./cloth";
+import { CeremonyRecord } from "./cloth";
 import { useFocusHeading } from "./focus-heading";
-import { SoundSwitch } from "./sound-switch";
+import { SoundCaption, SoundSwitch } from "./sound-switch";
 import { useTableSound } from "./use-table-sound";
 import { NextButton } from "./next-button";
-import { SignalMeter, Wordmark, buttonClass } from "./screen";
+import { Wordmark, buttonClass } from "./screen";
 import { useSilenceWatch } from "./silence-watch";
+import { TableMeter } from "./table-meter";
 
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 type Mode = "idle" | "calibrate" | "retry" | "ready" | "count" | "sign" | "reply" | "over";
@@ -29,6 +30,8 @@ type LineEvent = { name: string; phase: string; startMs: number; endMs: number |
 const MARKS = meterMarks();
 const NO_METERS: Meters = { up: 0, lowered: 0, shake: 0, nod: 0 };
 const NO_CLOTH: Panel[] = [[], [], []];
+/** With no usable face for this long, the rail on the table rests. */
+const REST_MS = 500;
 const FIRST_PROMPT = "Neutral face. Look straight ahead and hold still.";
 
 export function ThreeCupsScreen({
@@ -77,7 +80,7 @@ export function ThreeCupsScreen({
   const openRef = useRef(true);
   const [savedLine, setSavedLine] = useState("");
   const [cloth, setCloth] = useState(NO_CLOTH);
-  const { sound, soundOn, toggle } = useTableSound();
+  const { play, caption, soundOn, toggle } = useTableSound();
   const [shows, setShows] = useState<FaceSaid | null>(null);
   const [pose, setPose] = useState<FaceSaid>("neutral");
   const headingRef = useFocusHeading();
@@ -97,6 +100,8 @@ export function ThreeCupsScreen({
   const [seenNow, setSeenNow] = useState<FaceSaid>("neutral");
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const [unseen, setUnseen] = useState("");
+  const seenAtRef = useRef(-Infinity);
+  const [faceHere, setFaceHere] = useState(false);
   const desktop = Boolean(window.kindib?.isDesktop);
 
   useEffect(() => {
@@ -206,8 +211,7 @@ export function ThreeCupsScreen({
     const next = speak(storyRef.current, said);
     keepStory(next.story);
     setReaction(next.reaction);
-    if (next.served) sound.pour();
-    else if (said != null) sound.wrong();
+    if (said != null) play(next.served ? "pour" : "wrong");
     setUnseen(said == null ? scoreRef.current.reason || "There were too few face readings." : "");
     clearBlockNow();
     setPhase("reply");
@@ -220,6 +224,8 @@ export function ThreeCupsScreen({
     keepStory(nextCup(storyRef.current));
     clearReply();
     setPhase(storyRef.current.over ? "over" : "ready");
+    // At the end the focus rests on the title. On a button, a second Enter would clear the run.
+    if (storyRef.current.over) headingRef.current?.focus({ preventScroll: true });
   }
 
   async function saveReport() {
@@ -318,7 +324,15 @@ export function ThreeCupsScreen({
       setPhase(storyRef.current.over ? "over" : "ready");
       return;
     }
-    if (blocked || modeRef.current !== "sign") return;
+    if (usable) seenAtRef.current = wall;
+    setFaceHere(wall - seenAtRef.current < REST_MS);
+    if (blocked) return;
+    if (modeRef.current === "ready" || modeRef.current === "count" || modeRef.current === "reply") {
+      // Between lines the readings only move the rail on the table. Each line starts the engine afresh.
+      if (usable) setMeters(engineRef.current.push(sample).meters);
+      return;
+    }
+    if (modeRef.current !== "sign") return;
     if (originRef.current == null) {
       engineRef.current.reset();
       originRef.current = frame.tMs;
@@ -346,6 +360,7 @@ export function ThreeCupsScreen({
 
   useSilenceWatch(running, watchGen, watchRef, (wallNow) => {
     if (!runningRef.current) return;
+    if (wallNow - seenAtRef.current >= REST_MS) setFaceHere(false);
     const previous = watchRef.current.status;
     const result = tickWatch(watchRef.current, wallNow);
     watchRef.current = result.watch;
@@ -589,7 +604,7 @@ export function ThreeCupsScreen({
           {mode === "retry" ? <p className="text-lg font-semibold leading-snug text-ink">{note}</p> : null}
           <div id="cup-line">{mode === "ready" || inLine ? <CupHeading story={story} /> : null}</div>
           {inLine ? (
-            <p className="cup-cue" aria-live="polite">
+            <p className="cup-cue" aria-hidden="true">
               {cueText}
             </p>
           ) : null}
@@ -605,6 +620,7 @@ export function ThreeCupsScreen({
             {mode === "over" ? <CupEnding story={story} /> : null}
           </div>
         </div>
+        <SoundCaption text={caption} />
         <div className={running && mode !== "over" ? "cup-camera" : "hidden"}>
           <canvas ref={canvasRef} width={640} height={480} aria-label="Mirrored camera preview. Not a saved photo." />
           <p className={mode === "sign" ? "cup-sees cup-sees-live" : "cup-sees"}>
@@ -623,14 +639,24 @@ export function ThreeCupsScreen({
       <p className="sr-only" aria-live="polite">
         {spoken}
       </p>
+      {/* The countdown is spoken as two short lines, so it is done before the signing starts. */}
+      <p className="sr-only" aria-live="polite">
+        {mode === "calibrate" ? prompt : mode === "count" ? "Get ready." : mode === "sign" ? "Sign now." : ""}
+      </p>
+      {running && !story.over && mode !== "calibrate" && mode !== "retry" ? (
+        <TableMeter
+          seen={faceHere}
+          left={cup.reads === "brows" ? { face: "lowered", value: meters.lowered, mark: MARKS.lowered } : { face: "shake", value: meters.shake, mark: MARKS.shake }}
+          right={cup.reads === "brows" ? { face: "up", value: meters.up, mark: MARKS.up } : { face: "nod", value: meters.nod, mark: MARKS.nod }}
+        />
+      ) : null}
 
-      {mode === "over" ? <FinishedCloth panels={cloth} /> : null}
-      <div className="mt-3 grid items-start gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <div>
-          {mode === "reply" && reaction ? <p className="text-lg font-semibold leading-snug text-ink">{reaction.why}</p> : null}
-          {inLine ? (
+      {mode === "over" ? <CeremonyRecord story={story} panels={cloth} /> : null}
+      <div className="mt-3">
+          {mode === "reply" && reaction ? <p id="cup-why" className="text-lg font-semibold leading-snug text-ink">{reaction.why}</p> : null}
+          {mode === "ready" || inLine ? (
             <p className="text-lg font-semibold leading-snug text-ink">
-              Your face weaves the cloth while you sign.
+              {inLine ? "Your face weaves the cloth while you sign." : `The table edge follows your ${cup.reads === "brows" ? "brows" : "head"}. The diamonds are your marks.`}
             </p>
           ) : null}
       <div className="action-row mt-3">
@@ -665,12 +691,12 @@ export function ThreeCupsScreen({
           </button>
         ) : null}
         {mode === "reply" && !served ? (
-          <NextButton onClick={beginLine}>
+          <NextButton describedBy={reaction ? "cup-why" : undefined} onClick={beginLine}>
             {reaction ? cup.retry : "Try again"}
           </NextButton>
         ) : null}
         {mode === "reply" && served ? (
-          <NextButton onClick={goOn}>
+          <NextButton describedBy="cup-why" onClick={goOn}>
             {story.index === 2 ? "Finish" : "Next cup"}
           </NextButton>
         ) : null}
@@ -685,9 +711,9 @@ export function ThreeCupsScreen({
           </button>
         ) : null}
         {mode === "over" ? (
-          <NextButton onClick={startOver}>
+          <button type="button" className={buttonClass("primary")} onClick={startOver}>
             Start over
-          </NextButton>
+          </button>
         ) : null}
         {mode === "over" || failure ? (
           <button type="button" className={buttonClass("secondary")} onClick={() => void saveReport()}>
@@ -698,23 +724,6 @@ export function ThreeCupsScreen({
           <p className="break-all text-sm text-muted [&:not(:empty)]:mt-2" role="status">
             {savedLine}
           </p>
-        </div>
-        {running && !story.over && mode !== "calibrate" && mode !== "retry" ? (
-          <section className="grid gap-2" aria-label="What your guest sees">
-            {cup.reads === "brows" ? (
-              <>
-                <SignalMeter label="Brows up" value={meters.up} mark={MARKS.up} />
-                <SignalMeter label="Brows lowered" value={meters.lowered} mark={MARKS.lowered} />
-              </>
-            ) : (
-              <>
-                <SignalMeter label="Head shake" value={meters.shake} mark={MARKS.shake} />
-                <SignalMeter label="Nod" value={meters.nod} mark={MARKS.nod} />
-              </>
-            )}
-            <p className="text-xs text-muted">The diamond is your mark.</p>
-          </section>
-        ) : null}
       </div>
       {failure ? <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} /> : null}
       {note && mode !== "retry" ? <p className="mt-3 text-sm text-accent">{note}</p> : null}

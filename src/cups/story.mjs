@@ -335,17 +335,30 @@ export function endingLine(story) {
 }
 
 /**
- * One line per cup about what the guest saw. No score and no percent.
+ * One row per cup about what the guest saw and answered. No score and no percent.
+ * `faces` is the end of the list of tries, without repeats in a row. `answer` is
+ * the guest's own words to the face that worked, or to the last one seen.
  * @param {Story} story
  */
 export function storyRecord(story) {
   return CUPS.map((cup, at) => {
-    const tries = story.said[at].map((said) => (said == null ? "face not seen" : FACE_NAME[said]));
+    const said = story.said[at];
+    const seen = said.filter((face) => face != null);
+    const answered = story.served[at] ? cup.wants : seen.at(-1);
     return {
       id: cup.id,
       name: cup.name,
+      order: cup.order,
+      line: cup.line,
+      wants: cup.wants,
       served: story.served[at],
-      saw: tries.length === 0 ? "Skipped." : `Your guest saw: ${tries.join(", then ")}.`,
+      tries: said.length,
+      faces: said.filter((face, index) => index === 0 || face !== said[index - 1]).slice(-3),
+      answer: answered ? cup.reactions[answered].guest : "",
+      saw:
+        said.length === 0
+          ? "Skipped."
+          : `Your guest saw: ${said.map((face) => (face == null ? "face not seen" : FACE_NAME[face])).join(", then ")}.`,
     };
   });
 }

@@ -200,3 +200,18 @@ test("every sound has words that say the same thing", () => {
   assert.equal(cupCue(poured), "Coffee poured. Abol is served.");
   assert.equal(cupCue(speak(poured, "nod").story), "No new coffee. Abol is already served.");
 });
+
+test("the ending keeps each cup's faces and the guest's answer, with nothing made up", () => {
+  let story = startStory();
+  for (const face of /** @type {const} */ (["neutral", "neutral", null, "up"])) story = speak(story, face).story;
+  story = nextCup(speak(nextCup(story), "nod").story);
+  const [abol, tona, baraka] = storyRecord(nextCup(story));
+  assert.equal(abol.tries, 4);
+  assert.deepEqual(abol.faces, ["neutral", null, "up"]);
+  assert.equal(abol.answer, CUPS[0].reactions.up.guest);
+  assert.equal(tona.served, false);
+  assert.equal(tona.answer, CUPS[1].reactions.nod.guest);
+  assert.deepEqual([baraka.tries, baraka.faces, baraka.answer], [0, [], ""]);
+  const after = speak(speak(startStory(), "up").story, "nod").story;
+  assert.equal(storyRecord(after)[0].answer, CUPS[0].reactions.up.guest);
+});

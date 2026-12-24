@@ -1,11 +1,10 @@
 import { memo, useMemo, useRef } from "react";
-import { FACE_NAME, type FaceSaid } from "@/cups/story.mjs";
+import { FACE_NAME, storyRecord, type FaceSaid, type Story } from "@/cups/story.mjs";
 import {
   CLOTH_ROWS,
   PANEL_COLUMNS,
   TONE_COLORS,
   clothCells,
-  clothSummary,
   describeCloth,
   markPath,
   type Panel,
@@ -76,59 +75,74 @@ function Stitch({ face }: { face: FaceSaid }) {
   );
 }
 
-/** The dark border at each end. A phone stacks the three panels and leaves it out. */
-function ClothEnd() {
+/** A small cup, full or empty, in the ink of the page. */
+function CupMark({ served }: { served: boolean }) {
   return (
-    <svg className="cloth-end" viewBox={`0 -2.5 8 ${CLOTH_ROWS + 5}`} aria-hidden="true">
-      <Tibeb d={`M4 -2.5 V${CLOTH_ROWS + 2.5}`} size={3} period={2.75} color="var(--s-hair)" />
+    <svg className="cup-mark" viewBox="0 0 28 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 5 Q5 17 10 20 H18 Q23 17 24 5 Z" />
+      {served ? <path d="M6 10 Q7.5 16 11 18 H17 Q20.5 16 22 10 Z" fill="currentColor" /> : null}
+      <path d="M3 23 H25" />
     </svg>
   );
 }
 
-/** The finished cloth, shown at the end with a way to keep it. */
-export function FinishedCloth({ panels, picked = false }: { panels: Panel[]; picked?: boolean }) {
+/**
+ * The end of the ceremony: the cloth, and under each third of it the cup that
+ * wove it, with the faces the guest saw and the answer they gave.
+ */
+export function CeremonyRecord({ story, panels, picked = false }: { story: Story; panels: Panel[]; picked?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  if (panels.every((panel) => panel.length === 0)) return null;
+  const woven = panels.some((panel) => panel.length > 0);
   return (
     <section className="cup-colors mt-3" ref={ref}>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div>
-          <h2 className="cup-quote">{picked ? "Your three faces wove this cloth." : "Your face wove this cloth."}</h2>
+          <h2 className="cup-quote">{!woven ? "No cloth was woven this time." : picked ? "Your three faces wove this cloth." : "Your face wove this cloth."}</h2>
           <p className="mt-1 text-sm text-muted">
             {picked
               ? "The movement here is made up. In the desktop app it is your own."
               : "Every stitch is a moment of your brows or head. It is not a picture of you."}
           </p>
         </div>
-        <button type="button" className={buttonClass("secondary")} onClick={() => ref.current && void saveCloth(panels, ref.current, picked)}>
-          Save the cloth
-        </button>
+        {woven ? (
+          <button type="button" className={buttonClass("secondary")} onClick={() => ref.current && void saveCloth(panels, ref.current, picked)}>
+            Save the cloth
+          </button>
+        ) : null}
       </div>
-      <div className="finished-cloth" role="img" aria-label={describeCloth(panels)}>
-        <ClothEnd />
-        {panels.map((panel, at) => (
-          <svg key={at} viewBox={`${at * PANEL_COLUMNS} 0 ${PANEL_COLUMNS} ${CLOTH_ROWS}`} aria-hidden="true">
-            <ClothPanel panel={panel} at={at} />
-          </svg>
-        ))}
-        <ClothEnd />
-      </div>
-      {/* The picture's label already says this, with more detail. */}
-      <p className="cloth-caption" aria-hidden="true">
-        {clothSummary(panels).map((cup) => (
-          <span key={cup.name}>
-            <strong>{cup.name}</strong>
-            {cup.woven
-              ? cup.faces.map((face) => (
-                  <span key={face}>
-                    <Stitch face={face} />
-                    {FACE_NAME[face]}
+      <p className="sr-only">{describeCloth(panels)}</p>
+      <ol className="ceremony">
+        {storyRecord(story).map((cup, at) => (
+          <li key={cup.id}>
+            <svg className="ceremony-cloth" viewBox={`${at * PANEL_COLUMNS} -1 ${PANEL_COLUMNS} ${CLOTH_ROWS + 2}`} aria-hidden="true">
+              <ClothPanel panel={panels[at]} at={at} />
+            </svg>
+            <div className="ceremony-cup">
+              <h3>
+                <CupMark served={cup.served} />
+                {cup.name}
+                <span>{cup.served ? "coffee poured" : "cup stayed empty"}</span>
+              </h3>
+              {cup.answer ? <p className="ceremony-answer">“{cup.answer}”</p> : null}
+              <p className="sr-only">{cup.saw}</p>
+              <p className="ceremony-faces" aria-hidden="true">
+                {cup.faces.length === 0 ? "Skipped" : null}
+                {cup.faces.map((face, step) => (
+                  <span key={step}>
+                    {step > 0 ? "then" : null}
+                    {face ? <Stitch face={face} /> : null}
+                    {face === cup.wants ? <strong>{FACE_NAME[face]}</strong> : face ? FACE_NAME[face] : "face not seen"}
                   </span>
-                ))
-              : "not woven"}
-          </span>
+                ))}
+              </p>
+              <p className="ceremony-line">
+                {cup.line}
+                {cup.tries > 0 ? ` · ${cup.tries} ${cup.tries === 1 ? "try" : "tries"}` : null}
+              </p>
+            </div>
+          </li>
         ))}
-      </p>
+      </ol>
     </section>
   );
 }

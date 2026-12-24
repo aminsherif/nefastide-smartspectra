@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { PANEL_COLUMNS, SAMPLE_CLOTH, clothSource, pickedPanel, type Panel } from "@/cups/weave.mjs";
-import { FinishedCloth } from "./cloth";
+import { CeremonyRecord } from "./cloth";
 import { FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
 import { CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
-import { SoundSwitch } from "./sound-switch";
+import { NextButton } from "./next-button";
+import { SoundCaption, SoundSwitch } from "./sound-switch";
 import { useTableSound } from "./use-table-sound";
 import { Wordmark, buttonClass } from "./screen";
 
@@ -24,7 +25,7 @@ export function ThreeCupsPreview({
   const [cloth, setCloth] = useState(NO_CLOTH);
   /** A finished cloth lies on the table until the first face starts a new one. */
   const [example, setExample] = useState(true);
-  const { sound, soundOn, toggle } = useTableSound();
+  const { play, caption, soundOn, toggle } = useTableSound();
   const weaveRef = useRef(0);
   const cup = currentCup(story);
   const reaction = said ? cup.reactions[said] : null;
@@ -68,11 +69,26 @@ export function ThreeCupsPreview({
   function choose(face: FaceSaid) {
     setExample(false);
     weave(face);
-    if (face === cup.wants) sound.pour();
-    else sound.wrong();
+    play(face === cup.wants ? "pour" : "wrong");
     setStory(speak(story, face).story);
     setSaid(face);
   }
+
+  /** Keys 1 to 5 pick a face, in the order of the buttons. */
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
+  useEffect(() => {
+    if (story.over) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      const face = FACES[Number(event.key) - 1];
+      if (!face) return;
+      event.preventDefault();
+      chooseRef.current(face);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [story.over]);
 
   function goOn() {
     setExample(false);
@@ -111,10 +127,11 @@ export function ThreeCupsPreview({
           {!story.over && reaction ? <GuestReply story={story} reaction={reaction} /> : null}
           {!story.over && reaction ? <SameSigns story={story} /> : null}
         </div>
+        <SoundCaption text={caption} />
       </section>
       {story.over ? (
         <div>
-          <FinishedCloth panels={cloth} picked />
+          <CeremonyRecord story={story} panels={cloth} picked />
           <button
             type="button"
             className={`${buttonClass("primary")} mt-4`}
@@ -130,16 +147,17 @@ export function ThreeCupsPreview({
         </div>
       ) : (
         <div className="mt-4">
-          <p className="text-lg font-semibold leading-snug text-ink">
+          <p id="cup-why" className="text-lg font-semibold leading-snug text-ink">
             {reaction ? reaction.why : `You sign ${cup.line}. What does your face do?`}
           </p>
           <div className="face-row">
             <div className="face-choices" role="group" aria-label="Pick a face">
-              {FACES.map((face) => (
+              {FACES.map((face, at) => (
                 <button
                   key={face}
                   type="button"
                   aria-pressed={said === face}
+                  aria-keyshortcuts={String(at + 1)}
                   className="face-choice"
                   onClick={() => choose(face)}
                 >
@@ -148,14 +166,20 @@ export function ThreeCupsPreview({
                 </button>
               ))}
             </div>
-            <button type="button" className={`${buttonClass(served ? "primary" : "ghost")} min-h-[50px]`} onClick={goOn}>
-              {!served ? "Skip this cup" : story.index === 2 ? "Finish" : "Next cup"}
-            </button>
+            {served ? (
+              <NextButton describedBy="cup-why" className="min-h-[50px]" onClick={goOn}>
+                {story.index === 2 ? "Finish" : "Next cup"}
+              </NextButton>
+            ) : (
+              <button type="button" className={`${buttonClass("ghost")} min-h-[50px]`} onClick={goOn}>
+                Skip this cup
+              </button>
+            )}
           </div>
         </div>
       )}
       <CupNote>
-        <strong className="font-semibold text-ink">No camera here: you pick the face.</strong>
+        <strong className="font-semibold text-ink">No camera here: you pick the face, or press 1 to 5.</strong>
       </CupNote>
     </main>
   );

@@ -4,6 +4,28 @@
  * no sound file. Nothing is recorded and the microphone is never used.
  */
 
+/** When each part of a sound is heard, in milliseconds after it is asked for. */
+const POUR_MS = 800;
+const CLINK_MS = 2250;
+const LOW_NOTES_MS = 50;
+
+/**
+ * The captions for each sound, at the moment the sound is heard. The sound
+ * itself is timed with the same numbers. An empty text clears the caption.
+ * @type {Record<"pour" | "wrong", { atMs: number, text: string }[]>}
+ */
+export const SOUND_CAPTIONS = {
+  pour: [
+    { atMs: POUR_MS, text: "coffee pours" },
+    { atMs: CLINK_MS, text: "cup clinks" },
+    { atMs: CLINK_MS + 1800, text: "" },
+  ],
+  wrong: [
+    { atMs: LOW_NOTES_MS, text: "two low notes" },
+    { atMs: LOW_NOTES_MS + 2000, text: "" },
+  ],
+};
+
 /**
  * @param {boolean} [startOn]
  * @returns {{ pour: () => void, wrong: () => void, setOn: (on: boolean) => void, close: () => void }}
@@ -67,7 +89,8 @@ export function createTableSound(startOn = true) {
     pour: safely(() => {
       const audio = open();
       if (!audio) return;
-      const start = audio.currentTime + 0.8;
+      const start = audio.currentTime + POUR_MS / 1000;
+      const clink = audio.currentTime + CLINK_MS / 1000;
       const length = 1.15;
       const noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * length), audio.sampleRate);
       const data = noise.getChannelData(0);
@@ -88,15 +111,16 @@ export function createTableSound(startOn = true) {
       source.connect(cup).connect(level).connect(audio.destination);
       track(source);
       source.start(start);
-      note(audio, 1870, start + 1.45, 0.5, 0.07);
-      note(audio, 2790, start + 1.45, 0.3, 0.035);
+      note(audio, 1870, clink, 0.5, 0.07);
+      note(audio, 2790, clink, 0.3, 0.035);
     }),
     /** Two soft low notes. It is a question from the guest, not a buzzer. */
     wrong: safely(() => {
       const audio = open();
       if (!audio) return;
-      note(audio, 262, audio.currentTime + 0.05, 0.28, 0.08);
-      note(audio, 311, audio.currentTime + 0.27, 0.42, 0.08);
+      const start = audio.currentTime + LOW_NOTES_MS / 1000;
+      note(audio, 262, start, 0.28, 0.08);
+      note(audio, 311, start + 0.22, 0.42, 0.08);
     }),
     setOn(next) {
       on = next;

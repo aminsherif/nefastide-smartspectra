@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { createTableSound } from "./sound.mjs";
+import { SOUND_CAPTIONS, createTableSound } from "./sound.mjs";
 
 /** @type {any[]} */
 let sources = [];
@@ -20,7 +20,10 @@ function source() {
     buffer: null,
     onended: null,
     playing: false,
-    start() {
+    /** @type {number | null} */
+    startAt: null,
+    start(/** @type {number} */ at) {
+      made.startAt = at;
       made.playing = true;
     },
     stop(/** @type {number | undefined} */ at) {
@@ -122,4 +125,19 @@ test("a computer with no sound device does not stop the story", () => {
     sound.setOn(false);
     sound.close();
   });
+});
+
+test("every sound has a caption at the moment it is heard, and the caption clears", () => {
+  const sound = createTableSound();
+  for (const name of /** @type {("pour" | "wrong")[]} */ (["pour", "wrong"])) {
+    sources = [];
+    sound[name]();
+    const steps = SOUND_CAPTIONS[name];
+    const said = steps.filter((step) => step.text !== "").map((step) => step.atMs / 1000);
+    const heard = sources.map((item) => item.startAt).sort((a, b) => a - b);
+    assert.equal(heard[0], said[0], name);
+    for (const at of said) assert.ok(heard.includes(at), `${name} ${at}`);
+    assert.equal(steps.at(-1)?.text, "");
+    assert.deepEqual(steps.map((step) => step.atMs), steps.map((step) => step.atMs).sort((a, b) => a - b));
+  }
 });
