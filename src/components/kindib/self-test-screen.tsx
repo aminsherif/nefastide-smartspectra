@@ -40,6 +40,8 @@ import { useSilenceWatch } from "./silence-watch";
 import { useAway } from "./use-away";
 import { FacePortrait } from "./cup-scene";
 import { FaceGuide } from "./face-guide";
+import { mayShortcut } from "@/design/comfort.mjs";
+import { useComfort } from "./use-comfort";
 import { useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
 import { StatusLine, Wordmark, SignalMeter, buttonClass } from "./screen";
@@ -172,6 +174,7 @@ export function SelfTestScreen({
   const [reused, setReused] = useState(false);
   const calibrationRef = useRef(calibration);
   const headingRef = useFocusHeading();
+  const { shortcutsOn } = useComfort();
   const desktop = Boolean(window.kindib?.isDesktop);
 
   useEffect(() => {
@@ -455,7 +458,7 @@ export function SelfTestScreen({
         void leaveRef.current();
         return;
       }
-      if (event.key !== " " || modeRef.current !== "run") return;
+      if (event.key !== " " || modeRef.current !== "run" || !mayShortcut(shortcutsOn, event)) return;
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON") return;
       event.preventDefault();
@@ -466,7 +469,7 @@ export function SelfTestScreen({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [shortcutsOn]);
 
   useEffect(() => {
     if (mode !== "run") return undefined;
@@ -981,7 +984,7 @@ export function SelfTestScreen({
         ) : null}
       </div>
       <p className="mt-6 text-xs leading-snug text-muted">
-        {SELF_TEST_DISCLAIMER} Esc stops and turns the camera off. Space pauses.
+        {SELF_TEST_DISCLAIMER} Esc stops and turns the camera off.{shortcutsOn ? " Space pauses." : ""}
       </p>
     </main>
   );

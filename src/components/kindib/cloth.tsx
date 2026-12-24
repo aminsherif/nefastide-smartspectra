@@ -1,4 +1,5 @@
-import { memo, useMemo, useRef } from "react";
+import { memo, useMemo, useRef, useState } from "react";
+import { clothSaveLine } from "@/cups/cloth-save.mjs";
 import { FACE_NAME, storyRecord, type FaceSaid, type Story } from "@/cups/story.mjs";
 import {
   CLOTH_ROWS,
@@ -93,6 +94,19 @@ function CupMark({ served }: { served: boolean }) {
 export function CeremonyRecord({ story, panels, picked }: { story: Story; panels: Panel[]; picked: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const woven = panels.some((panel) => panel.length > 0);
+  const [saveLine, setSaveLine] = useState("");
+  /** Only the latest save speaks, so one that never ends cannot block the button. */
+  const saveRef = useRef(0);
+
+  async function save() {
+    if (!ref.current) return;
+    const at = (saveRef.current += 1);
+    // Emptied first, so the same result is heard again after a second save.
+    setSaveLine("");
+    const result = await saveCloth(panels, ref.current, picked);
+    if (at === saveRef.current) setSaveLine(clothSaveLine(result));
+  }
+
   return (
     <section className="cup-colors mt-3" ref={ref}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
@@ -105,11 +119,17 @@ export function CeremonyRecord({ story, panels, picked }: { story: Story; panels
           </p>
         </div>
         {woven ? (
-          <button type="button" className={buttonClass("secondary")} onClick={() => ref.current && void saveCloth(panels, ref.current, picked)}>
+          <button type="button" className={buttonClass("secondary")} onClick={() => void save()}>
             Save the cloth
           </button>
         ) : null}
       </div>
+      {/* It is here before it fills, and keeps its line, so the cloth does not move. */}
+      {woven ? (
+        <p role="status" className="mt-1 min-h-5 text-sm text-ink">
+          {saveLine}
+        </p>
+      ) : null}
       <p className="sr-only">{describeCloth(panels)}</p>
       <ol className="ceremony">
         {storyRecord(story).map((cup, at) => (

@@ -5,7 +5,7 @@ import { HomeScreen } from "./home-screen";
 import { JudgeScreen } from "./judge-screen";
 import { LiveMirrorScreen } from "./live-mirror";
 import { PracticeScreen } from "./practice-screen";
-import { readPrefs, writePrefs, type Prefs } from "./prefs";
+import { readComfort, readPrefs, writePrefs, type Prefs } from "./prefs";
 import { applyTheme } from "@/design/themes.mjs";
 import { SelfTestScreen } from "./self-test-screen";
 import { SettingsPanel } from "./settings-panel";
@@ -36,8 +36,8 @@ export function KindibApp() {
 
   function update(next: Prefs) {
     setPrefs(next);
-    // Three Cups saves the sound choice itself, so the stored one is the newer.
-    writePrefs({ ...next, soundOn: readPrefs().soundOn });
+    // The sound and comfort switches save themselves, so the stored choices are the newer.
+    writePrefs({ ...next, soundOn: readPrefs().soundOn, ...readComfort() });
   }
 
   const themeProps = {

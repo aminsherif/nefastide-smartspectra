@@ -186,6 +186,12 @@ function installGuards(origin) {
   if (typeof ses.setDevicePermissionHandler === "function") {
     ses.setDevicePermissionHandler(() => false);
   }
+  // The page cannot see how its own save window ended, so it is told.
+  ses.on("will-download", (_event, item, webContents) => {
+    item.once("done", (_done, state) => {
+      if (sameWindow(webContents)) webContents.send("kindib:download-done", { url: item.getURL(), state });
+    });
+  });
   ses.webRequest.onHeadersReceived((details, callback) => {
     const responseHeaders = { ...details.responseHeaders };
     responseHeaders["Content-Security-Policy"] = [contentSecurityPolicy(serverOrigin)];

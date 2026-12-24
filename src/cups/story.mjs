@@ -282,17 +282,19 @@ export function nextCup(story) {
 }
 
 /**
- * Every answer a guest can give: each face before the cup is served, and each
- * other face after it, when two faces stand side by side. A screen uses them to
- * keep room for the longest one.
+ * Every answer a guest can give: each face before the cup is served, each other
+ * face after it, and the right face after each other one. The last two set two
+ * faces side by side, in the order they were made. A screen uses them to keep
+ * room for the longest one.
  * @returns {{ story: Story, reaction: Reaction }[]}
  */
 export function everyAnswer() {
   return CUPS.flatMap((cup, index) => {
     const start = { ...startStory(), index };
     const served = speak(start, cup.wants).story;
+    const others = FACES.filter((face) => face !== cup.wants).map((face) => speak(start, face).story);
     return FACES.flatMap((face) =>
-      (face === cup.wants ? [start] : [start, served]).map((from) => ({
+      (face === cup.wants ? [start, ...others] : [start, served]).map((from) => ({
         story: speak(from, face).story,
         reaction: cup.reactions[face],
       })),

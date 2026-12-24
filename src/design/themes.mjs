@@ -1,4 +1,5 @@
 // @ts-check
+import { comfortFrom } from "./comfort.mjs";
 
 /**
  * @typedef {"paper" | "slate" | "forest" | "contrast"} ThemeId
@@ -131,7 +132,7 @@ export const THEMES = {
 };
 
 /**
- * Keep consent, camera and sound choice. Only the theme field is normalized. Sound is off until someone turns it on: the captions tell the whole story.
+ * Keep consent, camera, sound, and comfort choices. Only the theme field is normalized. Sound is off until someone turns it on: the captions tell the whole story.
  * @param {unknown} current
  * @param {unknown} theme
  */
@@ -143,6 +144,7 @@ export function prefsWithTheme(current, theme) {
     cameraId: typeof record.cameraId === "string" ? record.cameraId : "",
     theme: normalizeTheme(theme),
     soundOn: record.soundOn === true,
+    ...comfortFrom(record),
   };
 }
 

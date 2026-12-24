@@ -1,3 +1,4 @@
+import { savePicture } from "@/cups/cloth-save.mjs";
 import { FACE_NAME } from "@/cups/story.mjs";
 import {
   CLOTH_ROWS,
@@ -20,10 +21,10 @@ const BAND = CLOTH_ROWS * CELL;
 const GAP = CELL * 1.5;
 
 /**
- * Draw the finished cloth as a card, one band for each cup, and hand it to the
- * browser to save. `from` lends its colors. `picked` marks a cloth made with buttons.
+ * Draw the finished cloth as a card, one band for each cup. `from` lends its
+ * colors. `picked` marks a cloth made with buttons.
  */
-export async function saveCloth(panels: Panel[], from: Element, picked: boolean) {
+async function drawCloth(panels: Panel[], from: Element, picked: boolean) {
   const styles = getComputedStyle(from);
   const read = (name: string) => styles.getPropertyValue(name).trim();
   const family = read("--font-serif") || "sans-serif";
@@ -36,7 +37,7 @@ export async function saveCloth(panels: Panel[], from: Element, picked: boolean)
   canvas.width = MARGIN * 2 + LABELS + PANEL_COLUMNS * CELL;
   canvas.height = MARGIN * 2 + HEAD + cups.length * BAND + (cups.length - 1) * GAP + FOOT;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) return null;
 
   const stitch = (tone: Tone, x: number, y: number, size: number) => {
     ctx.fillStyle = read(TONE_COLORS[tone]);
@@ -73,13 +74,21 @@ export async function saveCloth(panels: Panel[], from: Element, picked: boolean)
   write(source.label, MARGIN, base, 34, 700);
   write(source.note, right, base, 34, 500, "right");
 
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = source.file;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  }, "image/png");
+  return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+}
+
+/** Save the finished cloth as a picture, and say what became of it. */
+export function saveCloth(panels: Panel[], from: Element, picked: boolean) {
+  return savePicture({
+    draw: () => drawCloth(panels, from, picked),
+    open: (blob) => URL.createObjectURL(blob),
+    send(url) {
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = clothSource(picked).file;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
+    watch: window.kindib?.onDownload,
+  });
 }

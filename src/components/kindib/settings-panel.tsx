@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Prefs, ThemeId } from "./prefs";
+import { MotionSwitch, ShortcutSwitch } from "./comfort";
 import { useFocusHeading } from "./focus-heading";
 import { Screen, StatusLine, ThemePicker, Wordmark, buttonClass } from "./screen";
 
@@ -137,6 +138,13 @@ export function SettingsPanel({
             <p className="mt-1 text-sm text-muted">The choice stays on this device with your other settings.</p>
             <div className="mt-3">
               <ThemePicker value={theme} onChange={onTheme} cards />
+            </div>
+          </section>
+          <section className="border-t border-line-subtle py-4">
+            <h2 className="text-base font-semibold text-ink">Keys and motion</h2>
+            <div className="mt-1 grid gap-2">
+              <ShortcutSwitch />
+              <MotionSwitch />
             </div>
           </section>
           <section className="border-t border-line-subtle py-4">

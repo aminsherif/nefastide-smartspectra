@@ -9,6 +9,12 @@ contextBridge.exposeInMainWorld("kindib", {
   sessionKey: (opts) => ipcRenderer.invoke("kindib:session-key", opts ?? {}),
   cameraActive: (on) => ipcRenderer.invoke("kindib:camera-active", on === true),
   unsavedRun: (on) => ipcRenderer.invoke("kindib:unsaved-run", on === true),
+  /** Tells the page how each file it saved ended. Returns a way to stop listening. */
+  onDownload: (heard) => {
+    const listen = (_event, done) => heard({ url: String(done?.url ?? ""), state: String(done?.state ?? "") });
+    ipcRenderer.on("kindib:download-done", listen);
+    return () => ipcRenderer.removeListener("kindib:download-done", listen);
+  },
   versions: () => ipcRenderer.invoke("kindib:versions"),
   saveResult: (payload) => ipcRenderer.invoke("kindib:save-result", payload ?? {}),
 });

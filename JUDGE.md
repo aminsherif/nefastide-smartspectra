@@ -53,13 +53,24 @@ The wiring was checked in Chromium with generated landmarks and an automated che
 - [ ] **Replay.** During Play and while dragging the timeline, the reader keeps up.
 - [ ] **Amharic.** The EthSL sentences are marked as Amharic. Check that an Amharic voice reads them, and what happens without one.
 - [ ] **Keys.** The one-key shortcuts (such as C, L, P, T, J, 3) do not clash with the reader's own keys.
+- [ ] **Keys and motion.** Both switches say their name, their state, and the line under them. With **Single-key shortcuts** off, every screen still works with Tab, Enter, Space, and Esc.
+- [ ] **Save the cloth.** The result is read once.
 
-Known gaps:
+Closed since the last check, by code and automated tests, not yet by a screen reader user:
 
-- The one-key shortcuts cannot be turned off.
-- The guest's blink and the steam stop only with the system's reduced motion setting.
-- The sound captions are hidden from screen readers on purpose, because the guest's answer already says if coffee was poured.
-- Saving the cloth gives no message on the page.
+- **Single-key shortcuts** can be turned off, in Settings, in the replay's Shortcuts window, and under "Keys and motion" on the public page. They start on. Off, no letter, number, comma, period, arrow, or page-wide Space does anything, and the hints for them go away. Tab, Esc, and Enter or Space on a button still work.
+- **Reduce motion** stops the blink, the steam, and every other movement in the pictures at once. It is in Settings and on the public page. The system's reduced motion setting always counts, also if nobody touches the switch, and the switch cannot turn it off.
+- **Save the cloth** says what happened, on the page and to a screen reader. The desktop app says "Cloth picture saved." only after the file is written, and "Not saved." if the save window is closed. A browser does not tell the page how a download ended, so there it says "Your browser is saving the cloth picture."
+
+Decided, not a gap: the sound captions stay hidden from screen readers. They are written for people who see the page and do not hear the sound. A screen reader already reads the guest's answer, and it holds the same news: "Coffee poured" for [coffee pours] and [cup clinks], and "No coffee poured" for [two low notes]. Reading the captions too would add up to two more lines after every face, on top of that answer. This does not depend on the sound being on. The sound button is a switch, so a screen reader says on or off when it is reached and when it is pressed. If a tester misses the captions, this is the decision to change.
+
+Still open:
+
+- Nobody has used Kindib with NVDA, Narrator, or any other screen reader. That includes people who use one every day.
+- Nobody has heard the Amharic read aloud.
+- No signer has reviewed the lines, the faces, or the EthSL cards.
+- A real face, a real webcam, and a real Presage key have not been tried together.
+- The two switches cannot be reached before the age and camera agreement in the desktop app. That screen has no shortcuts, and the system's reduced motion setting works there.
 
 ## Demo video script, 81 seconds
 
@@ -103,7 +114,7 @@ npm.cmd start
 - [ ] **Recovery.** Between two cups, close the privacy shutter. After about 5 seconds the wall should say "Your guest can't see your face." Open it, and **Sign the line** should come back by itself.
 - [ ] **Recovery elsewhere.** In Practice, close the shutter during the calibration. After about 5 seconds it should say "Kindib can't see your face." Open it, and the calibration should start again by itself. Then open a card, close the shutter, and press Restart Camera. The same card should come back.
 - [ ] **Unsaved run.** After one cup, close the window. The app should ask. **Go back** should leave everything as it was.
-- [ ] **Save the cloth.** The picture should say **Live**, and the file should be `kindib-cloth-live.png`.
+- [ ] **Save the cloth.** The page should say "Cloth picture saved." The picture should say **Live**, and the file should be `kindib-cloth-live.png`.
 - [ ] **Save run report.** Open the JSON. It should say `"source": "camera"` and `"label": "Live"`, and match the faces you made.
 - [ ] **Privacy.** Do not open Settings or `.env` while recording. "Saved:" shows the full folder path, so save somewhere without your name in it.
 - [ ] **Light and noise.** Put a light in front of you, close other camera apps, plug in the charger, and turn off notifications.

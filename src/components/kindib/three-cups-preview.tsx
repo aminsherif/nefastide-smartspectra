@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { PANEL_COLUMNS, SAMPLE_CLOTH, SOURCE_NOTE, clothSource, pickedMeters, pickedPanel, type Panel } from "@/cups/weave.mjs";
 import { createStepGate } from "@/cups/flow.mjs";
+import { mayShortcut, motionIsCalm } from "@/design/comfort.mjs";
 import { SCOPE_NOTE } from "@/practice/cards.mjs";
 import { CeremonyRecord } from "./cloth";
+import { ComfortDetails } from "./comfort";
 import { FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
 import { AnswerRoom, CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns, WhyRoom } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
 import { SoundCaption, SoundSwitch } from "./sound-switch";
 import { TableMeter } from "./table-meter";
+import { systemIsCalm, useComfort } from "./use-comfort";
 import { useTableSound } from "./use-table-sound";
 import { Wordmark, buttonClass, noStraySelection } from "./screen";
 
@@ -26,6 +29,7 @@ export function ThreeCupsPreview({
   liveUrl?: string;
 }) {
   const headingRef = useFocusHeading();
+  const { shortcutsOn, calmMotion } = useComfort();
   const [story, setStory] = useState(startStory);
   const [said, setSaid] = useState<FaceSaid | null>(null);
   const [cloth, setCloth] = useState(NO_CLOTH);
@@ -63,7 +67,7 @@ export function ThreeCupsPreview({
     const panel = pickedPanel(face);
     const put = (part: Panel) => setCloth((now) => now.map((old, index) => (index === at ? part : old)));
     window.clearInterval(weaveRef.current);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (motionIsCalm(calmMotion, systemIsCalm())) {
       put(panel);
       setWoven(PANEL_COLUMNS);
       return;
@@ -94,7 +98,7 @@ export function ThreeCupsPreview({
   useEffect(() => {
     if (story.over) return undefined;
     const onKey = (event: KeyboardEvent) => {
-      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.repeat || !mayShortcut(shortcutsOn, event)) return;
       const face = FACES[Number(event.key) - 1];
       if (!face) return;
       event.preventDefault();
@@ -102,7 +106,7 @@ export function ThreeCupsPreview({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [story.over]);
+  }, [story.over, shortcutsOn]);
 
   function goOn() {
     if (!step(performance.now())) return;
@@ -193,7 +197,7 @@ export function ThreeCupsPreview({
                   key={face}
                   type="button"
                   aria-pressed={said === face}
-                  aria-keyshortcuts={String(at + 1)}
+                  aria-keyshortcuts={shortcutsOn ? String(at + 1) : undefined}
                   className="face-choice"
                   onClick={() => choose(face)}
                 >
@@ -220,10 +224,12 @@ export function ThreeCupsPreview({
       </button>
       <CupNote>
         <strong className="mb-1 block text-sm font-semibold text-ink">
-          No camera here: you pick the face, or press 1 to 5. In the desktop app, Presage SmartSpectra reads your webcam and your own brows and head move the table edge.
+          No camera here: you pick the face{shortcutsOn ? ", or press 1 to 5" : ""}. In the desktop app, Presage SmartSpectra reads your webcam and your own brows and head move the table edge.
         </strong>
         {SOURCE_NOTE}
       </CupNote>
+      {/* The desktop app has these in Settings. */}
+      {liveUrl ? <ComfortDetails /> : null}
     </main>
   );
 }

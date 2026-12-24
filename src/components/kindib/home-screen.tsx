@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { mayShortcut } from "@/design/comfort.mjs";
 import { startStory } from "@/cups/story.mjs";
 import { SAMPLE_CLOTH } from "@/cups/weave.mjs";
 import { CupScene } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
+import { useComfort } from "./use-comfort";
 import { Kbd, Wordmark, buttonClass } from "./screen";
 
 /** An untouched table, for the picture on this page. */
@@ -30,10 +32,11 @@ export function HomeScreen({
   onJudge: () => void;
 }) {
   const headingRef = useFocusHeading();
+  const { shortcutsOn } = useComfort();
   const [keyLine, setKeyLine] = useState("");
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.repeat || !mayShortcut(shortcutsOn, event)) return;
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (event.key === "c" || event.key === "C") onCameraTest();
@@ -45,7 +48,7 @@ export function HomeScreen({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onCameraTest, onLiveMirror, onThreeCups, onPractice, onSelfTest, onJudge]);
+  }, [shortcutsOn, onCameraTest, onLiveMirror, onThreeCups, onPractice, onSelfTest, onJudge]);
 
   useEffect(() => {
     const bridge = window.kindib;
@@ -106,7 +109,7 @@ export function HomeScreen({
           </h1>
           <p>Host coffee for a guest who answers your eyebrows and head. For people learning American Sign Language.</p>
           <button type="button" onClick={onThreeCups}>
-            Play Three Cups <Kbd>3</Kbd>
+            Play Three Cups {shortcutsOn ? <Kbd>3</Kbd> : null}
           </button>
         </div>
       </section>
@@ -116,7 +119,7 @@ export function HomeScreen({
           {practise.map((item) => (
             <button key={item.name} type="button" className="home-row" onClick={item.go}>
               <span className="flex items-center justify-between gap-2 text-base font-semibold text-ink">
-                {item.name} <Kbd>{item.shortcut}</Kbd>
+                {item.name} {shortcutsOn ? <Kbd>{item.shortcut}</Kbd> : null}
               </span>
               <span className="mt-0.5 block text-sm text-muted">{item.note}</span>
             </button>
@@ -124,10 +127,10 @@ export function HomeScreen({
         </div>
         <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
           <button type="button" className="home-link" onClick={onCameraTest}>
-            Camera test <Kbd>C</Kbd>
+            Camera test {shortcutsOn ? <Kbd>C</Kbd> : null}
           </button>
           <button type="button" className="home-link" onClick={onJudge}>
-            Judge mode (no camera) <Kbd>J</Kbd>
+            Judge mode (no camera) {shortcutsOn ? <Kbd>J</Kbd> : null}
           </button>
           <span className="sm:ml-auto">Presage SmartSpectra reads your eyebrows and head, never hands, emotions, or health. No video is saved.</span>
         </p>

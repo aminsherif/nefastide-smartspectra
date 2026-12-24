@@ -565,7 +565,7 @@ test("Space plays only when focus is not a button or link", () => {
   assert.match(screen, /fillText\("No face"/);
   assert.match(screen, /aria-label="Sample sections"/);
   assert.match(screen, /sr-only">Sections</);
-  assert.match(screen, /onBack \? " Esc goes home\." : ""/);
+  assert.match(screen, /onBack \? "Esc goes home\. " : ""/);
   assert.match(screen, /rel="noreferrer"/);
 });
 

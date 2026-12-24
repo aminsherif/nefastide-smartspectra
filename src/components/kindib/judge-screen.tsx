@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { mayShortcut } from "@/design/comfort.mjs";
 import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { spaceAction } from "@/judge/controls.mjs";
 import {
@@ -15,6 +16,8 @@ import { GRAMMAR_CONTRAST, grammarSignalForSentence, meterMarks, spokenSentence 
 import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor } from "@/practice/cards.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { DraftMark } from "./face-pair";
+import { ShortcutSwitch } from "./comfort";
+import { useComfort } from "./use-comfort";
 import { useFocusHeading } from "./focus-heading";
 import { readThemePref, writeThemePref, type ThemeId } from "./prefs";
 import { SignalMeter, ThemePicker, Wordmark, buttonClass } from "./screen";
@@ -378,6 +381,7 @@ export function JudgeScreen({
   const calmLine = useCalm(liveLine, 1500);
   const [speed, setSpeed] = useState<(typeof PLAYBACK_SPEEDS)[number]>(1);
   const [helpOpen, setHelpOpen] = useState(false);
+  const { shortcutsOn } = useComfort();
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const helpCloseRef = useRef<HTMLButtonElement>(null);
   const wasHelpOpenRef = useRef(false);
@@ -471,7 +475,7 @@ export function JudgeScreen({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (helpOpen) {
-        if (event.key === "Escape" || event.key === "?") {
+        if (event.key === "Escape" || (event.key === "?" && shortcutsOn)) {
           event.preventDefault();
           setHelpOpen(false);
           return;
@@ -509,7 +513,7 @@ export function JudgeScreen({
         return;
       }
       // Ctrl+R and the like belong to the browser.
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (!mayShortcut(shortcutsOn, event)) return;
       const tag = (event.target as HTMLElement | null)?.tagName ?? "";
       if (spaceAction(tag) === "ignore") return;
       if (event.key === "?") {
@@ -546,7 +550,7 @@ export function JudgeScreen({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sections, views, onBack, helpOpen]);
+  }, [sections, views, onBack, helpOpen, shortcutsOn]);
 
   useEffect(() => {
     if (builtinCache.current) {
@@ -952,7 +956,8 @@ export function JudgeScreen({
         </div>
       </nav>
       <p className="mt-2 text-xs text-muted">
-        {`Space plays or pauses.${onBack ? " Esc goes home." : ""} Comma or period changes speed. ? lists shortcuts. `}
+        {shortcutsOn ? "Space plays or pauses. Comma or period changes speed. ? lists shortcuts. " : "Single-key shortcuts are off. "}
+        {onBack ? "Esc goes home. " : ""}
         <a className="inline-flex min-h-6 items-center underline" href={REPO_URL} rel="noreferrer">
           Source repository
         </a>
@@ -979,7 +984,8 @@ export function JudgeScreen({
                 Close
               </button>
             </div>
-            <ul className="mt-1 list-disc pl-4">
+            <ShortcutSwitch />
+            <ul className="mt-2 list-disc pl-4">
               <li>Space plays or pauses when no button is focused.</li>
               {onBack ? <li>Esc goes home. Esc closes this panel first.</li> : <li>Esc closes this panel.</li>}
               <li>R restarts.</li>

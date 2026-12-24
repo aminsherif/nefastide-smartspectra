@@ -1,0 +1,23 @@
+import { useSyncExternalStore } from "react";
+import { onComfort, readComfort } from "./prefs";
+
+const SYSTEM_CALM = "(prefers-reduced-motion: reduce)";
+
+export function systemIsCalm() {
+  return window.matchMedia(SYSTEM_CALM).matches;
+}
+
+function onSystem(changed: () => void) {
+  const query = window.matchMedia(SYSTEM_CALM);
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+}
+
+/** The two comfort choices. Every screen that uses them changes at once. */
+export function useComfort() {
+  return useSyncExternalStore(onComfort, readComfort);
+}
+
+export function useSystemCalm() {
+  return useSyncExternalStore(onSystem, systemIsCalm);
+}

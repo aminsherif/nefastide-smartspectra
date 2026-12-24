@@ -374,14 +374,17 @@ test("names and states are said once, and a drawing or picture has a role for it
 test("reduced motion ends every animation at its final state", () => {
   const styles = readFileSync(join(root, "src/styles.css"), "utf8");
   const block = styles.slice(styles.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
-  for (const rule of ["animation-delay: 0s", "animation-duration: 0.01ms", "animation-iteration-count: 1", "transition-delay: 0s", "transition-duration: 0.01ms"]) {
-    assert.ok(block.includes(`${rule} !important`), rule);
+  // Once for the system setting, and once for the switch in the app.
+  const [system, own] = block.split("/* The Reduce motion switch.");
+  assert.match(own, /\[data-motion="calm"\] \*,\s*\[data-motion="calm"\] \*::before,\s*\[data-motion="calm"\] \*::after/);
+  for (const part of [system, own]) for (const rule of ["animation-delay: 0s", "animation-duration: 0.01ms", "animation-iteration-count: 1", "transition-delay: 0s", "transition-duration: 0.01ms"]) {
+    assert.ok(part.includes(`${rule} !important`), rule);
   }
   assert.match(block, /\*,\s*\*::before,\s*\*::after/);
   // Nothing else in the sheet may outrank it.
   assert.doesNotMatch(styles.slice(0, styles.length - block.length), /(animation|transition)[^;]*!important/);
   // The cloth is woven by a timer, which the style rule cannot stop.
-  assert.match(screen("three-cups-preview.tsx"), /prefers-reduced-motion: reduce[\s\S]{0,80}put\(panel\)/);
+  assert.match(screen("three-cups-preview.tsx"), /motionIsCalm\(calmMotion, systemIsCalm\(\)\)\) \{\s*put\(panel\)/);
 });
 
 test("the stylesheet and the theme list hold the same colors", () => {

@@ -246,14 +246,13 @@ test("the room kept for the guest's answer covers every answer a player can get"
   };
   const kept = new Set(everyAnswer().map(({ story }) => words(story)));
   for (let index = 0; index < CUPS.length; index += 1) {
-    const { wants } = CUPS[index];
     for (const one of FACES) {
       const first = speak({ ...startStory(), index }, one);
       assert.ok(kept.has(words(first.story)), `${index} ${one}`);
       for (const two of FACES) {
         const second = speak(first.story, two).story;
         // Two wrong faces show no pair, so the last one reads like a first one.
-        assert.ok(kept.has(words(second)) || (two === wants && one !== wants), `${index} ${one} ${two}`);
+        assert.ok(kept.has(words(second)), `${index} ${one} ${two}`);
       }
     }
   }
