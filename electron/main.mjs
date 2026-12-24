@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { toSavedResult } from "../src/camera/brow-test.mjs";
 import { RUN_REPORT_FORMAT, toRunReport } from "../src/cups/run-report.mjs";
-import { toSavedSample } from "../src/judge/sample.mjs";
+import { sampleFileName, toSavedSample } from "../src/judge/sample.mjs";
 import { SELF_TEST_FORMAT, toSelfTestExport } from "../src/self-test/score.mjs";
 import { readSavedKey, clearKey, hasSavedKey, saveKey } from "./key-vault.mjs";
 import { loadEnvFile } from "./load-env.mjs";
@@ -320,7 +320,7 @@ app.whenReady().then(async () => {
     const filename = run
       ? `kindib-three-cups-${stamp}.json`
       : sample
-      ? `kindib-sample-${stamp}.json`
+      ? `${sampleFileName(payload.source)}-${stamp}.json`
       : selfTest
         ? `kindib-self-test-${stamp}.json`
         : `kindib-camera-test-${stamp}.json`;

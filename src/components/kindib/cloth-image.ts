@@ -23,7 +23,7 @@ const GAP = CELL * 1.5;
  * Draw the finished cloth as a card, one band for each cup, and hand it to the
  * browser to save. `from` lends its colors. `picked` marks a cloth made with buttons.
  */
-export async function saveCloth(panels: Panel[], from: Element, picked = false) {
+export async function saveCloth(panels: Panel[], from: Element, picked: boolean) {
   const styles = getComputedStyle(from);
   const read = (name: string) => styles.getPropertyValue(name).trim();
   const family = read("--font-serif") || "sans-serif";

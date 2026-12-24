@@ -6,6 +6,7 @@
  */
 import { errorMeaning } from "../camera/brow-test.mjs";
 import { SIGN_MS } from "../practice/round.mjs";
+import { clothSource } from "./weave.mjs";
 import { CUPS, FACES, FACE_NAME } from "./story.mjs";
 
 /** @typedef {import("./story.mjs").FaceSaid} FaceSaid */
@@ -134,10 +135,13 @@ export function toRunReport(input) {
       tries,
     };
   });
+  const camera = src.source === "camera";
   return {
     format: RUN_REPORT_FORMAT,
     note: RUN_REPORT_NOTE,
-    source: src.source === "camera" ? "camera" : SAMPLE_LABEL,
+    source: camera ? "camera" : SAMPLE_LABEL,
+    // The same word as on the screen and on the saved cloth.
+    label: clothSource(!camera).label,
     app: { name: "kindib", version: text(src.appVersion) },
     sdkVersion: text(src.sdkVersion),
     savedAt: text(src.savedAt),

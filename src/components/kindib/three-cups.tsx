@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { FACE_NAME, currentCup, faceSaid, guestMood, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
 import { RUN_REPORT_FORMAT, createFrameMeter, type ErrorLog, type LineLog } from "@/cups/run-report.mjs";
-import { weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
+import { clothSource, weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, meterMarks, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
@@ -564,11 +564,14 @@ export function ThreeCupsScreen({
     <main className="cup-page relative">
       <video ref={videoRef} className="pointer-events-none absolute h-px w-px opacity-0" muted playsInline autoPlay aria-hidden="true" />
       <header className="cup-bar">
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
           <Wordmark />
-          <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
+          <h1 ref={headingRef} tabIndex={-1} className="text-xl text-ink sm:text-2xl">
             Three Cups
           </h1>
+          {running || mode === "over" ? (
+            <p className="whitespace-nowrap text-xs font-semibold uppercase text-accent">{clothSource(false).label}</p>
+          ) : null}
         </div>
         <div className="action-row">
           <SoundSwitch soundOn={soundOn} onToggle={toggle} />
@@ -651,7 +654,7 @@ export function ThreeCupsScreen({
         />
       ) : null}
 
-      {mode === "over" ? <CeremonyRecord story={story} panels={cloth} /> : null}
+      {mode === "over" ? <CeremonyRecord story={story} panels={cloth} picked={false} /> : null}
       <div className="mt-3">
           {mode === "reply" && reaction ? <p id="cup-why" className="text-lg font-semibold leading-snug text-ink">{reaction.why}</p> : null}
           {mode === "ready" || inLine ? (

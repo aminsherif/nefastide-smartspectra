@@ -90,7 +90,7 @@ function CupMark({ served }: { served: boolean }) {
  * The end of the ceremony: the cloth, and under each third of it the cup that
  * wove it, with the faces the guest saw and the answer they gave.
  */
-export function CeremonyRecord({ story, panels, picked = false }: { story: Story; panels: Panel[]; picked?: boolean }) {
+export function CeremonyRecord({ story, panels, picked }: { story: Story; panels: Panel[]; picked: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const woven = panels.some((panel) => panel.length > 0);
   return (

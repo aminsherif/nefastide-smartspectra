@@ -7,7 +7,7 @@
 import { CALIBRATION_MS } from "../face-engine/engine.mjs";
 import { PRACTICE_CARDS } from "../practice/cards.mjs";
 import { COUNTDOWN_MS, SIGN_MS } from "../practice/round.mjs";
-import { FORMAT_NOTE, SAMPLE_FORMAT, SAMPLE_NOTE, compactFrame, sampleLabel } from "./sample.mjs";
+import { FORMAT_NOTE, SAMPLE_FORMAT, SIMULATED_NOTE, compactFrame, sampleLabel } from "./sample.mjs";
 
 export const SAMPLE_SEED = 8;
 export const SAMPLE_DT_MS = 50;
@@ -380,7 +380,7 @@ export function generateSample(seed = SAMPLE_SEED) {
     format: SAMPLE_FORMAT,
     source: "simulated",
     seed: used,
-    note: SAMPLE_NOTE,
+    note: SIMULATED_NOTE,
     formatNote: FORMAT_NOTE,
     label: sampleLabel("simulated"),
     sections,

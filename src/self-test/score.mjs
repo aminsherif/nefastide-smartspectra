@@ -409,12 +409,12 @@ function scoreFromExport(input) {
 
 /**
  * Numbers only. Drops landmarks, video, names, and keys.
- * A simulated source is labeled SIMULATED SAMPLE. Anything else is camera.
+ * Only a run that says it used the camera is saved as camera. Anything else is labeled SIMULATED SAMPLE.
  * @param {unknown} input
  */
 export function toSelfTestExport(input) {
   const src = asObject(input);
-  const source = src.source === "simulated" ? "simulated" : "camera";
+  const source = src.source === "camera" ? "camera" : "simulated";
   const scored = Array.isArray(src.trials) ? scoreTrials(normalizeTrials(src.trials)) : scoreFromExport(src);
   return exportBody(source, src, scored);
 }

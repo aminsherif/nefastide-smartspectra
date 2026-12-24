@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readdirSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -18,6 +18,7 @@ const files = [
   "src/mirror/sentence.test.mjs",
   "src/practice/round.test.mjs",
   "src/practice/contrast.test.mjs",
+  "src/practice/pairs.test.mjs",
   "src/cups/story.test.mjs",
   "src/cups/weave.test.mjs",
   "src/cups/sound.test.mjs",
@@ -28,6 +29,7 @@ const files = [
   "src/design/a11y.test.mjs",
   "src/quality-cues.test.mjs",
   "src/judge/judge.test.mjs",
+  "src/judge/provenance.test.mjs",
   "electron/page-guard.test.mjs",
   "electron/session-policy.test.mjs",
   "electron/static-server.test.mjs",
@@ -42,6 +44,15 @@ for (const file of files) {
     console.error(`missing test file: ${file}`);
     process.exit(1);
   }
+}
+
+// A test file that is not in the list would never run, and nobody would notice.
+const unlisted = ["src", "electron", "scripts"]
+  .flatMap((folder) => readdirSync(join(root, folder), { recursive: true }).map((name) => join(root, folder, String(name))))
+  .filter((file) => file.endsWith(".test.mjs") && !files.includes(file));
+if (unlisted.length > 0) {
+  console.error(`test files missing from scripts/run-tests.mjs: ${unlisted.map((file) => relative(root, file)).join(", ")}`);
+  process.exit(1);
 }
 
 // spawnSync (not a shell) so the same file list runs on Windows and Unix.

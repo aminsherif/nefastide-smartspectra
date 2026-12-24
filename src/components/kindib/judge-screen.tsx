@@ -10,7 +10,7 @@ import {
   stepPlaybackSpeed,
 } from "@/judge/play.mjs";
 import sampleDataUrl from "@/judge/sample-data.json?url";
-import { MAX_SAMPLE_BYTES, loadSample, profileSummary, toSavedSample } from "@/judge/sample.mjs";
+import { MAX_SAMPLE_BYTES, loadSample, profileSummary, sampleFileName, sampleOrigin, toSavedSample } from "@/judge/sample.mjs";
 import { GRAMMAR_CONTRAST, grammarSignalForSentence, meterMarks } from "@/mirror/sentence.mjs";
 import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor } from "@/practice/cards.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
@@ -615,7 +615,7 @@ export function JudgeScreen({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "kindib-sample.json";
+    link.download = `${sampleFileName(body.source)}.json`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -754,6 +754,7 @@ export function JudgeScreen({
           <p>
             {section ? `${sectionIndex + 1}. ${section.title}` : "Judge mode"}
             <span className="ml-3 text-xs text-muted max-sm:ml-0 max-sm:block">
+              {sample ? `${sampleOrigin((sample as { source?: unknown }).source, builtin)} · ` : null}
               {frameCount} frames · {profileNote}
             </span>
           </p>

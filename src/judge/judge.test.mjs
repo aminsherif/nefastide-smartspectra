@@ -30,13 +30,14 @@ import {
 
 const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
-test("a missing source is a simulated sample, and only recorded says recorded", () => {
+test("only a recorded source says recorded, and a simulated file is saved as simulated", () => {
   assert.equal(sampleLabel(undefined), "SIMULATED SAMPLE");
   assert.equal(sampleLabel(""), "SIMULATED SAMPLE");
   assert.equal(sampleLabel("simulated"), "SIMULATED SAMPLE");
   assert.equal(sampleLabel("recorded"), "RECORDED SAMPLE");
   const saved = toSavedSample({
     format: "kindib-sample-v1",
+    source: "simulated",
     sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 10 }],
     frames: [{ tMs: 0, points: [] }],
   });
@@ -175,6 +176,7 @@ test("recorded clips that start on a camera clock are shifted to 0", () => {
 
   const multi = loadSample({
     format: "kindib-sample-v1",
+    source: "simulated",
     sections: [
       { id: "a", title: "A", kind: "calibration", startMs: 0, endMs: 100 },
       { id: "b", title: "B", kind: "mirror", startMs: 100, endMs: 200 },
@@ -262,6 +264,7 @@ test("loadSample rejects more than 25,000 frames", () => {
   const frames = Array.from({ length: MAX_SAMPLE_FRAMES + 1 }, (_, index) => ({ tMs: index, points: [] }));
   const loaded = loadSample({
     format: "kindib-sample-v1",
+    source: "simulated",
     sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: frames.length }],
     frames,
   });
@@ -280,6 +283,7 @@ test("the loader rejects a bad file and a picture", () => {
   assert.equal(
     loadSample({
       format: "kindib-sample-v1",
+      source: "simulated",
       image: "data:image/jpeg,abc",
       sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 10 }],
       frames: [{ tMs: 0, points: [] }],
@@ -289,6 +293,7 @@ test("the loader rejects a bad file and a picture", () => {
   assert.equal(
     loadSample({
       format: "kindib-sample-v1",
+      source: "simulated",
       sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 10 }],
       frames: [{ tMs: 5, points: [] }, { tMs: 1, points: [] }],
     }).ok,
