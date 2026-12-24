@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { FACE_FOUND, focusIsFree, trackingLiveLine } from "./a11y.mjs";
+import { FACE_FOUND, announceWait, focusIsFree, focusWasLost, trackingLiveLine } from "./a11y.mjs";
 import { CONTRAST_PAIRS, contrast } from "./contrast.mjs";
 import { applyTheme, normalizeTheme, prefsWithTheme, THEME_IDS, THEMES } from "./themes.mjs";
 import { TOKENS } from "./tokens.mjs";
@@ -291,6 +291,97 @@ test("the next step never takes the focus from a control someone is using", () =
   assert.equal(focusIsFree({ activeElement: { tagName: "BUTTON" } }), false);
   const live = readFileSync(join(root, "src/components/kindib/three-cups.tsx"), "utf8");
   assert.equal(live.includes("autoFocus"), false);
+});
+
+const screens = join(root, "src/components/kindib");
+const screen = (/** @type {string} */ name) => readFileSync(join(screens, name), "utf8");
+
+test("the focus moves only when the control that had it is gone", () => {
+  const body = {};
+  const control = (more = {}) => ({ isConnected: true, disabled: false, closest: () => null, ...more });
+  const there = control();
+  assert.equal(focusWasLost({ activeElement: body, body }, null), false);
+  // A click on an empty part of the page is the person's own choice.
+  assert.equal(focusWasLost({ activeElement: body, body }, there), false);
+  assert.equal(focusWasLost({ activeElement: there, body }, there), false);
+  for (const gone of [{ isConnected: false }, { disabled: true }, { closest: () => ({}) }]) {
+    const last = control(gone);
+    assert.equal(focusWasLost({ activeElement: body, body }, last), true);
+    assert.equal(focusWasLost({ activeElement: null, body }, last), true);
+    // Something else has already taken over, such as the next step.
+    assert.equal(focusWasLost({ activeElement: control(), body }, last), false);
+  }
+  // A browser can leave the focus on a disabled button for a moment.
+  const off = control({ disabled: true });
+  assert.equal(focusWasLost({ activeElement: off, body }, off), true);
+  assert.equal(focusIsFree({ activeElement: { tagName: "BUTTON", disabled: true } }), true);
+});
+
+test("every screen watches its focus, and every problem and retry offers the next step", () => {
+  const all = readdirSync(screens).filter((name) => /<main\b|<Screen\b/.test(screen(name)) && name !== "screen.tsx");
+  assert.ok(all.length >= 11);
+  for (const name of all) {
+    assert.match(screen(name), /useFocusHeading\(\)/, name);
+    assert.equal((screen(name).match(/<h1\b/g) ?? []).length, 1, name);
+  }
+  assert.match(screen("focus-heading.ts"), /focusWasLost\(document, lastRef\.current\)/);
+  assert.match(screen("camera-problem.tsx"), /<NextButton/);
+  for (const name of ["three-cups.tsx", "live-mirror.tsx", "practice-screen.tsx", "self-test-screen.tsx"]) {
+    assert.match(screen(name), /<NextButton onClick=\{[^\n]*\}>\s*Try again/, name);
+  }
+});
+
+test("lines that change quickly are said once for each gap, and the first at once", () => {
+  assert.equal(announceWait(null, 5000, 1500), 0);
+  assert.equal(announceWait(5000, 5100, 1500), 1400);
+  assert.equal(announceWait(5000, 9000, 1500), 0);
+  assert.match(screen("judge-screen.tsx"), /useCalm\(liveLine, 1500\)/);
+  assert.match(screen("judge-screen.tsx"), /aria-live="polite" aria-atomic="true">\s*\{calmLine\}/);
+  assert.match(screen("live-mirror.tsx"), /useCalm\(cue, 1500\)/);
+});
+
+test("results, problems, and refused calibrations land in regions that are already on the page", () => {
+  assert.match(screen("screen.tsx"), /role="status"/);
+  // A region that is added together with its words is often not read out.
+  const problem = screen("camera-problem.tsx");
+  assert.doesNotMatch(problem, /return null/);
+  assert.match(problem, /<div aria-live="polite">\s*\{failure \?/);
+  for (const name of ["live-mirror.tsx", "practice-screen.tsx", "self-test-screen.tsx", "camera-test.tsx"]) {
+    assert.doesNotMatch(screen(name), /failure \? \(\s*<CameraProblem/, name);
+    assert.match(screen(name), /<StatusLine text=/, name);
+  }
+  assert.match(screen("settings-panel.tsx"), /<StatusLine text=\{keyNote\}/);
+  assert.match(screen("live-mirror.tsx"), /clearRecent\(\);\s*setNote\(CLEARED_NOTE\)/);
+  for (const name of ["three-cups.tsx", "live-mirror.tsx", "practice-screen.tsx", "self-test-screen.tsx"]) {
+    assert.match(screen(name), /mode === "retry"( && running)?\s*\? note/, name);
+  }
+});
+
+test("names and states are said once, and a drawing or picture has a role for its name", () => {
+  for (const name of readdirSync(screens).filter((file) => file.endsWith(".tsx"))) {
+    const source = screen(name);
+    for (const [tag] of source.matchAll(/<canvas\b[^>]*>/g)) assert.match(tag, /role="img"/, name);
+    // "Hide numbers, pressed" says the state twice, and the two contradict each other.
+    assert.doesNotMatch(source, /aria-pressed=[^>]*>\s*\{\w+ \? "(Hide|Stop)/, name);
+    // Every button has words, or a label when it shows only a sign.
+    for (const [, tag, body] of source.matchAll(/<button\b((?:[^>]|=>)*)>([\s\S]*?)<\/button>/g)) {
+      const words = body.replace(/<svg[\s\S]*?<\/svg>|<\/?[^>]*>/g, "").trim();
+      assert.ok(words || /aria-label/.test(tag), `${name}: ${tag}`);
+    }
+  }
+});
+
+test("reduced motion ends every animation at its final state", () => {
+  const styles = readFileSync(join(root, "src/styles.css"), "utf8");
+  const block = styles.slice(styles.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  for (const rule of ["animation-delay: 0s", "animation-duration: 0.01ms", "animation-iteration-count: 1", "transition-delay: 0s", "transition-duration: 0.01ms"]) {
+    assert.ok(block.includes(`${rule} !important`), rule);
+  }
+  assert.match(block, /\*,\s*\*::before,\s*\*::after/);
+  // Nothing else in the sheet may outrank it.
+  assert.doesNotMatch(styles.slice(0, styles.length - block.length), /(animation|transition)[^;]*!important/);
+  // The cloth is woven by a timer, which the style rule cannot stop.
+  assert.match(screen("three-cups-preview.tsx"), /prefers-reduced-motion: reduce[\s\S]{0,80}put\(panel\)/);
 });
 
 test("the stylesheet and the theme list hold the same colors", () => {

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Prefs, ThemeId } from "./prefs";
 import { useFocusHeading } from "./focus-heading";
-import { Screen, ThemePicker, Wordmark, buttonClass } from "./screen";
+import { Screen, StatusLine, ThemePicker, Wordmark, buttonClass } from "./screen";
 
 type CameraChoice = { id: string; name: string };
 
@@ -164,8 +164,8 @@ export function SettingsPanel({
             </p>
             <p className="mt-2 text-sm text-muted">
               {hasSavedKey ? "A key is already saved on this device." : "No key is saved on this device."}
-              {keyNote ? ` ${keyNote}` : ""}
             </p>
+            <StatusLine text={keyNote} className="text-sm text-ink" />
             <label className="mt-3 block text-sm text-ink" htmlFor="api-key">
               API key
             </label>

@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { GRAMMAR_CONTRAST, sentenceFor } from "../mirror/sentence.mjs";
-import { DRAFT_BADGE, PRACTICE_CARDS, cardsFor } from "./cards.mjs";
+import { DRAFT_BADGE, PRACTICE_CARDS, cardStartLine, cardsFor } from "./cards.mjs";
 import { contrastDrill } from "./contrast.mjs";
 import { coffeePair, facePair, sawFace } from "./pairs.mjs";
 
@@ -12,6 +12,16 @@ const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
 /** @param {string} line */
 const signs = (line) => line.replace(/[^A-Z ]/g, "");
+
+test("a card that starts is said with its line, and a draft is called a draft", () => {
+  for (const card of [...PRACTICE_CARDS, ...contrastDrill("EthSL")]) {
+    const line = cardStartLine(card);
+    assert.ok(line.endsWith(card.instruction), card.id);
+    assert.equal(line.startsWith("Draft card."), card.draft, card.id);
+    // An English voice cannot read Amharic.
+    if (card.draft) assert.doesNotMatch(line, /\p{Script=Ethiopic}/u, card.id);
+  }
+});
 
 test("a pair says same signs only when the signs are the same", () => {
   for (const row of GRAMMAR_CONTRAST) {

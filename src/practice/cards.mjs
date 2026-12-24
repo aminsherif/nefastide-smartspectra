@@ -22,7 +22,17 @@ export const ASL_NOTE = `${FACE_ONLY_NOTE} No signer has reviewed these cards ye
 const REVIEW = "awaiting signer review";
 export const DRAFT_BADGE = `Draft — ${REVIEW}`;
 /** What is ready and what is not, beside the headline of the public page. */
-export const SCOPE_NOTE = `ASL pairs are ready to practice now. EthSL cards are drafts ${REVIEW}.`;
+export const SCOPE_NOTE = "ASL pairs are ready to try now. EthSL cards are drafts. No signer has reviewed either yet.";
+
+/**
+ * What a screen reader hears when a card starts: which line, and which face.
+ * It is short, because the countdown is running. A draft is said in English and
+ * called a draft.
+ * @param {{ prompt: string, meaning: string, instruction: string, draft: boolean }} card
+ */
+export function cardStartLine(card) {
+  return card.draft ? `Draft card. ${card.meaning} ${card.instruction}` : `${card.prompt} ${card.instruction}`;
+}
 
 /**
  * Short grammar label for a practice target. Not a grade.

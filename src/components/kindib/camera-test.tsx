@@ -45,7 +45,7 @@ import { useSilenceWatch } from "./silence-watch";
 import { useAway } from "./use-away";
 import { useFocusHeading } from "./focus-heading";
 import { FacePortrait } from "./cup-scene";
-import { Wordmark, buttonClass } from "./screen";
+import { StatusLine, Wordmark, buttonClass } from "./screen";
 
 const USED = new Set<number>(USED_LANDMARKS);
 
@@ -1034,19 +1034,9 @@ export function CameraTestScreen({
               Save sample
             </button>
           </div>
-          {savedPath ? (
-            <p className="mt-2 break-all text-sm text-ink" role="status">
-              Saved: {savedPath}
-            </p>
-          ) : null}
-          {note ? (
-            <p className="mt-2 text-sm font-semibold text-ink" role="status">
-              {note}
-            </p>
-          ) : null}
-          {failure ? (
-            <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void back(onSettings)} />
-          ) : null}
+          <StatusLine text={savedPath ? `Saved: ${savedPath}` : ""} className="text-sm text-ink" />
+          <StatusLine text={note} />
+          <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void back(onSettings)} />
           <label className="mt-3 flex min-h-10 items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
@@ -1076,6 +1066,7 @@ export function CameraTestScreen({
               width={640}
               height={480}
               className="preview-canvas"
+              role="img"
               aria-label="Mirrored camera preview with face dots. Not a saved photo."
             />
             <div className="flex gap-4">

@@ -42,7 +42,7 @@ import { FacePortrait } from "./cup-scene";
 import { FaceGuide } from "./face-guide";
 import { useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
-import { Wordmark, SignalMeter, buttonClass } from "./screen";
+import { StatusLine, Wordmark, SignalMeter, buttonClass } from "./screen";
 import { fitCanvas } from "./fit-canvas";
 
 const MARKS = meterMarks();
@@ -765,19 +765,25 @@ export function SelfTestScreen({
   /** Between prompts no face is needed, and a message would move the buttons. */
   const away = missing.away?.id === "no-face" && (mode === "intro" || mode === "repeat") ? null : missing.away;
   const said =
-    mode === "calibrate" && running
-      ? prompt
-      : mode === "run"
-        ? paused
-          ? "Paused."
-          : cue === "Get ready"
-            ? `Next: ${instruction}`
-            : cue === "Now"
-              ? "Now."
-              : ""
-        : mode === "result" && report
-          ? `Result: ${report.summary}. Not scored: ${report.notScored}.`
-          : "";
+    busy && !running
+      ? "Opening the camera."
+      : mode === "calibrate" && running
+        ? prompt
+        : mode === "retry"
+          ? note
+          : mode === "repeat"
+            ? `${scoredCount} scored, ${repeatCount} not scored. You can repeat those once.`
+            : mode === "run"
+              ? paused
+                ? "Paused."
+                : cue === "Get ready"
+                  ? `Next: ${instruction}`
+                  : cue === "Now"
+                    ? "Now."
+                    : ""
+              : mode === "result" && report
+                ? `Result: ${report.summary}. Not scored: ${report.notScored}.`
+                : "";
 
   return (
     <main className="cup-page relative">
@@ -910,7 +916,7 @@ export function SelfTestScreen({
                 Median time to detection:{" "}
                 {report.medianDetectionMs == null ? "not measured" : `${(report.medianDetectionMs / 1000).toFixed(1)} s`}.
               </p>
-              {savedPath ? <p className="mt-2 break-all text-sm text-muted">{savedPath}</p> : null}
+              <StatusLine text={savedPath ? `Saved: ${savedPath}` : ""} className="text-sm text-muted" />
             </section>
           ) : null}
 
@@ -939,9 +945,7 @@ export function SelfTestScreen({
               </button>
             ) : null}
             {mode === "retry" ? (
-              <button type="button" className={buttonClass("primary")} onClick={resetCalibration}>
-                Try again
-              </button>
+              <NextButton onClick={resetCalibration}>Try again</NextButton>
             ) : null}
             {!running && !failure && !resuming ? (
               <button
@@ -962,10 +966,8 @@ export function SelfTestScreen({
           {failure && promptNo > 1 && unfinishedRef.current ? (
             <p className="mt-3 text-base font-semibold text-ink">Your answers are kept. The test goes on where it stopped.</p>
           ) : null}
-          {failure ? (
-            <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
-          ) : null}
-          {note && mode !== "retry" ? <p className="mt-2 text-sm font-semibold text-ink">{note}</p> : null}
+          <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
+          <StatusLine text={mode === "retry" ? "" : note} />
         </div>
         {running && mode !== "result" ? (
           <canvas
@@ -973,6 +975,7 @@ export function SelfTestScreen({
             width={640}
             height={480}
             className="preview-canvas"
+            role="img"
             aria-label="Mirrored camera preview. Not a saved photo."
           />
         ) : null}

@@ -3,7 +3,7 @@ import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { kindibWords } from "@/cups/flow.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, meterMarks, mirrorAfterCalibration, poseForPrompt } from "@/mirror/sentence.mjs";
-import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor, ruleLabel } from "@/practice/cards.mjs";
+import { ASL_NOTE, FACE_ONLY_NOTE, cardStartLine, cardsFor, ruleLabel } from "@/practice/cards.mjs";
 import { contrastDrill } from "@/practice/contrast.mjs";
 import { facePair, sawFace } from "@/practice/pairs.mjs";
 import { createCardPlace } from "@/practice/place.mjs";
@@ -35,7 +35,7 @@ import { FaceIcon, FacePortrait } from "./cup-scene";
 import { DraftMark, FacePair } from "./face-pair";
 import { useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
-import { SignalMeter, Wordmark, buttonClass } from "./screen";
+import { SignalMeter, StatusLine, Wordmark, buttonClass } from "./screen";
 import { fitCanvas } from "./fit-canvas";
 
 const ETHIOPIC_FONT =
@@ -703,17 +703,23 @@ export function PracticeScreen({
   const saw = card && mode === "result" && result ? sawFace(card.signal, result.kind, result.notScored === true) : null;
   // One polite line for each step. The countdown digits are only on the screen.
   const said =
-    mode === "calibrate"
-      ? running
-        ? prompt
-        : ""
-      : mode === "count"
-        ? `Get ready. ${card?.instruction ?? ""}`
-        : mode === "sign"
-          ? "Sign now."
-          : mode === "result" && result
-            ? [result.text, result.other, result.tip].filter(Boolean).join(" ")
-            : "";
+    busy && !running
+      ? "Opening the camera."
+      : mode === "calibrate"
+        ? running
+          ? prompt
+          : ""
+        : mode === "retry"
+          ? note
+          : mode === "pick"
+            ? "Choose a card."
+            : mode === "count" && card
+              ? cardStartLine(card)
+              : mode === "sign"
+                ? "Sign now."
+                : mode === "result" && result
+                  ? [result.text, result.other, result.tip].filter(Boolean).join(" ")
+                  : "";
 
   return (
     <main className="cup-page relative">
@@ -958,9 +964,7 @@ export function PracticeScreen({
               </button>
             ) : null}
             {mode === "retry" ? (
-              <button type="button" className={buttonClass("primary")} onClick={resetCalibration}>
-                Try again
-              </button>
+              <NextButton onClick={resetCalibration}>Try again</NextButton>
             ) : null}
             {!running && !failure && !resuming ? (
               <button type="button" className={buttonClass("primary")} onClick={() => void start()} disabled={busy}>
@@ -968,10 +972,8 @@ export function PracticeScreen({
               </button>
             ) : null}
           </div>
-          {failure ? (
-            <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
-          ) : null}
-          {note && mode !== "retry" ? <p className="mt-3 text-sm font-semibold text-ink">{note}</p> : null}
+          <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
+          <StatusLine text={mode === "retry" ? "" : note} />
         </div>
         {showPreview ? (
           <div className="lg:sticky lg:top-2">
@@ -980,6 +982,7 @@ export function PracticeScreen({
               width={640}
               height={480}
               className="preview-canvas"
+              role="img"
               aria-label="Mirrored camera preview. Not a saved photo."
             />
             {reused && mode === "pick" ? <p className="mt-2 text-sm text-muted">{REUSED_NOTE}</p> : null}

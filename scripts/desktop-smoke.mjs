@@ -127,8 +127,12 @@ async function run() {
   console.log("ok - the failed check was explained and saved");
 
   // The same window has to be able to open the camera again.
+  // The button is unavailable while the camera runs, so the keyboard has to be left somewhere useful.
+  await js(`[...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "Check again").focus()`);
   await click("Check again");
   await until("the second preview", () => js("document.querySelector('video')?.videoWidth > 0"), 40_000);
+  assert.equal(await js("document.activeElement.tagName"), "H1");
+  console.log("ok - the focus went to the title when its button became unavailable");
   console.log("ok - the camera started again without closing the app");
 
   // Three Cups makes its own sounds. Every sound device it opened has to be let go when the screen closes.

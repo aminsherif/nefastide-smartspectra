@@ -6,7 +6,7 @@ import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { readCanvasColors } from "@/design/themes.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
-import { ETHSL_NEUTRAL, GRAMMAR_CONTRAST, LOOKING_TEXT, announceLine, calibrationCue, calibrationSummary, grammarSignalForSentence, meterMarks, mirrorAfterCalibration, sentenceFor, poseForPrompt } from "@/mirror/sentence.mjs";
+import { ETHSL_NEUTRAL, GRAMMAR_CONTRAST, LOOKING_TEXT, announceLine, calibrationCue, calibrationSummary, grammarSignalForSentence, meterMarks, mirrorAfterCalibration, sentenceFor, poseForPrompt, spokenSentence } from "@/mirror/sentence.mjs";
 import { createRecentSentences } from "@/mirror/history.mjs";
 import { cardsFor } from "@/practice/cards.mjs";
 import { coffeePair, facePair } from "@/practice/pairs.mjs";
@@ -23,7 +23,9 @@ import { FaceGuide } from "./face-guide";
 import { DraftMark, FacePair } from "./face-pair";
 import type { FaceSaid } from "@/cups/story.mjs";
 import { useFocusHeading } from "./focus-heading";
-import { SignalMeter, Wordmark, buttonClass } from "./screen";
+import { NextButton } from "./next-button";
+import { SignalMeter, StatusLine, Wordmark, buttonClass } from "./screen";
+import { useCalm } from "./use-calm";
 import { fitCanvas } from "./fit-canvas";
 
 const USED = new Set<number>(USED_LANDMARKS);
@@ -52,6 +54,8 @@ type VideoFrame = {
   reset?: boolean;
   talking?: boolean;
 };
+
+const CLEARED_NOTE = "Recent sentences cleared.";
 
 export function LiveMirrorScreen({
   cameraId,
@@ -118,6 +122,7 @@ export function LiveMirrorScreen({
   const [recent, setRecent] = useState<RecentLine[]>([]);
   const [language, setLanguage] = useState<Deck>("ASL");
   const [cue, setCue] = useState("");
+  const calmCue = useCalm(cue, 1500);
   const [calLine, setCalLine] = useState("");
   const [amharic, setAmharic] = useState("");
   const [gloss, setGloss] = useState("");
@@ -326,7 +331,11 @@ export function LiveMirrorScreen({
     setMeters(output.meters);
     if (spoken.sentence) {
       const line = { text: spoken.text, amharic: spoken.amharic, gloss: spoken.gloss, draft: spoken.draft };
-      if (recentLines.push(line)) setRecent(recentLines.list());
+      if (recentLines.push(line)) {
+        setRecent(recentLines.list());
+        // So the next Clear is a change, and is heard again.
+        setNote((now) => (now === CLEARED_NOTE ? "" : now));
+      }
     }
     const next = announceLine(announcedRef.current, spoken.text, frame.tMs);
     if (next.speak && !recovered) {
@@ -625,6 +634,7 @@ export function LiveMirrorScreen({
   const lastFace = recent.map((item) => grammarSignalForSentence(item.text)).find((name) => name && name !== "neutral");
   const pairFace = (seen && seen !== "neutral" ? seen : (lastFace ?? "up")) as FaceSaid;
   const draftCard = language === "EthSL" && amharic ? cardsFor("EthSL").find((item) => item.prompt === amharic) : undefined;
+  const announcedDraft = cardsFor("EthSL").find((item) => announced === `${item.prompt} ${item.meaning}`);
   const calibrating = mode === "calibrate" && running && !away;
 
   return (
@@ -652,17 +662,24 @@ export function LiveMirrorScreen({
         </div>
       </header>
       <p className="sr-only" aria-live="polite">
-        {announced}
+        {announcedDraft ? (
+          <>
+            Draft. <span lang="am">{announcedDraft.prompt}</span> {announcedDraft.meaning}
+          </>
+        ) : (
+          spokenSentence(announced)
+        )}
       </p>
       <p className="sr-only" aria-live="polite">
-        {calibrating ? prompt : ""}
+        {busy && !running ? "Opening the camera." : calibrating ? prompt : mode === "retry" && running ? note : ""}
       </p>
       {!running && !failure ? (
         <div className="mt-2.5">
           <FaceGuide title="One idea, five faces" note="Press Start, copy a face, and watch the sentence change." lines={LINES} />
         </div>
       ) : null}
-      <div className={running || failure ? "practice-grid" : "hidden"}>
+      <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
+      <div className={running ? "practice-grid" : "hidden"}>
         <div className="min-w-0">
           {running ? (
             <div className="flex" role="group" aria-label="Sentence language">
@@ -729,11 +746,8 @@ export function LiveMirrorScreen({
               <p className="text-xs text-muted">The diamond is your mark.</p>
             </div>
           ) : null}
-          {failure ? (
-            <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
-          ) : null}
         </div>
-        <div className={failure ? "hidden" : "min-w-0"}>
+        <div className="min-w-0">
           <div className="relative">
             <video
               ref={videoRef}
@@ -748,6 +762,7 @@ export function LiveMirrorScreen({
               width={640}
               height={480}
               className="preview-canvas"
+              role="img"
               aria-label={
                 showDots
                   ? showNumbers
@@ -770,11 +785,9 @@ export function LiveMirrorScreen({
               {hintOn ? "Turn the voice hint off" : "Turn the voice hint on"}
             </button>
           </div>
-          {(mode === "calibrate" || mode === "live") && cue && !away ? (
-            <p className="text-sm font-semibold text-ink" role="status">
-              {cue}
-            </p>
-          ) : null}
+          <p className="text-sm font-semibold text-ink" role="status">
+            {(mode === "calibrate" || mode === "live") && !away ? calmCue : ""}
+          </p>
           {talking && hintOn ? (
             <p className="mt-1 text-sm font-semibold text-ink">Voice off: try it with your face only.</p>
           ) : null}
@@ -787,6 +800,7 @@ export function LiveMirrorScreen({
                   className="text-link"
                   onClick={() => {
                     clearRecent();
+                    setNote(CLEARED_NOTE);
                     // This button goes away with the list, so the focus waits on the title.
                     headingRef.current?.focus({ preventScroll: true });
                   }}
@@ -823,9 +837,7 @@ export function LiveMirrorScreen({
           </button>
         ) : null}
         {mode === "retry" && running ? (
-          <button type="button" className={buttonClass("primary")} onClick={recalibrate}>
-            Try again
-          </button>
+          <NextButton onClick={recalibrate}>Try again</NextButton>
         ) : null}
         {running && mode === "live" ? (
           <>
@@ -849,7 +861,7 @@ export function LiveMirrorScreen({
       {recording ? (
         <p className="mt-2 text-sm text-ink">Recording points only ({Math.floor(recordMs / 1000)} s). No video. Judge mode will label it Recorded.</p>
       ) : null}
-      {note && (mode === "live" || !running) ? <p className="mt-2 break-all text-sm font-semibold text-ink">{note}</p> : null}
+      <StatusLine text={mode === "live" || !running ? note : ""} />
       {mode === "live" && running && (reused || calLine) ? (
         <p className="mt-2 text-sm text-muted">{reused ? REUSED_NOTE : calLine}</p>
       ) : null}

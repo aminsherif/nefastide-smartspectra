@@ -44,6 +44,15 @@ export function Wordmark() {
   );
 }
 
+/** A short result, such as a saved file. The region is always on the page, so a screen reader hears it fill. */
+export function StatusLine({ text, className = "text-sm font-semibold text-ink" }: { text: string; className?: string }) {
+  return (
+    <p role="status" className={`break-all [&:not(:empty)]:mt-2 ${className}`}>
+      {text}
+    </p>
+  );
+}
+
 export function Kbd({ children }: { children: ReactNode }) {
   return (
     <kbd className="border-b border-current px-0.5 font-sans text-[11px] font-medium text-muted">

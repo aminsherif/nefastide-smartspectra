@@ -11,7 +11,7 @@ import {
 } from "@/judge/play.mjs";
 import sampleDataUrl from "@/judge/sample-data.json?url";
 import { MAX_SAMPLE_BYTES, REPO_URL, loadSample, profileSummary, sampleFileName, sampleOrigin, toSavedSample } from "@/judge/sample.mjs";
-import { GRAMMAR_CONTRAST, grammarSignalForSentence, meterMarks } from "@/mirror/sentence.mjs";
+import { GRAMMAR_CONTRAST, grammarSignalForSentence, meterMarks, spokenSentence } from "@/mirror/sentence.mjs";
 import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor } from "@/practice/cards.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { DraftMark } from "./face-pair";
@@ -19,9 +19,12 @@ import { useFocusHeading } from "./focus-heading";
 import { readThemePref, writeThemePref, type ThemeId } from "./prefs";
 import { SignalMeter, ThemePicker, Wordmark, buttonClass } from "./screen";
 import { SignalChart } from "./signal-chart";
+import { useCalm } from "./use-calm";
 import { applyTheme, readCanvasColors } from "@/design/themes.mjs";
 
 const MARKS = meterMarks();
+const LOADING_LINE = "Loading the sample.";
+const EMPTY_LINE = "Nothing to play.";
 const USED = new Set<number>(USED_LANDMARKS);
 
 type Chart = ReturnType<typeof shapeSignalChart>;
@@ -371,6 +374,8 @@ export function JudgeScreen({
   const [playing, setPlaying] = useState(false);
   const [showNumbers, setShowNumbers] = useState(false);
   const [liveLine, setLiveLine] = useState("");
+  /** Dragging the timeline runs through many sentences. Only where it stops needs saying. */
+  const calmLine = useCalm(liveLine, 1500);
   const [speed, setSpeed] = useState<(typeof PLAYBACK_SPEEDS)[number]>(1);
   const [helpOpen, setHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
@@ -451,7 +456,8 @@ export function JudgeScreen({
     if (helpOpen) helpCloseRef.current?.focus();
   }, [helpOpen]);
 
-  useEffect(() => {
+  // Before the title would take the focus that the closed dialog had.
+  useLayoutEffect(() => {
     if (wasHelpOpenRef.current && !helpOpen) helpButtonRef.current?.focus();
     wasHelpOpenRef.current = helpOpen;
   }, [helpOpen]);
@@ -666,12 +672,14 @@ export function JudgeScreen({
   }
 
   const headingRef = useFocusHeading();
-  const hero = view?.hero || "Nothing to play.";
+  const hero = view?.hero || (builtin && builtinPhase === "loading" ? LOADING_LINE : EMPTY_LINE);
   const sectionId = view?.sectionId ?? "";
   const sectionTitle = section?.title ?? "";
   useEffect(() => {
     const sectionName = sectionTitle ? `${sectionIndex + 1}. ${sectionTitle}` : "";
-    const next = [sectionName, hero].filter(Boolean).join(". ");
+    // With no sample, the loading or error line below says so.
+    const empty = hero === LOADING_LINE || hero === EMPTY_LINE;
+    const next = empty ? "" : [sectionName, spokenSentence(hero)].filter(Boolean).join(". ");
     setLiveLine((current) => (current === next ? current : next));
   }, [sectionId, hero, sectionTitle, sectionIndex]);
   const faceOn = Boolean(view?.points.some((point) => point));
@@ -717,7 +725,7 @@ export function JudgeScreen({
         {showStartCue ? "Press Play to watch the sentence change." : hero}
       </h1>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {liveLine}
+        {calmLine}
       </p>
       {showStartCue || (view?.why && view.why !== hero) ? (
         <p className="mt-1 max-w-4xl text-sm leading-tight text-ink">
@@ -730,6 +738,7 @@ export function JudgeScreen({
             ref={canvasRef}
             width={640}
             height={480}
+            role="img"
             className="mx-auto aspect-[4/3] w-full max-w-[300px] lg:h-[250px] lg:w-auto lg:max-w-none"
             aria-label={
               faceOn
@@ -827,9 +836,11 @@ export function JudgeScreen({
           value={Math.min(Math.max(duration, 1), Math.max(0, Math.round(view?.tMs ?? 0)))}
           aria-label="Sample timeline"
           aria-valuetext={
-            section
-              ? `${clock(view?.tMs ?? 0)} of ${clock(duration)}, ${sectionIndex + 1}. ${section.title}`
-              : `${clock(view?.tMs ?? 0)} of ${clock(duration)}`
+            section && playing
+              ? `${sectionIndex + 1}. ${section.title}`
+              : section
+                ? `${clock(view?.tMs ?? 0)} of ${clock(duration)}, ${sectionIndex + 1}. ${section.title}`
+                : `${clock(view?.tMs ?? 0)} of ${clock(duration)}`
           }
           onPointerDown={(event) => {
             seekingRef.current = true;
@@ -859,7 +870,6 @@ export function JudgeScreen({
             type="button"
             className={utilClass(showNumbers)}
             onClick={() => setShowNumbers((value) => !value)}
-            aria-pressed={showNumbers}
           >
             {showNumbers ? "Hide numbers" : "Show numbers"}
           </button>

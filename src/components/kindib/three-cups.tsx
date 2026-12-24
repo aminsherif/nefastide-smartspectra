@@ -19,7 +19,7 @@ import { useFocusHeading } from "./focus-heading";
 import { SoundCaption, SoundSwitch } from "./sound-switch";
 import { useTableSound } from "./use-table-sound";
 import { NextButton } from "./next-button";
-import { Wordmark, buttonClass, noStraySelection } from "./screen";
+import { StatusLine, Wordmark, buttonClass, noStraySelection } from "./screen";
 import { useSilenceWatch } from "./silence-watch";
 import { TableMeter } from "./table-meter";
 
@@ -767,21 +767,22 @@ export function ThreeCupsScreen({
               {cueText}
             </p>
           ) : null}
-          <div aria-live="polite" className={wall ? "hidden" : undefined}>
-            {mode === "reply" && reaction ? <GuestReply story={story} reaction={reaction} /> : null}
-            {mode === "reply" && reaction ? <SameSigns story={story} /> : null}
-            {mode === "reply" && !reaction ? (
+          {/* The region stays, so an answer that comes back after a restart is heard too. */}
+          <div aria-live="polite">
+            {mode === "reply" && !wall && reaction ? <GuestReply story={story} reaction={reaction} /> : null}
+            {mode === "reply" && !wall && reaction ? <SameSigns story={story} /> : null}
+            {mode === "reply" && !wall && !reaction ? (
               <>
                 <p className="cup-quote">Your guest could not see your face.</p>
                 <p className="mt-2 text-sm text-muted">{unseen}</p>
               </>
             ) : null}
-            {mode === "over" ? <CupEnding story={story} /> : null}
+            {mode === "over" && !wall ? <CupEnding story={story} /> : null}
           </div>
         </div>
         <SoundCaption text={caption} />
         <div className={running && mode !== "over" ? "cup-camera" : "hidden"}>
-          <canvas ref={canvasRef} width={640} height={480} aria-label="Mirrored camera preview. Not a saved photo." />
+          <canvas ref={canvasRef} width={640} height={480} role="img" aria-label="Mirrored camera preview. Not a saved photo." />
           <p className={mode === "sign" ? "cup-sees cup-sees-live" : "cup-sees"}>
             {(away ? "You" : blockText) ||
               (mode === "sign" ? (
@@ -800,7 +801,7 @@ export function ThreeCupsScreen({
       </p>
       {/* The countdown is spoken as two short lines, so it is done before the signing starts. */}
       <p className="sr-only" aria-live="polite">
-        {mode === "calibrate" ? prompt : mode === "count" ? "Get ready." : mode === "sign" ? "Sign now." : ""}
+        {mode === "calibrate" ? prompt : mode === "retry" ? note : mode === "count" ? "Get ready." : mode === "sign" ? "Sign now." : ""}
       </p>
       {running && !story.over && mode !== "calibrate" && mode !== "retry" ? (
         <TableMeter cup={cup} meters={meters} seen={faceHere} />
@@ -850,7 +851,6 @@ export function ThreeCupsScreen({
           <button
             type="button"
             className={buttonClass("secondary")}
-            aria-pressed={shows !== null}
             onClick={() => setShows(shows ? null : cup.wants)}
           >
             {shows ? "Stop showing" : "Show me the face"}
@@ -898,7 +898,7 @@ export function ThreeCupsScreen({
             <p className="mt-2 text-sm text-muted">This run is not saved. It stays here until you press Start over or close the app.</p>
           ) : null}
       </div>
-      {note && mode !== "retry" ? <p className="mt-3 text-sm text-accent">{note}</p> : null}
+      <StatusLine text={mode === "retry" ? "" : note} className="text-sm text-accent" />
 
       <CupNote>Esc goes home and turns the camera off.</CupNote>
     </main>

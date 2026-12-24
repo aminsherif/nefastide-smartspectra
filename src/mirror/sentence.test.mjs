@@ -19,9 +19,19 @@ import {
   calibrationSummary,
   mirrorAfterCalibration,
   sentenceFor,
+  spokenSentence,
 } from "./sentence.mjs";
 
 const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
+
+test("the statement and the question can be told apart without hearing the question mark", () => {
+  const plain = (/** @type {string} */ text) => spokenSentence(text).replace(/[?.!,]/g, "");
+  const all = [NEUTRAL_SENTENCE, UP_SENTENCE, LOWERED_SENTENCE, SHAKE_SENTENCE, NOD_SENTENCE];
+  assert.equal(new Set(all.map(plain)).size, 5);
+  assert.equal(spokenSentence(NEUTRAL_SENTENCE), "Neutral, statement. YOU LIKE COFFEE.");
+  assert.equal(spokenSentence(UP_SENTENCE), "Brows up, yes/no question. YOU LIKE COFFEE?");
+  assert.equal(spokenSentence(LOOKING_TEXT), LOOKING_TEXT);
+});
 
 test("each face state maps to one exact sentence", () => {
   assert.equal(sentenceFor("neutral", 0, null).sentence, NEUTRAL_SENTENCE);

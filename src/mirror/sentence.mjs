@@ -73,6 +73,17 @@ export function grammarSignalForSentence(sentence) {
   return row ? row.signal : "";
 }
 
+/**
+ * The sentence for a screen reader. Two of them differ only in a question mark,
+ * which many screen readers skip, so the face and its meaning are said first.
+ * @param {string} text
+ */
+export function spokenSentence(text) {
+  const row = GRAMMAR_CONTRAST.find((item) => item.sentence === text);
+  if (!row) return text;
+  return `${row.face}, ${row.meaning || "statement"}. ${text}`;
+}
+
 /** Marks on the 0 to 1 meters. Brow marks sit on each person's own range. */
 export function meterMarks() {
   return {

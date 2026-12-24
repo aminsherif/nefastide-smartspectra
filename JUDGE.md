@@ -41,6 +41,26 @@ It reads the face only. No real camera result, accuracy number, or signer review
 - Every Ethiopian Sign Language card says **Draft — awaiting signer review**.
 - It has not been tested on a real webcam, a real face, or a screen reader. On Windows it has only been opened by GitHub, with a fake webcam.
 
+## Screen reader check, still to do
+
+The wiring was checked in Chromium with generated landmarks and an automated checker (axe-core). That shows what the page offers a screen reader. It does not show what one says, or if it is pleasant to use. Nobody has done this check with NVDA or Narrator yet:
+
+- [ ] **Three Cups.** After each line the guest's answer is read once, and says if coffee was poured. The next button is easy to find.
+- [ ] **Calibration.** Neutral, brows up, and brows lowered are each heard in time to do them, 2.5 seconds each.
+- [ ] **Lost face.** Close the shutter. "Kindib can't see your face." is read once, and so is the return.
+- [ ] **Restart Camera and Clear.** Both are confirmed, and the reader does not go back to the top of the page without saying where it is.
+- [ ] **Live mirror.** While you change faces, the new sentences are useful and not a stream of talk.
+- [ ] **Replay.** During Play and while dragging the timeline, the reader keeps up.
+- [ ] **Amharic.** The EthSL sentences are marked as Amharic. Check that an Amharic voice reads them, and what happens without one.
+- [ ] **Keys.** The one-key shortcuts (such as C, L, P, T, J, 3) do not clash with the reader's own keys.
+
+Known gaps:
+
+- The one-key shortcuts cannot be turned off.
+- The guest's blink and the steam stop only with the system's reduced motion setting.
+- The sound captions are hidden from screen readers on purpose, because the guest's answer already says if coffee was poured.
+- Saving the cloth gives no message on the page.
+
 ## Demo video script, 81 seconds
 
 Calibrate before you record. Start on the Three Cups screen with the first line up, the camera on, and **LIVE** in the header. Each line takes 6 seconds from the press: a 2 second countdown, then 4 seconds of signing. The times below come from those numbers and have not been rehearsed.
