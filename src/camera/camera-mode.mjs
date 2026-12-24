@@ -15,14 +15,14 @@
 export const GOOD_RATE = 27;
 
 /** Automatic exposure and white balance need about a second to settle. */
-export const SETTLE_RATE_MS = 1_200;
-export const MEASURE_RATE_MS = 1_000;
+const SETTLE_RATE_MS = 1_200;
+const MEASURE_RATE_MS = 1_000;
 
 /** Exposure time is in units of 100 microseconds. 312 is about 1/32 second. */
 export const FRAME_SAFE_EXPOSURE = 312;
 
 /** Waits between tries when another app still holds the camera. */
-export const BUSY_WAITS_MS = Object.freeze([500, 1_500]);
+const BUSY_WAITS_MS = Object.freeze([500, 1_500]);
 
 /**
  * @typedef {{ id: string, width: number, height: number, minFrameRate?: number }} CameraMode

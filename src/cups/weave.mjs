@@ -18,7 +18,7 @@ export const PANEL_COLUMNS = 60;
 /** Rows are mirrored around the middle one, like the border on a shawl. */
 export const CLOTH_ROWS = 17;
 /** A short gap between two camera frames keeps the last stitch. A longer one leaves bare thread. */
-export const MAX_THREAD_GAP_MS = 250;
+const MAX_THREAD_GAP_MS = 250;
 
 const MIDDLE = (CLOTH_ROWS - 1) / 2;
 

@@ -11,18 +11,18 @@ export const TEST_MS = 180_000;
 export const PROMPT_MS = 8_000;
 
 /** Samples before this point in a prompt are ignored. */
-export const SETTLE_MS = 2_000;
+const SETTLE_MS = 2_000;
 
 /** Frames in the first 2 seconds are left out of the frame-rate numbers. */
 export const FPS_WARMUP_MS = 2_000;
 
 /** Lowest frame rate uses full windows of this length after the warm-up. */
-export const FPS_WINDOW_MS = 1_000;
+const FPS_WINDOW_MS = 1_000;
 
 export const MIN_AVERAGE_FPS = 25;
 export const MIN_BROW_RAISE_PCT = 15;
 export const MIN_BROW_LOWER_PCT = 5;
-export const MIN_FACE_READINGS = 15;
+const MIN_FACE_READINGS = 15;
 
 export const FPS_DEFINITION =
   "Average camera frame rate is (camera frames − 1) ÷ seconds after the first 2 seconds. Lowest camera frame rate is the smallest number of frames in any full 1 second window after that warm-up. Face readings per second use landmark entries the same way and do not decide pass or fail.";

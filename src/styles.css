@@ -26,7 +26,6 @@
   --radius-2xl: 4px;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-serif: "Gabarito Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 :root,
@@ -152,29 +151,21 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
+  /* Counts, clocks, and scores keep their width while they change. */
+  font-variant-numeric: tabular-nums;
 }
 
 html {
   scrollbar-gutter: stable;
 }
 
+/* Headings are Gabarito in one weight per level. Everything else is the system font. */
 h1,
-.hero,
+h2,
 .instruction {
   font-family: var(--font-serif);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-.hero,
-.instruction {
   font-weight: 700;
-}
-
-.tabular,
-[role="meter"],
-table {
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 :focus-visible {
@@ -188,19 +179,6 @@ h1[tabindex="-1"]:focus-visible {
   box-shadow: inset 3px 0 0 var(--color-accent);
   padding-left: 0.6rem;
   border-radius: 2px;
-}
-
-.screen-tight {
-  min-height: 100dvh;
-  overflow-y: auto;
-}
-
-@media (min-width: 1024px) and (min-height: 760px) {
-  .screen-tight {
-    height: 100dvh;
-    max-height: 100dvh;
-    overflow: hidden;
-  }
 }
 
 .deck-choice:focus-visible {
@@ -221,12 +199,6 @@ h1[tabindex="-1"]:focus-visible {
   font-size: 1.15rem;
   font-weight: 700;
   line-height: 1;
-}
-
-.hero {
-  font-size: clamp(2.4rem, 5vw, 4rem);
-  line-height: 1.05;
-  color: var(--ink);
 }
 
 .instruction {
@@ -530,7 +502,7 @@ input[type="checkbox"] {
   color: var(--ink);
   font-family: var(--font-serif);
   font-size: 1.6rem;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.12;
 }
 
@@ -554,7 +526,6 @@ input[type="checkbox"] {
   color: var(--ink);
   font-family: var(--font-serif);
   font-size: 2.1rem;
-  font-variant-numeric: tabular-nums;
   font-weight: 800;
   line-height: 1;
 }
@@ -705,6 +676,27 @@ input[type="checkbox"] {
   text-underline-offset: 4px;
 }
 
+/* Buttons that belong together stay on one line, on a phone too. */
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.face-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.face-choices {
+  display: flex;
+  gap: 0.5rem;
+}
+
 /* The five faces to pick from. */
 .face-choice {
   display: inline-flex;
@@ -715,6 +707,7 @@ input[type="checkbox"] {
   padding: 0.5rem 0.9rem 0.5rem 0.6rem;
   color: var(--ink);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .face-choice:hover {
@@ -734,6 +727,27 @@ input[type="checkbox"] {
 }
 
 @media (max-width: 860px) {
+  .face-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .face-choices {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+
+  .face-choice {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.25rem;
+    padding: 0.5rem 0.1rem;
+    font-size: 0.8rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
   .cup-stage {
     display: flex;
     flex-direction: column;
@@ -1058,6 +1072,18 @@ input[type="checkbox"] {
 
   to {
     transform: scaleY(1.06) skewX(5deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .action-row {
+    gap: 0.3rem;
+  }
+
+  .action-row > * {
+    min-height: 44px;
+    padding-inline: 0.35rem;
+    font-size: 0.8125rem;
   }
 }
 

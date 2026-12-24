@@ -5,7 +5,7 @@
  * waits for every session to close before it quits.
  */
 
-export const CLOSE_LIMIT_MS = 4000;
+const CLOSE_LIMIT_MS = 4000;
 
 /**
  * @typedef {{ start: (...args: any[]) => any, destroy: () => any }} Session

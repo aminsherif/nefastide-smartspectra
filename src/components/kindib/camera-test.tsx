@@ -960,8 +960,8 @@ export function CameraTestScreen({
         <div className="flex min-h-0 flex-col">
           <div className="mt-2 rounded-xl border border-line-subtle bg-panel p-4">
             <div className="flex items-baseline justify-between gap-3">
-              <p className="text-2xl leading-tight text-ink">{promptText}</p>
-              <p className="text-2xl text-accent tabular">{phase === "connect" ? "" : clock(leftMs)}</p>
+              <p className="font-serif text-2xl font-bold leading-tight text-ink">{promptText}</p>
+              <p className="font-serif text-2xl font-bold text-accent">{phase === "connect" ? "" : clock(leftMs)}</p>
             </div>
             {!running && !result ? (
               <p className="mt-1 text-sm leading-snug text-muted">
@@ -977,7 +977,7 @@ export function CameraTestScreen({
             {phase === "test" && settle ? (
               <p className="mt-1 text-xs text-muted">Settle, then hold. Samples start after that.</p>
             ) : null}
-            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-sm leading-tight text-muted tabular [&>p]:text-balance">
+            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-sm leading-tight text-muted [&>p]:text-balance">
               <p>Average frame rate: {liveFps}</p>
               <p>Lowest frame rate: {liveLow}</p>
               <p>Face readings: {liveFaceRate}</p>
@@ -1059,7 +1059,7 @@ export function CameraTestScreen({
       <p className="sr-only" aria-live="polite">
         {spoken}
       </p>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:flex">
         {failure ? null : (
           <button
             type="button"

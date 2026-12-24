@@ -90,7 +90,7 @@ export function ThreeCupsPreview({
             Three Cups
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="action-row">
           <SoundSwitch soundOn={soundOn} onToggle={toggle} />
           <button type="button" className={buttonClass("secondary")} onClick={onBack}>
             {backLabel}
@@ -99,7 +99,7 @@ export function ThreeCupsPreview({
       </header>
       <section className={`cup-stage cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
         <CupScene story={story} mood={mood} pouring={!story.over && said === cup.wants} cloth={cloth} />
-        <div className={reaction ? "cup-bubble cup-bubble-says" : "cup-bubble"} aria-live="polite">
+        <div className="cup-bubble" aria-live="polite">
           {story.over ? <CupEnding story={story} /> : null}
           {!story.over && !reaction ? <CupHeading story={story} /> : null}
           {!story.over && reaction ? <GuestReply story={story} reaction={reaction} /> : null}
@@ -127,8 +127,8 @@ export function ThreeCupsPreview({
           <p className="text-lg font-semibold leading-snug text-ink">
             {reaction ? reaction.why : `You sign ${cup.line}. What does your face do?`}
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Pick a face">
+          <div className="face-row">
+            <div className="face-choices" role="group" aria-label="Pick a face">
               {FACES.map((face) => (
                 <button
                   key={face}
@@ -142,19 +142,15 @@ export function ThreeCupsPreview({
                 </button>
               ))}
             </div>
-            <button type="button" className={`${buttonClass(served ? "primary" : "ghost")} min-h-[50px] sm:ml-auto`} onClick={goOn}>
+            <button type="button" className={`${buttonClass(served ? "primary" : "ghost")} min-h-[50px]`} onClick={goOn}>
               {!served ? "Skip this cup" : story.index === 2 ? "Finish" : "Next cup"}
             </button>
           </div>
         </div>
       )}
-      <div className="mt-6">
-        <p className="text-sm text-ink">
-          <strong className="font-semibold">No camera here.</strong> You pick the face with a button. In the desktop app, the camera reads
-          your real face.
-        </p>
-        <CupNote />
-      </div>
+      <CupNote>
+        <strong className="font-semibold text-ink">No camera here: you pick the face.</strong>
+      </CupNote>
     </main>
   );
 }

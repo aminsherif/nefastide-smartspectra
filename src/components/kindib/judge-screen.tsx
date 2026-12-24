@@ -21,7 +21,6 @@ import { SignalChart } from "./signal-chart";
 import { applyTheme, readCanvasColors } from "@/design/themes.mjs";
 
 const REPO_URL = "https://github.com/aminsherif/nefastide-smartspectra";
-const INTRO = "Eyebrows and head movement change what a sentence means.";
 const MARKS = meterMarks();
 const USED = new Set<number>(USED_LANDMARKS);
 
@@ -65,14 +64,14 @@ function toolClass(active = false) {
   const base = "whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium max-sm:min-h-10 max-sm:flex-1";
   return active
     ? `${base} border border-accent bg-accent text-accent-ink`
-    : `${base} border border-transparent text-ink hover:bg-raised`;
+    : `${base} border border-line text-ink hover:bg-raised`;
 }
 
 function utilClass(active = false) {
-  const base = "whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-medium max-sm:min-h-10";
+  const base = "whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium max-sm:min-h-10 max-sm:px-0";
   return active
     ? `${base} border-accent bg-accent text-accent-ink`
-    : `${base} border-line bg-panel text-ink hover:bg-raised`;
+    : `${base} border-transparent text-ink underline underline-offset-4 hover:bg-raised`;
 }
 
 function speedLabel(rate: number) {
@@ -245,13 +244,13 @@ function GrammarContrast({ sentence }: { sentence: string }) {
   const eth = cardsFor("EthSL");
   const rowClass = (current: boolean) =>
     current
-      ? "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 border-l-2 border-accent bg-raised px-2.5 py-0.5 text-xs leading-snug"
-      : "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 px-2.5 py-0.5 text-xs leading-snug";
+      ? "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 bg-raised px-2 py-1 text-xs leading-snug"
+      : "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 px-2 py-1 text-xs leading-snug";
   return (
-    <section className="mt-1 min-w-0" aria-labelledby="grammar-contrast-title">
+    <section className="mt-3 min-w-0" aria-labelledby="grammar-contrast-title">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-          <h2 id="grammar-contrast-title" className="text-sm font-semibold text-ink">
+          <h2 id="grammar-contrast-title" className="text-base text-ink">
             How the face changes the sentence
           </h2>
           {language === "EthSL" ? (
@@ -259,7 +258,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
           ) : null}
         </div>
         <div
-          className="inline-flex gap-0.5 rounded-lg border border-line bg-panel p-0.5"
+          className="flex gap-1"
           role="group"
           aria-label="Grammar language"
         >
@@ -281,7 +280,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
         </div>
       </div>
       {language === "ASL" ? (
-        <ul className="mt-1 divide-y divide-line-subtle overflow-hidden rounded-lg border border-line-subtle bg-panel">
+        <ul className="mt-1 divide-y divide-line-subtle">
           {GRAMMAR_CONTRAST.map((row) => {
             const current = row.signal === active;
             return (
@@ -296,7 +295,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
           })}
         </ul>
       ) : (
-        <ul className="mt-1 divide-y divide-line-subtle overflow-hidden rounded-lg border border-line-subtle bg-panel">
+        <ul className="mt-1 divide-y divide-line-subtle">
             {eth.map((card) => {
               const current = card.signal === active;
               const face = SIGNAL_FACE[card.signal] ?? card.signal;
@@ -682,16 +681,16 @@ export function JudgeScreen({
   const showStartCue = builtin && !playing && index === 0 && views.length > 0;
   const heroClass =
     hero.length > 48
-      ? "text-lg leading-tight text-ink"
-      : "text-xl leading-tight text-ink lg:text-2xl";
+      ? "text-xl leading-tight text-ink"
+      : "text-2xl leading-tight text-ink lg:text-3xl";
 
   return (
-    <main className="mx-auto flex w-full max-w-[1280px] flex-col px-3 py-1.5 sm:px-4">
+    <main className="mx-auto flex w-full max-w-[1200px] flex-col px-5 py-2.5">
       <div inert={helpOpen} className="flex flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b border-line-subtle bg-panel px-3 py-1.5">
-        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto">
           <Wordmark />
-          <span className="rounded-md border border-line-subtle bg-raised px-2 py-1 text-xs font-semibold tracking-wide text-ink">
+          <span className="whitespace-nowrap text-xs font-semibold text-accent">
             {label}
           </span>
           {onBack ? (
@@ -700,7 +699,7 @@ export function JudgeScreen({
             </button>
           ) : null}
         </div>
-        <div className="flex w-full min-w-0 items-center justify-end gap-2 sm:ml-auto sm:w-auto">
+        <div className="flex w-full min-w-0 items-center justify-between gap-5 sm:ml-auto sm:w-auto">
           {onBack ? (
             <button type="button" className={`${buttonClass("secondary")} hidden sm:inline-flex`} onClick={onBack}>
               Back
@@ -711,11 +710,10 @@ export function JudgeScreen({
               Three Cups
             </button>
           ) : null}
-          <ThemePicker value={shownTheme} onChange={chooseTheme} compact />
+          <ThemePicker value={shownTheme} onChange={chooseTheme} />
         </div>
       </header>
-      <p className="mt-1 max-w-4xl text-xs leading-snug text-muted">{INTRO}</p>
-      <h1 ref={headingRef} tabIndex={-1} className={`mt-1 ${heroClass}`}>
+      <h1 ref={headingRef} tabIndex={-1} className={`mt-3 ${heroClass}`}>
         {hero}
       </h1>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -724,13 +722,13 @@ export function JudgeScreen({
       {view?.why && view.why !== hero ? (
         <p className="mt-1 max-w-4xl text-sm leading-tight text-ink">{view.why}</p>
       ) : null}
-      <div className="mt-1 grid grid-cols-1 items-start gap-2 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div className="mt-3 grid grid-cols-1 items-start gap-x-8 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
         <div>
           <canvas
             ref={canvasRef}
             width={640}
             height={480}
-            className="mx-auto aspect-[4/3] w-full max-w-[360px] rounded-xl border border-line-subtle bg-panel lg:h-[164px] lg:w-auto"
+            className="mx-auto aspect-[4/3] w-full max-w-[300px] lg:h-[250px] lg:w-auto lg:max-w-none"
             aria-label={
               faceOn
                 ? showNumbers
@@ -739,7 +737,6 @@ export function JudgeScreen({
                 : "No face"
             }
           />
-          <p className="mt-1 text-center text-xs text-muted">Drawn from the face points Kindib uses.</p>
         </div>
         <div className="min-w-0">
           {view ? <Meters meters={view.meters} /> : null}
@@ -751,23 +748,23 @@ export function JudgeScreen({
           <GrammarContrast sentence={hero} />
         </div>
       </div>
-      <div className="mt-1">
+      <div className="mt-3">
         <div className="flex items-baseline justify-between gap-3 text-sm text-ink">
           <p>
             {section ? `${sectionIndex + 1}. ${section.title}` : "Judge mode"}
+            <span className="ml-3 text-xs text-muted max-sm:ml-0 max-sm:block">
+              {frameCount} frames · {profileNote}
+            </span>
           </p>
-          <p>
+          <p className="whitespace-nowrap">
             {clock(view?.tMs ?? 0)} of {clock(duration)}
           </p>
         </div>
         {showStartCue ? (
           <p className="text-sm text-accent">Press Play to watch the sentence change.</p>
         ) : null}
-        <p className="text-xs leading-tight text-muted">
-          {clock(duration)} · {frameCount} frames · {profileNote}
-        </p>
         <div
-          className="relative mt-1 h-1.5 w-full overflow-hidden rounded-full bg-track"
+          className="relative mt-1 h-1.5 w-full overflow-hidden bg-track"
           aria-hidden="true"
         >
           {sections.map((item, number) => {
@@ -824,8 +821,8 @@ export function JudgeScreen({
           onChange={(event) => seekTo(Number(event.target.value))}
         />
       </div>
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex max-sm:w-full flex-wrap items-center gap-1 rounded-lg border border-line bg-panel p-1" role="group" aria-label="Playback">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1 max-sm:w-full" role="group" aria-label="Playback">
           <button type="button" className={toolClass(playing)} onClick={() => setPlaying((value) => !value)}>
             {playing ? "Pause" : "Play"}
           </button>
@@ -843,7 +840,7 @@ export function JudgeScreen({
             Step
           </button>
         </div>
-        <div className="flex max-sm:w-full flex-wrap items-center gap-1 rounded-lg border border-line bg-panel p-1" role="group" aria-label="Playback speed">
+        <div className="flex items-center gap-1 max-sm:w-full" role="group" aria-label="Playback speed">
           {PLAYBACK_SPEEDS.map((rate) => (
             <button
               key={rate}
@@ -856,7 +853,7 @@ export function JudgeScreen({
             </button>
           ))}
         </div>
-        <div className="flex max-sm:w-full flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
           <button
             type="button"
             className={utilClass(showNumbers)}
@@ -865,13 +862,14 @@ export function JudgeScreen({
           >
             {showNumbers ? "Hide numbers" : "Show numbers"}
           </button>
-          <button type="button" className={utilClass(false)} onClick={download}>
-            Save sample
-          </button>
           <button type="button" className={utilClass(false)} onClick={() => fileRef.current?.click()}>
             Load sample
           </button>
-          {builtin ? null : (
+          {builtin ? (
+            <button type="button" className={utilClass(false)} onClick={download}>
+              Save sample
+            </button>
+          ) : (
             <button type="button" className={utilClass(false)} onClick={useBuiltin}>
               Built-in sample
             </button>
@@ -884,7 +882,7 @@ export function JudgeScreen({
             aria-controls="keyboard-shortcuts-dialog"
             onClick={() => setHelpOpen((value) => !value)}
           >
-            ? Keyboard shortcuts
+            Shortcuts
           </button>
         </div>
       </div>
@@ -917,7 +915,7 @@ export function JudgeScreen({
           {loadError}
         </p>
       ) : null}
-      <nav className="mt-1" aria-label="Sample sections">
+      <nav className="mt-2" aria-label="Sample sections">
         <span className="sr-only">Sections</span>
         <div className="grid grid-cols-9 gap-1">
         {sections.map((item, number) => {
@@ -931,8 +929,8 @@ export function JudgeScreen({
               title={`${number + 1}. ${item.title}`}
               className={
                 current
-                  ? "max-sm:min-h-10 whitespace-nowrap rounded-md bg-accent px-1 py-1 text-sm font-semibold text-accent-ink"
-                  : "max-sm:min-h-10 whitespace-nowrap rounded-md border border-line bg-panel px-1 py-1 text-sm text-ink"
+                  ? "max-sm:min-h-10 whitespace-nowrap border-b-2 border-accent bg-accent px-1 py-1 text-sm font-semibold text-accent-ink"
+                  : "max-sm:min-h-10 whitespace-nowrap border-b-2 border-line px-1 py-1 text-sm text-ink hover:bg-raised"
               }
               onClick={() => jump(item.id)}
             >
@@ -942,8 +940,8 @@ export function JudgeScreen({
         })}
         </div>
       </nav>
-      <p className="mt-1 text-xs text-muted">
-        {`Space plays or pauses when no button is focused.${onBack ? " Esc goes home." : ""} R restarts. S or Right steps. A or Left steps back. 1 to 9 jump. Comma or period changes speed. ? lists shortcuts. `}
+      <p className="mt-2 text-xs text-muted">
+        {`Space plays or pauses.${onBack ? " Esc goes home." : ""} Comma or period changes speed. ? lists shortcuts. `}
         <a className="inline-flex min-h-6 items-center underline" href={REPO_URL} rel="noreferrer">
           Source repository
         </a>
@@ -959,11 +957,11 @@ export function JudgeScreen({
             role="dialog"
             aria-modal="true"
             aria-labelledby="keyboard-shortcuts-title"
-            className="w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-line bg-panel px-3 py-2 text-xs leading-snug text-ink shadow-lg"
+            className="w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-line bg-panel px-5 py-4 text-sm leading-snug text-ink"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 id="keyboard-shortcuts-title" className="font-semibold">
+              <h2 id="keyboard-shortcuts-title" className="text-xl">
                 Keyboard shortcuts
               </h2>
               <button ref={helpCloseRef} type="button" className={buttonClass("secondary")} onClick={() => setHelpOpen(false)}>

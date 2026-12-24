@@ -80,9 +80,9 @@ export function HomeScreen({
   }, [draftKey]);
 
   const practise = [
-    { name: "Live mirror", shortcut: "L", note: "Watch the sentence change with your face.", go: onLiveMirror },
+    { name: "Live mirror", shortcut: "L", note: "See your face change the sentence.", go: onLiveMirror },
     { name: "Practice", shortcut: "P", note: "Sign one card at a time.", go: onPractice },
-    { name: "Self test", shortcut: "T", note: "24 face prompts, with the result at the end.", go: onSelfTest },
+    { name: "Self test", shortcut: "T", note: "24 prompts, then a result.", go: onSelfTest },
   ];
 
   return (
@@ -91,8 +91,7 @@ export function HomeScreen({
         <Wordmark />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <p className="text-sm text-muted">
-            {calibrated ? "Calibration ready" : "Not calibrated yet"}
-            {keyLine ? ` · ${keyLine}` : ""}
+            {[calibrated ? "Calibration ready" : "", keyLine].filter(Boolean).join(" · ")}
           </p>
           <button type="button" className={buttonClass("secondary")} onClick={onSettings}>
             Settings
@@ -105,7 +104,7 @@ export function HomeScreen({
           <h1 ref={headingRef} tabIndex={-1}>
             In sign language, your eyebrows ask the question.
           </h1>
-          <p>Host coffee for a guest who answers your face. Weave a cloth with it.</p>
+          <p>Host coffee for a guest who answers your face.</p>
           <button type="button" onClick={onThreeCups}>
             Play Three Cups <Kbd>3</Kbd>
           </button>
@@ -123,19 +122,16 @@ export function HomeScreen({
             </button>
           ))}
         </div>
-        <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
+        <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
           <button type="button" className="home-link" onClick={onCameraTest}>
             Camera test <Kbd>C</Kbd>
           </button>
           <button type="button" className="home-link" onClick={onJudge}>
             Judge mode (no camera) <Kbd>J</Kbd>
           </button>
-          <span>First time on this computer? Run the camera test once.</span>
+          <span className="sm:ml-auto">For learning American Sign Language. Reads your face, never your hands. No video is saved.</span>
         </p>
       </nav>
-      <p className="mt-3 text-xs text-muted">
-        For people learning American Sign Language. Kindib reads your face only, never your hands. No webcam video is saved.
-      </p>
     </main>
   );
 }

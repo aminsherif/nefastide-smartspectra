@@ -16,19 +16,19 @@ export const MOTION_WINDOW_MS = 1600;
 export const MIN_REVERSAL = 0.035;
 
 /** When shake and nod both match, one must exceed the other by this factor. */
-export const CLEAR_MOTION_RATIO = 1.35;
+const CLEAR_MOTION_RATIO = 1.35;
 
 /** Personal setup has to cover this much time. */
 export const CALIBRATION_MS = 10_000;
 
 /** Samples required in each pose. */
-export const MIN_PHASE_SAMPLES = 5;
+const MIN_PHASE_SAMPLES = 5;
 
 /** Enter a brow state this far from neutral toward the pose. */
 export const ENTER_FRAC = 0.6;
 
 /** Leave a brow state only after it falls back to this fraction. */
-export const EXIT_FRAC = 0.35;
+const EXIT_FRAC = 0.35;
 
 /** A shake or nod ends after this long with no new movement. */
 export const HEAD_QUIET_MS = 500;
@@ -40,7 +40,7 @@ export const EYE_HOLD_MS = 400;
  * Smallest pose gap that counts as separate from noise.
  * Also used as a floor when the samples themselves are perfectly still.
  */
-export const MIN_SEPARATION = 0.02;
+const MIN_SEPARATION = 0.02;
 
 /** Eye opening below this fraction of the closed limit is treated as closed. */
 const BLINK_OPEN_FRAC = 0.5;

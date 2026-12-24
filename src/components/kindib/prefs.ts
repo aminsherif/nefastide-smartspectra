@@ -1,6 +1,6 @@
 import { DEFAULT_THEME, prefsWithTheme } from "@/design/themes.mjs";
 
-export const PREFS_KEY = "kindib.prefs";
+const PREFS_KEY = "kindib.prefs";
 
 export type ThemeId = "paper" | "slate" | "forest" | "contrast";
 

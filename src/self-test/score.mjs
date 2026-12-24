@@ -5,9 +5,9 @@
  * the denominator. Zero scored trials are "no result", not 0 or 100 percent.
  */
 
-export const GET_READY_MS = 1000;
+const GET_READY_MS = 1000;
 export const RESPOND_MS = 3000;
-export const REST_MS = 1000;
+const REST_MS = 1000;
 
 export const SELF_TEST_FORMAT = "kindib-self-test-v1";
 
@@ -54,7 +54,7 @@ const THRESHOLD_KEYS = [
  * @param {unknown} value
  * @returns {value is PromptSignal}
  */
-export function isPromptSignal(value) {
+function isPromptSignal(value) {
   return value === "up" || value === "lowered" || value === "shake" || value === "nod" || value === "neutral";
 }
 
@@ -169,7 +169,7 @@ function emptyConfusion() {
  * @param {number[]} values
  * @returns {number | null}
  */
-export function medianNumber(values) {
+function medianNumber(values) {
   const list = values
     .filter((value) => typeof value === "number" && Number.isFinite(value))
     .slice()
@@ -184,7 +184,7 @@ export function medianNumber(values) {
  * @param {unknown} value
  * @returns {Trial[]}
  */
-export function normalizeTrials(value) {
+function normalizeTrials(value) {
   if (!Array.isArray(value)) return [];
   /** @type {Trial[]} */
   const trials = [];

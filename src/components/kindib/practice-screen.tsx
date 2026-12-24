@@ -861,7 +861,7 @@ export function PracticeScreen({
             <>
               <div>
                 <p
-                  className={blockText ? "text-3xl font-semibold leading-tight text-muted" : "text-3xl font-semibold leading-tight text-ink"}
+                  className={blockText ? "font-serif text-3xl font-bold leading-tight text-muted" : "font-serif text-3xl font-bold leading-tight text-ink"}
                   lang={cardLang(card)}
                   style={cardLang(card) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}
                 >

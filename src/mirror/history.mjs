@@ -16,7 +16,7 @@
 /**
  * @param {unknown} ms
  */
-export function clockLabel(ms) {
+function clockLabel(ms) {
   const safe = typeof ms === "number" && Number.isFinite(ms) ? Math.max(0, ms) : 0;
   const total = Math.floor(safe / 1000);
   const minutes = Math.floor(total / 60);

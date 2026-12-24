@@ -427,8 +427,7 @@ export function FaceIcon({ face }: { face: FaceSaid }) {
   );
 }
 
-/** `brief` leaves out the setup line while the line is being signed. */
-export function CupHeading({ story, brief = false }: { story: Story; brief?: boolean }) {
+export function CupHeading({ story }: { story: Story }) {
   const cup = CUPS[story.index];
   return (
     <div>
@@ -438,7 +437,6 @@ export function CupHeading({ story, brief = false }: { story: Story; brief?: boo
           {cup.amharic}
         </span>
       </p>
-      {brief ? null : <p className="mt-1 text-sm leading-snug text-muted">{cup.opening}</p>}
       <p className="mt-2 text-lg font-semibold leading-snug text-ink">{cup.goal}</p>
       <p className="cup-line">
         <span className="sr-only">Sign: </span>
@@ -500,6 +498,11 @@ export function CupEnding({ story }: { story: Story }) {
   );
 }
 
-export function CupNote() {
-  return <p className="text-xs leading-snug text-muted">{CUPS_NOTE}</p>;
+/** Everything the scene has to say about its limits, once. `children` is what only this version needs. */
+export function CupNote({ children }: { children: ReactNode }) {
+  return (
+    <p className="mt-6 text-xs leading-snug text-muted">
+      {children} {CUPS_NOTE}
+    </p>
+  );
 }

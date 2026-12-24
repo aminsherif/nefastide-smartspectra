@@ -87,8 +87,8 @@ export function FinishedCloth({ panels, picked = false }: { panels: Panel[]; pic
           <h2 className="cup-quote">{picked ? "Your three faces wove this cloth." : "Your face wove this cloth."}</h2>
           <p className="mt-1 text-sm text-muted">
             {picked
-              ? "Here the movement is made up. In the desktop app, your own brows and head do the weaving."
-              : "Every stitch is a moment of your brows or head while you signed. It is movement only, not a picture of you."}
+              ? "The movement here is made up. In the desktop app it is your own."
+              : "Every stitch is a moment of your brows or head. It is not a picture of you."}
           </p>
         </div>
         <button type="button" className={buttonClass("secondary")} onClick={() => ref.current && saveCloth(panels, ref.current, picked)}>

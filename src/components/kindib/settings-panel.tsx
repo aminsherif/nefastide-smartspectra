@@ -118,8 +118,8 @@ export function SettingsPanel({
   }
 
   return (
-    <Screen wide max="max-w-3xl">
-      <header className="flex items-center justify-between gap-2 border-b border-line-subtle pb-3">
+    <Screen width="max-w-3xl">
+      <header className="flex items-center justify-between gap-2 pb-3">
         <div className="flex min-w-0 items-center gap-3">
           <Wordmark />
           <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
@@ -132,14 +132,14 @@ export function SettingsPanel({
       </header>
       <div className="mt-3 grid grid-cols-1 items-start gap-3 md:grid-cols-2">
         <div className="grid gap-3">
-          <section className="rounded-xl border border-line-subtle bg-panel p-4">
+          <section className="border-t border-line-subtle py-4">
             <h2 className="text-base font-semibold text-ink">Color theme</h2>
             <p className="mt-1 text-sm text-muted">The choice stays on this device with your other settings.</p>
             <div className="mt-3">
               <ThemePicker value={theme} onChange={onTheme} cards />
             </div>
           </section>
-          <section className="rounded-xl border border-line-subtle bg-panel p-4">
+          <section className="border-t border-line-subtle py-4">
             <h2 className="text-base font-semibold text-ink">Data and agreement</h2>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <button
@@ -157,7 +157,7 @@ export function SettingsPanel({
           </section>
         </div>
         <div className="grid gap-3">
-          <form className="rounded-xl border border-line-subtle bg-panel p-4" onSubmit={(event) => void saveKey(event)}>
+          <form className="border-t border-line-subtle py-4" onSubmit={(event) => void saveKey(event)}>
             <h2 className="text-base font-semibold text-ink">API key</h2>
             <p className="mt-1 text-sm leading-snug text-muted">
               A remembered API key is encrypted by the desktop app. It is not written into page storage.
@@ -186,7 +186,7 @@ export function SettingsPanel({
               />
               Remember the key on this device
             </label>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="action-row mt-4">
               <button type="submit" className={buttonClass("primary")}>
                 Save key
               </button>
@@ -195,7 +195,7 @@ export function SettingsPanel({
               </button>
             </div>
           </form>
-          <section className="rounded-xl border border-line-subtle bg-panel p-4">
+          <section className="border-t border-line-subtle py-4">
             <h2 className="text-base font-semibold text-ink">Camera</h2>
             <p className="mt-1 text-sm text-muted">Camera choice is stored on this device under kindib.prefs.</p>
             <label className="mt-3 block text-sm text-ink" htmlFor="camera">

@@ -1,34 +1,13 @@
 import type { ReactNode } from "react";
 import { THEMES, THEME_IDS, type ThemeId } from "@/design/themes.mjs";
 
-export function Screen({
-  children,
-  tight = false,
-  wide = false,
-  max = "",
-}: {
-  children: ReactNode;
-  tight?: boolean;
-  wide?: boolean;
-  max?: string;
-}) {
-  const width = max || (wide ? "max-w-4xl" : "max-w-2xl");
-  return (
-    <main
-      className={
-        tight
-          ? `screen-tight mx-auto flex w-full ${width} flex-col px-5 py-3`
-          : `mx-auto flex min-h-dvh w-full ${width} flex-col justify-start px-6 py-5`
-      }
-    >
-      {children}
-    </main>
-  );
+export function Screen({ children, width = "max-w-2xl" }: { children: ReactNode; width?: string }) {
+  return <main className={`mx-auto flex min-h-dvh w-full ${width} flex-col justify-start px-6 py-5`}>{children}</main>;
 }
 
-export function Mark({ size = 28 }: { size?: number }) {
+function Mark() {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+    <svg width={28} height={28} viewBox="0 0 32 32" aria-hidden="true">
       <rect width="32" height="32" rx="3" fill="var(--accent)" />
       <path
         d="M6 13.5c2.4-3.2 5-3.2 7.4 0"
@@ -61,7 +40,7 @@ export function Wordmark() {
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="border-b border-current px-0.5 font-mono text-[11px] font-medium text-muted">
+    <kbd className="border-b border-current px-0.5 font-sans text-[11px] font-medium text-muted">
       {children}
     </kbd>
   );
@@ -72,7 +51,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 export function buttonClass(kind: "primary" | "secondary" | "ghost" = "primary") {
   // Unavailable buttons change color and border instead of fading, so the label stays at least 4.5:1.
   const base =
-    "rounded px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-raised disabled:text-muted";
+    "whitespace-nowrap rounded px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-raised disabled:text-muted";
   if (kind === "secondary") return `${base} border border-line bg-panel text-ink hover:bg-raised`;
   if (kind === "ghost") return `${base} text-muted hover:bg-raised hover:text-ink`;
   return `${base} border border-accent bg-accent text-accent-ink`;
@@ -81,15 +60,11 @@ export function buttonClass(kind: "primary" | "secondary" | "ghost" = "primary")
 export function ThemePicker({
   value,
   onChange,
-  compact = false,
   cards = false,
-  nowrap = false,
 }: {
   value: ThemeId;
   onChange: (theme: ThemeId) => void;
-  compact?: boolean;
   cards?: boolean;
-  nowrap?: boolean;
 }) {
   const blurbs: Record<ThemeId, string> = {
     paper: "Cream and espresso ink",
@@ -131,57 +106,25 @@ export function ThemePicker({
     );
   }
   return (
-    <div className={`flex min-w-0 gap-1 ${nowrap ? "flex-nowrap" : "flex-wrap"}`} role="group" aria-label="Color theme">
+    <div className="flex min-w-0 gap-3 max-sm:gap-2" role="group" aria-label="Color theme">
       {THEME_IDS.map((id) => {
-        const theme = THEMES[id];
         const selected = value === id;
         return (
           <button
             key={id}
             type="button"
             aria-pressed={selected}
-            title={theme.note}
-            className={
-              selected
-                ? `inline-flex items-center gap-1.5 rounded-md border border-accent bg-raised px-2 py-1 text-xs font-medium text-ink max-sm:gap-1 max-sm:px-1.5 ${nowrap ? "max-sm:px-1 max-sm:text-[11px]" : ""}`
-                : `inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-2 py-1 text-xs text-muted hover:bg-raised hover:text-ink max-sm:gap-1 max-sm:px-1.5 ${nowrap ? "max-sm:px-1 max-sm:text-[11px]" : ""}`
-            }
+            title={THEMES[id].note}
+            className={`border-b-2 py-1 text-xs max-sm:min-h-10 ${
+              selected ? "border-accent font-semibold text-ink" : "border-line text-muted hover:text-ink"
+            }`}
             onClick={() => onChange(id)}
           >
-            <span
-              className={`inline-block h-2.5 w-2.5 rounded-sm border border-line-subtle ${nowrap ? "max-sm:hidden" : ""}`}
-              style={{ background: theme.accent }}
-              aria-hidden="true"
-            />
-            {compact && id === "contrast" ? "Contrast" : theme.label}
+            {id === "contrast" ? "Contrast" : THEMES[id].label}
           </button>
         );
       })}
     </div>
-  );
-}
-
-export function AppHeader({
-  right,
-  subtitle,
-  wide = false,
-}: {
-  right?: ReactNode;
-  subtitle?: ReactNode;
-  wide?: boolean;
-}) {
-  return (
-    <header
-      className={`flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line-subtle pb-3 ${wide ? "max-w-4xl" : ""}`}
-    >
-      <div className="min-w-0">
-        <Wordmark />
-        {subtitle ? <p className="mt-1 text-sm text-muted">{subtitle}</p> : null}
-      </div>
-      {right ? (
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto sm:justify-end">{right}</div>
-      ) : null}
-    </header>
   );
 }
 

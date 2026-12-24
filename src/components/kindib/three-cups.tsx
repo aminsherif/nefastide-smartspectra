@@ -555,7 +555,7 @@ export function ThreeCupsScreen({
             Three Cups
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="action-row">
           <SoundSwitch soundOn={soundOn} onToggle={toggle} />
           {running ? (
             <button type="button" className={buttonClass("ghost")} onClick={recalibrate} disabled={busy || inLine}>
@@ -570,12 +570,12 @@ export function ThreeCupsScreen({
 
       <section className={`cup-stage cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
         <CupScene story={story} mood={mood} lift={mode === "sign" ? meters[cup.wants] : 0} pouring={pouring} cloth={cloth} shows={mode === "calibrate" ? pose : shows} />
-        <div className={mode === "reply" && reaction ? "cup-bubble cup-bubble-says" : "cup-bubble"}>
+        <div className="cup-bubble">
           {mode === "idle" ? (
             <>
               <p className="cup-quote">Host a coffee ceremony in sign language.</p>
               <p className="mt-2 text-sm leading-snug text-muted">
-                Three cups, one short line each. Your guest answers your face, so if your face says something else, so does your guest.
+                Sign one short line for each cup. Your guest answers your face.
               </p>
             </>
           ) : null}
@@ -583,11 +583,11 @@ export function ThreeCupsScreen({
             <>
               <p className="text-sm text-muted">First, Kindib learns your face. Copy your guest.</p>
               <p className="cup-quote mt-1">{prompt}</p>
-              <p className="mt-2 tabular text-lg font-semibold text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
+              <p className="mt-2 text-lg font-semibold text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
             </>
           ) : null}
           {mode === "retry" ? <p className="text-lg font-semibold leading-snug text-ink">{note}</p> : null}
-          <div id="cup-line">{mode === "ready" || inLine ? <CupHeading story={story} brief={inLine} /> : null}</div>
+          <div id="cup-line">{mode === "ready" || inLine ? <CupHeading story={story} /> : null}</div>
           {inLine ? (
             <p className="cup-cue" aria-live="polite">
               {cueText}
@@ -630,11 +630,10 @@ export function ThreeCupsScreen({
           {mode === "reply" && reaction ? <p className="text-lg font-semibold leading-snug text-ink">{reaction.why}</p> : null}
           {inLine ? (
             <p className="text-lg font-semibold leading-snug text-ink">
-              {mode === "sign" ? "Sign it now. Your face is weaving the cloth." : "Get ready to sign."}
+              Your face weaves the cloth while you sign.
             </p>
           ) : null}
-          {mode === "ready" ? <p className="text-lg font-semibold leading-snug text-ink">Sign the line and let your face do its part.</p> : null}
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="action-row mt-3">
         {!running && !failure ? (
           <button type="button" className={buttonClass("primary")} onClick={() => void start()} disabled={busy}>
             Start
@@ -667,7 +666,7 @@ export function ThreeCupsScreen({
         ) : null}
         {mode === "reply" && !served ? (
           <NextButton onClick={beginLine}>
-            {reaction ? cup.retry : "Try the line again"}
+            {reaction ? cup.retry : "Try again"}
           </NextButton>
         ) : null}
         {mode === "reply" && served ? (
@@ -696,7 +695,7 @@ export function ThreeCupsScreen({
           </button>
         ) : null}
       </div>
-          <p className="mt-2 break-all text-sm text-muted" role="status">
+          <p className="break-all text-sm text-muted [&:not(:empty)]:mt-2" role="status">
             {savedLine}
           </p>
         </div>
@@ -720,10 +719,7 @@ export function ThreeCupsScreen({
       {failure ? <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} /> : null}
       {note && mode !== "retry" ? <p className="mt-3 text-sm text-accent">{note}</p> : null}
 
-      <div className="mt-3">
-        <CupNote />
-        <p className="text-xs text-muted">Esc goes home and turns the camera off.</p>
-      </div>
+      <CupNote>Esc goes home and turns the camera off.</CupNote>
     </main>
   );
 }

@@ -7,7 +7,7 @@ function keyFile() {
   return path.join(app.getPath("userData"), "kindib-key.bin");
 }
 
-export function encryptionAvailable() {
+function encryptionAvailable() {
   try {
     return (
       typeof safeStorage?.isEncryptionAvailable === "function" &&

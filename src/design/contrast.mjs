@@ -6,7 +6,7 @@
 /**
  * @param {string} hex
  */
-export function luminance(hex) {
+function luminance(hex) {
   const body = String(hex).replace("#", "");
   const channels = [0, 2, 4].map((start) => {
     const value = Number.parseInt(body.slice(start, start + 2), 16) / 255;

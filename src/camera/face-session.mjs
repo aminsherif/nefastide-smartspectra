@@ -29,7 +29,7 @@ import {
  * - Otherwise treat the values as pixels, which is what the docs describe.
  * A missing point stays null so later indexes do not move.
  */
-export const NORMALIZED_ABS_LIMIT = 1.5;
+const NORMALIZED_ABS_LIMIT = 1.5;
 
 /** ProcessingStatus.kRunning. The key was accepted and frames are being read. */
 export const SDK_RUNNING = 3;
@@ -308,7 +308,7 @@ export function fpsFromStamps(stamps) {
 /**
  * @param {unknown} media
  */
-export function stopStreamTracks(media) {
+function stopStreamTracks(media) {
   const record = asRecord(media);
   if (!record || typeof record.getTracks !== "function") return;
   const tracks = record.getTracks();
@@ -427,7 +427,7 @@ function defaultGetUserMedia(constraints) {
 }
 
 /** Longest wait for the SDK to stop. After that it is destroyed anyway. */
-export const RELEASE_MS = 4_000;
+const RELEASE_MS = 4_000;
 
 /**
  * Camera settings that worked, kept while the app is open so later starts are
@@ -436,7 +436,7 @@ export const RELEASE_MS = 4_000;
  */
 let workingMode = null;
 
-export function forgetCameraMode() {
+function forgetCameraMode() {
   workingMode = null;
 }
 

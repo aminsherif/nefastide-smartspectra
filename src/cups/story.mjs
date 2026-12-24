@@ -15,7 +15,6 @@
  *   name: string,
  *   amharic: string,
  *   order: string,
- *   opening: string,
  *   goal: string,
  *   line: string,
  *   wants: HeadOrBrow,
@@ -41,7 +40,7 @@ export const FACE_NAME = {
 };
 
 export const CUPS_NOTE =
-  "The lines are American Sign Language, written as sign names. The setting is Ethiopian. No signer has checked this scene. Kindib reads your face only, not your hands.";
+  "American Sign Language in an Ethiopian setting. No signer has checked this scene. Kindib reads your face only, not your hands.";
 
 /** @type {Cup[]} */
 export const CUPS = [
@@ -50,7 +49,6 @@ export const CUPS = [
     name: "Abol",
     amharic: "አቦል",
     order: "First cup",
-    opening: "Your guest sits down. The coffee is ready.",
     goal: "Ask if your guest wants coffee.",
     line: "YOU WANT COFFEE",
     wants: "up",
@@ -94,7 +92,6 @@ export const CUPS = [
     name: "Tona",
     amharic: "ቶና",
     order: "Second cup",
-    opening: "Your guest likes it sweet, and you can't find the sugar.",
     goal: "Ask your guest where the sugar is.",
     line: "SUGAR WHERE",
     wants: "lowered",
@@ -138,7 +135,6 @@ export const CUPS = [
     name: "Baraka",
     amharic: "በረካ",
     order: "Third cup",
-    opening: "Two cups are done. Your guest asks: “Is the coffee finished?”",
     goal: "There is one more cup. Tell your guest no.",
     line: "NO",
     wants: "shake",

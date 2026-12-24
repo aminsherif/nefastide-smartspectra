@@ -56,7 +56,7 @@ function wallOf(value) {
 /**
  * @returns {ReadingWatch}
  */
-export function createReadingWatch() {
+function createReadingWatch() {
   return {
     guard: createGuardState(),
     armedAt: null,

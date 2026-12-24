@@ -3,7 +3,7 @@ import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 
 type Chart = ReturnType<typeof shapeSignalChart>;
 
-function markX(signMs: number, width: number, left: number, plotW: number, value: number | null) {
+function markX(signMs: number, left: number, plotW: number, value: number | null) {
   if (value == null || !(signMs > 0)) return null;
   return left + Math.max(0, Math.min(1, value / signMs)) * plotW;
 }
@@ -49,9 +49,9 @@ export function SignalChart({ chart, compact = false }: { chart: Chart; compact?
     .join(" ");
   const thresholdY = yOf(chart.threshold);
   const startAt = chart.alreadyOn && chart.marks.startMs == null ? 0 : chart.marks.startMs;
-  const start = markX(chart.signMs, width, left, plotW, startAt);
-  const drop = markX(chart.signMs, width, left, plotW, chart.marks.dropMs);
-  const end = markX(chart.signMs, width, left, plotW, chart.marks.endMs);
+  const start = markX(chart.signMs, left, plotW, startAt);
+  const drop = markX(chart.signMs, left, plotW, chart.marks.dropMs);
+  const end = markX(chart.signMs, left, plotW, chart.marks.endMs);
   const seconds = Math.max(1, Math.round(chart.signMs / 1000));
   const threshLabelY = thresholdY < top + 16 ? thresholdY + 14 : thresholdY - 6;
   const startAnchor = start == null ? "middle" : labelAnchor(start, left, left + plotW);

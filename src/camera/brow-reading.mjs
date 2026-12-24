@@ -24,15 +24,15 @@ import {
 export const RETRY_MS = PROMPT_MS * 4;
 
 /** Allowed drift from the neutral head position. */
-export const MAX_TURN = 0.12;
-export const MAX_NOD = 0.08;
-export const MAX_TILT_DEG = 8;
+const MAX_TURN = 0.12;
+const MAX_NOD = 0.08;
+const MAX_TILT_DEG = 8;
 
 /** Neutral frames needed before the head position is known. */
 const NEUTRAL_FRAMES = 15;
 
 /** A hold needs this many good frames to count. Its sampling time is 6 seconds. */
-export const MIN_HOLD_FRAMES = 30;
+const MIN_HOLD_FRAMES = 30;
 
 /**
  * @typedef {"neutral" | "raise" | "lower"} HoldKind
@@ -49,7 +49,7 @@ export function createBrowReader() {
  * Degrees between the eye line and level.
  * @param {unknown} points
  */
-export function eyeTilt(points) {
+function eyeTilt(points) {
   const list = Array.isArray(points) ? points : [];
   const a = list[33];
   const b = list[263];

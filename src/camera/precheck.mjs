@@ -13,14 +13,14 @@ export const CHECK_MS = 15_000;
 export const CONNECT_MS = 35_000;
 
 /** A shutter or lens cap gives a nearly black, nearly flat picture. */
-export const BLACK_MEAN = 16;
-export const FLAT_SPREAD = 5;
+const BLACK_MEAN = 16;
+const FLAT_SPREAD = 5;
 
 /** Below this average brightness the room is probably too dim. */
-export const DIM_MEAN = 50;
+const DIM_MEAN = 50;
 
 /** Cheek to cheek, as a share of the frame width. */
-export const SMALL_FACE_SHARE = 0.11;
+const SMALL_FACE_SHARE = 0.11;
 
 const SLOT_MS = 500;
 const FACE_SHARE = 0.6;

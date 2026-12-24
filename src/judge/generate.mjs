@@ -13,7 +13,7 @@ export const SAMPLE_SEED = 8;
 export const SAMPLE_DT_MS = 50;
 
 /** How long a finished result stays on screen before the next section. */
-export const RESULT_HOLD_MS = 4000;
+const RESULT_HOLD_MS = 4000;
 
 const MIRROR_MS = 8000;
 const NOD_NEUTRAL = 70 / 120;
@@ -91,7 +91,7 @@ function wave(elapsed, start, stop, center, amp) {
  *   dy?: number,
  * }} [opts]
  */
-export function makeSampleFace(opts = {}) {
+function makeSampleFace(opts = {}) {
   const browLift = opts.browLift ?? 0;
   const pinch = opts.pinch ?? 0;
   const shake = opts.shake ?? 0.5;
@@ -126,7 +126,7 @@ export function makeSampleFace(opts = {}) {
 /**
  * @param {number} [seed]
  */
-export function sampleSections(seed = SAMPLE_SEED) {
+function sampleSections(seed = SAMPLE_SEED) {
   void seed;
   /** @type {{
    *   id: string,

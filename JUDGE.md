@@ -15,7 +15,7 @@ The page does not open a camera and does not ask for an API key. Paper, Slate, F
 
 ## What to look for in the desktop app
 
-Home says whether a calibration is held in memory, and, on the desktop app only, whether a key is ready. The key can be a saved key, a key typed for this session, or `SMARTSPECTRA_API_KEY` in `.env`. The web page omits the key line.
+Home says when a calibration is held in memory, and, on the desktop app only, whether a key is ready. The key can be a saved key, a key typed for this session, or `SMARTSPECTRA_API_KEY` in `.env`. The web page omits the key line.
 
 Camera test is a 15 second check of the setup, then a 3 minute check of frame rate and brow movement. Live mirror shows one example sentence, the last five sentence changes, and an ASL / EthSL toggle. Three Cups is a coffee ceremony where a drawn guest answers your face, so a neutral face leaves the cup empty and raised brows get it poured. Practice has six cards in each language plus a grammar contrast drill. Self test is 24 face prompts and is not a signing score.
 

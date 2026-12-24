@@ -621,7 +621,7 @@ export function LiveMirrorScreen({
           </div>
           {language === "EthSL" ? <p className="text-xs font-semibold text-accent">{DRAFT_BADGE}</p> : null}
         </div>
-        <div className="flex flex-wrap gap-x-2 gap-y-1">
+        <div className="action-row">
           {failure ? null : running ? (
             <p
               role="status"
@@ -675,14 +675,14 @@ export function LiveMirrorScreen({
       <div className={running || failure ? "mt-2 grid grid-cols-1 items-start gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)] lg:overflow-hidden" : "hidden"}>
         <div className="rounded-xl border border-line-subtle bg-panel p-4 lg:min-h-0 lg:overflow-y-auto">
           {showAmharic ? (
-            <p className="text-balance text-3xl font-semibold leading-tight text-ink lg:text-[2.25rem]">
+            <p className="text-balance font-serif text-3xl font-bold leading-tight text-ink lg:text-[2.25rem]">
               <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
                 {amharic}
               </span>
               {gloss ? <span>{` ${gloss}`}</span> : null}
             </p>
           ) : (
-            <p className="text-balance text-3xl font-semibold leading-tight text-ink lg:text-[2.25rem]">{headline}</p>
+            <p className="text-balance font-serif text-3xl font-bold leading-tight text-ink lg:text-[2.25rem]">{headline}</p>
           )}
           {why ? <p className="mt-1 text-sm text-muted">{why}</p> : null}
           {mode === "calibrate" && running ? (

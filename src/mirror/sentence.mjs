@@ -13,8 +13,8 @@ export const LOWERED_SENTENCE = "WHAT COFFEE YOU LIKE?";
 export const SHAKE_SENTENCE = "YOU NOT LIKE COFFEE.";
 export const NOD_SENTENCE = "YES, YOU LIKE COFFEE!";
 export const LOOKING_TEXT = "Looking for your face";
-export const LINGER_MS = 1000;
-export const ANNOUNCE_GAP_MS = 1000;
+const LINGER_MS = 1000;
+const ANNOUNCE_GAP_MS = 1000;
 export const ETHSL_NEUTRAL = "Neutral face: statement.";
 
 const ETH_UP = cardsFor("EthSL").find((card) => card.id === "eth-coffee");
