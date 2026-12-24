@@ -9,7 +9,7 @@ import { describeCameraFailure } from "@/tracking/failures.mjs";
 import { freshCardScore, landmarksUsable, roundElapsed, startRoundClock } from "@/tracking/guard.mjs";
 import { applyRoundTracking, armWatch, nextRoundClock, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
-import { CupEnding, CupHeading, CupNote, CupScene, GuestReply, SameSigns } from "./cup-scene";
+import { CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
 import { fitCanvas } from "./fit-canvas";
 import { useFocusHeading } from "./focus-heading";
 import { SignalMeter, Wordmark, buttonClass } from "./screen";
@@ -450,9 +450,9 @@ export function ThreeCupsScreen({
   const pouring = mode === "reply" && reaction !== null && reaction === cup.reactions[cup.wants];
 
   return (
-    <main className="relative mx-auto flex min-h-dvh w-full max-w-[1160px] flex-col px-4 py-2">
+    <main className="cup-page relative">
       <video ref={videoRef} className="pointer-events-none absolute h-px w-px opacity-0" muted playsInline autoPlay aria-hidden="true" />
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
+      <header className="cup-bar">
         <div className="flex min-w-0 items-center gap-3">
           <Wordmark />
           <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
@@ -460,106 +460,83 @@ export function ThreeCupsScreen({
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={buttonClass("secondary")} onClick={recalibrate} disabled={busy || inLine}>
-            Recalibrate
-          </button>
+          {running ? (
+            <button type="button" className={buttonClass("ghost")} onClick={recalibrate} disabled={busy || inLine}>
+              Recalibrate
+            </button>
+          ) : null}
           <button type="button" className={buttonClass("secondary")} onClick={() => void leave()}>
             Home
           </button>
         </div>
       </header>
 
-      <div className="mt-2 grid items-start gap-4 lg:grid-cols-[minmax(0,640px)_minmax(0,1fr)]">
-        <div className="min-w-0">
-          <div className="max-w-[640px]">
-            <CupScene story={story} mood={mood} lift={mode === "sign" ? meters[cup.wants] : 0} pouring={pouring} />
-          </div>
-          <div className="mt-3 max-w-[640px]">
-            {mode === "idle" && !failure ? (
+      <section className="cup-stage">
+        <CupScene story={story} mood={mood} lift={mode === "sign" ? meters[cup.wants] : 0} pouring={pouring} />
+        <div className={mode === "reply" && reaction ? "cup-bubble cup-bubble-says" : "cup-bubble"}>
+          {mode === "idle" ? (
+            <>
+              <p className="cup-quote">Host a coffee ceremony in sign language.</p>
+              <p className="mt-2 text-sm leading-snug text-muted">
+                Three cups, one short line each. Your guest answers your face, so if your face says something else, so does your guest.
+              </p>
+            </>
+          ) : null}
+          {mode === "calibrate" ? (
+            <>
+              <p className="text-sm text-muted">First, Kindib learns your face.</p>
+              <p className="cup-quote mt-1">{prompt}</p>
+              <p className="mt-2 text-lg font-semibold text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
+            </>
+          ) : null}
+          {mode === "retry" ? <p className="text-lg font-semibold leading-snug text-ink">{note}</p> : null}
+          {mode === "ready" || inLine ? <CupHeading story={story} brief={inLine} /> : null}
+          {inLine ? (
+            <p className="cup-cue" aria-live="polite">
+              {cueText}
+            </p>
+          ) : null}
+          <div aria-live="polite">
+            {mode === "reply" && reaction ? <GuestReply reaction={reaction} /> : null}
+            {mode === "reply" && reaction ? <SameSigns story={story} /> : null}
+            {mode === "reply" && !reaction ? (
               <>
-                <p className="text-lg font-semibold leading-snug text-ink">
-                  Host a coffee ceremony in sign language. Your guest answers your face.
-                </p>
-                <p className="mt-1 text-sm text-muted">
-                  Three cups, one short line each. If your face says something else, so does your guest.
-                </p>
+                <p className="cup-quote">Your guest could not see your face.</p>
+                <p className="mt-2 text-sm text-muted">{unseen}</p>
               </>
             ) : null}
-            {mode === "calibrate" ? (
-              <>
-                <p className="text-2xl font-semibold text-ink">{prompt}</p>
-                <p className="mt-1 text-lg text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
-              </>
-            ) : null}
-            {mode === "retry" ? <p className="text-lg text-accent">{note}</p> : null}
-            {mode === "ready" || inLine ? <CupHeading story={story} /> : null}
-            <div aria-live="polite">
-              {mode === "reply" && reaction ? <GuestReply reaction={reaction} /> : null}
-              {mode === "reply" && reaction ? <SameSigns story={story} /> : null}
-              {mode === "reply" && !reaction ? (
-                <>
-                  <p className="text-2xl font-semibold leading-tight text-ink">Your guest could not see your face.</p>
-                  <p className="mt-1 text-sm text-muted">{unseen}</p>
-                </>
-              ) : null}
-            </div>
-            {mode === "over" ? <CupEnding story={story} /> : null}
           </div>
+          {mode === "over" ? <CupEnding story={story} /> : null}
         </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line-subtle bg-raised">
-            <canvas
-              ref={canvasRef}
-              width={640}
-              height={480}
-              className={running ? "absolute inset-0 h-full w-full object-contain" : "hidden"}
-              aria-label="Mirrored camera preview. Not a saved photo."
-            />
-            {running ? null : (
-              <p className="absolute inset-0 flex items-center justify-center px-3 text-center text-sm text-muted">
-                The preview appears when the camera is on.
-              </p>
-            )}
-            {inLine ? (
-              <p className="absolute inset-x-0 bottom-0 bg-panel px-3 py-2 text-center text-xl font-semibold text-ink" aria-live="polite">
-                {cueText}
-              </p>
-            ) : null}
-          </div>
-          {blockText ? <p className="text-base text-ink">{blockText}</p> : null}
-          <p className="sr-only" aria-live="polite">
-            {spoken}
-          </p>
-          {running && !story.over && mode !== "calibrate" && mode !== "retry" ? (
-            <section className="grid gap-1.5 rounded-xl border border-line-subtle bg-panel p-3" aria-label="What your guest sees">
-              <p className="text-sm text-muted">
-                Your guest sees:{" "}
-                <span className="font-semibold text-ink">
-                  {mode === "sign" ? FACE_NAME[seenNow] : inLine ? "get ready" : "waiting for your line"}
-                </span>
-              </p>
-              {cup.reads === "brows" ? (
+        <div className={running ? "cup-camera" : "hidden"}>
+          <canvas ref={canvasRef} width={640} height={480} aria-label="Mirrored camera preview. Not a saved photo." />
+          <p className={mode === "sign" ? "cup-sees cup-sees-live" : "cup-sees"}>
+            {blockText ||
+              (mode === "sign" ? (
                 <>
-                  <SignalMeter label="Brows up" value={meters.up} mark={MARKS.up} />
-                  <SignalMeter label="Brows lowered" value={meters.lowered} mark={MARKS.lowered} />
+                  <FaceIcon face={seenNow} />
+                  Guest sees: {FACE_NAME[seenNow]}
                 </>
               ) : (
-                <>
-                  <SignalMeter label="Head shake" value={meters.shake} mark={MARKS.shake} />
-                  <SignalMeter label="Nod" value={meters.nod} mark={MARKS.nod} />
-                </>
-              )}
-              <p className="text-xs text-muted">The diamond is your mark.</p>
-            </section>
-          ) : null}
+                "You"
+              ))}
+          </p>
         </div>
-      </div>
+      </section>
+      <p className="sr-only" aria-live="polite">
+        {spoken}
+      </p>
 
-      {failure ? <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} /> : null}
-      {note && mode !== "retry" ? <p className="mt-3 text-sm text-accent">{note}</p> : null}
-
-      <div className="mt-3 flex flex-wrap gap-2 border-t border-line-subtle pt-3">
+      <div className="mt-3 grid items-start gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div>
+          {mode === "reply" && reaction ? <p className="text-lg font-semibold leading-snug text-ink">{reaction.why}</p> : null}
+          {inLine ? (
+            <p className="text-lg font-semibold leading-snug text-ink">
+              {mode === "sign" ? "Sign it now. Watch the pot." : "Get ready to sign."}
+            </p>
+          ) : null}
+          {mode === "ready" ? <p className="text-lg font-semibold leading-snug text-ink">Sign the line and let your face do its part.</p> : null}
+      <div className="mt-3 flex flex-wrap gap-2">
         {!running && !failure ? (
           <button type="button" className={buttonClass("primary")} onClick={() => void start()} disabled={busy}>
             Start
@@ -606,9 +583,30 @@ export function ThreeCupsScreen({
           </button>
         ) : null}
       </div>
-      <div className="mt-2">
+        </div>
+        {running && !story.over && mode !== "calibrate" && mode !== "retry" ? (
+          <section className="grid gap-2" aria-label="What your guest sees">
+            {cup.reads === "brows" ? (
+              <>
+                <SignalMeter label="Brows up" value={meters.up} mark={MARKS.up} />
+                <SignalMeter label="Brows lowered" value={meters.lowered} mark={MARKS.lowered} />
+              </>
+            ) : (
+              <>
+                <SignalMeter label="Head shake" value={meters.shake} mark={MARKS.shake} />
+                <SignalMeter label="Nod" value={meters.nod} mark={MARKS.nod} />
+              </>
+            )}
+            <p className="text-xs text-muted">The diamond is your mark.</p>
+          </section>
+        ) : null}
+      </div>
+      {failure ? <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} /> : null}
+      {note && mode !== "retry" ? <p className="mt-3 text-sm text-accent">{note}</p> : null}
+
+      <div className="mt-3">
         <CupNote />
-        <p className="mt-1 text-xs text-muted">Esc goes home and turns the camera off.</p>
+        <p className="text-xs text-muted">Esc goes home and turns the camera off.</p>
       </div>
     </main>
   );

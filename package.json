@@ -1,7 +1,7 @@
 {
   "name": "kindib",
   "version": "1.0.0",
-  "description": "Kindib, a webcam practice mirror for American Sign Language and Ethiopian Sign Language that reads only the face",
+  "description": "Kindib, a webcam game and practice mirror for the facial grammar of American Sign Language",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -26,6 +26,7 @@
     "format": "prettier --write ."
   },
   "dependencies": {
+    "@fontsource-variable/gabarito": "^5.3.1",
     "@smartspectra/node-sdk": "^3.5.0",
     "@tailwindcss/vite": "^4.3.0",
     "@tanstack/react-router": "^1.170.0",

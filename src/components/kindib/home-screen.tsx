@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
-import { CameraMirror } from "./camera-mirror";
-import type { Prefs, ThemeId } from "./prefs";
+import { startStory } from "@/cups/story.mjs";
+import { CupScene } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
-import { AppHeader, Kbd, Screen, ThemePicker, buttonClass } from "./screen";
+import { Kbd, Wordmark, buttonClass } from "./screen";
+
+/** An untouched table, for the picture on this page. */
+const STORY = startStory();
 
 export function HomeScreen({
-  prefs,
   draftKey,
   calibrated,
-  theme,
-  onTheme,
   onSettings,
   onCameraTest,
   onLiveMirror,
@@ -18,11 +18,8 @@ export function HomeScreen({
   onSelfTest,
   onJudge,
 }: {
-  prefs: Prefs;
   draftKey: string;
   calibrated: boolean;
-  theme: ThemeId;
-  onTheme: (theme: ThemeId) => void;
   onSettings: () => void;
   onCameraTest: () => void;
   onLiveMirror: () => void;
@@ -81,115 +78,63 @@ export function HomeScreen({
     };
   }, [draftKey]);
 
+  const practise = [
+    { name: "Live mirror", shortcut: "L", note: "Watch the sentence change with your face.", go: onLiveMirror },
+    { name: "Practice", shortcut: "P", note: "Sign one card at a time.", go: onPractice },
+    { name: "Self test", shortcut: "T", note: "24 face prompts, with the result at the end.", go: onSelfTest },
+  ];
+
   return (
-    <Screen tight wide>
-      <AppHeader
-        right={
-          <div className="flex w-full flex-nowrap items-center gap-1">
-            <ThemePicker value={theme} onChange={onTheme} compact nowrap />
-            <button type="button" className={`${buttonClass("secondary")} ml-auto shrink-0 max-sm:px-2.5 max-sm:py-1.5`} onClick={onSettings}>
-              Settings
-            </button>
-          </div>
-        }
-      />
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 ref={headingRef} tabIndex={-1} className="text-3xl text-ink">
-            Kindib
-          </h1>
-          <p className="mt-1 text-sm leading-snug text-muted">
-            A webcam practice mirror for learning American Sign Language and Ethiopian Sign Language
-            that reads only the face.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <span className="rounded-md border border-line-subtle bg-panel px-2 py-1 text-xs font-medium text-ink">
+    <main className="cup-page">
+      <header className="cup-bar">
+        <Wordmark />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <p className="text-sm text-muted">
             {calibrated ? "Calibration ready" : "Not calibrated yet"}
-          </span>
-          {keyLine ? (
-            <span className="rounded-md border border-line-subtle bg-panel px-2 py-1 text-xs font-medium text-ink">
-              {keyLine}
-            </span>
-          ) : null}
+            {keyLine ? ` · ${keyLine}` : ""}
+          </p>
+          <button type="button" className={buttonClass("secondary")} onClick={onSettings}>
+            Settings
+          </button>
         </div>
-      </div>
-      <p className="mt-2 text-sm text-muted">New here? Start with Camera test, then Three Cups.</p>
-      <nav className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6" aria-label="Screens">
-        <button
-          type="button"
-          className="rounded-xl border border-accent bg-panel p-4 text-left transition hover:bg-raised lg:col-span-2"
-          onClick={onThreeCups}
-        >
-          <span className="flex items-center justify-between gap-2">
-            <span className="text-base font-semibold text-ink">Three Cups</span>
-            <Kbd>3</Kbd>
-          </span>
-          <span className="mt-2 block text-sm text-muted">Host coffee. Your guest answers your face.</span>
-        </button>
-        <button
-          type="button"
-          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-2"
-          onClick={onLiveMirror}
-        >
-          <span className="flex items-center justify-between gap-2">
-            <span className="text-base font-semibold text-ink">Live mirror</span>
-            <Kbd>L</Kbd>
-          </span>
-          <span className="mt-2 block text-sm text-muted">Watch the sentence change with your face.</span>
-        </button>
-        <button
-          type="button"
-          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-2"
-          onClick={onPractice}
-        >
-          <span className="flex items-center justify-between gap-2">
-            <span className="text-base font-semibold text-ink">Practice</span>
-            <Kbd>P</Kbd>
-          </span>
-          <span className="mt-2 block text-sm text-muted">Sign one card at a time.</span>
-        </button>
-        <button
-          type="button"
-          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-2"
-          onClick={onSelfTest}
-        >
-          <span className="flex items-center justify-between gap-2">
-            <span className="text-base font-semibold text-ink">Self test</span>
-            <Kbd>T</Kbd>
-          </span>
-          <span className="mt-2 block text-sm text-muted">After calibration, 24 face prompts.</span>
-        </button>
-        <button
-          type="button"
-          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-2"
-          onClick={onCameraTest}
-        >
-          <span className="flex items-center justify-between gap-2">
-            <span className="text-base font-semibold text-ink">Camera test</span>
-            <Kbd>C</Kbd>
-          </span>
-          <span className="mt-2 block text-sm text-muted">Check the camera, the light, and the face points.</span>
-        </button>
-        <button
-          type="button"
-          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-2"
-          onClick={onJudge}
-        >
-          <span className="flex items-center justify-between gap-2">
-            <span className="text-base font-semibold text-ink">Judge mode (no camera)</span>
-            <Kbd>J</Kbd>
-          </span>
-          <span className="mt-2 block text-sm text-muted">No camera and no API key.</span>
-        </button>
+      </header>
+      <section className="cup-stage">
+        <CupScene story={STORY} mood="asking" />
+        <div className="cup-hero">
+          <h1 ref={headingRef} tabIndex={-1}>
+            In sign language, your eyebrows ask the question.
+          </h1>
+          <p>Host coffee for a guest who answers your face.</p>
+          <button type="button" onClick={onThreeCups}>
+            Play Three Cups <Kbd>3</Kbd>
+          </button>
+        </div>
+      </section>
+      <nav aria-label="Screens" className="mt-5">
+        <h2 className="cup-quote">Practise the same faces</h2>
+        <div className="mt-2 grid gap-x-8 sm:grid-cols-3">
+          {practise.map((item) => (
+            <button key={item.name} type="button" className="home-row" onClick={item.go}>
+              <span className="flex items-center justify-between gap-2 text-base font-semibold text-ink">
+                {item.name} <Kbd>{item.shortcut}</Kbd>
+              </span>
+              <span className="mt-0.5 block text-sm text-muted">{item.note}</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted">
+          <button type="button" className="home-link" onClick={onCameraTest}>
+            Camera test <Kbd>C</Kbd>
+          </button>
+          <button type="button" className="home-link" onClick={onJudge}>
+            Judge mode (no camera) <Kbd>J</Kbd>
+          </button>
+          <span>First time on this computer? Run the camera test once.</span>
+        </p>
       </nav>
-      <CameraMirror
-        compact
-        cameraId={prefs.cameraId}
-        draftKey={draftKey}
-        adultConfirmed={prefs.adultConfirmed}
-        cameraConsent={prefs.cameraConsent}
-      />
-    </Screen>
+      <p className="mt-3 text-xs text-muted">
+        For people learning American Sign Language. Kindib reads your face only, never your hands. No webcam video is saved.
+      </p>
+    </main>
   );
 }

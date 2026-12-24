@@ -4,15 +4,16 @@ import { JudgeScreen } from "./judge-screen";
 import { readThemePref, writeThemePref } from "./prefs";
 import { ThreeCupsPreview } from "./three-cups-preview";
 
-const CUPS_HASH = "#three-cups";
+/** The signal replay is one step in. Any other address opens Three Cups. */
+const REPLAY_HASH = "#replay";
 
 /** The public page. It has no camera screen. The address picks what to show. */
 export function ReplayApp() {
-  const [cups, setCups] = useState(() => window.location.hash === CUPS_HASH);
+  const [cups, setCups] = useState(() => window.location.hash !== REPLAY_HASH);
   const [theme, setTheme] = useState<ThemeId>(() => readThemePref());
 
   useEffect(() => {
-    const onHash = () => setCups(window.location.hash === CUPS_HASH);
+    const onHash = () => setCups(window.location.hash !== REPLAY_HASH);
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -26,11 +27,9 @@ export function ReplayApp() {
   if (cups) {
     return (
       <ThreeCupsPreview
-        backLabel="Judge sample"
-        theme={theme}
-        onTheme={chooseTheme}
+        backLabel="See the face signals"
         onBack={() => {
-          window.location.hash = "";
+          window.location.hash = REPLAY_HASH;
         }}
       />
     );
@@ -40,7 +39,7 @@ export function ReplayApp() {
       theme={theme}
       onTheme={chooseTheme}
       onThreeCups={() => {
-        window.location.hash = CUPS_HASH;
+        window.location.hash = "#three-cups";
       }}
     />
   );

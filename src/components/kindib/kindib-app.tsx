@@ -51,8 +51,6 @@ export function KindibApp() {
       <ConsentGate
         onAccept={() => update({ ...prefs, adultConfirmed: true, cameraConsent: true })}
         onJudge={() => setScreen("judge")}
-        theme={prefs.theme}
-        onTheme={themeProps.onTheme}
       />
     );
   }
@@ -86,13 +84,7 @@ export function KindibApp() {
   }
 
   if (screen === "cups-preview") {
-    return (
-      <ThreeCupsPreview
-        onBack={() => setScreen("cups")}
-        theme={prefs.theme}
-        onTheme={themeProps.onTheme}
-      />
-    );
+    return <ThreeCupsPreview onBack={() => setScreen("cups")} />;
   }
 
   if (screen === "cups") {
@@ -152,11 +144,8 @@ export function KindibApp() {
 
   return (
     <HomeScreen
-      prefs={prefs}
       draftKey={draftKey}
       calibrated={calibration != null}
-      theme={prefs.theme}
-      onTheme={themeProps.onTheme}
       onSettings={() => setScreen("settings")}
       onCameraTest={() => setScreen("test")}
       onLiveMirror={() => setScreen("mirror")}

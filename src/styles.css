@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/gabarito/wght.css";
 
 @theme inline {
   --color-paper: var(--paper);
@@ -19,33 +20,33 @@
   --color-canvas-accent: var(--canvas-accent);
   --color-canvas-muted: var(--canvas-muted);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-serif: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Gabarito Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 :root,
 [data-theme="paper"] {
-  --paper: #f5f6f8;
+  --paper: #ffffff;
   --panel: #ffffff;
-  --raised: #eef0f4;
-  --ink: #111827;
-  --muted: #4b5563;
-  --accent: #0f766e;
+  --raised: #f5f1ec;
+  --ink: #241812;
+  --muted: #5f5049;
+  --accent: #1d6b45;
   --accent-ink: #ffffff;
-  --line: #6b7280;
-  --line-subtle: #d1d5db;
-  --track: #dfe3ea;
+  --line: #857269;
+  --line-subtle: #e2d8d0;
+  --track: #eae2da;
   --ok: #15803d;
   --warn: #a16207;
   --danger: #b91c1c;
-  --canvas-bg: #eef0f4;
-  --canvas-ink: #111827;
-  --canvas-accent: #0f766e;
-  --canvas-muted: #4b5563;
-  --color-canvas-bg: #eef0f4;
-  --color-canvas-ink: #111827;
-  --color-canvas-accent: #0f766e;
-  --color-canvas-muted: #4b5563;
+  --canvas-bg: #f5f1ec;
+  --canvas-ink: #241812;
+  --canvas-accent: #1d6b45;
+  --canvas-muted: #5f5049;
+  --color-canvas-bg: #f5f1ec;
+  --color-canvas-ink: #241812;
+  --color-canvas-accent: #1d6b45;
+  --color-canvas-muted: #5f5049;
   color-scheme: light;
 }
 
@@ -155,9 +156,9 @@ html {
 h1,
 .hero,
 .instruction {
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   font-weight: 650;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
 }
 
 .hero,
@@ -209,9 +210,9 @@ h1[tabindex="-1"]:focus-visible {
   align-items: center;
   gap: 0.45rem;
   color: var(--ink);
-  font-size: 0.95rem;
-  font-weight: 650;
-  letter-spacing: -0.025em;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -257,29 +258,274 @@ input[type="checkbox"] {
   min-height: 1.5rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+/* The coffee scene. Its colors belong to the picture, so the themes leave them alone. */
+.cup-stage {
+  --s-wall: #a63f2b;
+  --s-wall-light: #b54a33;
+  --s-wall-deep: #7f2c1f;
+  --s-wood: #4a2519;
+  --s-wood-light: #7a4129;
+  --s-wood-deep: #33170f;
+  --s-cloth: #fffaf0;
+  --s-cloth-shade: #e3d3bd;
+  --s-berry: #b3202e;
+  --s-leaf: #2c7a4b;
+  --s-straw: #f2c14e;
+  --s-straw-dark: #b97f1f;
+  --s-skin: #8a4b2c;
+  --s-skin-shade: #6f3820;
+  --s-skin-line: #3f1c10;
+  --s-hair: #1d1210;
+  --s-clay: #1f1a1c;
+  --s-clay-light: #5d5257;
+  --s-coffee: #2b130b;
+  --s-cup-edge: #b99b7c;
+  position: relative;
+  aspect-ratio: 5 / 2;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--s-wall);
+}
+
+/* High contrast quiets the wall and the table. The guest does not change. */
+[data-theme="contrast"] .cup-stage {
+  --s-wall: #474747;
+  --s-wall-light: #474747;
+  --s-wall-deep: #1a1a1a;
+  --s-wood: #000000;
+  --s-wood-light: #ffffff;
+  --s-wood-deep: #000000;
+  border: 1px solid var(--line);
+}
+
+.cup-page {
+  display: flex;
+  width: 100%;
+  max-width: 1192px;
+  min-height: 100dvh;
+  flex-direction: column;
+  margin-inline: auto;
+  padding: 0.5rem 1rem 0.75rem;
+}
+
+.cup-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding-bottom: 0.5rem;
+}
+
+.cup-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cup-quote {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
+  font-weight: 650;
+  line-height: 1.12;
+}
+
+.cup-line {
+  margin-top: 0.75rem;
+  border-radius: 10px;
+  background: var(--accent);
+  padding: 0.45rem 0.75rem;
+  color: var(--accent-ink);
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.cup-cue {
+  margin-top: 0.6rem;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 2.1rem;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.cup-bubble {
+  position: absolute;
+  top: 6%;
+  left: 2.5%;
+  width: 31%;
+  border-radius: 18px;
+  background: var(--panel);
+  padding: 1rem 1.1rem;
+}
+
+.cup-bubble-says::after {
+  position: absolute;
+  top: 3.2rem;
+  left: calc(100% - 1px);
+  border-block: 13px solid transparent;
+  border-left: 24px solid var(--panel);
+  content: "";
+}
+
+.cup-camera {
+  position: absolute;
+  top: 6%;
+  right: 2.5%;
+  width: 23%;
+  overflow: hidden;
+  border: 4px solid var(--panel);
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.cup-camera canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.cup-sees {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 0.6rem;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.cup-sees-live {
+  border-radius: 0 0 12px 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.cup-hero {
+  position: absolute;
+  top: 9%;
+  left: 3.5%;
+  width: 34%;
+  color: #ffffff;
+}
+
+.cup-hero h1 {
+  font-size: clamp(1.7rem, 3.5vw, 2.75rem);
+  line-height: 1.04;
+}
+
+.cup-hero h1[tabindex="-1"]:focus-visible {
+  box-shadow: none;
+  padding-left: 0;
+}
+
+.cup-hero p {
+  margin-top: 0.75rem;
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+
+.cup-hero button {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 0.6rem 1.2rem;
+  color: #241812;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.cup-hero button:hover {
+  background: #ffe9b8;
+}
+
+.cup-hero button:focus-visible {
+  outline: 3px solid #ffffff;
+}
+
+.home-row {
+  border-top: 2px solid var(--line);
+  padding: 0.65rem 0.25rem;
+  text-align: left;
+}
+
+.home-row:hover {
+  background: var(--raised);
+}
+
+.home-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 860px) {
+  .cup-stage {
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: auto;
+    background: var(--s-wood);
   }
 
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .cup-scene {
+    position: static;
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .cup-bubble,
+  .cup-camera,
+  .cup-hero {
+    position: relative;
+    inset: auto;
+    width: auto;
+    margin: 0.75rem;
+  }
+
+  .cup-bubble-says::after {
+    top: -22px;
+    left: calc(50% - 13px);
+    border-inline: 13px solid transparent;
+    border-top: 0;
+    border-bottom: 23px solid var(--panel);
   }
 }
 
-/* Three Cups. The reduced motion rule above also covers these. */
+/* The reduced motion rule below also covers these. */
 .cup-guest,
 .cup-brow,
 .cup-fill {
-  transition: transform 500ms ease-out, opacity 500ms ease-out;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 350ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.cup-guest-leaving {
+  transform: translate(250px, -24px) rotate(3deg);
+  transition: transform 1400ms ease-in-out 500ms;
+}
+
+.cup-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cup-blink 4600ms linear infinite;
 }
 
 .cup-fill {
-  transition-duration: 1200ms;
+  transition: transform 1100ms ease-out;
 }
 
 /* The cup fills while the stream is running. */
@@ -288,10 +534,19 @@ input[type="checkbox"] {
 }
 
 .cup-steam {
-  animation: cup-steam 1200ms ease-out 2000ms both;
+  opacity: 0.75;
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: cup-steam 2600ms ease-in-out infinite alternate;
 }
 
-/* The pot turns around the tip of its spout, so the tip stays over the cup. */
+.cup-steam-poured {
+  animation:
+    cup-appear 900ms ease-out 2000ms backwards,
+    cup-steam 2600ms ease-in-out infinite alternate;
+}
+
+/* The pot is drawn around the tip of its spout, so the tip stays over the cup. */
 .cup-pot {
   transition: transform 160ms ease-out;
 }
@@ -308,7 +563,7 @@ input[type="checkbox"] {
 @keyframes cup-pour {
   25%,
   72% {
-    transform: translate(var(--pour-x), 156px) rotate(-32deg) scale(0.85) translate(-34px, -168px);
+    transform: translate(var(--pour-x), 248px) rotate(-32deg) scale(0.8);
   }
 }
 
@@ -329,8 +584,44 @@ input[type="checkbox"] {
   }
 }
 
-@keyframes cup-steam {
+@keyframes cup-blink {
+  0%,
+  95%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  97.5% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes cup-appear {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes cup-steam {
+  from {
+    transform: scaleY(0.88) skewX(-5deg);
+  }
+
+  to {
+    transform: scaleY(1.06) skewX(5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

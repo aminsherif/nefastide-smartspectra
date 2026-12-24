@@ -29,23 +29,23 @@ export function Screen({
 export function Mark({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="6" fill="var(--raised)" stroke="var(--line)" strokeWidth="1" />
+      <rect width="32" height="32" rx="9" fill="var(--accent)" />
       <path
         d="M6 13.5c2.4-3.2 5-3.2 7.4 0"
         fill="none"
-        stroke="var(--accent)"
-        strokeWidth="1.6"
+        stroke="var(--accent-ink)"
+        strokeWidth="2.4"
         strokeLinecap="round"
       />
       <path
         d="M18.6 13.5c2.4-3.2 5-3.2 7.4 0"
         fill="none"
-        stroke="var(--accent)"
-        strokeWidth="1.6"
+        stroke="var(--accent-ink)"
+        strokeWidth="2.4"
         strokeLinecap="round"
       />
-      <circle cx="9.7" cy="18.2" r="1.2" fill="var(--ink)" />
-      <circle cx="22.3" cy="18.2" r="1.2" fill="var(--ink)" />
+      <circle cx="9.7" cy="18.2" r="1.6" fill="var(--accent-ink)" />
+      <circle cx="22.3" cy="18.2" r="1.6" fill="var(--accent-ink)" />
     </svg>
   );
 }

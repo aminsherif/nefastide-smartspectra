@@ -4,14 +4,11 @@ This page is a tour of Kindib (ቅንድብ, the Amharic word for eyebrow). It d
 
 ## 60-second tour of the public sample
 
-1. Open [the replay page](https://aminsherif.github.io/nefastide-smartspectra/replay.html).
-2. The label is **SIMULATED SAMPLE**. Press Play. The sentence changes as the generated face moves.
-3. The section strip is numbered 1 through 9. Press a number, or its button, to jump. The timeline can be dragged without stopping playback.
-4. Transport, speed, and utilities are separate groups. Speed is 0.5×, 1×, or 2×. Comma and period change it when focus is not in a text field. `?` opens a Keyboard shortcuts dialog. Esc, `?`, Close, or the backdrop closes that dialog first. Esc goes home only when the dialog is closed.
-5. "How the face changes the sentence" puts the face cue beside the sentence and highlights the row that is playing. EthSL shows the draft line "Draft: a signer must check this card."
-6. **Load sample** opens a `kindib-sample-v1` file. A recorded file is labeled **RECORDED SAMPLE**. **Built-in sample** returns to the generated clip.
-
-7. Press **Three Cups** in the header, or open `replay.html#three-cups`. Pick a face with a button and watch the guest answer. This version has no camera, and it says so.
+1. Open [the public page](https://aminsherif.github.io/nefastide-smartspectra/replay.html). It opens on **Three Cups**. This version has no camera, and it says so.
+2. The line is YOU WANT COFFEE. Pick **Neutral face**. The guest says "Oh, do I?" and the cup stays empty.
+3. Pick **Raised brows**. The signs are the same, but now it is a question, so the coffee is poured. Both meanings are shown side by side.
+4. Play the other two cups. On the third, try **Nod** first and the guest gets up to leave.
+5. Press **See the face signals** for the replay, or open `replay.html#replay`. The label is **SIMULATED SAMPLE**. Press Play and the sentence changes as the generated face moves. Press 1 to 9 to jump, and `?` for the shortcuts. **Load sample** opens a `kindib-sample-v1` file, and a recorded one is labeled **RECORDED SAMPLE**.
 
 The page does not open a camera and does not ask for an API key. Paper, Slate, Forest, and High contrast are built in. The choice is stored only as `theme` in `kindib.prefs`.
 
@@ -45,7 +42,7 @@ No real webcam or real face has been recorded for this checkout. The Windows run
 | 0:30 | Second cup: SUGAR WHERE with lowered brows. Third cup: nod by mistake so the guest gets up, then shake your head so they stay. |
 | 0:55 | Live mirror: the example sentence changes with the face. |
 | 1:10 | Camera test: show the saved report from this laptop, if there is one. |
-| 1:25 | The replay page. Point at **SIMULATED SAMPLE** and show "How the face changes the sentence." |
+| 1:25 | The replay at `replay.html#replay`. Point at **SIMULATED SAMPLE** and show "How the face changes the sentence." |
 | 1:45 | Say the limits out loud: face only, ASL lines in an Ethiopian setting, EthSL drafts, no signer review yet. |
 
 Do not add an accuracy percent, a frame-rate result, or a quote from a signer. Those do not exist yet.

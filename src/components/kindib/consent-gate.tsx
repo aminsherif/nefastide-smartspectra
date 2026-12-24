@@ -1,19 +1,19 @@
 import { useState } from "react";
 import { PRIVACY_DOC_URL } from "@/consent-gate.mjs";
-import type { ThemeId } from "./prefs";
+import { startStory } from "@/cups/story.mjs";
+import { CupScene } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
-import { AppHeader, Screen, ThemePicker, buttonClass } from "./screen";
+import { Wordmark, buttonClass } from "./screen";
+
+/** An untouched table, for the picture on this page. */
+const STORY = startStory();
 
 export function ConsentGate({
   onAccept,
   onJudge,
-  theme,
-  onTheme,
 }: {
   onAccept: () => void;
   onJudge?: () => void;
-  theme?: ThemeId;
-  onTheme?: (theme: ThemeId) => void;
 }) {
   const headingRef = useFocusHeading();
   const [adult, setAdult] = useState(false);
@@ -29,76 +29,65 @@ export function ConsentGate({
   }
 
   return (
-    <Screen tight wide>
-      <AppHeader
-        right={theme && onTheme ? <ThemePicker value={theme} onChange={onTheme} compact /> : null}
-      />
-      <div className="mt-4 grid min-h-0 flex-1 grid-cols-1 items-start gap-6 md:grid-cols-[1.1fr_0.9fr]">
+    <main className="cup-page">
+      <header className="cup-bar">
+        <Wordmark />
+        {onJudge ? (
+          <button type="button" className={buttonClass("secondary")} onClick={onJudge}>
+            Judge mode (no camera)
+          </button>
+        ) : null}
+      </header>
+      <section className="cup-stage">
+        <CupScene story={STORY} mood="waiting" />
+        <div className="cup-hero">
+          <h1 ref={headingRef} tabIndex={-1}>
+            Before the coffee, two questions.
+          </h1>
+        </div>
+      </section>
+      <div className="mt-3 grid items-start gap-x-10 gap-y-5 md:grid-cols-2">
         <form
-          className="flex min-w-0 flex-col gap-3"
+          className="flex min-w-0 flex-col gap-2"
           onSubmit={(event) => {
             event.preventDefault();
             if (adult && camera) onAccept();
           }}
         >
-          <h1 ref={headingRef} tabIndex={-1} className="text-3xl text-ink">
-            Kindib
-          </h1>
-          <p className="text-sm leading-snug text-muted">
-            This app is for adults. It is a webcam practice mirror for American Sign Language and
-            Ethiopian Sign Language. The face carries grammar, such as raised eyebrows for a yes or no
-            question. Kindib reads only the face. It does not judge hands, emotions, or health.
-          </p>
-          <label className="flex min-h-10 items-center gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-sm leading-snug text-ink">
-            <input
-              type="checkbox"
-              className="shrink-0"
-              checked={adult}
-              onChange={(event) => setAdult(event.target.checked)}
-            />
+          <label className="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-base leading-snug text-ink">
+            <input type="checkbox" className="shrink-0" checked={adult} onChange={(event) => setAdult(event.target.checked)} />
             I am 18 or older.
           </label>
-          <label className="flex min-h-10 items-center gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-sm leading-snug text-ink">
-            <input
-              type="checkbox"
-              className="shrink-0"
-              checked={camera}
-              onChange={(event) => setCamera(event.target.checked)}
-            />
+          <label className="flex min-h-12 items-center gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-base leading-snug text-ink">
+            <input type="checkbox" className="shrink-0" checked={camera} onChange={(event) => setCamera(event.target.checked)} />
             I agree that the webcam may be used for face landmarks and talking detection.
           </label>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="submit"
-              disabled={!adult || !camera}
-              className={buttonClass("primary")}
-            >
+          <div>
+            <button type="submit" disabled={!adult || !camera} className={buttonClass("primary")}>
               Continue
             </button>
-            {onJudge ? (
-              <button type="button" className={buttonClass("secondary")} onClick={onJudge}>
-                Judge mode (no camera)
-              </button>
-            ) : null}
           </div>
         </form>
-        <aside className="rounded-xl border border-line-subtle bg-panel px-4 py-4 text-sm leading-snug text-muted">
-          <h2 className="text-base font-semibold text-ink">Privacy and telemetry</h2>
-          <p className="mt-2">This app does not save webcam video.</p>
-          <p className="mt-2">
-            The desktop app constructs the SmartSpectra SDK with telemetry off. The SDK privacy note
-            says telemetry is on by default. When it is on, the SDK sends session summaries and
-            device-readiness reports to Presage over the same authenticated TLS channel it uses for
-            its other server requests. Those reports do not include raw video frames or measured
-            physiological values. With telemetry disabled, the SDK starts no telemetry session. An
-            API key is still used for server-validated authentication. This app does not add an
-            upload of its own.
-          </p>
-          <button type="button" className="mt-3 text-accent underline" onClick={openPrivacy}>
+        <div className="text-base leading-snug text-ink">
+          <ul className="grid list-disc gap-0.5 pl-5">
+            <li>The camera is off until you press Start.</li>
+            <li>This app does not save webcam video, and it adds no upload of its own.</li>
+            <li>Kindib reads your face only. It does not judge hands, emotions, or health.</li>
+          </ul>
+          <details className="mt-3 text-sm text-muted">
+            <summary className="cursor-pointer font-semibold text-ink">What the SmartSpectra SDK sends</summary>
+            <p className="mt-2">
+              Kindib turns SDK telemetry off, so the SDK starts no telemetry session. Your API key is still checked by the SmartSpectra
+              server. In the SDK, telemetry is on by default. When it is on, it sends session summaries and device-readiness reports to
+              Presage over the same authenticated TLS channel. Those reports do not include raw video frames or measured physiological
+              values.
+            </p>
+          </details>
+          <button type="button" className="home-link mt-2 text-sm" onClick={openPrivacy}>
             SDK privacy note
           </button>
-        </aside>
+        </div>
       </div>
-    </Screen>
+    </main>
   );
 }
