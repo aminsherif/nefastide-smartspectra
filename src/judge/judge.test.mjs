@@ -382,8 +382,8 @@ test("the signal chart is one line, not a raw series or a grade", () => {
   });
   assert.equal(normal.threshold, threshold);
   assert.equal(normal.points.length, 4);
-  assert.match(normal.text, /Threshold crossed at 0\.3 s/);
-  assert.match(normal.text, /dropped at 1\.2 s/);
+  assert.match(normal.text, /Crossed your mark at 0\.3 s/);
+  assert.match(normal.text, /dropped back below at 1\.2 s/);
   assert.match(normal.text, /ended at 2\.0 s/);
   assert.equal(normal.text.includes("%"), false);
   assert.equal(/grade|score|percent/i.test(normal.text), false);
@@ -401,10 +401,10 @@ test("the signal chart is one line, not a raw series or a grade", () => {
     ],
     marks: { startMs: 400, dropMs: null, endMs: null },
   });
-  assert.match(returned.text, /Threshold crossed at 0\.4 s/);
-  assert.match(returned.text, /dropped at none/);
+  assert.match(returned.text, /Crossed your mark at 0\.4 s/);
   assert.match(returned.text, /came back/);
-  assert.match(returned.text, /ended at none/);
+  assert.doesNotMatch(returned.text, /dropped at none/);
+  assert.doesNotMatch(returned.text, /ended at none/);
   assert.doesNotMatch(returned.text, /1\.0 s/);
   assert.doesNotMatch(returned.text, /\d\.\d\d at /);
 
@@ -418,9 +418,9 @@ test("the signal chart is one line, not a raw series or a grade", () => {
     marks: { startMs: null, dropMs: null, endMs: null },
   });
   assert.match(already.text, /Already on at the start/);
-  assert.match(already.text, /dropped at none/);
+  assert.match(already.text, /stayed above your mark/);
   assert.doesNotMatch(already.text, /start none/i);
-  assert.doesNotMatch(already.text, /Threshold crossed at none/);
+  assert.doesNotMatch(already.text, /Threshold crossed/);
 
   const scoredDrop = shapeSignalChart({
     signal: "up",
@@ -435,7 +435,7 @@ test("the signal chart is one line, not a raw series or a grade", () => {
     marks: { startMs: 600, dropMs: 2800, endMs: 2900 },
   });
   assert.equal(scoredDrop.marks.dropMs, 2800);
-  assert.match(scoredDrop.text, /dropped at 2\.8 s/);
+  assert.match(scoredDrop.text, /dropped back below at 2\.8 s/);
   assert.match(scoredDrop.text, /ended at 2\.9 s/);
   assert.doesNotMatch(scoredDrop.text, /1\.4 s/);
 
@@ -445,7 +445,7 @@ test("the signal chart is one line, not a raw series or a grade", () => {
     samples: [{ tMs: 0, nod: 0.01 }],
   });
   assert.equal(none.points.length, 1);
-  assert.match(none.text, /Threshold crossed at none, dropped at none, ended at none/);
+  assert.match(none.text, /It did not cross your mark/);
   assert.doesNotMatch(none.text, /0\.01/);
   assert.equal(none.text.includes("No samples"), false);
 });
@@ -477,7 +477,7 @@ test("judge results stay up for four seconds and each section is real", () => {
   if (!lastPoint) throw new Error("missing chart point");
   const ended = lastPoint.value < chart.threshold;
   assert.equal(high && dip && back && ended, true);
-  assert.match(chart.text, /Threshold crossed at/);
+  assert.match(chart.text, /Crossed your mark at/);
   assert.doesNotMatch(chart.text, /\d\.\d\d at /);
   const heldPractice = practice.filter((view) => view.holding && /dropped at \d/.test(view.line));
   assert.ok(heldPractice.length > 0);
@@ -485,7 +485,7 @@ test("judge results stay up for four seconds and each section is real", () => {
     const named = view.line.match(/dropped at (\d+\.\d) s/);
     const dropMs = view.chart?.marks.dropMs;
     assert.ok(named && view.chart && typeof dropMs === "number");
-    assert.match(view.chart.text, new RegExp(`dropped at ${named[1]} s`));
+    assert.match(view.chart.text, new RegExp(`dropped back below at ${named[1]} s`));
     assert.equal((dropMs / 1000).toFixed(1), named[1]);
   }
 

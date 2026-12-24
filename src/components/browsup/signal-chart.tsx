@@ -33,7 +33,7 @@ export function SignalChart({ chart, compact = false }: { chart: Chart; compact?
       <p className={compact ? "text-xs leading-tight text-ink" : "text-sm text-ink"}>{chart.text}</p>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className={compact ? "mt-1 h-32 w-full sm:h-36" : "mt-2 h-40 w-full sm:h-44"}
+        className={compact ? "mt-1 h-24 w-full" : "mt-2 h-40 w-full sm:h-44"}
         role="img"
         aria-hidden="true"
       >

@@ -787,6 +787,19 @@ export function SelfTestScreen({
               <p className="text-sm text-muted">
                 Prompt {promptNo} of {promptTotal}
               </p>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-track" aria-hidden="true">
+                <div
+                  className="h-full bg-accent"
+                  style={{ width: `${Math.max(0, Math.min(100, (promptNo / Math.max(promptTotal, 1)) * 100))}%` }}
+                />
+              </div>
+              <p className="mt-2 text-sm text-muted">
+                <span className={cue === "Get ready" ? "font-semibold text-ink" : ""}>Get ready</span>
+                {" → "}
+                <span className={cue === "Now" ? "font-semibold text-ink" : ""}>Do the face</span>
+                {" → "}
+                <span className={cue === "Rest" ? "font-semibold text-ink" : ""}>Rest</span>
+              </p>
               <p className="instruction">{instruction}</p>
               <p className="mt-2 text-2xl text-accent" aria-live="polite">
                 {paused ? "Paused" : cue}

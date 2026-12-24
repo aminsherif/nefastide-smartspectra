@@ -800,13 +800,6 @@ export function CameraTestScreen({
         >
           Save sample
         </button>
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={() => void back()}
-        >
-          Back
-        </button>
       </div>
     </main>
   );

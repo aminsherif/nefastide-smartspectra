@@ -27,10 +27,11 @@ import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
 import { SignalChart } from "./signal-chart";
 import { useFocusHeading } from "./focus-heading";
-import { Wordmark, buttonClass } from "./screen";
+import { SignalMeter, Wordmark, buttonClass } from "./screen";
 
 const ETHIOPIC_FONT =
   '"Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", "Kefa", sans-serif';
+const MARKS = meterMarks();
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 
@@ -114,6 +115,7 @@ export function PracticeScreen({
   const [failure, setFailure] = useState<CameraFailure | null>(null);
   const headingRef = useFocusHeading();
   const [spoken, setSpoken] = useState("");
+  const [liveMeters, setLiveMeters] = useState<{ up: number; lowered: number; shake: number; nod: number } | null>(null);
   const [reused, setReused] = useState(false);
   const [results, setResults] = useState<Record<string, Record<string, CardStatus>>>({});
   const [queue, setQueue] = useState<string[] | null>(null);
@@ -355,6 +357,7 @@ export function PracticeScreen({
     const output = engineRef.current.push(sample);
     const origin = originRef.current ?? frame.tMs;
     metersRef.current.push({ tMs: frame.tMs - origin, ...output.meters });
+    setLiveMeters(output.meters);
     if (metersRef.current.length > 400) metersRef.current.splice(0, metersRef.current.length - 400);
     for (const event of output.events) {
       eventsRef.current.push({
@@ -690,7 +693,7 @@ export function PracticeScreen({
                   onClick={() => chooseDeck("ASL")}
                 >
                   <span className="block text-base font-semibold text-ink">ASL</span>
-                  <span className="mt-1 block text-sm text-muted">Coffee sentences, one face signal each.</span>
+                  <span className="mt-1 block text-sm text-muted">Coffee sentences, one signal each.</span>
                   <span className="mt-2 block text-xs text-muted">{cardsFor("ASL").length} cards</span>
                 </button>
                 <button
@@ -771,12 +774,12 @@ export function PracticeScreen({
                 </section>
               ) : null}
               {mode === "pick" ? (
-                <div className={deck?.startsWith("contrast") ? "mt-2 grid gap-2 sm:grid-cols-2" : "mt-2 flex flex-col gap-2"}>
+                <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
                   {cards.map((item) => (
                     <button
                       key={item.id}
                       type="button"
-                      className="flex flex-col gap-1 rounded-xl border border-line-subtle bg-panel p-2.5 text-left"
+                      className="flex flex-col gap-1 rounded-xl border border-line-subtle bg-panel p-3 text-left"
                       onClick={() => {
                         setQueue(null);
                         queueRef.current = null;
@@ -846,6 +849,15 @@ export function PracticeScreen({
                     {cueText}
                   </p>
                 ) : null}
+                {mode === "count" || mode === "sign" ? (
+                  <div className="mt-3 grid max-w-md gap-1.5">
+                    <SignalMeter label="Brows up" value={liveMeters?.up ?? 0} mark={MARKS.up} />
+                    <SignalMeter label="Brows lowered" value={liveMeters?.lowered ?? 0} mark={MARKS.lowered} />
+                    <SignalMeter label="Head shake" value={liveMeters?.shake ?? 0} mark={MARKS.shake} />
+                    <SignalMeter label="Nod" value={liveMeters?.nod ?? 0} mark={MARKS.nod} />
+                    <p className="text-xs text-muted">The diamond is your mark.</p>
+                  </div>
+                ) : null}
               </div>
               {mode === "result" && result ? (
                 <section className="mt-3" aria-live="polite">
@@ -853,13 +865,17 @@ export function PracticeScreen({
                   <p className="mt-2 text-base text-ink">{result.text}</p>
                   {result.other ? <p className="mt-1 text-sm text-muted">{result.other}</p> : null}
                   <p className="mt-1 text-sm text-accent">{result.tip}</p>
-                  {result.chart ? <SignalChart chart={result.chart} /> : null}
+                  {result.chart ? (
+                    <div className="mt-3 rounded-xl border border-line-subtle bg-panel p-4">
+                      <SignalChart chart={result.chart} />
+                    </div>
+                  ) : null}
                 </section>
               ) : null}
             </>
           ) : null}
         </div>
-        <div className="lg:sticky lg:top-2">
+        <div className="flex flex-col gap-2 lg:sticky lg:top-2">
           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line-subtle bg-raised">
             {showPreview ? (
               <canvas
@@ -875,6 +891,14 @@ export function PracticeScreen({
               </p>
             )}
           </div>
+          {mode === "pick" || mode === "summary" || mode === "idle" ? (
+            <section className="rounded-xl border border-line-subtle bg-panel p-3">
+              <h2 className="text-sm font-semibold text-ink">How a round works</h2>
+              <p className="mt-1 text-sm leading-snug text-muted">
+                1. Pick a card · 2. Hold the face cue · 3. Review your timing trace
+              </p>
+            </section>
+          ) : null}
         </div>
       </div>
 

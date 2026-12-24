@@ -21,8 +21,7 @@ import { SignalChart } from "./signal-chart";
 import { applyTheme, readCanvasColors } from "@/design/themes.mjs";
 
 const REPO_URL = "https://github.com/aminsherif/nefastide-smartspectra";
-const INTRO =
-  "BrowsUp is a practice mirror for American and Ethiopian Sign Language, because eyebrows and head movement change what a sentence means.";
+const INTRO = "Eyebrows and head movement change what a sentence means.";
 const MARKS = meterMarks();
 const USED = new Set<number>(USED_LANDMARKS);
 
@@ -63,14 +62,14 @@ const SIGNAL_FACE: Record<string, string> = {
 };
 
 function toolClass(active = false) {
-  const base = "whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium max-sm:min-h-11 max-sm:flex-1";
+  const base = "whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium max-sm:min-h-10 max-sm:flex-1";
   return active
     ? `${base} border border-accent bg-accent text-accent-ink`
     : `${base} border border-transparent text-ink hover:bg-raised`;
 }
 
 function utilClass(active = false) {
-  const base = "whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-medium";
+  const base = "whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-medium max-sm:min-h-10";
   return active
     ? `${base} border-accent bg-accent text-accent-ink`
     : `${base} border-line-subtle bg-panel text-ink hover:bg-raised`;
@@ -231,7 +230,7 @@ function drawFace(canvas: HTMLCanvasElement, points: View["points"], showNumbers
 
 function Meters({ meters }: { meters: Meters }) {
   return (
-    <div className="grid gap-1">
+    <div className="grid gap-1.5">
       {METER_ROWS.map(([key, label]) => (
         <SignalMeter key={key} label={label} value={meters[key]} mark={MARKS[key]} />
       ))}
@@ -246,10 +245,10 @@ function GrammarContrast({ sentence }: { sentence: string }) {
   const eth = cardsFor("EthSL");
   const rowClass = (current: boolean) =>
     current
-      ? "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 border-l-2 border-accent bg-raised px-2.5 py-1 text-xs"
-      : "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 px-2.5 py-1 text-xs";
+      ? "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 border-l-2 border-accent bg-raised px-2.5 py-1 text-xs leading-snug"
+      : "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 px-2.5 py-1 text-xs leading-snug";
   return (
-    <section className="mt-2 min-w-0" aria-labelledby="grammar-contrast-title">
+    <section className="mt-1 min-w-0" aria-labelledby="grammar-contrast-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="grammar-contrast-title" className="text-sm font-semibold text-ink">
           How the face changes the sentence
@@ -266,8 +265,8 @@ function GrammarContrast({ sentence }: { sentence: string }) {
               aria-pressed={language === name}
               className={
                 language === name
-                  ? "whitespace-nowrap rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-ink"
-                  : "whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium text-ink hover:bg-raised"
+                  ? "max-sm:min-h-10 whitespace-nowrap rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-ink"
+                  : "max-sm:min-h-10 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium text-ink hover:bg-raised"
               }
               onClick={() => setLanguage(name)}
             >
@@ -640,12 +639,12 @@ export function JudgeScreen({
   const showStartCue = builtin && !playing && index === 0 && views.length > 0;
   const heroClass =
     hero.length > 48
-      ? "text-xl leading-tight text-ink"
-      : "text-2xl leading-tight text-ink sm:text-3xl";
+      ? "text-lg leading-tight text-ink"
+      : "text-xl leading-tight text-ink lg:text-2xl";
 
   return (
-    <main className="mx-auto flex w-full max-w-[1280px] flex-col px-3 py-2 sm:px-4">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle bg-panel px-4 py-2">
+    <main className="mx-auto flex w-full max-w-[1280px] flex-col px-3 py-1.5 sm:px-4">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle bg-panel px-3 py-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Wordmark />
           <span className="rounded-md border border-line-subtle bg-raised px-2 py-1 text-xs font-semibold tracking-wide text-ink">
@@ -661,7 +660,7 @@ export function JudgeScreen({
           ) : null}
         </div>
       </header>
-      <p className="mt-2 max-w-4xl text-sm leading-snug text-muted">{INTRO}</p>
+      <p className="mt-1 max-w-4xl text-xs leading-snug text-muted">{INTRO}</p>
       <h1 ref={headingRef} tabIndex={-1} className={`mt-1 ${heroClass}`}>
         {hero}
       </h1>
@@ -669,15 +668,15 @@ export function JudgeScreen({
         {liveLine}
       </p>
       {view?.why && view.why !== hero ? (
-        <p className="mt-1 max-w-4xl text-base leading-snug text-ink">{view.why}</p>
+        <p className="mt-1 max-w-4xl text-sm leading-tight text-ink">{view.why}</p>
       ) : null}
-      <div className="mt-2 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <div className="mt-1 grid grid-cols-1 items-start gap-2 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <div>
           <canvas
             ref={canvasRef}
             width={640}
             height={480}
-            className="mx-auto aspect-[4/3] w-full max-w-[360px] rounded-xl border border-line-subtle bg-panel lg:h-[168px] lg:w-auto"
+            className="mx-auto aspect-[4/3] w-full max-w-[360px] rounded-xl border border-line-subtle bg-panel lg:h-[176px] lg:w-auto"
             aria-label={
               faceOn
                 ? showNumbers
@@ -698,7 +697,7 @@ export function JudgeScreen({
           <GrammarContrast sentence={hero} />
         </div>
       </div>
-      <div className="mt-2">
+      <div className="mt-1">
         <div className="flex items-baseline justify-between gap-3 text-sm text-ink">
           <p>
             {section ? `${sectionIndex + 1}. ${section.title}` : "Judge mode"}
@@ -771,7 +770,7 @@ export function JudgeScreen({
           onChange={(event) => seekTo(Number(event.target.value))}
         />
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
         <div className="flex max-sm:w-full flex-wrap items-center gap-1 rounded-lg border border-line-subtle bg-panel p-1" role="group" aria-label="Playback">
           <button type="button" className={toolClass(playing)} onClick={() => setPlaying((value) => !value)}>
             {playing ? "Pause" : "Play"}
@@ -876,8 +875,8 @@ export function JudgeScreen({
               title={`${number + 1}. ${item.title}`}
               className={
                 current
-                  ? "whitespace-nowrap rounded-md bg-accent px-1 py-1 text-sm font-semibold text-accent-ink"
-                  : "whitespace-nowrap rounded-md border border-line-subtle bg-panel px-1 py-1 text-sm text-ink"
+                  ? "max-sm:min-h-10 whitespace-nowrap rounded-md bg-accent px-1 py-1 text-sm font-semibold text-accent-ink"
+                  : "max-sm:min-h-10 whitespace-nowrap rounded-md border border-line-subtle bg-panel px-1 py-1 text-sm text-ink"
               }
               onClick={() => jump(item.id)}
             >

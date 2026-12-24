@@ -137,6 +137,10 @@ body {
   font-family: var(--font-sans);
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 h1,
 .hero,
 .instruction {
