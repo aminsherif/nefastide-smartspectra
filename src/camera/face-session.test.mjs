@@ -727,3 +727,123 @@ test("a short shutter is set again after the SDK locks the exposure, and Error 1
   assert.equal(measured, 3, "after Error 14 the camera is measured again");
   await session.stop();
 });
+
+/** A webcam track that the test can unplug. The browser fires "ended" only to those already listening. */
+function pluggedTrack() {
+  /** @type {(() => void)[]} */
+  const ended = [];
+  const track = Object.assign(fakeTrack(), {
+    readyState: "live",
+    /** @param {string} type @param {() => void} fn */
+    addEventListener(type, fn) {
+      if (type === "ended") ended.push(fn);
+    },
+    unplug() {
+      track.readyState = "ended";
+      ended.forEach((fn) => fn());
+    },
+  });
+  return track;
+}
+
+for (const [when, rate] of /** @type {const} */ ([["as it opens", null], ["after a good frame rate", 30]])) {
+  test(`a camera unplugged ${when} is reported, and Restart Camera works`, async () => {
+    const tracks = [pluggedTrack(), pluggedTrack()];
+    const sdk = fakeSdk();
+    let opens = 0;
+    let measured = 0;
+    /** @type {unknown[]} */
+    const codes = [];
+    /** @type {unknown[]} */
+    const streams = [];
+    const session = createFaceSession({
+      getUserMedia: () => Promise.resolve(fakeStream(tracks[opens++])),
+      createSdk: () => sdk,
+      measureRate() {
+        measured += 1;
+        if (opens === 1) tracks[0].unplug();
+        return Promise.resolve(rate);
+      },
+      onError: (info) => codes.push(info.code),
+      onStream: (stream) => streams.push(stream),
+    });
+    await assert.rejects(session.start({ ...consent, freshCamera: true }), { code: "camera-busy", message: "The camera is unplugged or busy." });
+    assert.deepEqual(codes, ["camera-busy"]);
+    assert.equal(tracks[0].stopped, true);
+    assert.equal(streams.at(-1), null);
+    assert.equal(session.status(), "idle");
+    assert.deepEqual(sdk.calls, [], "the key is not used for a camera that is gone");
+    assert.equal((await session.start(consent)).ok, true);
+    assert.equal(measured, 2, "a mode of a camera that went away is not remembered");
+    await session.stop();
+  });
+}
+
+test("a camera unplugged while the SDK is made or started gives one message and leaves nothing on", async () => {
+  for (const moment of ["made", "started"]) {
+    const track = pluggedTrack();
+    const sdk = fakeSdk();
+    /** @type {unknown[]} */
+    const codes = [];
+    if (moment === "started") {
+      sdk.start = () => {
+        track.unplug();
+        return Promise.reject(new TypeError("Input track cannot be ended"));
+      };
+    }
+    const session = createFaceSession({
+      getUserMedia: () => Promise.resolve(fakeStream(track)),
+      createSdk() {
+        if (moment === "made") track.unplug();
+        return sdk;
+      },
+      onError: (info) => codes.push(info.code),
+    });
+    assert.deepEqual(await session.start(consent), { ok: false, message: "stopped" });
+    await session.stop();
+    assert.deepEqual(codes, ["camera-busy"], moment);
+    assert.equal(track.stopped, true);
+    assert.equal(sdk.calls.includes("destroy"), true);
+    assert.equal(session.status(), "idle");
+  }
+});
+
+test("an SDK that throws because the track has just ended is an unplugged camera, not an unknown stop", async () => {
+  const track = pluggedTrack();
+  const sdk = fakeSdk();
+  sdk.useMediaStream = () => {
+    // The track is already over, and the browser has not told the page yet.
+    track.readyState = "ended";
+    throw new TypeError("Input track cannot be ended");
+  };
+  /** @type {unknown[]} */
+  const codes = [];
+  const session = createFaceSession({
+    getUserMedia: () => Promise.resolve(fakeStream(track)),
+    createSdk: () => sdk,
+    onError: (info) => codes.push(info.code),
+  });
+  await assert.rejects(session.start(consent), { code: "camera-busy" });
+  assert.deepEqual(codes, ["camera-busy"]);
+  assert.equal(track.stopped, true);
+  assert.equal(session.status(), "idle");
+});
+
+test("a camera the app closed itself is not called unplugged when the next mode is refused", async () => {
+  let opens = 0;
+  const track = pluggedTrack();
+  track.stop = () => {
+    track.readyState = "ended";
+    track.stopped = true;
+  };
+  const session = createFaceSession({
+    getUserMedia: () =>
+      (opens += 1) === 1
+        ? Promise.resolve(fakeStream(track))
+        : Promise.reject(Object.assign(new Error("denied"), { name: "NotAllowedError" })),
+    createSdk: () => fakeSdk(),
+    measureRate: () => Promise.resolve(10),
+  });
+  await assert.rejects(session.start({ ...consent, freshCamera: true }), { code: "permission-denied" });
+  assert.equal(track.stopped, true);
+});

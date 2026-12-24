@@ -40,8 +40,12 @@ export function createTableSound(startOn = false) {
   /** Stop at once, and drop what is still queued so it cannot play later. */
   function silence() {
     for (const source of live) {
-      source.stop();
-      source.disconnect();
+      try {
+        source.disconnect();
+        source.stop();
+      } catch {
+        /* a source that never started cannot be stopped, and is quiet already */
+      }
     }
     live.clear();
   }
@@ -61,12 +65,25 @@ export function createTableSound(startOn = false) {
     return ctx;
   }
 
+  /** Let the sound device go. The next sound opens a new one. */
+  function close() {
+    silence();
+    const old = ctx;
+    ctx = null;
+    try {
+      void old?.close().catch(() => undefined);
+    } catch {
+      /* already gone */
+    }
+  }
+
   /** A computer with no working sound device must not stop the story. @param {() => void} play */
   const safely = (play) => () => {
     try {
       play();
     } catch {
-      /* the picture and the words carry the same news */
+      // The picture and the words carry the same news. Half a sound must not stay behind.
+      close();
     }
   };
 
@@ -126,10 +143,6 @@ export function createTableSound(startOn = false) {
       on = next;
       if (!on) silence();
     },
-    close() {
-      silence();
-      void ctx?.close().catch(() => undefined);
-      ctx = null;
-    },
+    close,
   };
 }

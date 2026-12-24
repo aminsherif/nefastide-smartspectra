@@ -142,7 +142,7 @@ The SDK also makes its own folder, `SmartSpectraSDK`, in the app's cache folder.
 - Self test, 24 prompts: [ACE TO FILL: right, wrong, not scored. This is how well Kindib read one face, not a signing score.]
 - Landmark points on a real face: [ACE TO FILL: did all 15 sit in the right place with Show numbers on?]
 
-The 305 automated tests pass. They use generated face points, so they say nothing about a real camera.
+The 317 automated tests pass. They use generated face points, so they say nothing about a real camera.
 
 ## What it can't do
 

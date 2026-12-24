@@ -325,6 +325,14 @@ function stopStreamTracks(media) {
 }
 
 /**
+ * An unplugged camera ends its track. Read it before our own stop, which looks the same.
+ * @param {unknown} media
+ */
+function trackEnded(media) {
+  return videoTrack(media)?.readyState === "ended";
+}
+
+/**
  * @param {unknown} media
  */
 function streamSize(media) {
@@ -675,6 +683,8 @@ export function createFaceSession(options = {}) {
     let localStream = null;
     /** @type {unknown} */
     let localSdk = null;
+    // While the camera is opened, slow modes are stopped on purpose. After that only an unplug ends the track.
+    let cameraOpen = false;
     try {
       await ensureDecoder();
       if (cancelled(seen) || phase !== "starting") return { ok: false, message: "stopped" };
@@ -700,6 +710,9 @@ export function createFaceSession(options = {}) {
         return { ok: false, message: "stopped" };
       }
       stream = localStream;
+      cameraOpen = true;
+      // Unplugged before anyone listened. "ended" does not fire again, so the picture would stay empty.
+      if (trackEnded(localStream)) throw coded("camera-busy", publicLine("camera-busy"));
       const { report } = camera;
       if (report.measuredFps != null && report.measuredFps >= GOOD_RATE) {
         workingMode = { deviceId, mode: report.mode, shortExposure: report.shortExposure };
@@ -744,6 +757,8 @@ export function createFaceSession(options = {}) {
       options.onStatus?.("running");
       return { ok: true };
     } catch (error) {
+      const unplugged = cameraOpen && !cancelled(seen) && trackEnded(localStream);
+      if (unplugged) forgetCameraMode();
       await releaseSdk(localSdk ?? sdk, releaseMs);
       stopStreamTracks(localStream ?? stream);
       if (stream === localStream) stream = null;
@@ -752,7 +767,8 @@ export function createFaceSession(options = {}) {
       options.onStream?.(null);
       if (phase === "starting") phase = "idle";
       keyInUse = "";
-      const wrapped = toPublicError(error, apiKey);
+      // The SDK only says that the track cannot be used. The person needs to know that the camera is gone.
+      const wrapped = unplugged ? coded("camera-busy", publicLine("camera-busy")) : toPublicError(error, apiKey);
       if (cancelled(seen)) return { ok: false, message: "stopped" };
       options.onError?.({
         code: wrapped.code,

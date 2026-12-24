@@ -7,6 +7,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const files = [
   "src/consent-gate.test.mjs",
+  "src/saved-key.test.mjs",
   "src/stability-gate.test.mjs",
   "src/signal-rate.test.mjs",
   "src/camera/face-session.test.mjs",

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { requestSaveKey } from "@/saved-key.mjs";
 import type { Prefs } from "./prefs";
 import { MotionSwitch, ShortcutSwitch, ThemeChoice } from "./comfort";
 import { useFocusHeading } from "./focus-heading";
@@ -88,26 +89,10 @@ export function SettingsPanel({
       setKeyNote("Key storage is available in the desktop app.");
       return;
     }
-    const result = await bridge.saveKey({ apiKey: draftKey, remember });
-    if (!result.ok) {
-      setKeyNote(
-        result.message === "key-store-unavailable"
-          ? "This computer cannot encrypt a saved key."
-          : result.message === "key-not-removed"
-            ? KEY_NOT_REMOVED
-            : "The key was not saved.",
-      );
-      return;
-    }
-    setHasSavedKey(Boolean(result.hasSavedKey));
-    if (!remember) {
-      setKeyNote("Using this key for this session only. Any saved key is unchanged.");
-      return;
-    }
-    if (result.hasSavedKey) onDraftKey("");
-    setKeyNote(
-      result.hasSavedKey ? "The key is saved on this device." : "No key is saved on this device.",
-    );
+    const saved = await requestSaveKey({ apiKey: draftKey, remember }, bridge.saveKey);
+    if (saved.hasSavedKey !== undefined) setHasSavedKey(saved.hasSavedKey);
+    if (saved.stored) onDraftKey("");
+    setKeyNote(saved.note);
   }
 
   async function clearSavedKey() {

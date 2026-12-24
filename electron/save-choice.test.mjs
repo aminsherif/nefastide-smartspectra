@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { SELF_TEST_FORMAT } from "../src/self-test/score.mjs";
-import { applySaveKey, pickSessionKey, removeKeyFile, saveDialogTitle } from "./save-choice.mjs";
+import { applySaveKey, pickSessionKey, removeKeyFile, saveDialogTitle, writeKeyFile } from "./save-choice.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -47,12 +47,10 @@ test("the save dialog title follows the export format", () => {
   assert.equal(saveDialogTitle({ format: "kindib-three-cups-v1" }), "Save run report");
   assert.equal(saveDialogTitle(null), "Save camera test");
   const main = readFileSync(join(root, "electron/main.mjs"), "utf8");
-  const settings = readFileSync(join(root, "src/components/kindib/settings-panel.tsx"), "utf8");
   assert.match(main, /applySaveKey/);
   assert.match(main, /saveDialogTitle/);
   assert.equal(main.includes('if (body.remember !== true) return clearKey()'), false);
   assert.equal(main.includes('title: "Save camera test"'), false);
-  assert.match(settings, /Using this key for this session only\. Any saved key is unchanged\./);
 });
 
 test("a key is reported as removed only when its file is gone", () => {
@@ -66,6 +64,35 @@ test("a key is reported as removed only when its file is gone", () => {
   for (const code of ["EPERM", "EBUSY", "EACCES"]) {
     assert.deepEqual(removeKeyFile(failWith(code)), { ok: false, hasSavedKey: true, message: "key-not-removed" }, code);
   }
+});
+
+test("a key that cannot be written is not reported as saved, and the old one stays", () => {
+  let disk = "old";
+  let beside = "";
+  const steps = {
+    encrypt: () => new Uint8Array([1]),
+    write: () => {
+      beside = "new";
+    },
+    replace: () => {
+      disk = beside;
+      beside = "";
+    },
+    discard: () => {
+      beside = "";
+    },
+  };
+  const fail = () => {
+    throw new Error("ENOSPC");
+  };
+  assert.deepEqual(writeKeyFile({ ...steps, encrypt: fail }), { ok: false, message: "key-store-unavailable" });
+  for (const broken of [{ write: fail }, { replace: fail }, { write: fail, discard: fail }]) {
+    assert.deepEqual(writeKeyFile({ ...steps, ...broken }), { ok: false, message: "key-not-saved" });
+    assert.equal(disk, "old");
+    assert.equal(beside, "");
+  }
+  assert.deepEqual(writeKeyFile(steps), { ok: true, hasSavedKey: true });
+  assert.equal(disk, "new");
 });
 
 test("a saved key that cannot be decrypted is named, unless .env has a key", () => {

@@ -1,11 +1,16 @@
 // @ts-check
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { app, safeStorage } from "electron";
-import { removeKeyFile } from "./save-choice.mjs";
+import { removeKeyFile, writeKeyFile } from "./save-choice.mjs";
 
 function keyFile() {
   return path.join(app.getPath("userData"), "kindib-key.bin");
+}
+
+/** Holds a new key only until it takes the place of the saved one. */
+function newKeyFile() {
+  return `${keyFile()}.new`;
 }
 
 function encryptionAvailable() {
@@ -29,22 +34,26 @@ export function hasSavedKey() {
 
 /**
  * Encrypt the key in the desktop vault. Never returns the plaintext.
+ * An empty key is refused. Only Remove saved key deletes the file.
  * @param {string} apiKey
  */
 export function saveKey(apiKey) {
   const trimmed = typeof apiKey === "string" ? apiKey.trim() : "";
-  if (!trimmed) return clearKey();
+  if (!trimmed) return { ok: false, message: "key-missing" };
   if (!encryptionAvailable()) return { ok: false, message: "key-store-unavailable" };
-  try {
-    writeFileSync(keyFile(), safeStorage.encryptString(trimmed));
-    return { ok: true, hasSavedKey: true };
-  } catch {
-    return { ok: false, message: "key-store-unavailable" };
-  }
+  return writeKeyFile({
+    encrypt: () => safeStorage.encryptString(trimmed),
+    write: (data) => writeFileSync(newKeyFile(), data),
+    replace: () => renameSync(newKeyFile(), keyFile()),
+    discard: () => rmSync(newKeyFile(), { force: true }),
+  });
 }
 
 export function clearKey() {
-  return removeKeyFile(() => unlinkSync(keyFile()));
+  return removeKeyFile(() => {
+    rmSync(newKeyFile(), { force: true });
+    unlinkSync(keyFile());
+  });
 }
 
 /**

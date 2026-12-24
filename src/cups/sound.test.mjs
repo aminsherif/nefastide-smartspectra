@@ -145,3 +145,94 @@ test("every sound has a caption at the moment it is heard, and the caption clear
     assert.deepEqual(steps.map((step) => step.atMs), steps.map((step) => step.atMs).sort((a, b) => a - b));
   }
 });
+
+/** Lets a promise nobody handled reach the process. @param {() => void} act */
+async function unhandledFrom(act) {
+  /** @type {unknown[]} */
+  const seen = [];
+  const note = (/** @type {unknown} */ reason) => seen.push(reason);
+  process.on("unhandledRejection", note);
+  try {
+    act();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  } finally {
+    process.off("unhandledRejection", note);
+  }
+  return seen;
+}
+
+test("a note that could not start does not block the switch, the next sound, or closing", () => {
+  let broken = true;
+  let closed = 0;
+  globalThis.AudioContext = /** @type {any} */ (
+    class extends FakeAudioContext {
+      createOscillator() {
+        const made = super.createOscillator();
+        const { start, stop } = made;
+        let started = false;
+        made.start = (at) => {
+          if (broken) throw new Error("the device went away");
+          started = true;
+          start(at);
+        };
+        // A browser refuses to stop a source that never started.
+        made.stop = (at) => {
+          if (!started) throw new Error("cannot call stop without calling start first");
+          stop(at);
+        };
+        return made;
+      }
+      async close() {
+        closed += 1;
+      }
+    }
+  );
+  const sound = createTableSound(true);
+  assert.doesNotThrow(() => sound.pour());
+  assert.equal(playing(), 0, "half a sound is not left playing");
+  assert.equal(closed, 1, "the broken sound device is let go");
+  assert.doesNotThrow(() => sound.setOn(false));
+  assert.doesNotThrow(() => sound.setOn(true));
+  broken = false;
+  sound.wrong();
+  assert.equal(playing(), 2, "the next sound plays once the device is back");
+  assert.doesNotThrow(() => sound.close());
+  assert.equal(playing(), 0);
+  assert.equal(closed, 2);
+});
+
+test("a source that cannot be stopped does not keep the others playing", () => {
+  const sound = createTableSound(true);
+  sound.pour();
+  sources[0].stop = () => {
+    throw new Error("already gone");
+  };
+  assert.doesNotThrow(() => sound.setOn(false));
+  assert.equal(sources.slice(1).filter((item) => item.playing).length, 0);
+});
+
+test("a sound device that fails to wake up or to close is not an error for the page", async () => {
+  const fail = () => {
+    throw new Error("no device");
+  };
+  for (const answer of [fail, () => Promise.reject(new Error("no device"))]) {
+    globalThis.AudioContext = /** @type {any} */ (
+      class extends FakeAudioContext {
+        state = "suspended";
+        resume = answer;
+        close = answer;
+      }
+    );
+    const sound = createTableSound(true);
+    const unhandled = await unhandledFrom(() => {
+      sound.wrong();
+      sound.setOn(false);
+      sound.setOn(true);
+      sound.pour();
+      sound.close();
+      sound.close();
+    });
+    assert.deepEqual(unhandled, []);
+    assert.equal(playing(), 0);
+  }
+});

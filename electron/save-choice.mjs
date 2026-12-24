@@ -39,6 +39,33 @@ export function pickSessionKey({ saved, hasSavedKey, envKey }) {
 }
 
 /**
+ * The new key is written beside the old file and then takes its place, so a
+ * full disk or a locked file cannot destroy a key that was already saved.
+ * @param {{ encrypt: () => Uint8Array, write: (data: Uint8Array) => void, replace: () => void, discard: () => void }} steps
+ * @returns {{ ok: boolean, hasSavedKey?: boolean, message?: string }}
+ */
+export function writeKeyFile({ encrypt, write, replace, discard }) {
+  let data;
+  try {
+    data = encrypt();
+  } catch {
+    return { ok: false, message: "key-store-unavailable" };
+  }
+  try {
+    write(data);
+    replace();
+    return { ok: true, hasSavedKey: true };
+  } catch {
+    try {
+      discard();
+    } catch {
+      /* the next save writes over it */
+    }
+    return { ok: false, message: "key-not-saved" };
+  }
+}
+
+/**
  * A key file that is already absent counts as removed. Any other error means
  * the key may still be on the disk, so it is never reported as removed.
  * @param {() => void} unlink
