@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { applyTheme, type ThemeId } from "@/design/themes.mjs";
+import { REPO_URL } from "@/judge/sample.mjs";
 import { JudgeScreen } from "./judge-screen";
 import { readThemePref, writeThemePref } from "./prefs";
 import { ThreeCupsPreview } from "./three-cups-preview";
@@ -28,6 +29,7 @@ export function ReplayApp() {
     return (
       <ThreeCupsPreview
         backLabel="See the face signals"
+        liveUrl={`${REPO_URL}#readme`}
         onBack={() => {
           window.location.hash = REPLAY_HASH;
         }}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { PANEL_COLUMNS, SAMPLE_CLOTH, clothSource, pickedMeters, pickedPanel, type Panel } from "@/cups/weave.mjs";
+import { PANEL_COLUMNS, SAMPLE_CLOTH, SOURCE_NOTE, clothSource, pickedMeters, pickedPanel, type Panel } from "@/cups/weave.mjs";
 import { createStepGate } from "@/cups/flow.mjs";
 import { CeremonyRecord } from "./cloth";
 import { FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
@@ -17,9 +17,12 @@ const NO_CLOTH: Panel[] = [[], [], []];
 export function ThreeCupsPreview({
   onBack,
   backLabel = "Back",
+  liveUrl = "",
 }: {
   onBack: () => void;
   backLabel?: string;
+  /** Where to get the camera version. The desktop app already is that version. */
+  liveUrl?: string;
 }) {
   const headingRef = useFocusHeading();
   const [story, setStory] = useState(startStory);
@@ -147,19 +150,26 @@ export function ThreeCupsPreview({
       {story.over ? (
         <div>
           <CeremonyRecord story={story} panels={cloth} picked />
-          <button
-            type="button"
-            className={`${buttonClass("primary")} mt-4`}
-            onClick={() => {
-              if (!step(performance.now())) return;
-              setCloth(NO_CLOTH);
-              setStory(startStory());
-              setSaid(null);
-              headingRef.current?.focus({ preventScroll: true });
-            }}
-          >
-            Start over
-          </button>
+          <div className="action-row mt-4">
+            <button
+              type="button"
+              className={buttonClass("primary")}
+              onClick={() => {
+                if (!step(performance.now())) return;
+                setCloth(NO_CLOTH);
+                setStory(startStory());
+                setSaid(null);
+                headingRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              Start over
+            </button>
+            {liveUrl ? (
+              <a className={`${buttonClass("secondary")} inline-flex items-center`} href={liveUrl} rel="noreferrer">
+                Run it with your own face
+              </a>
+            ) : null}
+          </div>
         </div>
       ) : (
         <div className="mt-3 sm:mt-4">
@@ -202,6 +212,7 @@ export function ThreeCupsPreview({
         <strong className="mb-1 block text-sm font-semibold text-ink">
           No camera here: you pick the face, or press 1 to 5. In the desktop app, Presage SmartSpectra reads your webcam and your own brows and head move the table edge.
         </strong>
+        {SOURCE_NOTE}
       </CupNote>
     </main>
   );

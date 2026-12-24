@@ -27,6 +27,14 @@ app.commandLine.appendSwitch("use-fake-device-for-media-stream", "device-count=1
 process.env.SMARTSPECTRA_API_KEY = "smoke-test-not-a-real-key";
 dialog.showSaveDialog = async () => ({ canceled: false, filePath: reportFile });
 
+/** The question about an unsaved run. It answers "Go back" until the end. */
+const questions = [];
+let closeAnswer = 0;
+dialog.showMessageBox = async (_window, options) => {
+  questions.push(options);
+  return { response: closeAnswer, checkboxChecked: false };
+};
+
 /** A page that crashed or threw. Without this the script would only see a timeout, or nothing at all. */
 let pageProblem = "";
 
@@ -204,6 +212,19 @@ async function run() {
     tone.connect(audio.destination);
     tone.start();
   })()`);
+  // Closing with an unsaved run asks first. Going back has to leave the whole app working, also after Quit.
+  await js("window.kindib.unsavedRun(true)");
+  for (const [name, leave] of [["close", () => win.close()], ["quit", () => app.quit()]]) {
+    const before = questions.length;
+    leave();
+    await until(`the question after ${name}`, async () => questions.length === before + 1, 5000);
+    await wait(500);
+    assert.equal(win.isDestroyed(), false);
+    assert.equal(await js("fetch(location.href).then((page) => page.ok)"), true, name);
+  }
+  assert.match(questions[0].message, /not saved/);
+  closeAnswer = 1;
+  console.log("ok - an unsaved run was asked about, and going back kept the app open");
   if (pageProblem) throw new Error(pageProblem);
 }
 
@@ -220,7 +241,15 @@ app.whenReady().then(run).then(
       console.error("not ok - the app did not close");
       app.exit(1);
     }, 20_000).unref();
-    app.once("will-quit", () => console.log("ok - the app closed with the camera and a sound on"));
+    app.once("will-quit", () => {
+      // Two times back, and once "Close without saving". The quit that follows does not ask again.
+      if (questions.length !== 3) {
+        console.error(`not ok - asked ${questions.length} times`);
+        app.exit(1);
+        return;
+      }
+      console.log("ok - the app closed with the camera and a sound on");
+    });
     BrowserWindow.getAllWindows()[0]?.close();
   },
   async (error) => {

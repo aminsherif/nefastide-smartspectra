@@ -105,8 +105,9 @@ function makeSampleFace(opts = {}) {
     263: [50, 0],
     334: [60, -8 - browLift],
     386: [60, -2],
-    55: [16 + pinch, -6],
-    285: [44 - pinch, -6],
+    // Both brows move as a whole, so the drawn face matches the words. The engine reads only their distance.
+    55: [21 + pinch, -8 - browLift + pinch * 0.4],
+    285: [49 - pinch, -8 - browLift + pinch * 0.4],
     234: [-10, 10],
     454: [80, 10],
     10: [35, -50],

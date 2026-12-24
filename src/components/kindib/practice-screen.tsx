@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
+import { kindibWords } from "@/cups/flow.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, meterMarks, mirrorAfterCalibration, poseForPrompt } from "@/mirror/sentence.mjs";
 import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor, ruleLabel } from "@/practice/cards.mjs";
@@ -25,7 +26,9 @@ import {
   tickWatch,
 } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
+import { AwayNotice } from "./away-notice";
 import { useSilenceWatch } from "./silence-watch";
+import { useAway } from "./use-away";
 import { SignalChart } from "./signal-chart";
 import { FaceIcon, FacePortrait } from "./cup-scene";
 import { DraftMark, FacePair } from "./face-pair";
@@ -38,6 +41,7 @@ const ETHIOPIC_FONT =
   '"Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", "Kefa", sans-serif';
 const MARKS = meterMarks();
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
+const AWAY_WORDS = kindibWords("Practice goes on when your face is back.");
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 
 /** One pair for each brow face, shown before the camera is on. */
@@ -123,6 +127,7 @@ export function PracticeScreen({
   const [result, setResult] = useState<Summary | null>(null);
   const [blockText, setBlockText] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const missing = useAway(AWAY_WORDS);
   const headingRef = useFocusHeading();
   const [spoken, setSpoken] = useState("");
   const [liveMeters, setLiveMeters] = useState<{ up: number; lowered: number; shake: number; nod: number } | null>(null);
@@ -251,6 +256,7 @@ export function PracticeScreen({
     }
     setBlockText("");
     blockRef.current = "";
+    missing.clear();
     setPhase("result");
   }
   const finishRef = useRef(finishRound);
@@ -262,7 +268,8 @@ export function PracticeScreen({
   }
 
   function showBlock(reason: string, resetEngine: boolean) {
-    if (blockRef.current === reason) return;
+    // Until the first reading there is no face to lose.
+    if (!missing.heard() || blockRef.current === reason) return;
     blockRef.current = reason;
     setBlockText(reason);
     setLiveMeters(null);
@@ -285,10 +292,13 @@ export function PracticeScreen({
 
   function applyTracking(
     previous: "ok" | "blocked",
-    stepped: { status?: string; reason?: string },
+    stepped: { status?: string; reason?: string; codeName?: string },
     wallNow: number,
   ) {
     const phase = modeRef.current;
+    if (phase === "result" || phase === "idle" || phase === "retry") return false;
+    const wasAway = missing.isAway();
+    missing.step(stepped, wallNow);
     if (phase === "count" || phase === "sign") {
       const effect = applyRoundTracking(phase, scoreRef.current, stepped, previous === "blocked");
       scoreRef.current = effect.score;
@@ -306,9 +316,12 @@ export function PracticeScreen({
       clearBlock();
       return false;
     }
-    if (phase === "result" || phase === "idle" || phase === "retry") return false;
     if (stepped.status === "blocked") showBlock(stepped.reason || "", false);
-    else clearBlock();
+    else {
+      clearBlock();
+      // The face was away for most of the calibration, so it starts again.
+      if (wasAway && phase === "calibrate") resetCalibration();
+    }
     return false;
   }
   const applyRef = useRef(applyTracking);
@@ -321,6 +334,7 @@ export function PracticeScreen({
     reset?: boolean;
   }) {
     const wall = performance.now();
+    missing.reading(wall);
     const previous = watchRef.current.status;
     const result = observeReading(watchRef.current, wall, {
       usable: landmarksUsable(frame.points, frame.reset),
@@ -336,7 +350,7 @@ export function PracticeScreen({
     };
     if (modeRef.current === "calibrate") {
       // Only a reading with a face can start, fill, or end the calibration.
-      if (!landmarksUsable(sample.points, sample.reset)) return;
+      if (missing.isAway() || !landmarksUsable(sample.points, sample.reset)) return;
       calStartRef.current ??= sample.tMs;
       const elapsed = sample.tMs - calStartRef.current;
       const cue = calibrationCue(Math.min(Math.max(elapsed, 0), CALIBRATION_MS));
@@ -478,6 +492,11 @@ export function PracticeScreen({
       setNote("Confirm the age and camera agreements first.");
       return;
     }
+    // Restart Camera can be pressed while a silent camera is still on.
+    runningRef.current = false;
+    setRunning(false);
+    missing.clear();
+    setPhase("idle");
     setBusy(true);
     setNote("");
     setFailure(null);
@@ -516,6 +535,7 @@ export function PracticeScreen({
           qualityRef.current = code;
         },
         onError(info) {
+          missing.clear();
           setFailure(describeCameraFailure(info));
           setNote("");
           runningRef.current = false;
@@ -537,6 +557,7 @@ export function PracticeScreen({
         return;
       }
       rearm();
+      missing.open(performance.now());
       runningRef.current = true;
       setRunning(true);
       headingRef.current?.focus({ preventScroll: true });
@@ -656,6 +677,8 @@ export function PracticeScreen({
   const contrast = deck.startsWith("contrast");
   const language = deck === "EthSL" || deck === "contrast-EthSL" ? "EthSL" : "ASL";
   const counts = sessionCounts(results[deck]);
+  /** While a card is being chosen no face is needed, and a message would move the cards. */
+  const away = missing.away?.id === "no-face" && (mode === "pick" || mode === "summary") ? null : missing.away;
   const showPreview = running && mode !== "idle";
   const inRound = card !== null && (mode === "count" || mode === "sign" || mode === "result");
   const saw = card && mode === "result" && result ? sawFace(card.signal, result.kind, result.notScored === true) : null;
@@ -726,7 +749,8 @@ export function PracticeScreen({
               </div>
             </section>
           ) : null}
-          {mode === "calibrate" && running ? (
+          <AwayNotice away={away} onRestart={() => void start()} />
+          {mode === "calibrate" && running && !away ? (
             <div className="flex items-center gap-4">
               <FacePortrait face={poseForPrompt(prompt)} className="face-portrait-small" />
               <div>
@@ -821,7 +845,7 @@ export function PracticeScreen({
             </div>
           ) : null}
 
-          {inRound && card ? (
+          {inRound && card && !away ? (
             <>
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <p
@@ -873,7 +897,7 @@ export function PracticeScreen({
           ) : null}
 
           <div className="action-row mt-4">
-            {blockText && inRound && mode !== "result" && card ? (
+            {blockText && !away && inRound && mode !== "result" && card ? (
               <button type="button" className={buttonClass("primary")} onClick={() => beginRound(card)}>
                 Try again
               </button>

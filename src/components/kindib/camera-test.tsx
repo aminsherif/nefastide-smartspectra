@@ -28,6 +28,7 @@ import {
   readingNoise,
 } from "@/camera/brow-reading.mjs";
 import { CHECK_MS, CONNECT_MS, judgePrecheck, pictureLight, preflightRows } from "@/camera/precheck.mjs";
+import { kindibWords } from "@/cups/flow.mjs";
 import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { readCanvasColors } from "@/design/themes.mjs";
@@ -39,12 +40,17 @@ import {
 import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { fitCanvas } from "./fit-canvas";
+import { AwayNotice } from "./away-notice";
 import { useSilenceWatch } from "./silence-watch";
+import { useAway } from "./use-away";
 import { useFocusHeading } from "./focus-heading";
 import { FacePortrait } from "./cup-scene";
 import { Wordmark, buttonClass } from "./screen";
 
 const USED = new Set<number>(USED_LANDMARKS);
+
+const RETRY_LABEL = "Stop and start again";
+const AWAY_WORDS = kindibWords("The clock keeps running, and no brow reading is taken without a face.", RETRY_LABEL);
 
 /** The extra round uses its own hold numbers, starting on a neutral prompt. */
 const RETRY_HOLD = 24;
@@ -249,6 +255,7 @@ export function CameraTestScreen({
   const [showNumbers, setShowNumbers] = useState(false);
   const [highlightUsed, setHighlightUsed] = useState(true);
   const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const missing = useAway(AWAY_WORDS);
   const [liveBlocks, setLiveBlocks] = useState(0);
   const [blockReason, setBlockReason] = useState("");
   const [spoken, setSpoken] = useState("");
@@ -291,6 +298,7 @@ export function CameraTestScreen({
       : tickWatch(watchRef.current, wallMs);
     watchRef.current = result.watch;
     if (!result.stepped || (!reading && !result.fed)) return;
+    missing.step(result.stepped, wallMs);
     const edge = trackBlocks(samplesRef.current.tracking, previous, result.stepped);
     samplesRef.current.tracking = edge.log;
     if (!edge.opened) {
@@ -334,6 +342,7 @@ export function CameraTestScreen({
     if (endedRef.current) return;
     endedRef.current = ended;
     runningRef.current = false;
+    missing.clear();
     setLive(null);
     setRunning(false);
     setPhase("idle");
@@ -430,6 +439,7 @@ export function CameraTestScreen({
     startedAtRef.current = performance.now();
     startEpochRef.current = Date.now();
     watchRef.current = armWatch(startedAtRef.current);
+    missing.open(startedAtRef.current);
     setWatchGen((value) => value + 1);
     setLeftMs(TEST_MS);
     setPhase("test");
@@ -726,6 +736,7 @@ export function CameraTestScreen({
         onFrame(frame) {
           if (!runningRef.current || endedRef.current) return;
           checkRef.current.answered = true;
+          missing.reading(performance.now());
           const samples = samplesRef.current;
           samples.totalFrames += 1;
           const points = Array.isArray(frame.points) ? frame.points : [];
@@ -869,6 +880,12 @@ export function CameraTestScreen({
   const startRef = useRef(start);
   startRef.current = start;
 
+  /** The run that is left counts as stopped: no pass and no fail. */
+  async function startAgain() {
+    await finishRef.current("stopped");
+    await startRef.current();
+  }
+
   async function save() {
     if (!result) return;
     const saved = await window.kindib?.saveResult?.(result);
@@ -957,10 +974,11 @@ export function CameraTestScreen({
           {checking ? (
             <p className="mt-1 text-base leading-snug text-muted">Look at the camera with a relaxed face. The words below are live.</p>
           ) : null}
-          {phase === "test" ? (
+          {phase === "test" && !missing.away ? (
             <p className="mt-1 text-base text-muted">{settle ? "Settle, then hold." : "Hold. Kindib is measuring."}</p>
           ) : null}
-          {blockReason && phase === "test" ? <p className="mt-1 text-base font-semibold text-ink">{blockReason}</p> : null}
+          <AwayNotice away={phase === "test" ? missing.away : null} label={RETRY_LABEL} onRestart={() => void startAgain()} />
+          {blockReason && phase === "test" && !missing.away ? <p className="mt-1 text-base font-semibold text-ink">{blockReason}</p> : null}
 
           {result?.ended === "check" ? <p className="mt-1 text-base text-ink">The test did not start</p> : null}
           {check && check.problems.length > 0 ? (
@@ -986,6 +1004,7 @@ export function CameraTestScreen({
             </section>
           ) : null}
 
+          {phase === "test" ? <p className="mt-3 text-sm text-muted">From the 15 second check:</p> : null}
           <dl className="preflight" aria-label={check ? "Result of the 15 second check" : "The 15 second check"}>
             {rows.map((row) => (
               <div key={row.id} className={`preflight-${row.state}`}>

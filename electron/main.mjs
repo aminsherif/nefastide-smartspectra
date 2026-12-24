@@ -10,6 +10,7 @@ import { sampleFileName, toSavedSample } from "../src/judge/sample.mjs";
 import { SELF_TEST_FORMAT, toSelfTestExport } from "../src/self-test/score.mjs";
 import { readSavedKey, clearKey, hasSavedKey, saveKey } from "./key-vault.mjs";
 import { loadEnvFile } from "./load-env.mjs";
+import { CLOSE_QUESTION, createCloseGuard } from "./close-guard.mjs";
 import { CAMERA_PERMISSIONS_POLICY, allowPagePermission } from "./page-guard.mjs";
 import { applySaveKey, saveDialogTitle } from "./save-choice.mjs";
 import { allowedDocUrl, consentAccepted } from "./session-policy.mjs";
@@ -34,6 +35,15 @@ app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
 app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
 
 const sessions = trackSessions(SmartSpectraSDK);
+
+/** The run lives in the page, so only the page knows if it was saved. */
+const closeGuard = createCloseGuard({
+  ask: async () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return true;
+    const answer = await dialog.showMessageBox(mainWindow, CLOSE_QUESTION);
+    return answer.response === 1;
+  },
+});
 
 let quitting = false;
 /** @type {number | null} */
@@ -259,7 +269,19 @@ function createWindow(origin) {
     void win.loadURL(origin);
   }
 
+  win.on("close", (event) => {
+    closeGuard.hold(event, () => {
+      if (!win.isDestroyed()) win.close();
+    });
+  });
+  // Windows is shutting down or signing out. A question would hold it up.
+  win.on("session-end", () => closeGuard.letGo());
+  // A page that crashed or was loaded again has no run left to save.
+  win.webContents.on("render-process-gone", () => closeGuard.setUnsaved(false));
+  win.webContents.on("did-finish-load", () => closeGuard.setUnsaved(false));
+
   win.on("closed", () => {
+    closeGuard.reset();
     setAwake(false);
     mainWindow = null;
     void stopManagedServer();
@@ -295,6 +317,11 @@ app.whenReady().then(async () => {
   ipcMain.handle("kindib:camera-active", (event, on) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
     setAwake(on === true);
+    return { ok: true };
+  });
+  ipcMain.handle("kindib:unsaved-run", (event, on) => {
+    if (!trustedSender(event)) return { ok: false, message: "rejected" };
+    closeGuard.setUnsaved(on === true);
     return { ok: true };
   });
   ipcMain.handle("kindib:versions", (event) => {
@@ -368,6 +395,8 @@ const holdQuit = quitAfter(
   () => app.quit(),
 );
 app.on("before-quit", (event) => {
+  // Asked before the clean-up, so going back finds the app as it was.
+  if (closeGuard.hold(event, () => app.quit())) return;
   quitting = true;
   holdQuit(event);
 });

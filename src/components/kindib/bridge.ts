@@ -15,6 +15,8 @@ type DesktopBridge = {
     message?: string;
   }>;
   cameraActive?: (on: boolean) => Promise<{ ok: boolean; message?: string }>;
+  /** Tells the desktop side if a Three Cups run would be lost by closing. */
+  unsavedRun?: (on: boolean) => Promise<{ ok: boolean; message?: string }>;
   versions: () => Promise<{ ok: boolean; app?: string; sdk?: string; message?: string }>;
   saveResult: (payload: unknown) => Promise<{ ok: boolean; path?: string; message?: string }>;
 };

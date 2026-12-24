@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
+import { kindibWords } from "@/cups/flow.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { readCanvasColors } from "@/design/themes.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
@@ -14,7 +15,9 @@ import { describeCameraFailure } from "@/tracking/failures.mjs";
 import { landmarksUsable } from "@/tracking/guard.mjs";
 import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
+import { AwayNotice } from "./away-notice";
 import { useSilenceWatch } from "./silence-watch";
+import { useAway } from "./use-away";
 import { FacePortrait } from "./cup-scene";
 import { FaceGuide } from "./face-guide";
 import { DraftMark, FacePair } from "./face-pair";
@@ -26,6 +29,7 @@ import { fitCanvas } from "./fit-canvas";
 const USED = new Set<number>(USED_LANDMARKS);
 const MARKS = meterMarks();
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
+const AWAY_WORDS = kindibWords("The mirror goes on when your face is back.");
 const ETHIOPIC_FONT =
   '"Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", "Kefa", sans-serif';
 /** The mirror's own five lines, one for each face. */
@@ -100,6 +104,7 @@ export function LiveMirrorScreen({
   const [note, setNote] = useState("");
   const [blockText, setBlockText] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const missing = useAway(AWAY_WORDS);
   const [reused, setReused] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordMs, setRecordMs] = useState(0);
@@ -216,6 +221,10 @@ export function LiveMirrorScreen({
     watchRef.current = result.watch;
     if (!result.stepped || (!reading && !result.fed)) return;
     const stepped = result.stepped;
+    const wasAway = missing.isAway();
+    if (modeRef.current === "calibrate" || modeRef.current === "live") missing.step(stepped, wallMs);
+    // Until the first reading there is no face to lose.
+    if (stepped.status === "blocked" && !missing.heard()) return;
     if (stepped.status === "blocked") {
       if (previous !== "blocked") {
         engineRef.current.reset();
@@ -246,6 +255,11 @@ export function LiveMirrorScreen({
       }
     }
     if (!frame) return;
+    // The face was away for most of the calibration, so it starts again.
+    if (wasAway && modeRef.current === "calibrate") {
+      beginCalibration();
+      return;
+    }
     if (modeRef.current === "retry" || modeRef.current === "idle") return;
     const sample = {
       tMs: frame.tMs,
@@ -433,6 +447,10 @@ export function LiveMirrorScreen({
       setNote("Confirm the age and camera agreements first.");
       return;
     }
+    // Restart Camera can be pressed while a silent camera is still on.
+    runningRef.current = false;
+    setRunning(false);
+    missing.clear();
     setBusy(true);
     setNote("");
     setFailure(null);
@@ -467,6 +485,7 @@ export function LiveMirrorScreen({
         onFrame(frame) {
           if (!runningRef.current) return;
           setTalking(frame.talking === true);
+          missing.reading(performance.now());
           const points = Array.isArray(frame.points) ? frame.points : [];
           pointsRef.current = points;
           frameSizeRef.current = { width: frame.width || 640, height: frame.height || 480 };
@@ -482,6 +501,7 @@ export function LiveMirrorScreen({
           setCue(key ? cueLabel(key) : "");
         },
         onError(info) {
+          missing.clear();
           setFailure(describeCameraFailure(info));
           setNote("");
           runningRef.current = false;
@@ -502,6 +522,7 @@ export function LiveMirrorScreen({
       }
       watchRef.current = armWatch(performance.now());
       setWatchGen((value) => value + 1);
+      missing.open(performance.now());
       runningRef.current = true;
       setRunning(true);
       headingRef.current?.focus({ preventScroll: true });
@@ -594,6 +615,7 @@ export function LiveMirrorScreen({
     }
   }
 
+  const away = running ? missing.away : null;
   const headline = blockText
     ? blockText
     : mode === "live"
@@ -608,7 +630,7 @@ export function LiveMirrorScreen({
   const lastFace = recent.map((item) => grammarSignalForSentence(item.text)).find((name) => name && name !== "neutral");
   const pairFace = (seen && seen !== "neutral" ? seen : (lastFace ?? "up")) as FaceSaid;
   const draftCard = language === "EthSL" && amharic ? cardsFor("EthSL").find((item) => item.prompt === amharic) : undefined;
-  const calibrating = mode === "calibrate" && running;
+  const calibrating = mode === "calibrate" && running && !away;
 
   return (
     <main className="cup-page">
@@ -663,7 +685,8 @@ export function LiveMirrorScreen({
               ))}
             </div>
           ) : null}
-          {running && !calibrating ? (
+          <AwayNotice away={away} onRestart={() => void start()} />
+          {running && !calibrating && !away ? (
             <>
               <p className="round-prompt mt-4">
                 {showAmharic ? (
@@ -688,7 +711,7 @@ export function LiveMirrorScreen({
             </div>
           ) : null}
           {mode === "retry" && running ? <p className="mt-2 text-lg font-semibold text-ink">{note}</p> : null}
-          {mode === "live" && running && language === "ASL" ? (
+          {mode === "live" && running && !away && language === "ASL" ? (
             <FacePair pair={coffeePair(pairFace)} mark={seen ? (seen as FaceSaid) : null} markText="Your face now" />
           ) : null}
           {mode === "live" && running && language === "EthSL" && !blockText ? (
@@ -702,7 +725,7 @@ export function LiveMirrorScreen({
               markText="Your face now"
             />
           ) : null}
-          {mode === "live" && meters && running ? (
+          {mode === "live" && meters && running && !away ? (
             <div className="meter-grid">
               <SignalMeter label="Brows up" value={meters.up} mark={MARKS.up} />
               <SignalMeter label="Brows lowered" value={meters.lowered} mark={MARKS.lowered} />
@@ -752,7 +775,7 @@ export function LiveMirrorScreen({
               {hintOn ? "Turn the voice hint off" : "Turn the voice hint on"}
             </button>
           </div>
-          {(mode === "calibrate" || mode === "live") && cue ? (
+          {(mode === "calibrate" || mode === "live") && cue && !away ? (
             <p className="text-sm font-semibold text-ink" role="status">
               {cue}
             </p>
@@ -809,14 +832,14 @@ export function LiveMirrorScreen({
             >
               {recording ? "Stop & save sample" : "Record sample"}
             </button>
-            <button type="button" className={buttonClass("secondary")} onClick={recalibrate} disabled={busy}>
+            <button type="button" className={buttonClass("secondary")} onClick={recalibrate} disabled={busy || away !== null}>
               Recalibrate
             </button>
           </>
         ) : null}
       </div>
       {recording ? (
-        <p className="mt-2 text-sm text-ink">Recording points only ({Math.floor(recordMs / 1000)} s). No video.</p>
+        <p className="mt-2 text-sm text-ink">Recording points only ({Math.floor(recordMs / 1000)} s). No video. Judge mode will label it Recorded.</p>
       ) : null}
       {note && (mode === "live" || !running) ? <p className="mt-2 break-all text-sm font-semibold text-ink">{note}</p> : null}
       {mode === "live" && running && (reused || calLine) ? (

@@ -145,6 +145,9 @@ export function clothFaces(panels) {
   return [...new Set(panels.flatMap((panel) => panel.flatMap((stitch) => (stitch ? [stitch.face] : []))))];
 }
 
+/** The three source labels in one line, for the screens outside Judge mode. */
+export const SOURCE_NOTE = "Live is your camera now. Recorded is a saved clip of face points. Simulated is made up, with no camera.";
+
 /**
  * Where a saved cloth came from. Only a run with the camera may say live.
  * @param {boolean} picked true when the faces were picked with buttons

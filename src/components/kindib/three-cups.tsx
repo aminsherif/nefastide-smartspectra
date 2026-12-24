@@ -3,7 +3,7 @@ import { bindPageRelease, createFaceSession, preloadSdk } from "@/camera/face-se
 import { LINE_COUNTDOWN_MS, awayNotice, createStepGate, resumeAt, waitingLine } from "@/cups/flow.mjs";
 import { FACE_NAME, currentCup, faceSaid, guestMood, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
 import { RUN_REPORT_FORMAT, createFrameMeter, type ErrorLog, type LineLog } from "@/cups/run-report.mjs";
-import { clothSource, weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
+import { SOURCE_NOTE, clothSource, weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
@@ -42,6 +42,7 @@ export type CupsRun = {
   errors: ErrorLog[];
   meter: ReturnType<typeof createFrameMeter>;
   camera: unknown;
+  unsaved: boolean;
 };
 
 const NO_METERS: Meters = { up: 0, lowered: 0, shake: 0, nod: 0 };
@@ -105,6 +106,8 @@ export function ThreeCupsScreen({
   const blockedSinceRef = useRef<number | null>(null);
   const awayRef = useRef("");
   const savingRef = useRef(false);
+  const unsavedRef = useRef(kept?.unsaved ?? false);
+  const [unsaved, setUnsaved] = useState(unsavedRef.current);
   const leavingRef = useRef(false);
   const openRef = useRef(true);
   const [savedLine, setSavedLine] = useState("");
@@ -156,6 +159,13 @@ export function ThreeCupsScreen({
   function keepStory(next: typeof story) {
     storyRef.current = next;
     setStory(next);
+  }
+
+  /** The desktop app asks before it closes while a line is not in a saved report. */
+  function noteUnsaved(on: boolean) {
+    unsavedRef.current = on;
+    setUnsaved(on);
+    void window.kindib?.unsavedRun?.(on).catch(() => undefined);
   }
 
   function clearReply() {
@@ -260,6 +270,8 @@ export function ThreeCupsScreen({
       reason: said == null ? scoreRef.current.reason || "There were too few face readings." : "",
       readings: framesRef.current,
     });
+    noteUnsaved(true);
+    setSavedLine("");
     const next = speak(storyRef.current, said);
     keepStory(next.story);
     setReaction(next.reaction);
@@ -274,6 +286,11 @@ export function ThreeCupsScreen({
   function goOn() {
     setShows(null);
     keepStory(nextCup(storyRef.current));
+    // A report saved before this step does not say that the ceremony ended here.
+    if (linesRef.current.length > 0) {
+      noteUnsaved(true);
+      setSavedLine("");
+    }
     clearReply();
     setPhase(storyRef.current.over ? "over" : "ready");
     // At the end the focus rests on the title. On a button, a second Enter would clear the run.
@@ -297,8 +314,10 @@ export function ThreeCupsScreen({
     // The desktop side picks the fields that go into the file, and adds the versions and the time.
     const saved = await window.kindib?.saveResult?.({ format: RUN_REPORT_FORMAT, run }).catch(() => null);
     savingRef.current = false;
-    if (saved?.ok && saved.path) setSavedLine(`Saved: ${saved.path}`);
-    else setSavedLine(saved?.message === "cancelled" ? "Not saved." : "The report was not saved. Press Save run report to try again.");
+    if (saved?.ok && saved.path) {
+      setSavedLine(`Saved: ${saved.path}`);
+      noteUnsaved(false);
+    } else setSavedLine(saved?.message === "cancelled" ? "Not saved." : "The report was not saved. Press Save run report to try again.");
   }
 
   function startOver() {
@@ -306,6 +325,7 @@ export function ThreeCupsScreen({
     errorsRef.current = [];
     meterRef.current.clear();
     setSavedLine("");
+    noteUnsaved(false);
     keepStory(startStory());
     setCloth(NO_CLOTH);
     clearReply();
@@ -462,6 +482,7 @@ export function ThreeCupsScreen({
               errors: errorsRef.current,
               meter,
               camera: cameraRef.current,
+              unsaved: unsavedRef.current,
             }
           : null;
       unbindRef.current?.();
@@ -728,7 +749,7 @@ export function ThreeCupsScreen({
             <>
               <p className="cup-quote">Host a coffee ceremony in sign language.</p>
               <p className="mt-2 text-sm leading-snug text-muted">
-                Sign one short line for each cup. SmartSpectra reads your brows and head from the webcam, and your guest answers. The top of the page says Live with your camera, and Simulated without it.
+                Sign one short line for each cup. SmartSpectra reads your brows and head from the webcam, and your guest answers. {SOURCE_NOTE}
               </p>
             </>
           ) : null}
@@ -873,6 +894,9 @@ export function ThreeCupsScreen({
           <p className="break-all text-sm text-muted [&:not(:empty)]:mt-2" role="status">
             {savedLine}
           </p>
+          {unsaved && (mode === "over" || (mode === "idle" && !busy)) ? (
+            <p className="mt-2 text-sm text-muted">This run is not saved. It stays here until you press Start over or close the app.</p>
+          ) : null}
       </div>
       {note && mode !== "retry" ? <p className="mt-3 text-sm text-accent">{note}</p> : null}
 

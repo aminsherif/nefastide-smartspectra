@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AWAY_MS, FIRST_READING_MS, STEP_GAP_MS, awayNotice, createStepGate, resumeAt, waitingLine } from "./flow.mjs";
+import { AWAY_MS, FIRST_READING_MS, STEP_GAP_MS, awayNotice, createAwayWatch, createStepGate, kindibWords, resumeAt, waitingLine } from "./flow.mjs";
 import { CUPS, nextCup, speak, startStory } from "./story.mjs";
 
 test("a double-click takes one step, and the next real click still works", () => {
@@ -40,6 +40,39 @@ test("the wall tells no answer, no picture, and no face apart", () => {
   const start = { ...seen, heard: false, blockedMs: AWAY_MS, silentMs: FIRST_READING_MS - 1 };
   assert.equal(awayNotice(start), null);
   assert.equal(awayNotice({ ...start, silentMs: FIRST_READING_MS })?.id, "no-answer");
+});
+
+test("every camera screen gets the same three messages in its own words", () => {
+  const words = kindibWords("Practice goes on when your face is back.");
+  const watch = createAwayWatch(words);
+  const lost = { status: "blocked", reason: "I lost the face. Look at the camera.", codeName: "kNoFaceFound" };
+  watch.open(1000);
+  assert.equal(watch.heard(), false);
+  assert.equal(watch.step(lost, 1500), null);
+  assert.equal(watch.step(lost, 1000 + FIRST_READING_MS)?.id, "no-answer");
+  // The first reading ends the wait, and the time without a face starts from there.
+  watch.reading(10_000);
+  assert.equal(watch.step(lost, 10_000), null);
+  watch.reading(10_000 + AWAY_MS);
+  const face = watch.step(lost, 10_000 + AWAY_MS);
+  assert.equal(face?.id, "no-face");
+  assert.equal(face?.title, "Kindib can't see your face.");
+  assert.match(face?.detail ?? "", /privacy shutter.*Practice goes on when your face is back\.$/);
+  // No reading at all is a camera problem, not a face problem.
+  assert.equal(watch.step(lost, 10_000 + 2 * AWAY_MS)?.id, "no-picture");
+  watch.reading(30_000);
+  assert.equal(watch.step({ status: "ok" }, 30_000), null);
+  assert.equal(watch.step(lost, 30_100), null);
+  // A finished round starts the count again.
+  watch.clear();
+  watch.reading(30_100 + AWAY_MS);
+  assert.equal(watch.step(lost, 30_100 + AWAY_MS), null);
+});
+
+test("the message names the button that is on the screen", () => {
+  const seen = { heard: true, silentMs: AWAY_MS, blockedMs: AWAY_MS, reason: "", codeName: "" };
+  assert.match(awayNotice(seen)?.detail ?? "", /press Restart Camera\.$/);
+  assert.match(awayNotice(seen, kindibWords("", "Stop and start again"))?.detail ?? "", /press Stop and start again\.$/);
 });
 
 test("a run that was left says where it goes on", () => {

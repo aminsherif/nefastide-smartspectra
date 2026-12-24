@@ -10,7 +10,7 @@ import {
   stepPlaybackSpeed,
 } from "@/judge/play.mjs";
 import sampleDataUrl from "@/judge/sample-data.json?url";
-import { MAX_SAMPLE_BYTES, loadSample, profileSummary, sampleFileName, sampleOrigin, toSavedSample } from "@/judge/sample.mjs";
+import { MAX_SAMPLE_BYTES, REPO_URL, loadSample, profileSummary, sampleFileName, sampleOrigin, toSavedSample } from "@/judge/sample.mjs";
 import { GRAMMAR_CONTRAST, grammarSignalForSentence, meterMarks } from "@/mirror/sentence.mjs";
 import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor } from "@/practice/cards.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
@@ -21,7 +21,6 @@ import { SignalMeter, ThemePicker, Wordmark, buttonClass } from "./screen";
 import { SignalChart } from "./signal-chart";
 import { applyTheme, readCanvasColors } from "@/design/themes.mjs";
 
-const REPO_URL = "https://github.com/aminsherif/nefastide-smartspectra";
 const MARKS = meterMarks();
 const USED = new Set<number>(USED_LANDMARKS);
 
@@ -715,13 +714,15 @@ export function JudgeScreen({
         </div>
       </header>
       <h1 ref={headingRef} tabIndex={-1} className={`mt-3 ${heroClass}`}>
-        {hero}
+        {showStartCue ? "Press Play to watch the sentence change." : hero}
       </h1>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {liveLine}
       </p>
-      {view?.why && view.why !== hero ? (
-        <p className="mt-1 max-w-4xl text-sm leading-tight text-ink">{view.why}</p>
+      {showStartCue || (view?.why && view.why !== hero) ? (
+        <p className="mt-1 max-w-4xl text-sm leading-tight text-ink">
+          {showStartCue ? "A drawn face, moved by a script. It calibrates first, then its brows and head change the line." : view?.why}
+        </p>
       ) : null}
       <div className="mt-3 grid grid-cols-1 items-start gap-x-8 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
         <div>
@@ -738,6 +739,25 @@ export function JudgeScreen({
                 : "No face"
             }
           />
+          {/* Under the face, so a phone shows the sentence, the face, and Play together. */}
+          <div className="mx-auto mt-2 flex max-w-[300px] items-center gap-1 lg:max-w-none" role="group" aria-label="Playback">
+            <button type="button" className={toolClass(playing || showStartCue)} onClick={() => setPlaying((value) => !value)}>
+              {playing ? "Pause" : "Play"}
+            </button>
+            <button type="button" className={toolClass(false)} onClick={() => setIndex(0)}>
+              Restart
+            </button>
+            <button
+              type="button"
+              className={toolClass(false)}
+              onClick={() => {
+                setPlaying(false);
+                setIndex((current) => Math.min(views.length - 1, current + 1));
+              }}
+            >
+              Step
+            </button>
+          </div>
         </div>
         <div className="min-w-0">
           {view ? <Meters meters={view.meters} /> : null}
@@ -762,9 +782,6 @@ export function JudgeScreen({
             {clock(view?.tMs ?? 0)} of {clock(duration)}
           </p>
         </div>
-        {showStartCue ? (
-          <p className="text-sm text-accent">Press Play to watch the sentence change.</p>
-        ) : null}
         <div
           className="relative mt-1 h-1.5 w-full overflow-hidden bg-track"
           aria-hidden="true"
@@ -824,24 +841,6 @@ export function JudgeScreen({
         />
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1 max-sm:w-full" role="group" aria-label="Playback">
-          <button type="button" className={toolClass(playing)} onClick={() => setPlaying((value) => !value)}>
-            {playing ? "Pause" : "Play"}
-          </button>
-          <button type="button" className={toolClass(false)} onClick={() => setIndex(0)}>
-            Restart
-          </button>
-          <button
-            type="button"
-            className={toolClass(false)}
-            onClick={() => {
-              setPlaying(false);
-              setIndex((current) => Math.min(views.length - 1, current + 1));
-            }}
-          >
-            Step
-          </button>
-        </div>
         <div className="flex items-center gap-1 max-sm:w-full" role="group" aria-label="Playback speed">
           {PLAYBACK_SPEEDS.map((rate) => (
             <button

@@ -1,6 +1,7 @@
 // @ts-check
 /**
  * How Three Cups gets from one step to the next, and back after a problem.
+ * The other camera screens use the same messages for a face that is not seen.
  * Time comes from the caller.
  */
 import { CUPS, currentCup } from "./story.mjs";
@@ -19,6 +20,25 @@ export const AWAY_MS = 5000;
 
 /** The first reading takes longer, because the key is checked first. */
 export const FIRST_READING_MS = 8000;
+
+/**
+ * What a screen calls its own side of the message.
+ * @typedef {{ title: string, goesOn: string, button: string }} AwayWords
+ * @typedef {{ id: "no-answer" | "no-picture" | "no-face", title: string, detail: string }} AwayNotice
+ */
+
+export const RESTART_LABEL = "Restart Camera";
+
+const GUEST_WORDS = Object.freeze({
+  title: "Your guest can't see your face.",
+  goesOn: "The ceremony goes on when your face is back.",
+  button: RESTART_LABEL,
+});
+
+/** @param {string} goesOn @param {string} [button] @returns {AwayWords} */
+export function kindibWords(goesOn, button = RESTART_LABEL) {
+  return { title: "Kindib can't see your face.", goesOn, button };
+}
 
 /**
  * @param {number} [gapMs]
@@ -52,30 +72,85 @@ export function resumeAt(story) {
  * @param {{ heard: boolean, silentMs: number, blockedMs: number, reason: string, codeName: string }} seen
  * `heard` is false until the first reading of this camera start, and `silentMs`
  * is the time since the last reading of any kind, with or without a face.
- * @returns {{ id: "no-answer" | "no-picture" | "no-face", title: string, detail: string } | null}
+ * @param {AwayWords} [words]
+ * @returns {AwayNotice | null}
  */
-export function awayNotice(seen) {
+export function awayNotice(seen, words = GUEST_WORDS) {
   if (!seen.heard) {
     if (seen.silentMs < FIRST_READING_MS) return null;
     return {
       id: "no-answer",
       title: "SmartSpectra has not answered yet.",
-      detail: "Check the internet connection, then press Restart Camera.",
+      detail: `Check the internet connection, then press ${words.button}.`,
     };
   }
   if (seen.silentMs >= AWAY_MS) {
     return {
       id: "no-picture",
       title: "The camera picture stopped.",
-      detail: "Check that the camera is plugged in and no other app is using it, then press Restart Camera.",
+      detail: `Check that the camera is plugged in and no other app is using it, then press ${words.button}.`,
     };
   }
   if (seen.blockedMs < AWAY_MS) return null;
   const dark = seen.codeName === "kNoFaceFound" || seen.codeName === "kTooDark";
   return {
     id: "no-face",
-    title: "Your guest can't see your face.",
-    detail: `${dark ? "Open the camera's privacy shutter, add light, and look at the camera." : seen.reason} The ceremony goes on when your face is back.`,
+    title: words.title,
+    detail: `${dark ? "Open the camera's privacy shutter, add light, and look at the camera." : seen.reason} ${words.goesOn}`,
+  };
+}
+
+/**
+ * Keeps the times `awayNotice` needs, for one camera start.
+ * @param {AwayWords} words
+ */
+export function createAwayWatch(words) {
+  let heard = false;
+  let lastReading = 0;
+  /** @type {number | null} */
+  let blockedSince = null;
+  return {
+    /** The camera has just started. @param {number} now */
+    open(now) {
+      heard = false;
+      lastReading = now;
+      blockedSince = null;
+    },
+    /** A reading arrived, with or without a face. @param {number} now */
+    reading(now) {
+      lastReading = now;
+      if (heard) return;
+      // Until now there was no face to lose.
+      heard = true;
+      blockedSince = null;
+    },
+    heard: () => heard,
+    /** Nothing is waiting for a face any more. */
+    clear() {
+      blockedSince = null;
+    },
+    /**
+     * @param {{ status?: string, reason?: string, codeName?: string }} stepped the result of the tracking guard
+     * @param {number} now
+     * @returns {AwayNotice | null}
+     */
+    step(stepped, now) {
+      if (stepped.status !== "blocked") {
+        blockedSince = null;
+        return null;
+      }
+      blockedSince ??= now;
+      return awayNotice(
+        {
+          heard,
+          silentMs: now - lastReading,
+          blockedMs: now - blockedSince,
+          reason: stepped.reason || "",
+          codeName: stepped.codeName || "",
+        },
+        words,
+      );
+    },
   };
 }
 

@@ -31,7 +31,7 @@ It reads the face only. No real camera result, accuracy number, or signer review
 
 **Best Overall Human-Sensing App.** Kindib asks the SmartSpectra SDK for face landmarks and a talking flag, and nothing else. A 7.5 second calibration learns your own brow range. Brow and head movement then decides what the guest understood, how far the pot lifts, and what is woven.
 
-**Best Accessibility or Wellbeing Use.** It is a practice mirror for people learning American Sign Language, about a part of the grammar that is on the face. The sound starts off, and every sound has a caption either way. Each movement has its own stitch shape, so the cloth does not depend on color. A lost face gets "Your guest could not see your face" and another try, not a wrong answer. A closed privacy shutter, an unplugged camera, or a refused key gets one plain message and one main button, and a cup that was served stays served.
+**Best Accessibility or Wellbeing Use.** It is a practice mirror for people learning American Sign Language, about a part of the grammar that is on the face. The sound starts off, and every sound has a caption either way. Each movement has its own stitch shape, so the cloth does not depend on color. A lost face gets "Your guest could not see your face" and another try, not a wrong answer. A closed privacy shutter, an unplugged camera, or a refused key gets one plain message and one main button on every camera screen, and a cup that was served stays served.
 
 ## Limits
 
@@ -81,6 +81,8 @@ npm.cmd start
 - [ ] **Third-cup pour.** On Baraka, the pot should lift as you shake your head, and the coffee should land in the third cup, not beside it.
 - [ ] **Sound captions.** [coffee pours] and [cup clinks] should show with the sound on and with it off. The button should say **Sound off** the first time. If an older build was used on this laptop, the old "on" choice is still saved, so press it once.
 - [ ] **Recovery.** Between two cups, close the privacy shutter. After about 5 seconds the wall should say "Your guest can't see your face." Open it, and **Sign the line** should come back by itself.
+- [ ] **Recovery elsewhere.** In Practice, close the shutter during the calibration. After about 5 seconds it should say "Kindib can't see your face." Open it, and the calibration should start again by itself.
+- [ ] **Unsaved run.** After one cup, close the window. The app should ask. **Go back** should leave everything as it was.
 - [ ] **Save the cloth.** The picture should say **Live**, and the file should be `kindib-cloth-live.png`.
 - [ ] **Save run report.** Open the JSON. It should say `"source": "camera"` and `"label": "Live"`, and match the faces you made.
 - [ ] **Privacy.** Do not open Settings or `.env` while recording. "Saved:" shows the full folder path, so save somewhere without your name in it.

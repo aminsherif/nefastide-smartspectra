@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession, fpsFromStamps } from "@/camera/face-session.mjs";
+import { kindibWords } from "@/cups/flow.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, meterMarks, mirrorAfterCalibration, poseForPrompt } from "@/mirror/sentence.mjs";
 import {
@@ -34,7 +35,9 @@ import {
   tickWatch,
 } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
+import { AwayNotice } from "./away-notice";
 import { useSilenceWatch } from "./silence-watch";
+import { useAway } from "./use-away";
 import { FacePortrait } from "./cup-scene";
 import { FaceGuide } from "./face-guide";
 import { useFocusHeading } from "./focus-heading";
@@ -46,6 +49,8 @@ const MARKS = meterMarks();
 
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
+
+const AWAY_WORDS = kindibWords("The test waits, and goes on when your face is back.");
 
 type Mode = "idle" | "calibrate" | "retry" | "intro" | "run" | "repeat" | "result";
 type PromptSignal = "up" | "lowered" | "shake" | "nod" | "neutral";
@@ -156,6 +161,10 @@ export function SelfTestScreen({
   const [spoken, setSpoken] = useState("");
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
+  const missing = useAway(AWAY_WORDS);
+  /** Where an unfinished test goes on after Restart Camera. The answers so far are kept. */
+  const unfinishedRef = useRef<"run" | "repeat" | null>(null);
+  const [resuming, setResuming] = useState(false);
   const [repeatCount, setRepeatCount] = useState(0);
   const [scoredCount, setScoredCount] = useState(0);
   const [report, setReport] = useState<Report | null>(null);
@@ -170,6 +179,8 @@ export function SelfTestScreen({
   }, [calibration]);
 
   function setPhase(next: Mode) {
+    if (next === "run" || next === "repeat") unfinishedRef.current = next;
+    else if (next !== "idle") unfinishedRef.current = null;
     modeRef.current = next;
     setMode(next);
   }
@@ -200,7 +211,8 @@ export function SelfTestScreen({
   }
 
   function showBlock(reason: string, resetEngine: boolean) {
-    if (blockRef.current === reason) return;
+    // Until the first reading there is no face to lose.
+    if (!missing.heard() || blockRef.current === reason) return;
     blockRef.current = reason;
     setBlockText(reason);
     setLiveMeters(null);
@@ -254,6 +266,7 @@ export function SelfTestScreen({
   }
 
   function releaseCamera() {
+    missing.clear();
     runningRef.current = false;
     setRunning(false);
     streamRef.current = null;
@@ -303,13 +316,15 @@ export function SelfTestScreen({
 
   function applyStep(
     previous: "ok" | "blocked",
-    stepped: { status?: string; reason?: string },
+    stepped: { status?: string; reason?: string; codeName?: string },
     wallNow: number,
     frame: { tMs: number; points?: unknown; stable?: boolean; reset?: boolean } | null,
     usable: boolean,
   ) {
     const phase = modeRef.current;
     const scoring = phase === "run" && !pausedRef.current;
+    const wasAway = missing.isAway();
+    if (phase !== "idle" && phase !== "retry" && phase !== "result") missing.step(stepped, wallNow);
     if (scoring) {
       const elapsed = roundElapsed(clockRef.current, wallNow);
       const effect = applyRoundTracking(
@@ -337,8 +352,13 @@ export function SelfTestScreen({
       if (phase !== "calibrate") return;
     } else if (phase !== "result") {
       clearBlock();
+      // The face was away for most of the calibration, so it starts again.
+      if (wasAway && phase === "calibrate") {
+        resetCalibration();
+        return;
+      }
     }
-    if (!frame || !usable) return;
+    if (!frame || !usable || missing.isAway()) return;
     if (phase === "calibrate") {
       const sample = {
         tMs: frame.tMs,
@@ -515,6 +535,17 @@ export function SelfTestScreen({
     clearBlock();
   }
 
+  /** Back into the test after the camera was started again. */
+  function resumeTest(at: "run" | "repeat") {
+    setPhase(at);
+    if (at === "repeat") return;
+    pausedRef.current = false;
+    setPaused(false);
+    // A prompt that lost the face stays not scored. Any other starts again.
+    if (scoreRef.current.notScored) advanceRef.current();
+    else startPromptClock();
+  }
+
   function beginReused() {
     const saved = calibrationRef.current;
     if (!saved) return false;
@@ -539,6 +570,14 @@ export function SelfTestScreen({
       setNote("Confirm the age and camera agreements first.");
       return;
     }
+    const unfinished = forceNew ? null : unfinishedRef.current;
+    setResuming(unfinished !== null);
+    // Restart Camera can be pressed while a silent camera is still on.
+    runningRef.current = false;
+    setRunning(false);
+    missing.clear();
+    clearBlock();
+    setPhase("idle");
     setBusy(true);
     setNote("");
     setSavedPath("");
@@ -563,9 +602,12 @@ export function SelfTestScreen({
       }
       await sessionRef.current?.stop();
       unbindRef.current?.();
+      // The time without a camera is not part of the frame rate.
       stampsRef.current = [];
-      trialsRef.current = [];
-      repeatingRef.current = false;
+      if (!unfinished) {
+        trialsRef.current = [];
+        repeatingRef.current = false;
+      }
       if (forceNew) {
         calibrationRef.current = null;
         onCalibration(null);
@@ -576,6 +618,7 @@ export function SelfTestScreen({
         onFrame(frame) {
           if (!runningRef.current) return;
           const wall = performance.now();
+          missing.reading(wall);
           stampsRef.current.push(wall);
           if (stampsRef.current.length > 8000) {
             stampsRef.current.splice(0, stampsRef.current.length - 8000);
@@ -594,6 +637,7 @@ export function SelfTestScreen({
           qualityRef.current = code;
         },
         onError(info) {
+          missing.clear();
           setFailure(describeCameraFailure(info));
           setNote("");
           runningRef.current = false;
@@ -612,11 +656,14 @@ export function SelfTestScreen({
       if (!opened.ok) {
         // The error, or leaving the screen, has already been shown.
         setPhase("idle");
+        unfinishedRef.current = unfinished;
         return;
       }
       rearm();
+      missing.open(performance.now());
       runningRef.current = true;
       setRunning(true);
+      if (unfinished && modeRef.current === "intro") resumeTest(unfinished);
     } catch (error) {
       const record =
         error && typeof error === "object"
@@ -633,7 +680,9 @@ export function SelfTestScreen({
       runningRef.current = false;
       setRunning(false);
       setPhase("idle");
+      unfinishedRef.current = unfinished;
     } finally {
+      setResuming(false);
       setBusy(false);
     }
   }
@@ -713,6 +762,8 @@ export function SelfTestScreen({
     URL.revokeObjectURL(url);
   }
 
+  /** Between prompts no face is needed, and a message would move the buttons. */
+  const away = missing.away?.id === "no-face" && (mode === "intro" || mode === "repeat") ? null : missing.away;
   const said =
     mode === "calibrate" && running
       ? prompt
@@ -760,10 +811,14 @@ export function SelfTestScreen({
       </p>
       <div className={running && mode !== "result" ? "practice-grid" : "mt-2.5"}>
         <div className="min-w-0">
-          {!running && !failure && mode === "idle" ? (
+          {resuming && !running ? (
+            <p className="cup-quote">Opening the camera. The test goes on where it stopped.</p>
+          ) : null}
+          {!running && !failure && !resuming && mode === "idle" ? (
             <FaceGuide title="How well can Kindib read your face?" note="24 prompts in a random order. You see the result only at the end." />
           ) : null}
-          {mode === "calibrate" && running ? (
+          <AwayNotice away={running ? away : null} onRestart={() => void start()} />
+          {mode === "calibrate" && running && !away ? (
             <div className="flex items-center gap-4">
               <FacePortrait face={poseForPrompt(prompt)} className="face-portrait-small" />
               <div>
@@ -773,7 +828,7 @@ export function SelfTestScreen({
             </div>
           ) : null}
           {mode === "retry" ? <p className="text-lg font-semibold text-ink">{note}</p> : null}
-          {mode === "intro" ? (
+          {mode === "intro" && !resuming ? (
             <div className="max-w-xl">
               <h2 className="cup-quote">Ready for 24 prompts</h2>
               <ol className="mt-2 grid list-decimal gap-1 pl-5 text-base text-ink">
@@ -786,21 +841,25 @@ export function SelfTestScreen({
           ) : null}
           {mode === "run" ? (
             <div>
-              <p className="text-base text-ink">
+              <p className={away ? "mt-3 text-base text-ink" : "text-base text-ink"}>
                 Prompt {promptNo} of {promptTotal}
               </p>
-              <p className="instruction">{instruction}</p>
-              <p className="round-cue mt-3" aria-hidden="true">
-                {paused ? "Paused" : cue}
-              </p>
-              {blockText ? <p className="mt-2 text-lg font-semibold text-ink">{blockText}</p> : null}
-              <div className="meter-grid">
-                <SignalMeter label="Brows up" value={liveMeters?.up ?? 0} mark={MARKS.up} />
-                <SignalMeter label="Brows lowered" value={liveMeters?.lowered ?? 0} mark={MARKS.lowered} />
-                <SignalMeter label="Head shake" value={liveMeters?.shake ?? 0} mark={MARKS.shake} />
-                <SignalMeter label="Nod" value={liveMeters?.nod ?? 0} mark={MARKS.nod} />
-                <p className="text-xs text-muted">The diamond is your mark.</p>
-              </div>
+              {away ? null : (
+                <>
+                  <p className="instruction">{instruction}</p>
+                  <p className="round-cue mt-3" aria-hidden="true">
+                    {paused ? "Paused" : cue}
+                  </p>
+                  {blockText ? <p className="mt-2 text-lg font-semibold text-ink">{blockText}</p> : null}
+                  <div className="meter-grid">
+                    <SignalMeter label="Brows up" value={liveMeters?.up ?? 0} mark={MARKS.up} />
+                    <SignalMeter label="Brows lowered" value={liveMeters?.lowered ?? 0} mark={MARKS.lowered} />
+                    <SignalMeter label="Head shake" value={liveMeters?.shake ?? 0} mark={MARKS.shake} />
+                    <SignalMeter label="Nod" value={liveMeters?.nod ?? 0} mark={MARKS.nod} />
+                    <p className="text-xs text-muted">The diamond is your mark.</p>
+                  </div>
+                </>
+              )}
             </div>
           ) : null}
           {mode === "repeat" ? (
@@ -859,7 +918,7 @@ export function SelfTestScreen({
             {mode === "intro" && running ? (
               <NextButton onClick={beginFirst}>Begin</NextButton>
             ) : null}
-            {mode === "run" ? (
+            {mode === "run" && !away ? (
               <button type="button" className={buttonClass("primary")} onClick={togglePause}>
                 {paused ? "Resume" : "Pause"}
               </button>
@@ -884,7 +943,7 @@ export function SelfTestScreen({
                 Try again
               </button>
             ) : null}
-            {!running && !failure ? (
+            {!running && !failure && !resuming ? (
               <button
                 type="button"
                 className={buttonClass(mode === "result" ? "secondary" : "primary")}
@@ -894,12 +953,15 @@ export function SelfTestScreen({
                 {mode === "result" ? "Run again" : "Start"}
               </button>
             ) : null}
-            {running && mode !== "calibrate" && mode !== "retry" ? (
+            {running && !away && mode !== "calibrate" && mode !== "retry" ? (
               <button type="button" className={buttonClass("secondary")} onClick={recalibrate} disabled={busy}>
                 Recalibrate
               </button>
             ) : null}
           </div>
+          {failure && promptNo > 1 && unfinishedRef.current ? (
+            <p className="mt-3 text-base font-semibold text-ink">Your answers are kept. The test goes on where it stopped.</p>
+          ) : null}
           {failure ? (
             <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
           ) : null}
