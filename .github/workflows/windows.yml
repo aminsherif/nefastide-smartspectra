@@ -40,6 +40,8 @@ jobs:
         timeout-minutes: 7
         env:
           KINDIB_SMOKE_SHOTS: smoke-shots
+          # This machine can reach SmartSpectra, so the made-up key has to be refused, and the app has to say so.
+          KINDIB_SMOKE_KEY_CHECKED: "1"
       - name: Open the desktop app the way a person does
         shell: pwsh
         run: |

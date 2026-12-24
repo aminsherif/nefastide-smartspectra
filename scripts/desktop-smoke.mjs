@@ -4,10 +4,13 @@
  *   npx electron scripts/desktop-smoke.mjs
  *
  * KINDIB_SMOKE_SHOTS is the folder for the screenshot.
+ * KINDIB_SMOKE_KEY_CHECKED=1 fails the run if SmartSpectra never answered about
+ * the key. Without it, a computer that cannot reach the server checks the
+ * "no answer" message instead, and the output says so.
  *
  * It proves that the native SmartSpectra library loads, that the window, both
- * preloads and the camera path work, and that a failed check is saved as a
- * report. The fake webcam has no face and the key is not real, so it cannot
+ * preloads and the camera path work, that a failed check is saved as a report,
+ * and that a refused key is named on the screen with a way on. The fake webcam has no face and the key is not real, so it cannot
  * pass the camera test and says nothing about a real camera or face.
  */
 import assert from "node:assert/strict";
@@ -16,6 +19,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { app, BrowserWindow, dialog } from "electron";
+import { describeCameraFailure } from "../src/tracking/failures.mjs";
 
 const require = createRequire(import.meta.url);
 const shots = path.resolve(process.env.KINDIB_SMOKE_SHOTS || "smoke-shots");
@@ -96,6 +100,21 @@ async function run() {
     writeFileSync(path.join(shots, `${name}.png`), (await win.webContents.capturePage()).toPNG());
   };
 
+  // Asking for the picture every 250 ms can miss it. The SDK checks the key inside start(), which holds this
+  // process, and a quick refusal takes the picture away before the next look. So the page counts them itself.
+  await js(`(() => {
+    window.smokePictures = 0;
+    document.addEventListener("loadedmetadata", ({ target }) => {
+      if (target.srcObject instanceof MediaStream && target.videoWidth > 0) window.smokePictures += 1;
+    }, true);
+  })()`);
+  /** Presses the button, and waits for a camera picture that was not there before. */
+  const openCamera = async (label, what) => {
+    const before = Number(await js("window.smokePictures"));
+    await click(label);
+    await until(what, () => js(`window.smokePictures > ${before}`), 40_000);
+  };
+
   await until("the first screen", async () => (await text()).length > 40, 30_000);
   assert.equal(await js("Boolean(window.kindib?.isDesktop && window.__smartspectraBridge)"), true);
   const versions = await js("window.kindib.versions()");
@@ -107,8 +126,7 @@ async function run() {
   await click("Continue");
   await until("Home", async () => /Key ready/.test(await text()), 20_000);
   await js(`window.dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true }))`);
-  await click("Start camera test");
-  await until("the preview", () => js("document.querySelector('video')?.videoWidth > 0"), 40_000);
+  await openCamera("Start camera test", "the preview");
   console.log("ok - the fake webcam opened through the app");
   await until("a plain result", async () => /The test did not start/.test(await text()), 120_000);
   await until("the camera released", () => js("!document.querySelector('video')?.srcObject"), 15_000);
@@ -126,11 +144,20 @@ async function run() {
   assert.equal(JSON.stringify(report).includes("smoke-test"), false);
   console.log("ok - the failed check was explained and saved");
 
+  // The key is made up, so the server refuses it with error 2. Only a computer that cannot reach the server gets another answer.
+  const code = report.errors[0]?.code;
+  const refused = code === 2;
+  assert.ok(refused || code === 5 || code === 6, `the made-up key ended with error ${code}`);
+  if (!refused) {
+    assert.notEqual(process.env.KINDIB_SMOKE_KEY_CHECKED, "1", `SmartSpectra did not check the key (error ${code})`);
+    console.log(`note - SmartSpectra could not be reached (error ${code}), so the refused key was not checked here`);
+  }
+  assert.ok(report.failReasons.some((line) => line.includes(describeCameraFailure({ code }).title)));
+
   // The same window has to be able to open the camera again.
   // The button is unavailable while the camera runs, so the keyboard has to be left somewhere useful.
   await js(`[...document.querySelectorAll("button")].find((item) => item.textContent.trim() === "Check again").focus()`);
-  await click("Check again");
-  await until("the second preview", () => js("document.querySelector('video')?.videoWidth > 0"), 40_000);
+  await openCamera("Check again", "the second preview");
   assert.equal(await js("document.activeElement.tagName"), "H1");
   console.log("ok - the focus went to the title when its button became unavailable");
   console.log("ok - the camera started again without closing the app");
@@ -176,17 +203,35 @@ async function run() {
   await js("document.activeElement.blur()");
   assert.equal(await js(places), held);
   console.log("ok - the first click cannot move the page");
-  await click("Start");
-  await until("the Three Cups preview", () => js("document.querySelector('video')?.videoWidth > 0"), 40_000);
+  await openCamera("Start", "the Three Cups preview");
   await shoot("three-cups");
   console.log("ok - Three Cups opened the camera");
 
   // Whatever stopped it, the wall says so once, in plain words, with one main button and a way on without a camera.
-  const wall = String(await until("the message on the wall", () => js(`document.querySelector("#cup-wall") && /^(Restart Camera|Open Settings)$/.test(document.querySelector("main button.bg-accent")?.textContent) ? document.querySelector("#cup-wall").innerText : ""`), 60_000));
-  console.log(`the wall says: ${wall.replace(/\s+/g, " ")}`);
-  assert.doesNotMatch(wall, /undefined|\bat \S+:\d+|smoke-test|exception/i);
-  assert.equal(await js(`[...document.querySelectorAll("main button.bg-accent")].filter((item) => item.offsetParent).length`), 1);
-  assert.match(String(await js(`document.querySelector("main button.bg-accent").textContent`)), /^(Restart Camera|Open Settings)$/);
+  const problem = describeCameraFailure({ code });
+  const checkWall = async () => {
+    // With no answer from the server, the app first says it is still waiting. The final message is the one to check.
+    const wall = String(await until(`the wall to say "${problem.title}"`, async () => {
+      const said = String(await js(`document.querySelector("#cup-wall")?.innerText ?? ""`)).replace(/\s+/g, " ").trim();
+      return said.startsWith(problem.title) ? said : "";
+    }, 60_000));
+    console.log(`the wall says: ${wall}`);
+    assert.equal(wall, `${problem.title} ${problem.fixes.join(" ")}`);
+    await until("the main button", async () => problem.actionLabel === await js(`document.querySelector("main button.bg-accent")?.textContent.trim()`), 10_000);
+    assert.doesNotMatch(wall, /undefined|\bat \S+:\d+|smoke-test|exception/i);
+    assert.equal(await js(`[...document.querySelectorAll("main button.bg-accent")].filter((item) => item.offsetParent).length`), 1);
+    // The buttons are unavailable until the camera is let go.
+    const buttons = [problem.actionLabel, "Try it without a camera", "Save run report"].join(", ");
+    await until(`the buttons ${buttons}`, async () => buttons === await js(`[...document.querySelector("main button.bg-accent").closest(".action-row").querySelectorAll("button")].filter((item) => item.offsetParent && !item.disabled).map((item) => item.textContent.trim()).join(", ")`), 15_000);
+    await until("the camera released", () => js("!document.querySelector('video')?.srcObject"), 15_000);
+  };
+  await checkWall();
+  await shoot("three-cups-stopped");
+  if (refused) {
+    assert.equal(problem.title, "The API key was rejected.");
+    assert.equal(problem.actionLabel, "Open Settings");
+    console.log("ok - the refused key was named, with Open Settings, Try it without a camera, and Save run report");
+  }
   console.log("ok - the failure is one plain message with one main button");
 
   // The made-up key is refused, so this run has an error to report. It has no lines and must not claim any.
@@ -197,19 +242,39 @@ async function run() {
   assert.equal(run.format, "kindib-three-cups-v1");
   assert.equal(run.app.version, require("../package.json").version);
   assert.equal(run.finished, false);
-  assert.ok(run.errors.length > 0);
+  assert.equal(run.errors[0]?.code, code);
   assert.ok(run.cups.every((cup) => cup.result === "not reached" && cup.tries.length === 0));
   assert.equal(JSON.stringify(run).includes("smoke-test"), false);
   console.log("ok - the run report was saved without inventing a result");
 
+  // The main button has to lead somewhere. A refused key goes to Settings. Anything else starts the camera again.
+  if (refused) {
+    await click("Open Settings");
+    await until("Settings", () => js(`document.querySelector("h1")?.textContent.trim() === "Settings" && Boolean(document.querySelector('input[type="password"]'))`), 20_000);
+    await click("Back");
+    await until("Home after Settings", async () => /Judge mode/.test(await text()), 20_000);
+    await press("3");
+    await openCamera("Start", "the camera after Settings");
+  } else {
+    await openCamera("Restart Camera", "the camera after Restart Camera");
+  }
+  await checkWall();
+  // The other way on needs no key. It opens the simulated game, says so, and a guest answers.
+  await click("Try it without a camera");
+  await until("the game without a camera", async () => /Simulated/i.test(await text()), 20_000);
+  assert.equal(await js("document.querySelector('video')"), null);
+  await click("Neutral face");
+  await click("Raised brows");
+  await until("the served cup after a failure", async () => /Coffee poured/.test(await text()), 10_000);
+  await press("Escape");
+  await until("Three Cups after the game", async () => /Host a coffee ceremony/.test(await text()), 10_000);
+  console.log(`ok - ${problem.actionLabel} and Try it without a camera both lead on from the failure`);
+
   // Close with the camera starting and a sound playing, the busiest moment there is.
-  // A refused key ends the camera within a second, so the page notes the first picture itself.
-  await js(`document.addEventListener("loadedmetadata", () => { window.smokePicture = true; }, true)`);
   await press("Escape");
   await until("Home once more", async () => /Judge mode/.test(await text()), 20_000);
   await press("3");
-  await click("Start");
-  await until("the camera once more", () => js("window.smokePicture === true"), 40_000);
+  await openCamera("Start", "the camera once more");
   await js(`(() => {
     const audio = new AudioContext();
     const tone = audio.createOscillator();

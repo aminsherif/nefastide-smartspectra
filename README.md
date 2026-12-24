@@ -188,7 +188,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the tests (272 tests on this checkout). `scripts/run-tests.mjs` lists the test files and stops if one is missing from the list. `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx vite build --config vite.desktop.config.ts` builds the desktop page. `npx electron scripts/desktop-smoke.mjs` needs that build, and opens the desktop app with a fake webcam and a made-up key. The Windows workflow runs the check, loads the SDK, runs that script, and runs `npm start`.
+`npm run check` is the typecheck, then lint, then the tests (272 tests on this checkout). `scripts/run-tests.mjs` lists the test files and stops if one is missing from the list. `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx vite build --config vite.desktop.config.ts` builds the desktop page. `npx electron scripts/desktop-smoke.mjs` needs that build, and opens the desktop app with a fake webcam and a made-up key. The key is refused, and the script checks that Three Cups says so and that **Open Settings**, **Try it without a camera**, and **Save run report** work. A computer that cannot reach SmartSpectra checks the "no internet" message instead, and the output says so. The Windows workflow runs the check, loads the SDK, runs that script five times, and runs `npm start`. There, the key has to be refused (`KINDIB_SMOKE_KEY_CHECKED`).
 
 Layout:
 
