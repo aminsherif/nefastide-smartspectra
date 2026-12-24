@@ -653,12 +653,17 @@ export function JudgeScreen({
             {label}
           </span>
           {onBack ? (
-            <button type="button" className={`${buttonClass("secondary")} ml-auto sm:ml-2`} onClick={onBack}>
+            <button type="button" className={`${buttonClass("secondary")} ml-auto sm:hidden`} onClick={onBack}>
               Back
             </button>
           ) : null}
         </div>
-        <div className="min-w-0 sm:ml-auto">
+        <div className="flex w-full min-w-0 items-center justify-end gap-2 sm:ml-auto sm:w-auto">
+          {onBack ? (
+            <button type="button" className={`${buttonClass("secondary")} hidden sm:inline-flex`} onClick={onBack}>
+              Back
+            </button>
+          ) : null}
           <ThemePicker value={shownTheme} onChange={chooseTheme} compact />
         </div>
       </header>
@@ -824,14 +829,34 @@ export function JudgeScreen({
               Built-in sample
             </button>
           )}
-          <button
-            type="button"
-            className={utilClass(helpOpen)}
-            aria-expanded={helpOpen}
-            onClick={() => setHelpOpen((value) => !value)}
-          >
-            ? Keyboard shortcuts
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              className={utilClass(helpOpen)}
+              aria-expanded={helpOpen}
+              onClick={() => setHelpOpen((value) => !value)}
+            >
+              ? Keyboard shortcuts
+            </button>
+            {helpOpen ? (
+              <section
+                aria-label="Keyboard shortcuts"
+                className="fixed bottom-3 right-3 z-30 w-[min(24rem,calc(100vw-1.5rem))] rounded-xl border border-line bg-panel px-3 py-2 text-xs leading-snug text-ink shadow-lg"
+              >
+                <h2 className="font-semibold">Keyboard shortcuts</h2>
+                <ul className="mt-1 list-disc pl-4">
+                  <li>Space plays or pauses when no button is focused.</li>
+                  {onBack ? <li>Esc goes home. Esc closes this panel first.</li> : <li>Esc closes this panel.</li>}
+                  <li>R restarts.</li>
+                  <li>S or Right steps forward one frame.</li>
+                  <li>A or Left steps back one frame.</li>
+                  <li>1 to 9 jump to a section.</li>
+                  <li>Comma slows down. Period speeds up.</li>
+                  <li>? opens or closes this list.</li>
+                </ul>
+              </section>
+            ) : null}
+          </div>
         </div>
       </div>
       <input
@@ -888,21 +913,6 @@ export function JudgeScreen({
         })}
         </div>
       </nav>
-      {helpOpen ? (
-        <section aria-label="Keyboard shortcuts" className="mt-1 rounded-xl border border-line px-3 py-2 text-xs leading-snug text-ink">
-          <h2 className="font-semibold">Keyboard shortcuts</h2>
-          <ul className="mt-1 list-disc pl-4">
-            <li>Space plays or pauses when no button is focused.</li>
-            {onBack ? <li>Esc goes home. Esc closes this panel first.</li> : <li>Esc closes this panel.</li>}
-            <li>R restarts.</li>
-            <li>S or Right steps forward one frame.</li>
-            <li>A or Left steps back one frame.</li>
-            <li>1 to 9 jump to a section.</li>
-            <li>Comma slows down. Period speeds up.</li>
-            <li>? opens or closes this list.</li>
-          </ul>
-        </section>
-      ) : null}
       <p className="mt-1 text-xs text-muted">
         {`Space plays or pauses when no button is focused.${onBack ? " Esc goes home." : ""} R restarts. S or Right steps. A or Left steps back. 1 to 9 jump. Comma or period changes speed. ? lists shortcuts. `}
         <a className="underline" href={REPO_URL} rel="noreferrer">

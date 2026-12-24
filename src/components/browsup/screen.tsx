@@ -81,11 +81,13 @@ export function ThemePicker({
   onChange,
   compact = false,
   cards = false,
+  nowrap = false,
 }: {
   value: ThemeId;
   onChange: (theme: ThemeId) => void;
   compact?: boolean;
   cards?: boolean;
+  nowrap?: boolean;
 }) {
   const blurbs: Record<ThemeId, string> = {
     paper: "Daylight light",
@@ -127,7 +129,7 @@ export function ThemePicker({
     );
   }
   return (
-    <div className="flex flex-wrap gap-1" role="group" aria-label="Color theme">
+    <div className={`flex min-w-0 gap-1 ${nowrap ? "flex-nowrap" : "flex-wrap"}`} role="group" aria-label="Color theme">
       {THEME_IDS.map((id) => {
         const theme = THEMES[id];
         const selected = value === id;
@@ -139,13 +141,13 @@ export function ThemePicker({
             title={theme.note}
             className={
               selected
-                ? "inline-flex items-center gap-1.5 rounded-md border border-line bg-raised px-2 py-1 text-xs font-medium text-ink max-sm:gap-1 max-sm:px-1.5"
-                : "inline-flex items-center gap-1.5 rounded-md border border-line-subtle bg-panel px-2 py-1 text-xs text-muted hover:bg-raised hover:text-ink max-sm:gap-1 max-sm:px-1.5"
+                ? `inline-flex items-center gap-1.5 rounded-md border border-line bg-raised px-2 py-1 text-xs font-medium text-ink max-sm:gap-1 max-sm:px-1.5 ${nowrap ? "max-sm:px-1 max-sm:text-[11px]" : ""}`
+                : `inline-flex items-center gap-1.5 rounded-md border border-line-subtle bg-panel px-2 py-1 text-xs text-muted hover:bg-raised hover:text-ink max-sm:gap-1 max-sm:px-1.5 ${nowrap ? "max-sm:px-1 max-sm:text-[11px]" : ""}`
             }
             onClick={() => onChange(id)}
           >
             <span
-              className="inline-block h-2.5 w-2.5 rounded-sm border border-line-subtle"
+              className={`inline-block h-2.5 w-2.5 rounded-sm border border-line-subtle ${nowrap ? "max-sm:hidden" : ""}`}
               style={{ background: theme.accent }}
               aria-hidden="true"
             />

@@ -685,39 +685,68 @@ export function PracticeScreen({
           {mode === "pick" || mode === "summary" ? (
             <div>
               {reused ? <p className="mb-2 text-sm text-muted">{REUSED_NOTE}</p> : null}
-              <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Practice deck">
+              <div className="grid items-stretch gap-2 sm:grid-cols-3" role="group" aria-label="Practice deck">
                 <button
                   type="button"
                   aria-pressed={deck === "ASL"}
-                  className={`rounded-xl border p-2.5 text-left hover:border-line hover:bg-raised ${deck === "ASL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
+                  className={`flex min-h-36 flex-col rounded-xl border p-4 text-left hover:border-line hover:bg-raised ${deck === "ASL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
                   onClick={() => chooseDeck("ASL")}
                 >
                   <span className="block text-base font-semibold text-ink">ASL</span>
                   <span className="mt-1 block text-sm text-muted">Coffee sentences, one signal each.</span>
-                  <span className="mt-2 block text-xs text-muted">{cardsFor("ASL").length} cards</span>
+                  <span className="mt-auto block pt-3 text-xs text-muted">{cardsFor("ASL").length} cards</span>
                 </button>
                 <button
                   type="button"
                   aria-pressed={deck === "EthSL"}
-                  className={`rounded-xl border p-2.5 text-left hover:border-line hover:bg-raised ${deck === "EthSL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
+                  className={`flex min-h-36 flex-col rounded-xl border p-4 text-left hover:border-line hover:bg-raised ${deck === "EthSL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
                   onClick={() => chooseDeck("EthSL")}
                 >
                   <span className="block text-base font-semibold text-ink">Ethiopian Sign Language</span>
                   <span className="mt-1 block text-sm text-muted">Draft cards for a signer to check.</span>
-                  <span className="mt-2 block text-xs text-muted">{cardsFor("EthSL").length} cards</span>
+                  <span className="mt-auto block pt-3 text-xs text-muted">{cardsFor("EthSL").length} cards</span>
                 </button>
                 <button
                   type="button"
                   aria-pressed={deck === "contrast-ASL" || deck === "contrast-EthSL"}
-                  className={`rounded-xl border p-2.5 text-left hover:border-line hover:bg-raised ${deck === "contrast-ASL" || deck === "contrast-EthSL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
+                  className={`flex min-h-36 flex-col rounded-xl border p-4 text-left hover:border-line hover:bg-raised ${deck === "contrast-ASL" || deck === "contrast-EthSL" ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`}
                   onClick={() => chooseDeck(deck === "EthSL" || deck === "contrast-EthSL" ? "contrast-EthSL" : "contrast-ASL")}
                 >
                   <span className="block text-base font-semibold text-ink">Grammar contrast</span>
                   <span className="mt-1 block text-sm text-muted">One idea through each face signal.</span>
-                  <span className="mt-2 block text-xs text-muted">{contrastDrill("ASL").length} rounds</span>
+                  <span className="mt-auto block pt-3 text-xs text-muted">{contrastDrill("ASL").length} rounds</span>
                 </button>
               </div>
-              <p className="mt-1 max-w-xl text-sm text-muted">{ASL_NOTE}</p>
+              <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
+                <p className="max-w-xl text-sm text-muted">{ASL_NOTE}</p>
+                {deck ? (
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <p className="flex flex-wrap gap-1.5 text-xs text-muted">
+                      <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
+                        Tried {sessionCounts(results[deck]).tried}
+                      </span>
+                      <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
+                        Seen {sessionCounts(results[deck]).seen}
+                      </span>
+                      <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
+                        Not scored {sessionCounts(results[deck]).notScored}
+                      </span>
+                      <span className="sr-only">{sessionLine(results[deck])}</span>
+                    </p>
+                    {missedCardIds(results[deck], cards.map((item) => item.id)).length > 0 ? (
+                      <button type="button" className={buttonClass("secondary")} onClick={retryMissed}>
+                        Retry missed
+                      </button>
+                    ) : null}
+                  </div>
+                ) : (
+                  <p className="flex flex-wrap gap-1.5 text-xs text-muted">
+                    <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">Tried 0</span>
+                    <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">Seen 0</span>
+                    <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">Not scored 0</span>
+                  </p>
+                )}
+              </div>
               {deck === "contrast-ASL" || deck === "contrast-EthSL" ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="text-sm text-muted">Language:</span>
@@ -734,33 +763,6 @@ export function PracticeScreen({
               {deck === "EthSL" || deck === "contrast-EthSL" ? (
                 <p className="mt-1 max-w-xl text-sm text-accent">{ETHSL_DISCLAIMER}</p>
               ) : null}
-              {deck ? (
-                <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                  <p className="flex flex-wrap gap-1.5 text-xs text-muted">
-                    <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
-                      Tried {sessionCounts(results[deck]).tried}
-                    </span>
-                    <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
-                      Seen {sessionCounts(results[deck]).seen}
-                    </span>
-                    <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
-                      Not scored {sessionCounts(results[deck]).notScored}
-                    </span>
-                    <span className="sr-only">{sessionLine(results[deck])}</span>
-                  </p>
-                  {missedCardIds(results[deck], cards.map((item) => item.id)).length > 0 ? (
-                    <button type="button" className={buttonClass("secondary")} onClick={retryMissed}>
-                      Retry missed
-                    </button>
-                  ) : null}
-                </div>
-              ) : (
-                <p className="mt-2 flex flex-wrap gap-1.5 text-xs text-muted">
-                  <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">Tried 0</span>
-                  <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">Seen 0</span>
-                  <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">Not scored 0</span>
-                </p>
-              )}
               {mode === "summary" && deck ? (
                 <section className="mt-3" aria-label="Contrast summary">
                   <h2 className="text-sm font-semibold text-ink">Contrast summary</h2>

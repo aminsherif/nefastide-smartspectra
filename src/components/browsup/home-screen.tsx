@@ -82,9 +82,9 @@ export function HomeScreen({
     <Screen tight wide>
       <AppHeader
         right={
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <ThemePicker value={theme} onChange={onTheme} compact />
-            <button type="button" className={`${buttonClass("secondary")} max-sm:px-2.5 max-sm:py-1.5`} onClick={onSettings}>
+          <div className="flex w-full flex-nowrap items-center gap-1">
+            <ThemePicker value={theme} onChange={onTheme} compact nowrap />
+            <button type="button" className={`${buttonClass("secondary")} ml-auto shrink-0 max-sm:px-2.5 max-sm:py-1.5`} onClick={onSettings}>
               Settings
             </button>
           </div>

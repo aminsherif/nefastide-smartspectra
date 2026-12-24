@@ -16,27 +16,32 @@ function labelAnchor(x: number, left: number, right: number) {
 
 export function SignalChart({ chart, compact = false }: { chart: Chart; compact?: boolean }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [ratio, setRatio] = useState(640 / 176);
+  const [box, setBox] = useState({ w: 640, h: 176 });
   useEffect(() => {
     const node = svgRef.current;
     if (!node) return undefined;
     const measure = () => {
-      const box = node.getBoundingClientRect();
-      if (box.width > 0 && box.height > 0) setRatio(box.width / box.height);
+      const rect = node.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const next = {
+        w: Math.max(300, Math.round(rect.width)),
+        h: Math.max(80, Math.round(rect.height)),
+      };
+      setBox((prev) => (prev.w === next.w && prev.h === next.h ? prev : next));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const height = 220;
-  const width = Math.max(640, Math.round(height * ratio));
+  const width = box.w;
+  const height = box.h;
   const left = 36;
   const rightPad = 16;
-  const top = 28;
+  const top = 36;
   const bottom = 28;
-  const plotW = width - left - rightPad;
-  const plotH = height - top - bottom;
+  const plotW = Math.max(40, width - left - rightPad);
+  const plotH = Math.max(24, height - top - bottom);
   const xOf = (tMs: number) => left + (chart.signMs > 0 ? (tMs / chart.signMs) * plotW : 0);
   const yOf = (value: number) => top + (1 - value) * plotH;
   const line = chart.points
@@ -106,7 +111,16 @@ export function SignalChart({ chart, compact = false }: { chart: Chart; compact?
               strokeDasharray="1 4"
             />
             <circle cx={start} cy={top + 8} r="4" fill="var(--canvas-ink)" />
-            <text x={startX} y={top - 6} textAnchor={startAnchor} fill="var(--canvas-ink)" fontSize="13">
+            <text
+              x={startX}
+              y={16}
+              textAnchor={startAnchor}
+              fill="var(--canvas-ink)"
+              fontSize="13"
+              stroke="var(--canvas-bg)"
+              strokeWidth="4"
+              paintOrder="stroke"
+            >
               start
             </text>
           </g>
