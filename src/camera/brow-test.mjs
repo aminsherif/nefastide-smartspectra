@@ -39,7 +39,7 @@ const CYCLE = Object.freeze([
   { kind: "neutral", text: "Neutral face" },
   { kind: "raise", text: "Raise your eyebrows and hold" },
   { kind: "neutral", text: "Back to neutral" },
-  { kind: "lower", text: "Lower your eyebrows and hold" },
+  { kind: "lower", text: "Frown: pull your eyebrows down and together" },
 ]);
 
 /**
@@ -375,7 +375,7 @@ export function judgeCameraTest(input) {
         "Brow lowering",
         "fail",
         `${lower.toFixed(1)}% closer than neutral. Need above ${MIN_BROW_LOWER_PCT}%.`,
-        "Bring the inner eyebrows down and hold still during the lower prompt.",
+        "Pull the inner eyebrows down and together, and hold still.",
       ),
     );
   }
