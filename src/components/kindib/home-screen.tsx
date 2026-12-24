@@ -13,6 +13,7 @@ export function HomeScreen({
   onSettings,
   onCameraTest,
   onLiveMirror,
+  onThreeCups,
   onPractice,
   onSelfTest,
   onJudge,
@@ -25,6 +26,7 @@ export function HomeScreen({
   onSettings: () => void;
   onCameraTest: () => void;
   onLiveMirror: () => void;
+  onThreeCups: () => void;
   onPractice: () => void;
   onSelfTest: () => void;
   onJudge: () => void;
@@ -38,13 +40,14 @@ export function HomeScreen({
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (event.key === "c" || event.key === "C") onCameraTest();
       if (event.key === "l" || event.key === "L") onLiveMirror();
+      if (event.key === "3") onThreeCups();
       if (event.key === "p" || event.key === "P") onPractice();
       if (event.key === "t" || event.key === "T") onSelfTest();
       if (event.key === "j" || event.key === "J") onJudge();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onCameraTest, onLiveMirror, onPractice, onSelfTest, onJudge]);
+  }, [onCameraTest, onLiveMirror, onThreeCups, onPractice, onSelfTest, onJudge]);
 
   useEffect(() => {
     const bridge = window.kindib;
@@ -111,11 +114,22 @@ export function HomeScreen({
           ) : null}
         </div>
       </div>
-      <p className="mt-2 text-sm text-muted">New here? Start with Camera test, then Live mirror.</p>
+      <p className="mt-2 text-sm text-muted">New here? Start with Camera test, then Three Cups.</p>
       <nav className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6" aria-label="Screens">
         <button
           type="button"
           className="rounded-xl border border-accent bg-panel p-4 text-left transition hover:bg-raised lg:col-span-2"
+          onClick={onThreeCups}
+        >
+          <span className="flex items-center justify-between gap-2">
+            <span className="text-base font-semibold text-ink">Three Cups</span>
+            <Kbd>3</Kbd>
+          </span>
+          <span className="mt-2 block text-sm text-muted">Host coffee. Your guest answers your face.</span>
+        </button>
+        <button
+          type="button"
+          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-2"
           onClick={onLiveMirror}
         >
           <span className="flex items-center justify-between gap-2">
@@ -148,7 +162,7 @@ export function HomeScreen({
         </button>
         <button
           type="button"
-          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-3"
+          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-2"
           onClick={onCameraTest}
         >
           <span className="flex items-center justify-between gap-2">
@@ -159,7 +173,7 @@ export function HomeScreen({
         </button>
         <button
           type="button"
-          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-3"
+          className="rounded-xl border border-line bg-panel p-4 text-left transition hover:border-accent hover:bg-raised lg:col-span-2"
           onClick={onJudge}
         >
           <span className="flex items-center justify-between gap-2">

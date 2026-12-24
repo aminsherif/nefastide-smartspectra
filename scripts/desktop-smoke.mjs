@@ -101,6 +101,16 @@ async function run() {
   await click("Check again");
   await until("the second preview", () => js("document.querySelector('video')?.videoWidth > 0"), 40_000);
   console.log("ok - the camera started again without closing the app");
+
+  // Three Cups starts the camera on its own screen, and is left open for the close below.
+  await click("Home");
+  await until("Home again", async () => /Three Cups/.test(await text()) && /Judge mode/.test(await text()), 20_000);
+  await js(`window.dispatchEvent(new KeyboardEvent("keydown", { key: "3", bubbles: true }))`);
+  await until("Three Cups", async () => /Host a coffee ceremony/.test(await text()), 10_000);
+  await click("Start");
+  await until("the Three Cups preview", () => js("document.querySelector('video')?.videoWidth > 0"), 40_000);
+  await shoot("three-cups");
+  console.log("ok - Three Cups opened the camera");
 }
 
 const guard = setTimeout(() => {

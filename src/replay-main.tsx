@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { JudgeScreen } from "@/components/kindib/judge-screen";
+import { ReplayApp } from "@/components/kindib/replay-app";
 import { readThemePref } from "@/components/kindib/prefs";
 import { applyTheme } from "@/design/themes.mjs";
 import "@/styles.css";
@@ -11,7 +11,7 @@ const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <JudgeScreen />
+      <ReplayApp />
     </StrictMode>,
   );
 }

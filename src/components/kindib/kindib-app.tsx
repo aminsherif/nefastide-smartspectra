@@ -9,6 +9,8 @@ import { readPrefs, writePrefs, type Prefs } from "./prefs";
 import { applyTheme } from "@/design/themes.mjs";
 import { SelfTestScreen } from "./self-test-screen";
 import { SettingsPanel } from "./settings-panel";
+import { ThreeCupsScreen } from "./three-cups";
+import { ThreeCupsPreview } from "./three-cups-preview";
 import { createFaceEngine } from "@/face-engine/engine.mjs";
 
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
@@ -16,7 +18,7 @@ type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]
 export function KindibApp() {
   const [prefs, setPrefs] = useState<Prefs>(() => readPrefs());
   const [screen, setScreen] = useState<
-    "home" | "settings" | "test" | "mirror" | "practice" | "selftest" | "judge"
+    "home" | "settings" | "test" | "mirror" | "practice" | "selftest" | "judge" | "cups" | "cups-preview"
   >("home");
   const [draftKey, setDraftKey] = useState("");
   const [calibration, setCalibration] = useState<SavedProfile>(null);
@@ -83,6 +85,31 @@ export function KindibApp() {
     );
   }
 
+  if (screen === "cups-preview") {
+    return (
+      <ThreeCupsPreview
+        onBack={() => setScreen("cups")}
+        theme={prefs.theme}
+        onTheme={themeProps.onTheme}
+      />
+    );
+  }
+
+  if (screen === "cups") {
+    return (
+      <ThreeCupsScreen
+        cameraId={prefs.cameraId}
+        draftKey={draftKey}
+        adultConfirmed={prefs.adultConfirmed}
+        cameraConsent={prefs.cameraConsent}
+        onBack={() => setScreen("home")}
+        onPreview={() => setScreen("cups-preview")}
+        calibration={calibration}
+        onCalibration={setCalibration}
+      />
+    );
+  }
+
   if (screen === "selftest") {
     return (
       <SelfTestScreen
@@ -133,6 +160,7 @@ export function KindibApp() {
       onSettings={() => setScreen("settings")}
       onCameraTest={() => setScreen("test")}
       onLiveMirror={() => setScreen("mirror")}
+      onThreeCups={() => setScreen("cups")}
       onPractice={() => setScreen("practice")}
       onSelfTest={() => setScreen("selftest")}
       onJudge={() => setScreen("judge")}

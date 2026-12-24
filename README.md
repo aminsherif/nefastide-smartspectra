@@ -18,6 +18,7 @@ flowchart LR
   sdk --> engine["Face engine: calibration, brow and head signals"]
   engine --> mirror[Live mirror]
   engine --> practice[Practice]
+  engine --> cups[Three Cups]
   engine --> selftest[Self test]
   sample["Recorded or built-in sample"] --> judge[Judge mode]
   judge --> pages[GitHub Pages replay]
@@ -101,12 +102,13 @@ The landmark numbers follow a usual face-mesh order. They have not been checked 
 
 The other points used with these are the forehead 10, chin 152, and cheeks 234 and 454. The camera test lists the same fifteen indexes: 1, 10, 33, 55, 105, 133, 152, 159, 234, 263, 285, 334, 362, 386, 454.
 
-Personal thresholds come from a 10 second calibration: neutral, then brows up, then brows lowered. The last good calibration stays in memory for Live mirror, Practice, and Self test until you quit the app or change the chosen camera. It is not written to disk. **Recalibrate** runs the 10 seconds again.
+Personal thresholds come from a 10 second calibration: neutral, then brows up, then brows lowered. The last good calibration stays in memory for Live mirror, Three Cups, Practice, and Self test until you quit the app or change the chosen camera. It is not written to disk. **Recalibrate** runs the 10 seconds again.
 
 ## 5. Screens
 
 - **Camera test.** The 3 minute check in section 3. It does not score signing.
 - **Live mirror.** After calibration, one example sentence changes with the face: a statement, a yes or no question, a wh-question, a negative, or a yes. An ASL / EthSL toggle stays in memory. EthSL wording is a draft. The last five sentence changes stay on screen until Recalibrate, a camera change, or leaving. A short line under the large sentence says which eyebrow or head movement changed it. Four meters show brows up, brows lowered, head shake, and nod. **Recalibrate** runs calibration again. **Record sample** / **Stop & save sample** keeps up to 2 minutes of the 15 landmark points, with the calibration numbers when a profile exists. It saves no video and no key. **Show numbers** / **Hide numbers** draws those 15 indexes. Numbers stay off until you turn them on, and the button is disabled while the dots are off.
+- **Three Cups.** You host an Ethiopian coffee ceremony: abol, tona, baraka. You sign one short line for each cup, and a drawn guest answers what your face said. Raised brows on YOU WANT COFFEE ask, so the guest says yes and you pour. A neutral face states it, so the guest says "Oh, do I?" and the cup stays empty. The second cup needs lowered brows, and the third needs a head shake. A nod there sends the guest home. There is no score. A face the camera lost gets no answer, and you can sign the line again. The lines are ASL in an Ethiopian setting. They are not Ethiopian Sign Language, no signer has checked the scene, and the hands are never read. Press 3. **Try it without a camera** runs the same story with buttons, and the public page has it at `replay.html#three-cups`.
 - **Practice cards.** Six ASL cards and six EthSL cards. Each card names one face signal and a short grammar rule. **Grammar contrast** walks one coffee idea from a neutral face through brows up, brows lowered, head shake, and nod. A 3, 2, 1 countdown leads into 4 seconds of "Sign now." The result is a sentence and one chart. The chart's drop mark is the drop time from that result. Session counts stay in memory. **Retry missed** repeats cards that were not seen or not scored. **Recalibrate** is on this screen too, and a calibration from earlier in the same session is reused.
 - **Self test.** After calibration, 24 prompts: five brows up, five brows lowered, five shakes, five nods, and four neutral. A trial is right or wrong only at the end. A blocked face is not scored. The saved line says this is how well Kindib read the face, not a signing score. It reuses the same in-memory calibration, and **Recalibrate** is available.
 - **Judge mode.** No camera and no API key. It is a card on Home, and it is also available before consent. Press J. The public page is the same sample. Playback controls sit in three groups: transport (Play, Restart, Step), speed (0.5×, 1×, 2×), and utilities (Show numbers, Save sample, Load sample, keyboard shortcuts). The timeline can be scrubbed. Sections 1 to 9 are a numbered strip. A panel titled "How the face changes the sentence" lists the face cue beside the sentence and highlights the row that is playing. The EthSL list is a draft and says a signer must check it. **Load sample** opens a `kindib-sample-v1` file and labels a recorded one RECORDED SAMPLE. A recorded mirror clip that includes a calibration profile is replayed with that profile. **Built-in sample** returns to the simulated file. A short tour for reviewers is in [JUDGE.md](JUDGE.md).
@@ -162,7 +164,7 @@ npm.cmd run pages
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the tests (177 tests on this checkout). `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx electron scripts/desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key. The Windows workflow runs the check, loads the SDK, runs that script, and runs `npm start`.
+`npm run check` is the typecheck, then lint, then the tests (186 tests on this checkout). `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx electron scripts/desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key. The Windows workflow runs the check, loads the SDK, runs that script, and runs `npm start`.
 
 Layout:
 
@@ -170,6 +172,7 @@ Layout:
 - `src/camera/` is the camera session, the camera modes, the 15 second check, and the 3 minute test
 - `src/face-engine/` is the signal rules
 - `src/mirror/` maps a face state to a sentence
+- `src/cups/` is the Three Cups story: the lines, the guest's answers, and how a face picks one
 - `src/practice/` is the cards, the round, and the signal chart
 - `src/self-test/` is the 24-prompt score
 - `src/tracking/` is the face guard and the silence watchdog

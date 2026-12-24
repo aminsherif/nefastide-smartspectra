@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  CUPS,
+  FACES,
+  MIN_LINE_FRAMES,
+  currentCup,
+  endingLine,
+  faceSaid,
+  guestMood,
+  nextCup,
+  speak,
+  startStory,
+  storyRecord,
+} from "./story.mjs";
+import { createFaceEngine, CALIBRATION_MS } from "../face-engine/engine.mjs";
+import { calibrationCue } from "../mirror/sentence.mjs";
+
+/** @param {string} name @param {number} startMs @param {number | null} endMs */
+function held(name, startMs, endMs) {
+  const start = { name, phase: "start", startMs, endMs: null };
+  return endMs == null ? [start] : [start, { name, phase: "end", startMs, endMs }];
+}
+/** @param {any[]} events @param {"brows" | "head"} [reads] */
+const read = (events, reads = "brows") => faceSaid({ reads, events, frames: 90, lineMs: 4000 });
+
+test("every cup has a reaction for every face, and exactly one serves it", () => {
+  assert.deepEqual(CUPS.map((cup) => cup.wants), ["up", "lowered", "shake"]);
+  for (const cup of CUPS) {
+    assert.deepEqual(Object.keys(cup.reactions).sort(), [...FACES].sort());
+    const pleased = FACES.filter((face) => cup.reactions[face].mood === "pleased");
+    assert.deepEqual(pleased, [cup.wants]);
+    for (const face of FACES) {
+      const reaction = cup.reactions[face];
+      assert.ok(reaction.heard && reaction.guest && reaction.why);
+      assert.doesNotMatch(Object.values(reaction).join(" "), /correct|incorrect|score|%/i);
+    }
+  }
+});
+
+test("no movement is a neutral face, and an unseen face is not", () => {
+  assert.equal(read([]), "neutral");
+  assert.equal(faceSaid({ reads: "brows", events: [], frames: MIN_LINE_FRAMES - 1, lineMs: 4000 }), null);
+  assert.equal(
+    faceSaid({ reads: "brows", events: held("up", 0, null), frames: 90, lineMs: 4000, lost: true }),
+    null,
+  );
+});
+
+test("the signal held longest is what the guest saw", () => {
+  assert.equal(read(held("up", 500, null)), "up");
+  assert.equal(read([...held("lowered", 0, 400), ...held("up", 900, 3900)]), "up");
+  assert.equal(read([...held("up", 0, 300), ...held("lowered", 500, null)]), "lowered");
+  assert.equal(read([...held("up", 0, 600), ...held("lowered", 700, 1600), ...held("up", 1700, 2500)]), "up");
+});
+
+test("a question is read from the brows and an answer from the head", () => {
+  const both = [...held("up", 0, 1500), ...held("nod", 200, 3000)];
+  assert.equal(read(both, "brows"), "up");
+  assert.equal(read(both, "head"), "nod");
+  const no = [...held("lowered", 0, null), ...held("shake", 500, 1800)];
+  assert.equal(read(no, "head"), "shake");
+  assert.equal(read(held("shake", 0, 900), "brows"), "shake");
+});
+
+test("a flat face leaves the cup empty and raised brows fill it", () => {
+  const flat = speak(startStory(), "neutral");
+  assert.equal(flat.served, false);
+  assert.equal(flat.reaction?.guest, "Oh, do I?");
+  assert.deepEqual(flat.story.served, [false, false, false]);
+  const asked = speak(flat.story, "up");
+  assert.equal(asked.served, true);
+  assert.deepEqual(asked.story.served, [true, false, false]);
+  assert.deepEqual(asked.story.said[0], ["neutral", "up"]);
+});
+
+test("a nod sends the guest away and a head shake keeps them", () => {
+  const last = nextCup(nextCup(startStory()));
+  assert.equal(currentCup(last).id, "baraka");
+  assert.equal(speak(last, "nod").reaction?.mood, "leaving");
+  assert.equal(speak(last, "shake").served, true);
+  assert.equal(guestMood(last, null), "asking");
+  assert.equal(guestMood(nextCup(speak(last, "nod").story), null), "leaving");
+  assert.equal(guestMood(nextCup(speak(last, "shake").story), null), "pleased");
+  assert.equal(guestMood(nextCup(last), null), "waiting");
+});
+
+test("an unseen face gets no reaction and serves nothing", () => {
+  const unseen = speak(startStory(), null);
+  assert.equal(unseen.reaction, null);
+  assert.equal(unseen.served, false);
+  assert.match(storyRecord(unseen.story)[0].saw, /face not seen/);
+});
+
+test("the story ends after the third cup and says what was served", () => {
+  let story = startStory();
+  for (const cup of CUPS) story = nextCup(speak(story, cup.wants).story);
+  assert.equal(story.over, true);
+  assert.match(endingLine(story), /All three cups/);
+  assert.equal(nextCup(story), story);
+  assert.equal(speak(story, "up").reaction, null);
+  const skipped = nextCup(nextCup(nextCup(speak(startStory(), "up").story)));
+  assert.match(endingLine(skipped), /^One cup was served/);
+  assert.deepEqual(storyRecord(skipped).map((row) => row.served), [true, false, false]);
+  assert.equal(storyRecord(skipped)[2].saw, "Skipped.");
+  assert.match(endingLine(nextCup(nextCup(nextCup(startStory())))), /^No cup/);
+});
+
+/** A made-up face. @param {{ raise?: number, lower?: number, turn?: number, nod?: number }} move */
+function points(move) {
+  const list = Array.from({ length: 478 }, () => ({ x: 320, y: 240 }));
+  const brow = 24 * (1 + (move.raise ?? 0));
+  const inner = 28 * (1 - (move.lower ?? 0));
+  /** @type {[number, number, number][]} */
+  const put = [
+    [33, -48, 0], [133, -16, 0], [362, 16, 0], [263, 48, 0], [159, -32, -5], [386, 32, -5],
+    [105, -32, -5 - brow], [334, 32, -5 - brow], [55, -inner / 2, -20], [285, inner / 2, -20],
+    [10, 0, -60], [152, 0, 100], [234, -65, 10], [454, 65, 10],
+    [1, (move.turn ?? 0) * 130, 40 + (move.nod ?? 0) * 160],
+  ];
+  for (const [at, x, y] of put) list[at] = { x: 320 + x, y: 240 + y };
+  return list;
+}
+
+test("made-up faces go through the real face engine to the right guest", () => {
+  const engine = createFaceEngine();
+  let tMs = 0;
+  const poses = { neutral: {}, up: { raise: 0.3 }, lowered: { raise: -0.2, lower: 0.12 } };
+  for (; tMs <= CALIBRATION_MS; tMs += 40) {
+    const cue = calibrationCue(tMs);
+    if (cue) engine.calibrate({ tMs, points: points(poses[cue.phase]), stable: true, reset: false }, cue.phase);
+  }
+  assert.equal(engine.finishCalibration().ok, true);
+  /** @param {(at: number) => object} move @param {"brows" | "head"} reads */
+  const line = (move, reads) => {
+    engine.reset();
+    const origin = tMs;
+    /** @type {any[]} */
+    const events = [];
+    let frames = 0;
+    for (; tMs - origin < 4000; tMs += 40, frames += 1) {
+      const out = engine.push({ tMs, points: points(move(tMs - origin)), stable: true, reset: false });
+      for (const event of out.events) {
+        events.push({ ...event, startMs: event.startMs - origin, endMs: event.endMs == null ? null : event.endMs - origin });
+      }
+    }
+    return faceSaid({ reads, events, frames, lineMs: 4000 });
+  };
+  const swing = (/** @type {number} */ at) => 0.08 * Math.sin((at / 600) * 2 * Math.PI);
+  assert.equal(line(() => ({}), "brows"), "neutral");
+  assert.equal(line((at) => (at > 600 && at < 3000 ? poses.up : {}), "brows"), "up");
+  assert.equal(line((at) => (at > 600 ? poses.lowered : {}), "brows"), "lowered");
+  assert.equal(line((at) => (at > 500 && at < 2300 ? { turn: swing(at) } : {}), "head"), "shake");
+  assert.equal(line((at) => (at > 500 && at < 2300 ? { nod: swing(at) } : {}), "head"), "nod");
+});

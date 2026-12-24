@@ -319,10 +319,12 @@ function GrammarContrast({ sentence }: { sentence: string }) {
 
 export function JudgeScreen({
   onBack,
+  onThreeCups,
   theme,
   onTheme,
 }: {
   onBack?: () => void;
+  onThreeCups?: () => void;
   theme?: ThemeId;
   onTheme?: (theme: ThemeId) => void;
 }) {
@@ -702,6 +704,11 @@ export function JudgeScreen({
           {onBack ? (
             <button type="button" className={`${buttonClass("secondary")} hidden sm:inline-flex`} onClick={onBack}>
               Back
+            </button>
+          ) : null}
+          {onThreeCups ? (
+            <button type="button" className={`${buttonClass("secondary")} whitespace-nowrap`} onClick={onThreeCups}>
+              Three Cups
             </button>
           ) : null}
           <ThemePicker value={shownTheme} onChange={chooseTheme} compact />

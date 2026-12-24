@@ -1,0 +1,315 @@
+// @ts-check
+/**
+ * Three Cups. You host a coffee ceremony and sign one line for each cup.
+ * The guest answers what your face said, so a wrong face has a consequence
+ * and not a mark. Only the face is read. The hands are never checked.
+ */
+
+/** @typedef {"up" | "lowered" | "shake" | "nod"} HeadOrBrow */
+/** @typedef {HeadOrBrow | "neutral"} FaceSaid */
+/** @typedef {"waiting" | "asking" | "pleased" | "puzzled" | "leaving"} Mood */
+/** @typedef {{ heard: string, guest: string, mood: Mood, why: string }} Reaction */
+/**
+ * @typedef {{
+ *   id: "abol" | "tona" | "baraka",
+ *   name: string,
+ *   amharic: string,
+ *   order: string,
+ *   opening: string,
+ *   goal: string,
+ *   line: string,
+ *   wants: HeadOrBrow,
+ *   reads: "brows" | "head",
+ *   retry: string,
+ *   reactions: Record<FaceSaid, Reaction>,
+ * }} Cup
+ */
+
+/** Fewer readings than this in one line means the guest did not really see you. */
+export const MIN_LINE_FRAMES = 20;
+
+/** @type {FaceSaid[]} */
+export const FACES = ["neutral", "up", "lowered", "shake", "nod"];
+
+/** @type {Record<FaceSaid, string>} */
+export const FACE_NAME = {
+  neutral: "neutral face",
+  up: "raised brows",
+  lowered: "lowered brows",
+  shake: "head shake",
+  nod: "nod",
+};
+
+export const CUPS_NOTE =
+  "The lines are American Sign Language, written as sign names. The setting is Ethiopian. No signer has checked this scene. Kindib reads your face only, not your hands.";
+
+/** @type {Cup[]} */
+export const CUPS = [
+  {
+    id: "abol",
+    name: "Abol",
+    amharic: "አቦል",
+    order: "First cup",
+    opening: "Your guest sits down. The coffee is ready.",
+    goal: "Ask if your guest wants coffee.",
+    line: "YOU WANT COFFEE",
+    wants: "up",
+    reads: "brows",
+    retry: "Ask again",
+    reactions: {
+      up: {
+        heard: "Do you want coffee?",
+        guest: "Yes, please!",
+        mood: "pleased",
+        why: "Your raised brows made it a yes or no question.",
+      },
+      neutral: {
+        heard: "You want coffee.",
+        guest: "Oh, do I?",
+        mood: "puzzled",
+        why: "With a neutral face the same signs are a statement. Raise your brows to ask.",
+      },
+      lowered: {
+        heard: "A question, but not a yes or no one.",
+        guest: "Sorry, what are you asking me?",
+        mood: "puzzled",
+        why: "Lowered brows go with words like WHERE and WHAT. Raise them for yes or no.",
+      },
+      shake: {
+        heard: "You don't want coffee.",
+        guest: "I don't? I was hoping for some.",
+        mood: "puzzled",
+        why: "A head shake makes the line negative. Keep your head still and raise your brows.",
+      },
+      nod: {
+        heard: "Yes, you want coffee.",
+        guest: "You seem very sure about me.",
+        mood: "puzzled",
+        why: "A nod agrees with the line. It does not ask. Raise your brows to ask.",
+      },
+    },
+  },
+  {
+    id: "tona",
+    name: "Tona",
+    amharic: "ቶና",
+    order: "Second cup",
+    opening: "Your guest likes it sweet, and you can't find the sugar.",
+    goal: "Ask your guest where the sugar is.",
+    line: "SUGAR WHERE",
+    wants: "lowered",
+    reads: "brows",
+    retry: "Ask again",
+    reactions: {
+      lowered: {
+        heard: "Where is the sugar?",
+        guest: "Right there, by the pot.",
+        mood: "pleased",
+        why: "Your lowered brows went with WHERE and asked the question.",
+      },
+      neutral: {
+        heard: "Sugar. Where.",
+        guest: "Are you asking me?",
+        mood: "puzzled",
+        why: "The sign WHERE is there, but your face is not asking. Lower your brows.",
+      },
+      up: {
+        heard: "Where is the sugar? I'll tell you.",
+        guest: "Go on, tell me. Where is it?",
+        mood: "puzzled",
+        why: "With raised brows, WHERE can look like a question you will answer yourself. Lower them.",
+      },
+      shake: {
+        heard: "No sugar.",
+        guest: "No sugar? I'll have it plain, then.",
+        mood: "puzzled",
+        why: "A head shake reads as a no. Keep your head still and lower your brows.",
+      },
+      nod: {
+        heard: "Yes, sugar.",
+        guest: "Yes, please. But where is it?",
+        mood: "puzzled",
+        why: "A nod agrees. It does not ask. Lower your brows to ask.",
+      },
+    },
+  },
+  {
+    id: "baraka",
+    name: "Baraka",
+    amharic: "በረካ",
+    order: "Third cup",
+    opening: "Two cups are done. Your guest asks: “Is the coffee finished?”",
+    goal: "There is one more cup. Tell your guest no.",
+    line: "NO",
+    wants: "shake",
+    reads: "head",
+    retry: "Answer again",
+    reactions: {
+      shake: {
+        heard: "No, it isn't finished.",
+        guest: "Then I'll stay for baraka.",
+        mood: "pleased",
+        why: "Your head shake said no, so your guest stayed for the last cup.",
+      },
+      nod: {
+        heard: "Yes, it's finished.",
+        guest: "Then I should go. Thank you for the coffee.",
+        mood: "leaving",
+        why: "Your nod said yes, so your guest got up. Shake your head to say no.",
+      },
+      neutral: {
+        heard: "No answer.",
+        guest: "I'll ask again. Is it finished?",
+        mood: "asking",
+        why: "Your face did not answer. Shake your head to say no.",
+      },
+      up: {
+        heard: "A question back.",
+        guest: "I asked you first. Is it finished?",
+        mood: "asking",
+        why: "Raised brows ask. Shake your head to answer no.",
+      },
+      lowered: {
+        heard: "A question back.",
+        guest: "What is it? Is it finished or not?",
+        mood: "asking",
+        why: "Lowered brows ask too. Shake your head to answer no.",
+      },
+    },
+  },
+];
+
+/**
+ * @param {unknown} value
+ * @returns {value is HeadOrBrow}
+ */
+function isSignal(value) {
+  return value === "up" || value === "lowered" || value === "shake" || value === "nod";
+}
+
+/**
+ * What the face said during one line. The face engine already waited for each
+ * signal to hold, so the one that lasted longest wins. A question is read from
+ * the brows first and an answer from the head first, because people often move
+ * both. Null means the face was not seen well enough to answer.
+ * @param {{
+ *   reads: "brows" | "head",
+ *   events: { name: unknown, phase: unknown, startMs: number, endMs: number | null }[],
+ *   frames: number,
+ *   lineMs: number,
+ *   lost?: boolean,
+ * }} input
+ * @returns {FaceSaid | null}
+ */
+export function faceSaid(input) {
+  if (input.lost === true || !(input.frames >= MIN_LINE_FRAMES)) return null;
+  /** @type {Record<HeadOrBrow, number>} */
+  const held = { up: 0, lowered: 0, shake: 0, nod: 0 };
+  /** @type {Partial<Record<HeadOrBrow, number>>} */
+  const open = {};
+  for (const event of input.events) {
+    if (!isSignal(event.name)) continue;
+    if (event.phase === "start") open[event.name] = event.startMs;
+    const from = open[event.name];
+    if (event.phase === "end" && from != null) {
+      held[event.name] += Math.max(1, (event.endMs ?? input.lineMs) - from);
+      delete open[event.name];
+    }
+  }
+  for (const name of /** @type {HeadOrBrow[]} */ (Object.keys(open))) {
+    held[name] += Math.max(1, input.lineMs - (open[name] ?? 0));
+  }
+  /** @param {HeadOrBrow} a @param {HeadOrBrow} b @returns {HeadOrBrow | null} */
+  const longer = (a, b) => (held[a] === 0 && held[b] === 0 ? null : held[a] >= held[b] ? a : b);
+  const brows = longer("up", "lowered");
+  const head = longer("shake", "nod");
+  return (input.reads === "head" ? (head ?? brows) : (brows ?? head)) ?? "neutral";
+}
+
+/**
+ * @typedef {{
+ *   index: number,
+ *   said: (FaceSaid | null)[][],
+ *   served: boolean[],
+ *   over: boolean,
+ * }} Story
+ */
+
+/** @returns {Story} */
+export function startStory() {
+  return { index: 0, said: CUPS.map(() => []), served: CUPS.map(() => false), over: false };
+}
+
+/** @param {Story} story */
+export function currentCup(story) {
+  return CUPS[Math.min(story.index, CUPS.length - 1)];
+}
+
+/**
+ * The guest reacts to one line. A cup that was served stays served.
+ * An unseen face changes nothing except the record.
+ * @param {Story} story
+ * @param {FaceSaid | null} said
+ * @returns {{ story: Story, reaction: Reaction | null, served: boolean }}
+ */
+export function speak(story, said) {
+  if (story.over) return { story, reaction: null, served: false };
+  const cup = currentCup(story);
+  const served = said === cup.wants;
+  return {
+    story: {
+      ...story,
+      said: story.said.map((list, at) => (at === story.index ? [...list, said] : list)),
+      served: story.served.map((done, at) => (at === story.index ? done || served : done)),
+    },
+    reaction: said == null ? null : cup.reactions[said],
+    served,
+  };
+}
+
+/** @param {Story} story @returns {Story} */
+export function nextCup(story) {
+  if (story.over) return story;
+  if (story.index >= CUPS.length - 1) return { ...story, over: true };
+  return { ...story, index: story.index + 1 };
+}
+
+/**
+ * How the guest looks now. At the end, a guest who was sent away stays away.
+ * @param {Story} story
+ * @param {Reaction | null} reaction
+ * @returns {Mood}
+ */
+export function guestMood(story, reaction) {
+  if (story.over) {
+    const at = CUPS.length - 1;
+    if (story.served[at]) return "pleased";
+    return story.said[at].at(-1) === "nod" ? "leaving" : "waiting";
+  }
+  if (reaction) return reaction.mood;
+  return currentCup(story).id === "baraka" ? "asking" : "waiting";
+}
+
+/** @param {Story} story */
+export function endingLine(story) {
+  const cups = story.served.filter(Boolean).length;
+  if (cups === CUPS.length) return "All three cups were served. Your guest stayed to the end.";
+  if (cups === 0) return "No cup was served this time. The pot is still warm.";
+  return `${cups === 1 ? "One cup was" : "Two cups were"} served. The pot is still warm.`;
+}
+
+/**
+ * One line per cup about what the guest saw. No score and no percent.
+ * @param {Story} story
+ */
+export function storyRecord(story) {
+  return CUPS.map((cup, at) => {
+    const tries = story.said[at].map((said) => (said == null ? "face not seen" : FACE_NAME[said]));
+    return {
+      id: cup.id,
+      name: cup.name,
+      served: story.served[at],
+      saw: tries.length === 0 ? "Skipped." : `Your guest saw: ${tries.join(", then ")}.`,
+    };
+  });
+}

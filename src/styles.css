@@ -270,3 +270,24 @@ input[type="checkbox"] {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Three Cups. The reduced motion rule above also covers these. */
+.cup-guest,
+.cup-brow,
+.cup-fill {
+  transition: transform 500ms ease-out, opacity 500ms ease-out;
+}
+
+.cup-fill {
+  transition-duration: 1200ms;
+}
+
+.cup-steam {
+  animation: cup-steam 1200ms ease-out 900ms both;
+}
+
+@keyframes cup-steam {
+  from {
+    opacity: 0;
+  }
+}

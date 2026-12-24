@@ -146,6 +146,8 @@ test("headings take focus and shortcuts open as a dialog", () => {
     "src/components/kindib/judge-screen.tsx",
     "src/components/kindib/live-mirror.tsx",
     "src/components/kindib/practice-screen.tsx",
+    "src/components/kindib/three-cups.tsx",
+    "src/components/kindib/three-cups-preview.tsx",
   ]) {
     const source = readFileSync(join(root, rel), "utf8");
     assert.match(source, /useFocusHeading/, rel);
@@ -197,6 +199,7 @@ test("the name, the live line, and the meters stay in the screens", () => {
     "src/components/kindib/practice-screen.tsx",
     "src/components/kindib/self-test-screen.tsx",
     "src/components/kindib/live-mirror.tsx",
+    "src/components/kindib/three-cups.tsx",
   ]) {
     const source = readFileSync(join(root, rel), "utf8");
     assert.match(source, /trackingLiveLine/, rel);
