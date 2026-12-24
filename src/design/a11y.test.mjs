@@ -156,6 +156,8 @@ test("headings take focus and shortcuts open as a dialog", () => {
   assert.match(judge, /aria-modal="true"/);
   assert.match(judge, /aria-labelledby="keyboard-shortcuts-title"/);
   assert.match(judge, /aria-expanded=\{helpOpen\}/);
+  assert.match(judge, /inert=\{helpOpen\}/);
+  assert.match(judge, /event\.key === "Tab"/);
   const practice = readFileSync(join(root, "src/components/browsup/practice-screen.tsx"), "utf8");
   assert.match(practice, /deck-choice/);
   const styles = readFileSync(join(root, "src/styles.css"), "utf8");
@@ -163,6 +165,8 @@ test("headings take focus and shortcuts open as a dialog", () => {
   const settings = readFileSync(join(root, "src/components/browsup/settings-panel.tsx"), "utf8");
   const back = settings.indexOf("onClick={onBack}");
   const camera = settings.indexOf('htmlFor="camera"');
+  const heading = settings.indexOf("tabIndex={-1}");
+  assert.ok(heading > 0 && heading < back);
   assert.ok(back > 0 && back < camera);
 });
 

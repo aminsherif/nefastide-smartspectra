@@ -161,6 +161,7 @@ export function PracticeScreen({
     blockRef.current = "";
     setBlockText("");
     setPhase("pick");
+    headingRef.current?.focus({ preventScroll: true });
     return true;
   }
 
@@ -347,6 +348,7 @@ export function PracticeScreen({
       setNote("");
       setReused(false);
       setPhase("pick");
+      headingRef.current?.focus({ preventScroll: true });
       return;
     }
     if (blocked || modeRef.current !== "sign") return;
@@ -529,6 +531,7 @@ export function PracticeScreen({
       rearm();
       runningRef.current = true;
       setRunning(true);
+      headingRef.current?.focus({ preventScroll: true });
     } catch (error) {
       const record =
         error && typeof error === "object"

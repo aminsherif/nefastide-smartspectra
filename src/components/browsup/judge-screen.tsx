@@ -459,19 +459,45 @@ export function JudgeScreen({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" || (helpOpen && event.key === "?")) {
-        if (helpOpen) {
+      if (helpOpen) {
+        if (event.key === "Escape" || event.key === "?") {
           event.preventDefault();
           setHelpOpen(false);
           helpButtonRef.current?.focus();
           return;
         }
-        if (event.key !== "Escape" || !onBack) return;
+        const dialog = document.getElementById("keyboard-shortcuts-dialog");
+        const items = dialog
+          ? Array.from(dialog.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea")).filter(
+              (el) => !el.hasAttribute("disabled"),
+            )
+          : [];
+        if (event.key === "Tab") {
+          event.preventDefault();
+          if (items.length === 0) return;
+          const first = items[0];
+          const last = items[items.length - 1];
+          const active = document.activeElement;
+          if (!dialog?.contains(active) || items.length === 1) {
+            (event.shiftKey ? last : first)?.focus();
+            return;
+          }
+          const index = items.indexOf(active as HTMLElement);
+          const next = event.shiftKey
+            ? items[(index - 1 + items.length) % items.length]
+            : items[(index + 1) % items.length];
+          next?.focus();
+          return;
+        }
+        if (!dialog?.contains(document.activeElement)) event.preventDefault();
+        return;
+      }
+      if (event.key === "Escape") {
+        if (!onBack) return;
         event.preventDefault();
         onBack();
         return;
       }
-      if (helpOpen) return;
       const tag = (event.target as HTMLElement | null)?.tagName ?? "";
       if (spaceAction(tag) === "ignore") return;
       if (event.key === "?") {
@@ -654,6 +680,7 @@ export function JudgeScreen({
 
   return (
     <main className="mx-auto flex w-full max-w-[1280px] flex-col px-3 py-1.5 sm:px-4">
+      <div inert={helpOpen} className="flex flex-col">
       <header className="flex flex-wrap items-center gap-2 border-b border-line-subtle bg-panel px-3 py-1.5">
         <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <Wordmark />
@@ -905,10 +932,11 @@ export function JudgeScreen({
       </nav>
       <p className="mt-1 text-xs text-muted">
         {`Space plays or pauses when no button is focused.${onBack ? " Esc goes home." : ""} R restarts. S or Right steps. A or Left steps back. 1 to 9 jump. Comma or period changes speed. ? lists shortcuts. `}
-        <a className="underline" href={REPO_URL} rel="noreferrer">
+        <a className="inline-flex min-h-6 items-center underline" href={REPO_URL} rel="noreferrer">
           Source repository
         </a>
       </p>
+      </div>
       {helpOpen ? (
         <div
           className="fixed inset-0 z-40 flex items-center justify-center bg-ink/40 p-3"

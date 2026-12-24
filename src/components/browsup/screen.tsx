@@ -17,7 +17,7 @@ export function Screen({
     <main
       className={
         tight
-          ? `mx-auto flex h-dvh w-full ${width} flex-col overflow-hidden px-5 py-3`
+          ? `screen-tight mx-auto flex w-full ${width} flex-col px-5 py-3`
           : `mx-auto flex min-h-dvh w-full ${width} flex-col justify-start px-6 py-5`
       }
     >

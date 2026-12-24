@@ -177,6 +177,7 @@ export function LiveMirrorScreen({
     setPrompt("");
     setReused(true);
     setNote("");
+    headingRef.current?.focus({ preventScroll: true });
     return true;
   }
 
@@ -273,6 +274,7 @@ export function LiveMirrorScreen({
       setCalLine(calibrationSummary(profile));
       setNote("");
       setPrompt("");
+      headingRef.current?.focus({ preventScroll: true });
       return;
     }
     if (recordingRef.current && typeof frame.tMs === "number" && Number.isFinite(frame.tMs)) {
@@ -493,6 +495,7 @@ export function LiveMirrorScreen({
       setWatchGen((value) => value + 1);
       runningRef.current = true;
       setRunning(true);
+      headingRef.current?.focus({ preventScroll: true });
     } catch (error) {
       const record =
         error && typeof error === "object"
@@ -711,7 +714,11 @@ export function LiveMirrorScreen({
           {talking && hintOn ? (
             <p className="mt-2 text-sm text-accent">Voice off: try it with your face only.</p>
           ) : null}
-          <button type="button" className="mt-2 text-sm text-muted underline" onClick={() => setHintOn((value) => !value)}>
+          <button
+            type="button"
+            className="mt-2 inline-flex min-h-6 items-center text-sm text-muted underline"
+            onClick={() => setHintOn((value) => !value)}
+          >
             {hintOn ? "Turn the voice hint off" : "Turn the voice hint on"}
           </button>
         </div>

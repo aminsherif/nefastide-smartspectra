@@ -171,6 +171,19 @@ h1[tabindex="-1"]:focus-visible {
   border-radius: 2px;
 }
 
+.screen-tight {
+  min-height: 100dvh;
+  overflow-y: auto;
+}
+
+@media (min-width: 1024px) and (min-height: 760px) {
+  .screen-tight {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+}
+
 .deck-choice:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;

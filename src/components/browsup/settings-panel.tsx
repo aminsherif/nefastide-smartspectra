@@ -120,14 +120,16 @@ export function SettingsPanel({
   return (
     <Screen wide max="max-w-3xl">
       <header className="flex items-center justify-between gap-2 border-b border-line-subtle pb-3">
-        <Wordmark />
+        <div className="flex min-w-0 items-center gap-3">
+          <Wordmark />
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
+            Settings
+          </h1>
+        </div>
         <button type="button" className={buttonClass("secondary")} onClick={onBack}>
           Back
         </button>
       </header>
-      <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-2xl text-ink">
-        Settings
-      </h1>
       <div className="mt-3 grid grid-cols-1 items-start gap-3 md:grid-cols-2">
         <div className="grid gap-3">
           <section className="rounded-xl border border-line-subtle bg-panel p-4">
