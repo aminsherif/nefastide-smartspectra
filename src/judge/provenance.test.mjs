@@ -75,3 +75,27 @@ test("the public headline says beside it what is ready and what is a draft", () 
   const buttons = read("../components/kindib/three-cups-preview.tsx");
   assert.match(buttons, /your eyebrows ask the question\.<\/span><\/p>\s*<p className="cup-scope">\{SCOPE_NOTE\}<\/p>/);
 });
+
+test("the DEV post draft keeps the official template, and says what the code does about telemetry", () => {
+  const post = read("../../DEV_POST_DRAFT.md");
+  const front = post.split("---")[1];
+  assert.match(front, /^published: false$/m);
+  assert.match(front, /^tags: devchallenge, presagechallenge$/m);
+  const required = [
+    "*This is a submission for the [Presage SmartSpectra SDK Challenge: Round Two](https://dev.to/challenges/presage-2026-12-09)*",
+    "## What I Built",
+    "## Demo",
+    "## Code",
+    "## How It Responds to Human Signals",
+    "## Prize Categories",
+    "## Consent and Data Handling",
+    "## Agent Session",
+  ];
+  const lines = post.split(/\r?\n/);
+  const places = required.map((line) => lines.indexOf(line));
+  assert.ok(places.every((place, at) => place > (places[at - 1] ?? 0)), `missing or out of order: ${places}`);
+  assert.match(post, /starts the SDK with `enableTelemetry: false`/);
+  const session = read("../camera/face-session.mjs");
+  assert.match(session, /new sdkModule\.SmartSpectraSDK\(\{[^}]*enableTelemetry: false/);
+  assert.doesNotMatch(session, /enableTelemetry: true/);
+});

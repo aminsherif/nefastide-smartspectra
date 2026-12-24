@@ -31,11 +31,15 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 | Saved cloth (PNG) | **Live** or **Simulated** | In the picture and in the file name |
 | Saved run report (JSON) | `"label": "Live"` | The desktop app only |
 
-## The two tracks
+## The two prize categories
 
-**Best Overall Human-Sensing App.** Kindib asks the SmartSpectra SDK for face landmarks and a talking flag, and nothing else. A 7.5 second calibration learns your own brow range. Brow and head movement then decides what the guest understood, how far the pot lifts, and what is woven.
+**Best Accessibility or Wellbeing Use** (the main one). It is a practice mirror for people learning American Sign Language, about a part of the grammar that is on the face. The sound starts off, and every sound has a caption either way. Each movement has its own stitch shape, so the cloth does not depend on color. A lost face gets "Your guest could not see your face" and another try, not a wrong answer. A closed privacy shutter, an unplugged camera, or a refused key gets one plain message and one main button on every camera screen, and a cup that was served stays served. No Deaf person or screen reader user has tested it yet.
 
-**Best Accessibility or Wellbeing Use.** It is a practice mirror for people learning American Sign Language, about a part of the grammar that is on the face. The sound starts off, and every sound has a caption either way. Each movement has its own stitch shape, so the cloth does not depend on color. A lost face gets "Your guest could not see your face" and another try, not a wrong answer. A closed privacy shutter, an unplugged camera, or a refused key gets one plain message and one main button on every camera screen, and a cup that was served stays served.
+**Best Game or Interactive Experience.** Three Cups is played with your face. Kindib asks the SmartSpectra SDK for face landmarks and a talking flag, and nothing else. A 7.5 second calibration learns your own brow range. Live brow and head movement then lifts the pot, moves the rail on the table edge, decides what the guest understood, and weaves the cloth.
+
+## Consent and data, in short
+
+The app asks for your age and your agreement before any camera screen, every time it is opened. It saves no video. SDK telemetry is off (`enableTelemetry: false` in `src/camera/face-session.mjs`), and there is no AI service. Files are saved only when you press save. The full list is in the README under [Consent and data handling](README.md#8-consent-and-data-handling).
 
 ## Limits
 

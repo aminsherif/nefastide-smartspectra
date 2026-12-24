@@ -52,7 +52,8 @@ export function clearKey() {
 }
 
 /**
- * Main process only. The renderer never receives this string.
+ * Main process only. After the agreement, `kindib:session-key` passes the key to
+ * this app's own page, because the SDK's renderer needs it to start a session.
  */
 export function readSavedKey() {
   if (!hasSavedKey() || !encryptionAvailable()) return "";

@@ -11,7 +11,8 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 - **What SmartSpectra does here:** `FACE_LANDMARKS` lifts the pot, moves the table edge, weaves the cloth, and decides what the guest understood. [How each signal is used](#4-how-each-signal-is-used).
 - **What is not proven yet:** no result from a real webcam and a real face, and no review by a signer. [Results](#7-results).
 - **Try it with no camera:** [Three Cups](https://aminsherif.github.io/nefastide-smartspectra/replay.html#three-cups), or the [simulated replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay).
-- **Judging?** [JUDGE.md](JUDGE.md) has a 90-second tour.
+- **Judging?** [JUDGE.md](JUDGE.md) has a 90-second tour. Kindib is entered for Best Accessibility or Wellbeing Use and Best Game or Interactive Experience.
+- **Camera and data:** [Consent and data handling](#8-consent-and-data-handling). It asks first, saves no video, and turns SDK telemetry off.
 - **Run it with your webcam:** [Windows setup](#2-windows-setup).
 
 **What is online.** GitHub Pages serves `docs/` from `main`. The live site and its share picture (`og.jpg`) change only after branch `claude/three-cups-live-guest` is merged into `main`. Until then the public page is an older version than this README.
@@ -138,7 +139,7 @@ Personal thresholds come from a 7.5 second calibration: neutral, then brows up, 
   - **After a pour.** The screen shows the same line under two faces and what each one means. If you got it right the first time, the other one is marked "With a neutral face", because you did not make it.
   - **The cloth.** The four seconds of each line are woven into the cloth on the table. Raised brows open the pattern in green, lowered brows press in from the edges in red, a head shake makes blue diamonds, and a nod makes gold steps. Each movement also has its own stitch shape, so the pattern does not depend on color, and the finished cloth is described in words from its own stitches. At the end each cup stands under its own part of the cloth, with the faces your guest saw and what they answered.
   - **Save the cloth** makes a PNG with one band for each cup, the names of the movements, and the word **Simulated** or **Live**. It holds movement only, not a picture of a face, and it is saved only when you press the button. The camera screen says **Live** in its header too.
-  - **Sound.** The sounds are made in the app. Each one has a caption on the wall at the same moment, such as [coffee pours], whether the sound is on or off. The sound starts off, one button turns it on, and the choice is remembered.
+  - **Sound.** The sounds are made in the app. Each one has a caption on the wall at the same moment, such as [coffee pours], whether the sound is on or off. The sound starts off, one button turns it on, and the choice lasts until you close the desktop app. The public page remembers it.
   - **Limits.** The lines are ASL in an Ethiopian setting. They are not Ethiopian Sign Language, no signer has checked the scene, and the hands are never read.
   - **Try it without a camera** runs the same story with buttons and a simulated table edge, and the public page has it at `replay.html#three-cups`.
 - **Practice cards.** Six ASL cards and six EthSL cards. Each card names one face signal and a short grammar rule. An ASL card shows the same line with a neutral face beside it, and says so when a sign is added as well as the face. An EthSL card shows only its own face, because no signer has checked a comparison, and carries **Draft — awaiting signer review**. **Grammar contrast** walks one coffee idea from a neutral face through brows up, brows lowered, head shake, and nod. A 3, 2, 1 countdown leads into 4 seconds of "Sign now." The result is a sentence and one chart. The chart's drop mark is the drop time from that result. Session counts stay in memory. **Retry missed** repeats cards that were not seen or not scored. **Recalibrate** is on this screen too, and a calibration from earlier in the same session is reused.
@@ -165,18 +166,21 @@ The screens have been checked with automated tests, generated landmarks, and a G
 
 ## 8. Consent and data handling
 
-The camera stays off until you check both boxes: you are 18 or older, and you agree that the webcam may be used for face landmarks and talking detection. Judge mode does not need that, because it never opens a camera.
+The camera stays off until you check both boxes: you are 18 or older, and you agree that the webcam may be used for face landmarks and talking detection. Judge mode does not need that, because it never opens a camera. Without both boxes, Judge mode is the only thing that opens. The camera then starts only when you start it on a camera screen, and stops when you press Esc, go back, or close the app. A closed privacy shutter hides you but does not stop the camera: after 5 seconds the app says it cannot see your face.
 
 The camera is used to read those two face metrics and to draw the preview on this computer. The app does not save webcam video. Preview frames are not written to disk.
 
 What stays on the computer:
 
-- Consent, the chosen camera id, the color theme, and the sound, shortcut, and motion choices, in local storage under `kindib.prefs`. The themes are Paper, Slate, Forest, and High contrast. That store does not hold the API key.
+- Consent, the chosen camera id, the color theme, and the sound, shortcut, and motion choices, in local storage under `kindib.prefs`. The desktop page gets a new local address at every launch, and local storage belongs to the address, so the next launch does not read them: it asks for your agreement again and starts with the default choices. The old entries stay in the app's data folder until you delete it. The themes are Paper, Slate, Forest, and High contrast. That store does not hold the API key.
 - A key you type and do not save stays in page memory until you close the app or withdraw agreement.
-- A key you choose to remember is encrypted with Electron `safeStorage` and written to `kindib-key.bin` in the app user-data folder. Settings says when a key is saved. Remove saved key deletes that file.
-- If no saved key exists, start uses `SMARTSPECTRA_API_KEY` from `.env`.
+- A key you choose to remember is encrypted with Electron `safeStorage` and written to `kindib-key.bin` in the app user-data folder. If the computer cannot encrypt it, it is not saved. Settings says when a key is saved. Remove saved key deletes that file.
+- If no saved key exists, start uses `SMARTSPECTRA_API_KEY` from `.env`. That file is plain text.
+- The SDK makes a folder named `SmartSpectraSDK` in the app's cache folder. Kindib writes nothing there.
 
-The app constructs the SDK with `enableTelemetry: false` and with only `FACE_LANDMARKS` and `TALKING`. The [SDK privacy note](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy) says telemetry defaults to on. When it is on, Presage says the SDK sends aggregate measurement-session summaries and device-readiness reports over the same authenticated TLS channel as its other server requests. Those reports do not include raw video frames or measured physiological values. The same note says that when telemetry is disabled, the SDK starts no telemetry session and transmits nothing. This app does not add an upload of its own. The API key is still passed to the SDK so it can authenticate.
+The app constructs the SDK with `enableTelemetry: false` and with only `FACE_LANDMARKS` and `TALKING`. The [SDK privacy note](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy) says telemetry defaults to on. When it is on, Presage says the SDK sends aggregate measurement-session summaries and device-readiness reports over the same authenticated TLS channel as its other server requests. Those reports do not include raw video frames or measured physiological values. The same note says that when telemetry is disabled, the SDK starts no telemetry session and transmits nothing. This app does not add an upload of its own. The API key is still passed to the SDK so it can authenticate, which needs the internet. Presage's documentation says the metrics are computed on the device. That traffic has not been inspected here. When it starts, Electron itself also asks a Google server for a spelling dictionary.
+
+There is no AI service in the app. It does not call a language model, and it does not use the SDK's LLM Insights. It makes no medical, diagnosis, or treatment claims, does not judge emotion or health, and must not be used to watch anyone without their consent.
 
 Saved JSON is numbers and short text. A camera-test file has versions, the date, frame-rate numbers, brow percents, face share, tracking codes, error codes, and the pass or fail lines. It drops landmarks, pictures, and keys. A self-test file has counts, a confusion table, and timings, and its source is `camera`, or `simulated` with the label SIMULATED SAMPLE. **Save sample** in Judge mode saves the simulated points as `kindib-simulated-sample.json`, also without a key.
 
@@ -188,7 +192,7 @@ A saved cloth (`kindib-cloth-live.png` or `kindib-cloth-simulated.png`) is a pat
 
 If you close the window or quit with a run that is not in a saved report, the desktop app asks once: **Go back** or **Close without saving**. Closing again while the question is up closes the app, and it does not ask when Windows shuts down. Going to Home does not ask, because the run is kept in memory until the app closes. A browser never asks: the camera version runs only in the desktop app, so the web page has no run report to lose.
 
-To delete them, delete the JSON files you saved. Use Remove saved key for the encrypted key. Withdraw agreement clears the two consent flags in `kindib.prefs`. There is no video file to delete.
+To delete them, delete the JSON files you saved. Use Remove saved key for the encrypted key. Withdraw agreement clears the two consent flags in `kindib.prefs` and the typed key. It does not delete a saved key or saved files, and the calibration and the current run stay in memory until you close the app. Nothing is deleted by itself after a time. There is no video file to delete.
 
 ## 9. Development
 
@@ -202,7 +206,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the tests (297 tests on this checkout). `scripts/run-tests.mjs` lists the test files and stops if one is missing from the list. `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx vite build --config vite.desktop.config.ts` builds the desktop page. `npx electron scripts/desktop-smoke.mjs` needs that build, and opens the desktop app with a fake webcam and a made-up key. The key is refused, and the script checks that Three Cups says so and that **Open Settings**, **Try it without a camera**, and **Save run report** work. A computer that cannot reach SmartSpectra checks the "no internet" message instead, and the output says so. The Windows workflow runs the check, loads the SDK, runs that script five times, and runs `npm start`. There, the key has to be refused (`KINDIB_SMOKE_KEY_CHECKED`).
+`npm run check` is the typecheck, then lint, then the tests (298 tests on this checkout). `scripts/run-tests.mjs` lists the test files and stops if one is missing from the list. `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx vite build --config vite.desktop.config.ts` builds the desktop page. `npx electron scripts/desktop-smoke.mjs` needs that build, and opens the desktop app with a fake webcam and a made-up key. The key is refused, and the script checks that Three Cups says so and that **Open Settings**, **Try it without a camera**, and **Save run report** work. A computer that cannot reach SmartSpectra checks the "no internet" message instead, and the output says so. The Windows workflow runs the check, loads the SDK, runs that script five times, and runs `npm start`. There, the key has to be refused (`KINDIB_SMOKE_KEY_CHECKED`).
 
 Layout:
 

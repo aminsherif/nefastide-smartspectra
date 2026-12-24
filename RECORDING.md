@@ -17,6 +17,7 @@ Calibrate before you record. Start on the Three Cups screen with the first line 
 | 1:03–1:12 | `replay.html#replay`, with **SIMULATED SAMPLE** in view. | "No camera? This replay is simulated, and it says so." |
 | 1:12–1:21 | Back to the table, or the title. | "It reads the face only, not the hands. No signer has reviewed it yet, and that's the next step. Kindib means eyebrow." |
 
+- The rules ask for consent and a live signal. If it helps, open on the two agreement boxes for 3 seconds and say "It asks before it uses my camera", then cut to the rail moving with your brows by second 10 and name Presage SmartSpectra. That makes about 84 seconds. Stay under 90.
 - If a take needs a cut, cut between cups, never inside a line.
 - If a line goes wrong, keep it or record the whole cup again. Do not put button footage in a live shot.
 - Add captions to the video itself. This is an app about sign language.
@@ -40,7 +41,7 @@ npm.cmd start
 - [ ] **"Guest sees" line.** While you sign, the line under your picture should name the face you are making.
 - [ ] **Tibeb pattern.** The woven trim on the table, shawl, and cups should be even stepped diamonds, not smeared or flickering. Check at the size you will record.
 - [ ] **Third-cup pour.** On Baraka, the pot should lift as you shake your head, and the coffee should land in the third cup, not beside it.
-- [ ] **Sound captions.** [coffee pours] and [cup clinks] should show with the sound on and with it off. The button should say **Sound off** the first time. If an older build was used on this laptop, the old "on" choice is still saved, so press it once.
+- [ ] **Sound captions.** [coffee pours] and [cup clinks] should show with the sound on and with it off. The button should say **Sound off** each time the app is opened. The desktop app forgets the theme, the sound, the camera choice, and your agreement when it closes, so set them again before you record.
 - [ ] **Recovery.** Between two cups, close the privacy shutter. After about 5 seconds the wall should say "Your guest can't see your face." Open it, and **Sign the line** should come back by itself.
 - [ ] **Recovery elsewhere.** In Practice, close the shutter during the calibration. After about 5 seconds it should say "Kindib can't see your face." Open it, and the calibration should start again by itself. Then open a card, close the shutter, and press Restart Camera. The same card should come back.
 - [ ] **Unsaved run.** After one cup, close the window. The app should ask. **Go back** should leave everything as it was.
