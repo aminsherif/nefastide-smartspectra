@@ -181,6 +181,32 @@ h1[tabindex="-1"]:focus-visible {
   border-radius: 2px;
 }
 
+/* Two short rows of choices. The chosen one is heavier and has a thicker line, so it reads in grey too. */
+.deck-choice {
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  padding: 0.5rem 0.9rem 0.6875rem;
+  color: var(--ink);
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.deck-choice:hover {
+  background: var(--raised);
+}
+
+.deck-choice[aria-pressed="true"] {
+  border-bottom: 4px solid var(--accent);
+  padding-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.deck-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+}
+
 .deck-choice:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -205,24 +231,6 @@ h1[tabindex="-1"]:focus-visible {
   font-size: clamp(2.4rem, 5.5vw, 3.8rem);
   line-height: 1.05;
   color: var(--ink);
-}
-
-.camera-screen {
-  margin-inline: auto;
-  display: flex;
-  width: 100%;
-  max-width: 1280px;
-  min-height: 100dvh;
-  flex-direction: column;
-  padding: 0.5rem 1rem 0.75rem;
-}
-
-@media (min-width: 1024px) and (min-height: 640px) {
-  .camera-screen {
-    height: 100dvh;
-    max-height: 100dvh;
-    overflow: hidden;
-  }
 }
 
 input[type="checkbox"],
@@ -1003,8 +1011,8 @@ input[type="checkbox"] {
 
 .face-guide {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 45%), 1fr));
+  gap: clamp(0.9rem, 4vw, 1.25rem);
   margin-top: 1.25rem;
 }
 
@@ -1017,6 +1025,354 @@ input[type="checkbox"] {
 .face-portrait-small {
   width: 150px;
   flex: none;
+}
+
+/* The same idea with two faces, side by side at every width. */
+.face-pair {
+  margin-top: 1rem;
+}
+
+.face-pair-sides {
+  display: grid;
+  max-width: 26rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.face-side {
+  color: var(--ink);
+}
+
+.face-pair-live .face-side {
+  border-bottom: 1px solid var(--line-subtle);
+  padding-bottom: 0.4rem;
+}
+
+.face-pair-live .face-side-marked {
+  border-bottom: 4px solid var(--ink);
+  padding-bottom: calc(0.4rem - 3px);
+}
+
+.face-side-name {
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.face-side-line {
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.face-side-meaning {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+/* The line keeps its height when it is empty, so nothing jumps when the face changes. */
+.face-side-mark {
+  min-height: 1.35rem;
+  margin-top: 0.2rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.face-pair-change {
+  margin-top: 0.5rem;
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+/* A card no signer has reviewed: an open ring, then the words. */
+.draft-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.draft-mark::before {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  content: "";
+}
+
+.practice-grid {
+  display: grid;
+  margin-top: 0.6rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem 2rem;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .practice-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+  }
+}
+
+.round-prompt {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 4vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1.08;
+}
+
+.round-cue {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.meter-grid {
+  display: grid;
+  max-width: 44rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.6rem 2rem;
+  margin-top: 1rem;
+}
+
+.preview-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--raised);
+}
+
+.text-link {
+  min-height: 2.5rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* One rule above each card and no box around it. */
+.card-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 0 2rem;
+  margin-top: 0.5rem;
+}
+
+.card-row {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75rem;
+  border-top: 1px solid var(--line);
+  padding: 0.65rem 0;
+  color: var(--ink);
+  text-align: left;
+}
+
+.card-button:hover {
+  border-top-color: var(--ink);
+}
+
+.card-button:hover .card-prompt {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.card-prompt {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.card-status {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* The parts of the check, each with its own state in words. */
+.preflight {
+  margin-top: 0.75rem;
+}
+
+.preflight > div {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  border-top: 1px solid var(--line-subtle);
+  padding: 0.5rem 0;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+/* The shape says the state as well: open ring, half, solid, and a cross for something to fix. */
+.preflight-mark {
+  width: 14px;
+  height: 14px;
+  justify-self: center;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+
+.preflight-live .preflight-mark {
+  border-color: var(--ink);
+  background: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
+}
+
+.preflight-ok .preflight-mark {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.preflight-look .preflight-mark {
+  rotate: 45deg;
+  border-color: var(--ink);
+  border-radius: 0;
+}
+
+.preflight-fix .preflight-mark {
+  rotate: 45deg;
+  border: 0;
+  background:
+    linear-gradient(var(--ink), var(--ink)) center / 100% 3px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) center / 3px 100% no-repeat;
+}
+
+.camera-grid {
+  display: grid;
+  margin-top: 0.6rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem 2.5rem;
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .camera-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.camera-seat {
+  display: grid;
+  grid-template-columns: minmax(6rem, 13rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.25rem;
+}
+
+/* On a phone the steps need the whole width. */
+@media (max-width: 40rem) {
+  .camera-seat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .camera-seat > :first-child {
+    display: none;
+  }
+}
+
+.camera-seat ol {
+  display: grid;
+  gap: 0.6rem;
+  padding-left: 1.25rem;
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.35;
+  list-style: decimal;
+}
+
+.camera-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.6rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.camera-numbers dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.camera-numbers dd {
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.preflight dd {
+  font-weight: 600;
+}
+
+.preflight-not-tested dd {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* What the prompt asked and what Kindib read. The diagonal, where they agree, is heavier. */
+.read-table {
+  margin-top: 1rem;
+  border-collapse: collapse;
+  color: var(--ink);
+  font-size: 1rem;
+  text-align: right;
+}
+
+.read-table caption {
+  padding-bottom: 0.4rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.read-table th,
+.read-table td {
+  border-bottom: 1px solid var(--line-subtle);
+  padding: 0.45rem 0.9rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.read-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.read-table .read-match {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Four buttons, two by two on a phone and in one row on a laptop. */
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.action-grid > button {
+  min-height: 48px;
+}
+
+@media (min-width: 640px) {
+  .action-grid {
+    display: flex;
+  }
 }
 
 /* The reduced motion rule below also covers these. */

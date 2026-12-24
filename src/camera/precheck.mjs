@@ -56,6 +56,14 @@ const FACE_FIX = {
 };
 
 /**
+ * A closed shutter or lens cap: nearly black, or one flat colour.
+ * @param {{ mean: number, spread: number }} light
+ */
+function lensCovered(light) {
+  return light.mean < BLACK_MEAN ? light.spread < 12 : light.spread < FLAT_SPREAD;
+}
+
+/**
  * Average brightness and spread of RGBA pixels, both from 0 to 255.
  * @param {ArrayLike<number> | null | undefined} rgba
  * @returns {{ mean: number, spread: number } | null}
@@ -212,8 +220,7 @@ export function judgePrecheck(seen) {
 
   const mean = middle(lights.map((light) => light.mean));
   const spread = middle(lights.map((light) => light.spread));
-  const black =
-    mean != null && spread != null && (mean < BLACK_MEAN ? spread < 12 : spread < FLAT_SPREAD);
+  const black = mean != null && spread != null && lensCovered({ mean, spread });
   if (black) set("picture", "fail", FIX.black);
   else if (mean != null) set("picture", "ok");
   else set("picture", "warn");
@@ -232,7 +239,8 @@ export function judgePrecheck(seen) {
   if (common.name === "kTooBright" && common.share > 0.5) set("light", "warn", FIX.bright);
   else if ((common.name === "kTooDark" && common.share > 0.5) || (mean != null && mean < DIM_MEAN)) {
     set("light", "warn", FIX.dim);
-  } else set("light", "ok");
+  } else if (mean == null && codes.length === 0) set("light", "warn");
+  else set("light", "ok");
 
   if (seen.answered !== true) return finish();
   const start = seen.startMs ?? 0;
@@ -247,4 +255,86 @@ export function judgePrecheck(seen) {
   else if (size != null && size < SMALL_FACE_SHARE) set("face", "warn", FIX.small);
   else set("face", "ok");
   return finish();
+}
+
+/** A face reading older than this is not "now". */
+const FACE_NOW_MS = 1000;
+
+/** What each part of the check looks at, in the order a person can act on it. */
+const PREFLIGHT = Object.freeze([
+  { id: "camera", label: "Camera", good: "Working", bad: "Not working" },
+  { id: "picture", label: "Privacy shutter", good: "Open", bad: "Closed or covered" },
+  { id: "light", label: "Light", good: "Bright enough", bad: "Needs a change" },
+  { id: "face", label: "Your face", good: "Found", bad: "Not found" },
+  { id: "key", label: "Presage signal", good: "Answering", bad: "No answer" },
+  { id: "fps", label: "Frame rate", good: "Fast enough", bad: "Too slow" },
+]);
+
+/**
+ * @typedef {"not-tested" | "live" | "ok" | "look" | "fix"} PreflightState
+ * @typedef {{ id: string, label: string, state: PreflightState, word: string }} PreflightRow
+ */
+
+/**
+ * One row for each part of the 15 second check. A row says "Not tested" until
+ * something was really measured. While the check runs it shows what is true
+ * right now, and that is marked live, not passed.
+ * @param {{
+ *   check?: CheckResult | null,
+ *   live?: {
+ *     nowMs: number,
+ *     opened?: boolean,
+ *     answered?: boolean,
+ *     lights?: { mean: number, spread: number }[],
+ *     codes?: unknown[],
+ *     faceTimes?: number[],
+ *   } | null,
+ * }} [input]
+ * @returns {PreflightRow[]}
+ */
+export function preflightRows(input = {}) {
+  const { check, live } = input;
+  return PREFLIGHT.map((part) => {
+    const row = { id: part.id, label: part.label };
+    if (check) {
+      const item = check.items.find((entry) => entry.id === part.id);
+      if (item?.status === "ok") return { ...row, state: "ok", word: part.good };
+      if (item?.status === "fail") return { ...row, state: "fix", word: part.id === "key" ? keyWord(item.text) : part.bad };
+      // A warning with nothing to say means there was nothing to read.
+      if (item?.status === "warn" && item.text) {
+        return { ...row, state: "look", word: part.id === "face" ? "Found, but move" : part.bad };
+      }
+      return { ...row, state: "not-tested", word: "Not tested" };
+    }
+    if (live) return { ...row, state: "live", word: liveWord(part.id, live) };
+    return { ...row, state: "not-tested", word: "Not tested" };
+  });
+}
+
+/** @param {string} text */
+function keyWord(text) {
+  if (text === FIX.keyMissing) return "No key";
+  if (text === FIX.keyRejected) return "Key rejected";
+  return text === FIX.credits ? "No credit left" : "No answer";
+}
+
+/**
+ * @param {string} id
+ * @param {{ nowMs: number, opened?: boolean, answered?: boolean, lights?: { mean: number, spread: number }[], codes?: unknown[], faceTimes?: number[] }} live
+ */
+function liveWord(id, live) {
+  const light = live.lights?.at(-1);
+  if (id === "camera") return live.opened ? "Picture arriving" : "Opening";
+  if (id === "key") return live.answered ? "Answering" : "Waiting for an answer";
+  if (id === "fps") return live.opened ? "Counting" : "Waiting";
+  if (id === "face") {
+    if (!live.answered) return "Waiting";
+    const last = live.faceTimes?.at(-1);
+    return last != null && live.nowMs - last <= FACE_NOW_MS ? "Seen now" : "Not seen now";
+  }
+  if (!light) return "Waiting";
+  if (id === "picture") return lensCovered(light) ? "Black picture now" : "Open now";
+  if (lensCovered(light)) return "Waiting";
+  if (validationName(live.codes?.at(-1)) === "kTooBright") return "Too bright now";
+  return light.mean < DIM_MEAN || validationName(live.codes?.at(-1)) === "kTooDark" ? "Dim now" : "Bright enough now";
 }

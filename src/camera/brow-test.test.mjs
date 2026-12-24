@@ -5,6 +5,7 @@ import {
   MIN_AVERAGE_FPS,
   MIN_BROW_LOWER_PCT,
   MIN_BROW_RAISE_PCT,
+  PASS_MARKS,
   faceReadingNote,
   faceShare,
   fpsStats,
@@ -201,4 +202,15 @@ test("brow medians compare raise and lowering with neutral", () => {
   assert.equal(promptAt(8000)?.kind, "raise");
   assert.equal(promptAt(24000)?.kind, "lower");
   assert.equal(promptAt(180000), null);
+});
+
+test("the pass marks a person reads are the ones that decide the result", () => {
+  const input = { ended: "finished", averageFps: MIN_AVERAGE_FPS, browRaisePct: MIN_BROW_RAISE_PCT + 0.1, browLowerPct: MIN_BROW_LOWER_PCT + 0.1 };
+  assert.equal(judgeCameraTest(input).overall, "pass");
+  assert.equal(judgeCameraTest({ ...input, averageFps: MIN_AVERAGE_FPS - 0.1 }).overall, "fail");
+  assert.equal(judgeCameraTest({ ...input, browRaisePct: MIN_BROW_RAISE_PCT }).overall, "fail");
+  assert.equal(judgeCameraTest({ ...input, browLowerPct: MIN_BROW_LOWER_PCT }).overall, "fail");
+  assert.deepEqual([MIN_AVERAGE_FPS, MIN_BROW_RAISE_PCT, MIN_BROW_LOWER_PCT], [25, 15, 5]);
+  assert.match(PASS_MARKS, /at least 25 frames per second/);
+  assert.match(PASS_MARKS, /more than 15%, and brows lowered by more than 5%/);
 });

@@ -27,6 +27,9 @@ const MIN_FACE_READINGS = 15;
 export const FPS_DEFINITION =
   "Average camera frame rate is (camera frames − 1) ÷ seconds after the first 2 seconds. Lowest camera frame rate is the smallest number of frames in any full 1 second window after that warm-up. Face readings per second use landmark entries the same way and do not decide pass or fail.";
 
+/** The pass marks in words, from the same numbers that decide the result. */
+export const PASS_MARKS = `To pass: the full 3 minutes, an average of at least ${MIN_AVERAGE_FPS} frames per second, no Error 14, brows raised by more than ${MIN_BROW_RAISE_PCT}%, and brows lowered by more than ${MIN_BROW_LOWER_PCT}%.`;
+
 /**
  * Landmark indexes used by the camera test.
  * These follow the usual face-mesh order. They must be checked on a real face.

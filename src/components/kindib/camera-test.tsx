@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   FPS_DEFINITION,
+  PASS_MARKS,
   PROMPT_MS,
   TEST_MS,
   USED_LANDMARKS,
@@ -26,7 +27,7 @@ import {
   pooledSamples,
   readingNoise,
 } from "@/camera/brow-reading.mjs";
-import { CHECK_MS, CONNECT_MS, judgePrecheck, pictureLight } from "@/camera/precheck.mjs";
+import { CHECK_MS, CONNECT_MS, judgePrecheck, pictureLight, preflightRows } from "@/camera/precheck.mjs";
 import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { readCanvasColors } from "@/design/themes.mjs";
@@ -40,6 +41,7 @@ import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { fitCanvas } from "./fit-canvas";
 import { useSilenceWatch } from "./silence-watch";
 import { useFocusHeading } from "./focus-heading";
+import { FacePortrait } from "./cup-scene";
 import { Wordmark, buttonClass } from "./screen";
 
 const USED = new Set<number>(USED_LANDMARKS);
@@ -55,6 +57,8 @@ type Ended = "finished" | "stopped" | "error" | "check";
 type Phase = "idle" | "connect" | "check" | "test";
 
 type CheckResult = ReturnType<typeof judgePrecheck>;
+
+type LiveCheck = NonNullable<NonNullable<Parameters<typeof preflightRows>[0]>["live"]>;
 
 type Reading = "raise" | "lower";
 
@@ -223,6 +227,7 @@ export function CameraTestScreen({
   const [running, setRunning] = useState(false);
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [check, setCheck] = useState<CheckResult | null>(null);
+  const [live, setLive] = useState<LiveCheck | null>(null);
   const [watchGen, setWatchGen] = useState(0);
   const [busy, setBusy] = useState(false);
   const [leftMs, setLeftMs] = useState(TEST_MS);
@@ -253,6 +258,7 @@ export function CameraTestScreen({
   const headingRef = useFocusHeading();
   const showNumbersRef = useRef(showNumbers);
   const highlightRef = useRef(highlightUsed);
+  const backRef = useRef<() => Promise<void>>(async () => undefined);
   showNumbersRef.current = showNumbers;
   highlightRef.current = highlightUsed;
   recordRef.current = recordSample;
@@ -326,6 +332,7 @@ export function CameraTestScreen({
     if (endedRef.current) return;
     endedRef.current = ended;
     runningRef.current = false;
+    setLive(null);
     setRunning(false);
     setPhase("idle");
     const atEnd = sessionRef.current?.cameraNow?.() ?? null;
@@ -456,6 +463,16 @@ export function CameraTestScreen({
       tick += 1;
       const wall = performance.now();
       const seen = checkRef.current;
+      if (phaseRef.current !== "test" && tick % 2 === 0) {
+        setLive({
+          nowMs: wall,
+          opened: cameraTimes(samplesRef.current).length > 0,
+          answered: seen.answered,
+          lights: seen.lights.slice(-1),
+          codes: seen.codes.slice(-1),
+          faceTimes: seen.faceTimes.slice(-1),
+        });
+      }
       if (phaseRef.current === "connect") {
         if (seen.answered) {
           samplesRef.current = { ...emptySamples(), errors: samplesRef.current.errors };
@@ -513,10 +530,10 @@ export function CameraTestScreen({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && runningRef.current) {
-        event.preventDefault();
-        void finishRef.current("stopped");
-      }
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      if (runningRef.current) void finishRef.current("stopped");
+      else void backRef.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -638,6 +655,7 @@ export function CameraTestScreen({
       restartsRef.current = 0;
     }
     setCheck(null);
+    setLive(null);
     checkResultRef.current = null;
     retryRef.current = [];
     extraRef.current = false;
@@ -880,6 +898,8 @@ export function CameraTestScreen({
     onBack();
   }
 
+  backRef.current = back;
+
   const judgment = result?.judgment;
   const promptText =
     phase === "connect"
@@ -897,25 +917,134 @@ export function CameraTestScreen({
                 : "Ready when you are";
   const showReasons = result != null && result.ended !== "check" && result.failReasons.length > 0;
 
+  const checking = phase === "connect" || phase === "check";
+  // The numbers belong to the 3 minutes. Before that there is nothing to show.
+  const tested = phase === "test" || (result?.durationMs ?? 0) > 0;
+  const showPreview = busy || running;
+  const rows = preflightRows({ check, live: checking ? live : null });
+
   return (
-    <main className="camera-screen">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
+    <main className="cup-page">
+      <header className="cup-bar">
         <div className="flex min-w-0 items-center gap-3">
           <Wordmark />
           <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
             Camera test
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm text-muted">Esc stops the test and releases the camera.</p>
-          <button type="button" className={buttonClass("secondary")} onClick={() => void back()}>
-            Home
-          </button>
-        </div>
+        <button type="button" className={buttonClass("secondary")} onClick={() => void back()}>
+          Home
+        </button>
       </header>
-      <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.05fr)_minmax(16rem,0.95fr)]">
-        <div className="flex min-h-0 flex-col">
-          <div className="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-line-subtle bg-raised">
+      <p className="sr-only" aria-live="polite">
+        {spoken}
+      </p>
+      <p className="sr-only" aria-live="polite">
+        {running || busy || result ? [promptText, ...(phase === "test" ? [] : (check?.problems ?? []))].join(". ") : ""}
+      </p>
+      <div className="camera-grid">
+        <div className="min-w-0">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="cup-quote">{promptText}</h2>
+            {phase === "check" || phase === "test" ? <p className="cup-quote">{clock(leftMs)}</p> : null}
+          </div>
+          {!running && !result ? (
+            <p className="mt-1 text-base leading-snug text-muted">
+              {desktop
+                ? "A 15 second check of your setup, then 3 minutes of brow movements."
+                : "This is the web version. The camera opens only in the desktop app, so nothing is tested here."}
+            </p>
+          ) : null}
+          {checking ? (
+            <p className="mt-1 text-base leading-snug text-muted">Look at the camera with a relaxed face. The words below are live.</p>
+          ) : null}
+          {phase === "test" ? (
+            <p className="mt-1 text-base text-muted">{settle ? "Settle, then hold." : "Hold. Kindib is measuring."}</p>
+          ) : null}
+          {blockReason && phase === "test" ? <p className="mt-1 text-base font-semibold text-ink">{blockReason}</p> : null}
+
+          {result?.ended === "check" ? <p className="mt-1 text-base text-ink">The test did not start</p> : null}
+          {check && check.problems.length > 0 ? (
+            <ul className="mt-1 grid gap-1 text-base font-semibold leading-snug text-ink">
+              {check.problems.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+          ) : null}
+          {result?.ended === "stopped" ? (
+            <p className="mt-1 text-base text-ink">You stopped before the 3 minutes ended, so there is no pass and no fail.</p>
+          ) : null}
+          {judgment && result?.ended !== "check" && result?.ended !== "stopped" ? (
+            <section className="mt-3">
+              <p className="cup-quote">{overallWord(judgment.overall)}</p>
+              <ul className="mt-1 grid gap-1 text-sm leading-snug text-ink">
+                {judgment.items.map((item) => (
+                  <li key={item.id}>
+                    <strong>{statusWord(item.status)}</strong> {item.label}. {item.detail} {item.fix ? item.fix : ""}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          <dl className="preflight" aria-label={check ? "Result of the 15 second check" : "The 15 second check"}>
+            {rows.map((row) => (
+              <div key={row.id} className={`preflight-${row.state}`}>
+                <span className="preflight-mark" aria-hidden="true" />
+                <dt>{row.label}</dt>
+                <dd>{row.word}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="action-grid mt-3">
+            <button type="button" className={buttonClass("primary")} onClick={() => void start()} disabled={busy || running}>
+              {result?.ended === "check" ? "Check again" : result ? "Run again" : "Start camera test"}
+            </button>
+            <button type="button" className={buttonClass("secondary")} onClick={() => void finish("stopped")} disabled={!running}>
+              Stop
+            </button>
+            <button type="button" className={buttonClass("secondary")} onClick={() => void save()} disabled={!result || running}>
+              Save results
+            </button>
+            <button
+              type="button"
+              className={buttonClass("secondary")}
+              onClick={() => void saveSample()}
+              disabled={recordedCount === 0 || running}
+            >
+              Save sample
+            </button>
+          </div>
+          {savedPath ? (
+            <p className="mt-2 break-all text-sm text-ink" role="status">
+              Saved: {savedPath}
+            </p>
+          ) : null}
+          {note ? (
+            <p className="mt-2 text-sm font-semibold text-ink" role="status">
+              {note}
+            </p>
+          ) : null}
+          {failure ? (
+            <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void back()} />
+          ) : null}
+          <label className="mt-3 flex min-h-10 items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              className="shrink-0"
+              checked={recordSample}
+              onChange={(event) => setRecordSample(event.target.checked)}
+            />
+            <span>
+              Record sample: face points only, kept on this computer. No video.
+              {recordedCount > 0 ? ` ${recordedCount} frames kept.` : ""}
+            </span>
+          </label>
+        </div>
+
+        <div className="min-w-0">
+          <div className={showPreview ? "relative" : "hidden"}>
             <video
               ref={videoRef}
               className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
@@ -928,72 +1057,55 @@ export function CameraTestScreen({
               ref={canvasRef}
               width={640}
               height={480}
-              className="h-full w-full object-contain"
+              className="preview-canvas"
               aria-label="Mirrored camera preview with face dots. Not a saved photo."
             />
-            {!running ? (
-              <p className="pointer-events-none absolute inset-0 flex items-center justify-center px-6 text-center text-sm text-muted">
-                The preview appears here when the test is running.
-              </p>
-            ) : null}
-          </div>
-          <p className="mt-1 text-xs text-muted">
-            Text is not mirrored. Check landmark numbers on a real face.
-          </p>
-          <div className="mt-1 flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={buttonClass("secondary")}
-              onClick={() => setShowNumbers((value) => !value)}
-            >
-              {showNumbers ? "Hide numbers" : "Show numbers"}
-            </button>
-            <button
-              type="button"
-              className={buttonClass("secondary")}
-              onClick={() => setHighlightUsed((value) => !value)}
-            >
-              {highlightUsed ? "Show all points" : "Highlight used points"}
-            </button>
-          </div>
-        </div>
-        <div className="flex min-h-0 flex-col">
-          <div className="mt-2 rounded-xl border border-line-subtle bg-panel p-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <p className="font-serif text-2xl font-bold leading-tight text-ink">{promptText}</p>
-              <p className="font-serif text-2xl font-bold text-accent">{phase === "connect" ? "" : clock(leftMs)}</p>
-            </div>
-            {!running && !result ? (
-              <p className="mt-1 text-sm leading-snug text-muted">
-                Sit about an arm's length from the webcam, with the light in front of your face, and keep
-                your eyes in the upper half of the frame.
-              </p>
-            ) : null}
-            {phase === "connect" || phase === "check" ? (
-              <p className="mt-1 text-sm leading-snug text-muted">
-                A 15 second check runs first. Look at the camera with a relaxed face.
-              </p>
-            ) : null}
-            {phase === "test" && settle ? (
-              <p className="mt-1 text-xs text-muted">Settle, then hold. Samples start after that.</p>
-            ) : null}
-            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-sm leading-tight text-muted [&>p]:text-balance">
-              <p>Average frame rate: {liveFps}</p>
-              <p>Lowest frame rate: {liveLow}</p>
-              <p>Face readings: {liveFaceRate}</p>
-              <p>Brow raise: {percentText(liveRaise)}</p>
-              <p>Brow lowering: {percentText(liveLower)}</p>
-              <p>Eyelid drop: {percentText(liveDrop)}</p>
-              <p>Frames with a face: {liveFace}</p>
-              <p>Steady readings: {liveSteady}</p>
-              <p>Tracking blocks: {liveBlocks}</p>
+            <div className="flex gap-4">
+              <button type="button" className="text-link" onClick={() => setShowNumbers((value) => !value)}>
+                {showNumbers ? "Hide numbers" : "Show numbers"}
+              </button>
+              <button type="button" className="text-link" onClick={() => setHighlightUsed((value) => !value)}>
+                {highlightUsed ? "Show all points" : "Highlight used points"}
+              </button>
             </div>
           </div>
-          {blockReason ? <p className="mt-1 text-sm text-accent">{blockReason}</p> : null}
-          {faceNote ? <p className="text-sm text-accent">{faceNote}</p> : null}
-          <p className="mt-1 text-xs leading-snug text-muted">{FPS_DEFINITION}</p>
+          {!showPreview && !tested ? (
+            <div className="camera-seat">
+              <FacePortrait face="neutral" />
+              <ol>
+                <li>Slide the privacy shutter open.</li>
+                <li>Put a light in front of your face, not behind you.</li>
+                <li>Sit about an arm's length away, eyes in the upper half of the picture.</li>
+              </ol>
+            </div>
+          ) : null}
+          {tested ? (
+            <>
+              <dl className="camera-numbers">
+                {(
+                  [
+                    ["Average frame rate", liveFps],
+                    ["Lowest frame rate", liveLow],
+                    ["Face readings per second", liveFaceRate],
+                    ["Brow raise", percentText(liveRaise)],
+                    ["Brow lowering", percentText(liveLower)],
+                    ["Eyelid drop", percentText(liveDrop)],
+                    ["Frames with a face", liveFace],
+                    ["Steady readings", liveSteady],
+                    ["Tracking blocks", String(liveBlocks)],
+                  ] as const
+                ).map(([name, value]) => (
+                  <div key={name}>
+                    <dt>{name}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {faceNote ? <p className="mt-2 text-sm text-ink">{faceNote}</p> : null}
+            </>
+          ) : null}
           {errors.length > 0 ? (
-            <ul className="mt-1 text-xs text-accent">
+            <ul className="mt-2 text-sm text-ink">
               {errors.map((error, index) => (
                 <li key={`${String(error.code)}-${index}`}>
                   Error {String(error.code)}: {error.meaning}
@@ -1001,100 +1113,24 @@ export function CameraTestScreen({
               ))}
             </ul>
           ) : null}
-          {check && (check.problems.length > 0 || phase === "test") ? (
-            <section className="mt-2" aria-live="polite">
-              <p className="text-base text-ink">
-                {check.ready ? "Check passed" : "The test did not start"}
-              </p>
-              <ul className="mt-1 flex list-disc flex-col gap-1 pl-5 text-sm leading-snug text-accent">
-                {check.problems.map((text) => (
-                  <li key={text}>{text}</li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {judgment && result?.ended !== "check" ? (
-            <section className="mt-2 min-h-0">
-              <p className="text-2xl text-ink">{overallWord(judgment.overall)}</p>
-              <ul className="mt-1 flex flex-col gap-0.5 text-xs leading-snug text-muted">
-                {judgment.items.map((item) => (
-                  <li key={item.id}>
-                    {statusWord(item.status)} — {item.label}. {item.detail} {item.fix ? item.fix : ""}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
           {showReasons && result.brows.retry.length > 0 ? (
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-2 text-sm text-muted">
               {result.brows.retry.map((row) => `Read again: ${row.reading}. ${row.reason}`).join(" ")}
             </p>
           ) : null}
           {result?.tracking && result.tracking.length > 0 ? (
-            <ul className="mt-1 text-xs text-muted">
+            <ul className="mt-2 text-sm text-muted">
               {result.tracking.map((item, index) => (
                 <li key={`${item.code}-${index}`}>Tracking block: {item.reason || item.code}</li>
               ))}
             </ul>
           ) : null}
-          {savedPath ? <p className="text-xs text-muted">Saved: {savedPath}</p> : null}
-          {note ? <p className="text-sm text-accent">{note}</p> : null}
-          <label className="mt-2 flex min-h-10 items-center gap-2 text-xs text-ink">
-            <input
-              type="checkbox"
-              className="shrink-0"
-              checked={recordSample}
-              onChange={(event) => setRecordSample(event.target.checked)}
-            />
-            <span>
-              Record sample. Off unless you tick this. Face points stay on this computer. No video.
-              {recordedCount > 0 ? ` ${recordedCount} frames kept.` : ""}
-            </span>
-          </label>
         </div>
       </div>
-      {failure ? (
-        <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void back()} />
-      ) : null}
-      <p className="sr-only" aria-live="polite">
-        {spoken}
+      <p className="mt-6 text-xs leading-snug text-muted">
+        {PASS_MARKS} This tests the camera, not your signing. Esc stops the test. Press it again to go home.
       </p>
-      <div className="mt-2 grid grid-cols-2 gap-2 sm:flex">
-        {failure ? null : (
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            onClick={() => void start()}
-            disabled={busy || running}
-          >
-            {result?.ended === "check" ? "Check again" : result ? "Run again" : "Start camera test"}
-          </button>
-        )}
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={() => void finish("stopped")}
-          disabled={!running}
-        >
-          Stop
-        </button>
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={() => void save()}
-          disabled={!result || running}
-        >
-          Save results
-        </button>
-        <button
-          type="button"
-          className={buttonClass("secondary")}
-          onClick={() => void saveSample()}
-          disabled={recordedCount === 0 || running}
-        >
-          Save sample
-        </button>
-      </div>
+      {tested ? <p className="mt-1 text-xs leading-snug text-muted">{FPS_DEFINITION}</p> : null}
     </main>
   );
 }

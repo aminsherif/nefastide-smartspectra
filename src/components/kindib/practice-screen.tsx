@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, meterMarks, mirrorAfterCalibration, poseForPrompt } from "@/mirror/sentence.mjs";
-import { ASL_NOTE, DRAFT_BADGE, ETHSL_DISCLAIMER, cardsFor, ruleLabel } from "@/practice/cards.mjs";
+import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor, ruleLabel } from "@/practice/cards.mjs";
 import { contrastDrill } from "@/practice/contrast.mjs";
+import { facePair, sawFace } from "@/practice/pairs.mjs";
 import { missedCardIds, noteResult, resultStatus, sessionCounts, sessionLine } from "@/practice/progress.mjs";
 import { SIGN_MS, roundCue, summarizeRound } from "@/practice/round.mjs";
 import { shapeSignalChart } from "@/practice/signal-chart.mjs";
@@ -26,9 +27,10 @@ import {
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
 import { SignalChart } from "./signal-chart";
-import { FacePortrait } from "./cup-scene";
-import { FaceGuide } from "./face-guide";
+import { FaceIcon, FacePortrait } from "./cup-scene";
+import { DraftMark, FacePair } from "./face-pair";
 import { useFocusHeading } from "./focus-heading";
+import { NextButton } from "./next-button";
 import { SignalMeter, Wordmark, buttonClass } from "./screen";
 import { fitCanvas } from "./fit-canvas";
 
@@ -37,6 +39,9 @@ const ETHIOPIC_FONT =
 const MARKS = meterMarks();
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
+
+/** One pair for each brow face, shown before the camera is on. */
+const EXAMPLES = cardsFor("ASL").filter((item) => item.id === "asl-want-water" || item.id === "asl-bathroom");
 
 type Deck = "ASL" | "EthSL" | "contrast-ASL" | "contrast-EthSL";
 type SignalName = "up" | "lowered" | "shake" | "nod";
@@ -107,7 +112,7 @@ export function PracticeScreen({
   const [watchGen, setWatchGen] = useState(0);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<Mode>("idle");
-  const [deck, setDeck] = useState<Deck | null>(null);
+  const [deck, setDeck] = useState<Deck>("ASL");
   const [card, setCard] = useState<Card | null>(null);
   const [cueText, setCueText] = useState("3");
   const [leftMs, setLeftMs] = useState(CALIBRATION_MS);
@@ -123,7 +128,7 @@ export function PracticeScreen({
   const [results, setResults] = useState<Record<string, Record<string, CardStatus>>>({});
   const [queue, setQueue] = useState<string[] | null>(null);
   const calibrationRef = useRef(calibration);
-  const deckRef = useRef<Deck | null>(null);
+  const deckRef = useRef<Deck>("ASL");
   const queueRef = useRef<string[] | null>(null);
   const desktop = Boolean(window.kindib?.isDesktop);
   const cards = cardsForDeck(deck);
@@ -215,9 +220,7 @@ export function PracticeScreen({
         ? "not-scored"
         : resultStatus(summary?.kind, neutral ? !started : null);
     const deckKey = deckRef.current;
-    if (deckKey) {
-      setResults((prev) => ({ ...prev, [deckKey]: noteResult(prev[deckKey], current.id, status) }));
-    }
+    setResults((prev) => ({ ...prev, [deckKey]: noteResult(prev[deckKey], current.id, status) }));
     if (outcome.counted === "not scored") {
       setResult({
         kind: "none",
@@ -260,6 +263,7 @@ export function PracticeScreen({
     if (blockRef.current === reason) return;
     blockRef.current = reason;
     setBlockText(reason);
+    setLiveMeters(null);
     if (resetEngine) engineRef.current.reset();
     const say = trackingLiveLine(spokenRef.current, true, reason);
     if (say.speak) {
@@ -580,11 +584,14 @@ export function PracticeScreen({
     spokenRef.current = "";
     wallRef.current = performance.now();
     setResult(null);
+    setLiveMeters(null);
     setBlockText("");
     setSpoken("");
     setCueText("3");
     setLeftMs(3000 + SIGN_MS);
     setPhase("count");
+    // The button that started the round is about to go, so the focus waits on the title.
+    headingRef.current?.focus({ preventScroll: true });
   }
 
   function showAllCards() {
@@ -602,10 +609,11 @@ export function PracticeScreen({
     setQueue(null);
     queueRef.current = null;
     setPhase("pick");
+    headingRef.current?.focus({ preventScroll: true });
   }
 
   function nextCard() {
-    if (!deck || !card) return;
+    if (!card) return;
     const list = queuedCards(cards, queueRef.current);
     const index = list.findIndex((item) => item.id === card.id);
     if (index >= 0 && index === list.length - 1) {
@@ -615,6 +623,7 @@ export function PracticeScreen({
       }
       if (deck.startsWith("contrast")) {
         setPhase("summary");
+        headingRef.current?.focus({ preventScroll: true });
         return;
       }
       const first = list[0];
@@ -626,7 +635,6 @@ export function PracticeScreen({
   }
 
   function retryMissed() {
-    if (!deck) return;
     const ids = missedCardIds(
       results[deck],
       cards.map((item) => item.id),
@@ -645,18 +653,28 @@ export function PracticeScreen({
     if (modeRef.current === "summary") setPhase("pick");
   }
 
-  const tallDeck = deck == null;
-  const deckChoice = (selected: boolean) =>
-    `${
-      tallDeck
-        ? "flex min-h-36 flex-col p-4"
-        : "inline-flex min-h-10 items-center px-3 py-1 sm:flex sm:flex-col sm:items-stretch sm:px-3 sm:py-2"
-    } deck-choice rounded-xl border text-left hover:border-accent hover:bg-raised ${selected ? "border-accent bg-raised" : "border-line bg-panel"}`;
+  const contrast = deck.startsWith("contrast");
+  const language = deck === "EthSL" || deck === "contrast-EthSL" ? "EthSL" : "ASL";
+  const counts = sessionCounts(results[deck]);
   const showPreview = running && mode !== "idle";
-  const activePrompt = card?.prompt ?? "";
+  const inRound = card !== null && (mode === "count" || mode === "sign" || mode === "result");
+  const saw = card && mode === "result" && result ? sawFace(card.signal, result.kind, result.notScored === true) : null;
+  // One polite line for each step. The countdown digits are only on the screen.
+  const said =
+    mode === "calibrate"
+      ? running
+        ? prompt
+        : ""
+      : mode === "count"
+        ? `Get ready. ${card?.instruction ?? ""}`
+        : mode === "sign"
+          ? "Sign now."
+          : mode === "result" && result
+            ? [result.text, result.other, result.tip].filter(Boolean).join(" ")
+            : "";
 
   return (
-    <main className="relative mx-auto flex min-h-dvh w-full max-w-[1280px] flex-col px-4 py-2">
+    <main className="cup-page relative">
       <video
         ref={videoRef}
         className="pointer-events-none absolute h-px w-px opacity-0"
@@ -665,343 +683,266 @@ export function PracticeScreen({
         autoPlay
         aria-hidden="true"
       />
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
+      <header className="cup-bar">
         <div className="flex min-w-0 items-center gap-3">
           <Wordmark />
           <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
             Practice
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={buttonClass("secondary")}
-            onClick={recalibrate}
-            disabled={busy}
-          >
-            Recalibrate
-          </button>
+        <div className="action-row">
+          {running ? (
+            <button type="button" className={buttonClass("ghost")} onClick={recalibrate} disabled={busy}>
+              Recalibrate
+            </button>
+          ) : null}
           <button type="button" className={buttonClass("secondary")} onClick={() => void leave()}>
             Home
           </button>
         </div>
       </header>
-      <div className={`mt-2 grid items-start gap-3 ${mode === "idle" && !running && !failure ? "" : "lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]"}`}>
+      <p className="sr-only" aria-live="polite">
+        {spoken}
+      </p>
+      <p className="sr-only" aria-live="polite">
+        {said}
+      </p>
+      <div className={showPreview ? "practice-grid" : "mt-2.5"}>
         <div className="min-w-0">
           {!running && !failure && mode === "idle" ? (
-            <FaceGuide title="Practise one face at a time" note="Pick a card, sign it, and see when your face started and when it dropped." />
+            <section>
+              <h2 className="cup-quote">Same signs, another face, another meaning</h2>
+              <p className="mt-1 max-w-2xl text-base text-muted">
+                Sign one card at a time. Kindib shows which face it saw, when it started, and when it dropped.
+              </p>
+              <div className="mt-4 grid gap-x-12 gap-y-6 sm:grid-cols-2">
+                {EXAMPLES.map((item) => (
+                  <div key={item.id}>
+                    {/* No question mark here: the signs are the same, and the face decides. */}
+                    <p className="cup-line mb-3 mt-0">{item.prompt.replace(/\W+$/, "")}</p>
+                    <FacePair pair={facePair(item)} />
+                  </div>
+                ))}
+              </div>
+            </section>
           ) : null}
           {mode === "calibrate" && running ? (
-            <div>
-              <FacePortrait face={poseForPrompt(prompt)} className="face-portrait-small mb-3" />
-              <p className="text-3xl text-ink">{prompt}</p>
-              <p className="mt-2 text-lg text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
+            <div className="flex items-center gap-4">
+              <FacePortrait face={poseForPrompt(prompt)} className="face-portrait-small" />
+              <div>
+                <p className="cup-quote">{prompt}</p>
+                <p className="mt-2 text-lg font-semibold text-ink">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
+              </div>
             </div>
           ) : null}
-          {mode === "retry" ? <p className="text-lg text-accent">{note}</p> : null}
+          {mode === "retry" ? <p className="text-lg font-semibold text-ink">{note}</p> : null}
 
           {mode === "pick" || mode === "summary" ? (
             <div>
-              {reused ? <p className="mb-2 text-sm text-muted">{REUSED_NOTE}</p> : null}
-              <div
-                className={
-                  tallDeck
-                    ? "grid items-stretch gap-2 sm:grid-cols-3"
-                    : "flex flex-wrap gap-1.5 sm:grid sm:grid-cols-3 sm:gap-2"
-                }
-                role="group"
-                aria-label="Practice deck"
-              >
-                <button
-                  type="button"
-                  aria-pressed={deck === "ASL"}
-                  className={deckChoice(deck === "ASL")}
-                  onClick={() => chooseDeck("ASL")}
-                >
-                  <span className="text-sm font-semibold text-ink sm:text-base">ASL</span>
-                  {tallDeck ? <span className="mt-1 block text-sm text-muted">Coffee sentences, one signal each.</span> : null}
-                  <span className={tallDeck ? "mt-auto block pt-3 text-xs text-muted" : "mt-1 hidden text-xs text-muted sm:block"}>{cardsFor("ASL").length} cards</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={deck === "EthSL"}
-                  className={deckChoice(deck === "EthSL")}
-                  onClick={() => chooseDeck("EthSL")}
-                >
-                  <span className="text-sm font-semibold text-ink sm:text-base">
-                    {tallDeck ? (
-                      "Ethiopian Sign Language"
-                    ) : (
-                      <>
-                        <span className="sm:hidden">EthSL</span>
-                        <span className="hidden sm:inline">Ethiopian Sign Language</span>
-                      </>
-                    )}
-                  </span>
-                  {tallDeck ? <span className="mt-1 block text-sm text-muted">Draft cards for a signer to check.</span> : null}
-                  <span className={tallDeck ? "mt-auto block pt-3 text-xs text-muted" : "mt-1 hidden text-xs text-muted sm:block"}>{cardsFor("EthSL").length} cards</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={deck === "contrast-ASL" || deck === "contrast-EthSL"}
-                  className={deckChoice(deck === "contrast-ASL" || deck === "contrast-EthSL")}
-                  onClick={() => chooseDeck(deck === "EthSL" || deck === "contrast-EthSL" ? "contrast-EthSL" : "contrast-ASL")}
-                >
-                  <span className="text-sm font-semibold text-ink sm:text-base">
-                    {tallDeck ? (
-                      "Grammar contrast"
-                    ) : (
-                      <>
-                        <span className="sm:hidden">Contrast</span>
-                        <span className="hidden sm:inline">Grammar contrast</span>
-                      </>
-                    )}
-                  </span>
-                  {tallDeck ? <span className="mt-1 block text-sm text-muted">One idea through each face signal.</span> : null}
-                  <span className={tallDeck ? "mt-auto block pt-3 text-xs text-muted" : "mt-1 hidden text-xs text-muted sm:block"}>{contrastDrill("ASL").length} rounds</span>
-                </button>
-              </div>
-              <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-                <p className="max-w-xl text-sm text-muted">{ASL_NOTE}</p>
-                {deck ? (
-                  <div className="flex flex-wrap items-center justify-end gap-2">
-                    <p className="flex flex-wrap gap-1.5 text-xs text-muted">
-                      <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
-                        Tried {sessionCounts(results[deck]).tried}
-                      </span>
-                      <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
-                        Seen {sessionCounts(results[deck]).seen}
-                      </span>
-                      <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
-                        Not scored {sessionCounts(results[deck]).notScored}
-                      </span>
-                      <span className="sr-only">{sessionLine(results[deck])}</span>
-                    </p>
-                    {missedCardIds(results[deck], cards.map((item) => item.id)).length > 0 ? (
-                      <button type="button" className={buttonClass("secondary")} onClick={retryMissed}>
-                        Retry missed
-                      </button>
-                    ) : null}
-                  </div>
-                ) : (
-                  <p className="flex flex-wrap gap-1.5 text-xs text-muted">
-                    <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">Tried 0</span>
-                    <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">Seen 0</span>
-                    <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">Not scored 0</span>
-                  </p>
-                )}
-              </div>
-              {deck === "contrast-ASL" || deck === "contrast-EthSL" ? (
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="text-sm text-muted">Language:</span>
-                  <div className="flex gap-2" role="group" aria-label="Contrast language">
-                    <button type="button" aria-pressed={deck === "contrast-ASL"} className={deckButton(deck === "contrast-ASL")} onClick={() => chooseDeck("contrast-ASL")}>
-                      ASL
-                    </button>
-                    <button type="button" aria-pressed={deck === "contrast-EthSL"} className={deckButton(deck === "contrast-EthSL")} onClick={() => chooseDeck("contrast-EthSL")}>
-                      EthSL
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-              {deck === "EthSL" || deck === "contrast-EthSL" ? (
-                <p className="mt-1 max-w-xl text-sm text-accent">{ETHSL_DISCLAIMER}</p>
-              ) : null}
-              {mode === "summary" && deck ? (
-                <section className="mt-3" aria-label="Contrast summary">
-                  <h2 className="text-sm font-semibold text-ink">Contrast summary</h2>
-                  <ul className="mt-2 grid gap-1 text-sm text-muted">
-                    {cards.map((item) => (
-                      <li key={item.id}>
-                        {item.prompt} — {plainResult(results[deck]?.[item.id])}
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null}
-              {mode === "pick" ? (
-                <div className="mt-2 grid gap-2.5 sm:grid-cols-2">
-                  {cards.map((item) => (
+              <div className="deck-row">
+                <div className="flex" role="group" aria-label="Language">
+                  {(["ASL", "EthSL"] as const).map((name) => (
                     <button
-                      key={item.id}
+                      key={name}
                       type="button"
-                      className="flex flex-col gap-1 rounded-xl border border-line bg-panel p-3 text-left hover:border-accent hover:bg-raised"
-                      onClick={() => {
-                        setQueue(null);
-                        queueRef.current = null;
-                        beginRound(item);
-                      }}
+                      aria-pressed={language === name}
+                      className="deck-choice"
+                      onClick={() => chooseDeck(contrast ? `contrast-${name}` : name)}
                     >
-                      <span
-                        className="text-base font-semibold leading-tight text-ink"
-                        lang={cardLang(item)}
-                        style={cardLang(item) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}
-                      >
-                        {item.prompt}
-                      </span>
-                      <span className="text-sm text-muted">{item.meaning}</span>
-                      <span className="flex flex-wrap gap-1.5">
-                        <span className="rounded-md border border-line-subtle bg-raised px-2 py-0.5 text-xs text-ink">
-                          {ruleLabel(item.signal)}
-                        </span>
-                        {item.draft ? (
-                          <span className="rounded-md border border-line-subtle bg-raised px-2 py-0.5 text-xs text-accent">
-                            {DRAFT_BADGE}
-                          </span>
-                        ) : null}
-                      </span>
+                      {name}
+                      <span className="sr-only">{name === "EthSL" ? ", Ethiopian Sign Language" : ", American Sign Language"}</span>
                     </button>
                   ))}
                 </div>
+                <div className="flex" role="group" aria-label="Practice deck">
+                  <button type="button" aria-pressed={!contrast} className="deck-choice" onClick={() => chooseDeck(language)}>
+                    {cardsFor(language).length} cards
+                  </button>
+                  <button type="button" aria-pressed={contrast} className="deck-choice" onClick={() => chooseDeck(`contrast-${language}`)}>
+                    Grammar contrast
+                  </button>
+                </div>
+              </div>
+              <div className="mt-3 flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <p className="text-sm text-ink">
+                  <span aria-hidden="true">
+                    Tried {counts.tried} · Seen {counts.seen} · Not scored {counts.notScored}
+                  </span>
+                  <span className="sr-only">{sessionLine(results[deck])}</span>
+                </p>
+                {missedCardIds(results[deck], cards.map((item) => item.id)).length > 0 ? (
+                  <button type="button" className={buttonClass("secondary")} onClick={retryMissed}>
+                    Retry missed
+                  </button>
+                ) : null}
+              </div>
+              {mode === "summary" ? <h2 className="cup-quote mt-2">Contrast summary</h2> : null}
+              <ul className="card-list">
+                {cards.map((item) => {
+                  const status = results[deck]?.[item.id];
+                  const body = (
+                    <>
+                      <FaceIcon face={item.signal} />
+                      <span className="min-w-0">
+                        <span className="card-prompt" lang={cardLang(item)} style={cardLang(item) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}>
+                          {item.prompt}
+                        </span>
+                        <span className="block text-sm text-muted">{contrast && language === "ASL" ? facePair(item).change : item.meaning}</span>
+                        <span className="block text-sm text-ink">{ruleLabel(item.signal)}</span>
+                        {item.draft ? <DraftMark /> : null}
+                      </span>
+                      {status || mode === "summary" ? <span className="card-status">{plainResult(status)}</span> : null}
+                    </>
+                  );
+                  return (
+                    <li key={item.id}>
+                      {mode === "summary" ? (
+                        <div className="card-row">{body}</div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="card-row card-button"
+                          onClick={() => {
+                            setQueue(null);
+                            queueRef.current = null;
+                            beginRound(item);
+                          }}
+                        >
+                          {body}
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              {deck === "contrast-EthSL" ? (
+                <p className="mt-3 text-sm text-muted">These are different sentences, so only the face cue is shown, not a comparison.</p>
               ) : null}
             </div>
           ) : null}
 
-          {card && (mode === "count" || mode === "sign" || mode === "result") ? (
+          {inRound && card ? (
             <>
-              <div>
+              <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
                 <p
-                  className={blockText ? "font-serif text-3xl font-bold leading-tight text-muted" : "font-serif text-3xl font-bold leading-tight text-ink"}
+                  className={blockText ? "round-prompt text-muted" : "round-prompt"}
                   lang={cardLang(card)}
                   style={cardLang(card) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}
                 >
-                  {activePrompt}
-                </p>
-                {deck?.startsWith("contrast") ? (
-                  <p className="mt-2 text-sm text-accent">
-                    Contrast {Math.max(1, cards.findIndex((item) => item.id === card.id) + 1)} of {cards.length}
-                  </p>
-                ) : null}
-                <p className="mt-2 text-lg text-muted">{card.meaning}</p>
-                <p className="mt-1 text-sm text-muted">{card.instruction}</p>
-                <p className="mt-2 w-fit rounded-md border border-line-subtle bg-raised px-2 py-0.5 text-xs text-ink">
-                  {ruleLabel(card.signal)}
-                </p>
-                {card.draft ? (
-                  <p className="mt-2 w-fit rounded-md border border-line-subtle bg-raised px-2 py-0.5 text-xs text-accent">
-                    {DRAFT_BADGE}
-                  </p>
-                ) : null}
-                {deck === "ASL" || deck === "contrast-ASL" ? <p className="mt-3 text-sm text-muted">{ASL_NOTE}</p> : null}
-                {deck === "EthSL" || deck === "contrast-EthSL" ? (
-                  <p className="mt-3 text-sm text-accent">{ETHSL_DISCLAIMER}</p>
-                ) : null}
-                {blockText ? <p className="mt-3 text-lg text-ink">{blockText}</p> : null}
-                <p className="sr-only" aria-live="polite">
-                  {spoken}
+                  {card.prompt}
                 </p>
                 {mode !== "result" ? (
-                  <p className="mt-3 text-2xl text-accent" aria-live="polite">
+                  <p className="round-cue" aria-hidden="true">
                     {cueText}
                   </p>
                 ) : null}
-                {mode === "count" || mode === "sign" ? (
-                  <div className="mt-3 grid max-w-md gap-1.5">
-                    <SignalMeter label="Brows up" value={liveMeters?.up ?? 0} mark={MARKS.up} />
-                    <SignalMeter label="Brows lowered" value={liveMeters?.lowered ?? 0} mark={MARKS.lowered} />
-                    <SignalMeter label="Head shake" value={liveMeters?.shake ?? 0} mark={MARKS.shake} />
-                    <SignalMeter label="Nod" value={liveMeters?.nod ?? 0} mark={MARKS.nod} />
-                    <p className="text-xs text-muted">The diamond is your mark.</p>
-                  </div>
-                ) : null}
               </div>
+              <p className="mt-1 text-base text-ink">
+                {contrast ? `Contrast ${Math.max(1, cards.findIndex((item) => item.id === card.id) + 1)} of ${cards.length}. ` : ""}
+                {mode === "result" ? ruleLabel(card.signal) : card.instruction}
+              </p>
+              {card.draft ? <DraftMark /> : null}
+              {blockText ? <p className="mt-2 text-lg font-semibold text-ink">{blockText}</p> : null}
+              <FacePair
+                pair={facePair(card)}
+                mark={mode === "result" ? saw : card.signal}
+                markText={mode === "result" ? "Kindib saw this face" : "Make this face"}
+              />
+              {mode === "count" || mode === "sign" ? (
+                <div className="meter-grid">
+                  <SignalMeter label="Brows up" value={liveMeters?.up ?? 0} mark={MARKS.up} />
+                  <SignalMeter label="Brows lowered" value={liveMeters?.lowered ?? 0} mark={MARKS.lowered} />
+                  <SignalMeter label="Head shake" value={liveMeters?.shake ?? 0} mark={MARKS.shake} />
+                  <SignalMeter label="Nod" value={liveMeters?.nod ?? 0} mark={MARKS.nod} />
+                  <p className="text-xs text-muted">The diamond is your mark.</p>
+                </div>
+              ) : null}
               {mode === "result" && result ? (
-                <section className="mt-3" aria-live="polite">
-                  {result.notScored ? <p className="text-2xl text-ink">Not scored</p> : null}
-                  <p className="mt-2 text-base text-ink">{result.text}</p>
-                  {result.other ? <p className="mt-1 text-sm text-muted">{result.other}</p> : null}
-                  <p className="mt-1 text-sm text-accent">{result.tip}</p>
+                <section id="round-result" className="mt-4 max-w-3xl">
+                  <p className="text-lg font-semibold leading-snug text-ink">{result.text}</p>
+                  {result.other ? <p className="mt-1 text-base text-ink">{result.other}</p> : null}
+                  <p className="mt-1 text-base text-muted">{result.tip}</p>
                   {result.chart ? (
-                    <div className="mt-3 rounded-xl border border-line-subtle bg-panel p-4">
-                      <SignalChart chart={result.chart} />
+                    <div className="mt-3">
+                      <SignalChart chart={result.chart} quiet />
                     </div>
                   ) : null}
                 </section>
               ) : null}
             </>
           ) : null}
-        </div>
-        <div className={mode === "idle" && !running && !failure ? "hidden" : "flex flex-col gap-2 lg:sticky lg:top-2"}>
-          <div
-            className={`relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line-subtle bg-raised ${failure ? "lg:max-h-60" : ""}`}
-          >
-            {showPreview ? (
-              <canvas
-                ref={canvasRef}
-                width={640}
-                height={480}
-                className="absolute inset-0 h-full w-full object-contain"
-                aria-label="Mirrored camera preview. Not a saved photo."
-              />
-            ) : (
-              <p className="absolute inset-0 flex items-center justify-center px-3 text-center text-sm text-muted">
-                The preview appears when the camera is on.
-              </p>
-            )}
+
+          <div className="action-row mt-4">
+            {blockText && inRound && mode !== "result" && card ? (
+              <button type="button" className={buttonClass("primary")} onClick={() => beginRound(card)}>
+                Try again
+              </button>
+            ) : null}
+            {mode === "result" && card && saw === card.signal ? (
+              <>
+                <NextButton key={card.id} describedBy="round-result" onClick={nextCard}>
+                  Next card
+                </NextButton>
+                <button type="button" className={buttonClass("secondary")} onClick={() => beginRound(card)}>
+                  Try again
+                </button>
+              </>
+            ) : null}
+            {mode === "result" && card && saw !== card.signal ? (
+              <>
+                <NextButton key={card.id} describedBy="round-result" onClick={() => beginRound(card)}>
+                  Try again
+                </NextButton>
+                <button type="button" className={buttonClass("secondary")} onClick={nextCard}>
+                  Next card
+                </button>
+              </>
+            ) : null}
+            {inRound || mode === "summary" ? (
+              <button type="button" className={buttonClass("secondary")} onClick={showAllCards}>
+                All cards
+              </button>
+            ) : null}
+            {mode === "retry" ? (
+              <button type="button" className={buttonClass("primary")} onClick={resetCalibration}>
+                Try again
+              </button>
+            ) : null}
+            {!running && !failure ? (
+              <button type="button" className={buttonClass("primary")} onClick={() => void start()} disabled={busy}>
+                Start
+              </button>
+            ) : null}
           </div>
-          {!deck && (mode === "pick" || mode === "idle") ? (
-            <section className="rounded-xl border border-line-subtle bg-panel p-3">
-              <h2 className="text-sm font-semibold text-ink">How a round works</h2>
-              <p className="mt-1 text-sm leading-snug text-muted">
-                1. Pick a card · 2. Hold the face cue · 3. Review your timing trace
-              </p>
-            </section>
+          {failure ? (
+            <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
           ) : null}
+          {note && mode !== "retry" ? <p className="mt-3 text-sm font-semibold text-ink">{note}</p> : null}
         </div>
-      </div>
-
-      {failure ? (
-        <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
-      ) : null}
-      {note && mode !== "retry" ? <p className="mt-3 text-sm text-accent">{note}</p> : null}
-
-      <div className="mt-3 flex flex-wrap gap-2 border-t border-line-subtle pt-3">
-        {blockText && card ? (
-          <button type="button" className={buttonClass("primary")} onClick={() => beginRound(card)}>
-            Try again
-          </button>
-        ) : null}
-        {mode === "result" && card ? (
-          <button type="button" className={buttonClass("primary")} onClick={() => beginRound(card)}>
-            Try again
-          </button>
-        ) : null}
-        {mode === "count" || mode === "sign" || mode === "result" ? (
-          <button type="button" className={buttonClass("secondary")} onClick={showAllCards}>
-            All cards
-          </button>
-        ) : null}
-        {mode === "result" ? (
-          <button type="button" className={buttonClass("secondary")} onClick={nextCard}>
-            Next card
-          </button>
-        ) : null}
-        {mode === "retry" ? (
-          <button type="button" className={buttonClass("primary")} onClick={resetCalibration}>
-            Try again
-          </button>
-        ) : null}
-        {!running && !failure ? (
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            onClick={() => void start()}
-            disabled={busy}
-          >
-            Start
-          </button>
+        {showPreview ? (
+          <div className="lg:sticky lg:top-2">
+            <canvas
+              ref={canvasRef}
+              width={640}
+              height={480}
+              className="preview-canvas"
+              aria-label="Mirrored camera preview. Not a saved photo."
+            />
+            {reused && mode === "pick" ? <p className="mt-2 text-sm text-muted">{REUSED_NOTE}</p> : null}
+          </div>
         ) : null}
       </div>
-      <p className="mt-2 text-sm text-muted">Esc goes home and turns the camera off.</p>
+      <p className="mt-6 text-xs leading-snug text-muted">
+        {language === "ASL" ? ASL_NOTE : FACE_ONLY_NOTE} Esc goes home and turns the camera off.
+      </p>
     </main>
   );
 }
 
-function cardsForDeck(deck: Deck | null): Card[] {
+function cardsForDeck(deck: Deck): Card[] {
   if (deck === "contrast-ASL") return contrastDrill("ASL");
   if (deck === "contrast-EthSL") return contrastDrill("EthSL");
-  if (deck === "ASL" || deck === "EthSL") return cardsFor(deck);
-  return [];
+  return cardsFor(deck);
 }
 
 function queuedCards(cards: Card[], queue: string[] | null) {
@@ -1016,15 +957,9 @@ function cardLang(card: Card) {
   return card.language === "EthSL" && card.signal !== "neutral" ? "am" : "en";
 }
 
-function deckButton(selected: boolean) {
-  return selected
-    ? buttonClass("primary")
-    : buttonClass("secondary");
-}
-
 function plainResult(status: CardStatus | undefined) {
   if (status === "seen") return "Seen";
-  if (status === "not-scored") return "Not scored.";
+  if (status === "not-scored") return "Not scored";
   if (status === "unseen") return "Not seen";
   return "Not tried";
 }

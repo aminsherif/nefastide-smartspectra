@@ -10,7 +10,7 @@ import {
   SHAKE_SENTENCE,
   UP_SENTENCE,
 } from "../mirror/sentence.mjs";
-import { ETHSL_DISCLAIMER, ruleLabel } from "./cards.mjs";
+import { ruleLabel } from "./cards.mjs";
 import { contrastDrill } from "./contrast.mjs";
 import { missedCardIds, noteResult, resultStatus, sessionCounts, sessionLine } from "./progress.mjs";
 
@@ -74,7 +74,5 @@ test("session progress counts the latest try and retry skips seen cards", () => 
   assert.match(screen, /Grammar contrast/);
   assert.match(screen, /Retry missed/);
   assert.match(screen, /Contrast /);
-  assert.match(screen, /ETHSL_DISCLAIMER/);
   assert.equal(screen.includes("localStorage"), false);
-  assert.equal(ETHSL_DISCLAIMER, "Ethiopian Sign Language cards are drafts. A signer must check each one.");
 });

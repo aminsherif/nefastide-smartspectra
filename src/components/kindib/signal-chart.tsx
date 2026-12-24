@@ -14,7 +14,8 @@ function labelAnchor(x: number, left: number, right: number) {
   return "middle" as const;
 }
 
-export function SignalChart({ chart, compact = false }: { chart: Chart; compact?: boolean }) {
+/** `quiet` keeps the sentence for screen readers, where the page already says it in words. */
+export function SignalChart({ chart, compact = false, quiet = false }: { chart: Chart; compact?: boolean; quiet?: boolean }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [box, setBox] = useState({ w: 640, h: 176 });
   useEffect(() => {
@@ -58,7 +59,7 @@ export function SignalChart({ chart, compact = false }: { chart: Chart; compact?
   const startX = start == null ? 0 : startAnchor === "start" ? start + 8 : startAnchor === "end" ? start - 8 : start;
   return (
     <div className="w-full">
-      <p className={compact ? "text-xs leading-tight text-ink" : "text-sm text-ink"}>{chart.text}</p>
+      <p className={quiet ? "sr-only" : compact ? "text-xs leading-tight text-ink" : "text-sm text-ink"}>{chart.text}</p>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}
@@ -96,7 +97,7 @@ export function SignalChart({ chart, compact = false }: { chart: Chart; compact?
           strokeDasharray="8 5"
         />
         <text x={left + plotW - 4} y={threshLabelY} textAnchor="end" fill="var(--canvas-accent)" fontSize="13">
-          your threshold
+          your mark
         </text>
         {line ? <path d={line} fill="none" stroke="var(--canvas-ink)" strokeWidth="2.5" /> : null}
         {start == null ? null : (
@@ -140,7 +141,7 @@ export function SignalChart({ chart, compact = false }: { chart: Chart; compact?
               points={`${drop},${top + 3} ${drop + 5},${top + 8} ${drop},${top + 13} ${drop - 5},${top + 8}`}
               fill="var(--canvas-accent)"
             />
-            <text x={drop} y={top + plotH - 6} textAnchor="middle" fill="var(--canvas-accent)" fontSize="13">
+            <text x={drop - left > 56 ? drop - 12 : drop + 10} y={top + plotH - 6} textAnchor={drop - left > 56 ? "end" : "start"} fill="var(--canvas-accent)" fontSize="13">
               drop
             </text>
           </g>

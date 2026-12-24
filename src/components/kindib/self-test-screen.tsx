@@ -38,6 +38,7 @@ import { useSilenceWatch } from "./silence-watch";
 import { FacePortrait } from "./cup-scene";
 import { FaceGuide } from "./face-guide";
 import { useFocusHeading } from "./focus-heading";
+import { NextButton } from "./next-button";
 import { Wordmark, SignalMeter, buttonClass } from "./screen";
 import { fitCanvas } from "./fit-canvas";
 
@@ -200,6 +201,7 @@ export function SelfTestScreen({
     if (blockRef.current === reason) return;
     blockRef.current = reason;
     setBlockText(reason);
+    setLiveMeters(null);
     if (resetEngine) engineRef.current.reset();
     const say = trackingLiveLine(spokenRef.current, true, reason);
     if (say.speak) {
@@ -225,6 +227,7 @@ export function SelfTestScreen({
     detectionRef.current = null;
     originRef.current = null;
     committedRef.current = false;
+    setLiveMeters(null);
     setCue("Get ready");
     setPromptNo(indexRef.current + 1);
     setInstruction(item ? INSTRUCTION[item.signal] : "");
@@ -263,6 +266,7 @@ export function SelfTestScreen({
   function showResults(trials: Trial[]) {
     setReport(scoreTrials(trials));
     setPhase("result");
+    headingRef.current?.focus({ preventScroll: true });
     releaseCamera();
   }
 
@@ -535,6 +539,7 @@ export function SelfTestScreen({
     }
     setBusy(true);
     setNote("");
+    setSavedPath("");
     setFailure(null);
     try {
       let apiKey = draftKey.trim();
@@ -654,6 +659,8 @@ export function SelfTestScreen({
     setPaused(false);
     startPromptClock();
     setPhase("run");
+    // Begin is about to go. On the title, Space still pauses.
+    headingRef.current?.focus({ preventScroll: true });
   }
 
   function beginFirst() {
@@ -707,14 +714,23 @@ export function SelfTestScreen({
     URL.revokeObjectURL(url);
   }
 
+  const said =
+    mode === "calibrate" && running
+      ? prompt
+      : mode === "run"
+        ? paused
+          ? "Paused."
+          : cue === "Get ready"
+            ? `Next: ${instruction}`
+            : cue === "Now"
+              ? "Now."
+              : ""
+        : mode === "result" && report
+          ? `Result: ${report.summary}. Not scored: ${report.notScored}.`
+          : "";
+
   return (
-    <main
-      className={
-        mode === "result"
-          ? "mx-auto flex min-h-screen w-full max-w-[1100px] flex-col px-5 py-4"
-          : "relative mx-auto flex min-h-dvh w-full max-w-[1280px] flex-col overflow-y-auto px-4 py-3 lg:h-dvh lg:max-h-[100dvh] lg:overflow-hidden"
-      }
-    >
+    <main className="cup-page relative">
       <video
         ref={videoRef}
         className="pointer-events-none absolute h-px w-px opacity-0"
@@ -724,11 +740,9 @@ export function SelfTestScreen({
         aria-hidden="true"
       />
       {label ? (
-        <p className="rounded-xl bg-accent px-4 py-2 text-center text-lg font-bold tracking-wide text-accent-ink">
-          {label}
-        </p>
+        <p className="bg-accent px-4 py-2 text-center text-lg font-bold tracking-wide text-accent-ink">{label}</p>
       ) : null}
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
+      <header className="cup-bar">
         <div className="flex min-w-0 items-center gap-3">
           <Wordmark />
           <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
@@ -739,248 +753,172 @@ export function SelfTestScreen({
           Home
         </button>
       </header>
-      <div
-        className={
-          mode === "result" ? "mt-3" : running ? "mt-2 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)]" : "mt-3"
-        }
-      >
-        <div className={mode === "result" ? "" : "lg:-mx-1 lg:min-h-0 lg:overflow-y-auto lg:px-1 lg:pb-1"}>
+      <p className="sr-only" aria-live="polite">
+        {spoken}
+      </p>
+      <p className="sr-only" aria-live="polite">
+        {said}
+      </p>
+      <div className={running && mode !== "result" ? "practice-grid" : "mt-2.5"}>
+        <div className="min-w-0">
           {!running && !failure && mode === "idle" ? (
             <FaceGuide title="How well can Kindib read your face?" note="24 prompts in a random order. You see the result only at the end." />
           ) : null}
           {mode === "calibrate" && running ? (
-            <div>
-              <FacePortrait face={poseForPrompt(prompt)} className="face-portrait-small mb-3" />
-              <p className="text-3xl text-ink">{prompt}</p>
-              <p className="mt-2 text-lg text-accent">
-                {Math.max(0, Math.ceil(leftMs / 1000))} seconds left
-              </p>
+            <div className="flex items-center gap-4">
+              <FacePortrait face={poseForPrompt(prompt)} className="face-portrait-small" />
+              <div>
+                <p className="cup-quote">{prompt}</p>
+                <p className="mt-2 text-lg font-semibold text-ink">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
+              </div>
             </div>
           ) : null}
-          {mode === "retry" ? <p className="text-lg text-accent">{note}</p> : null}
+          {mode === "retry" ? <p className="text-lg font-semibold text-ink">{note}</p> : null}
           {mode === "intro" ? (
-            <div className="max-w-xl rounded-xl border border-line-subtle bg-panel p-5">
-              {reused ? <p className="mb-2 text-sm text-muted">{REUSED_NOTE}</p> : null}
-              <p className="text-sm text-muted">
-                24 prompts, in a random order. You will not see whether each one was right until the end.
-              </p>
-              <ol className="mt-3 grid gap-1 text-sm text-ink">
-                <li>1. Get ready</li>
-                <li>2. Hold the face for ~3 s</li>
-                <li>3. End-of-run report</li>
+            <div className="max-w-xl">
+              <h2 className="cup-quote">Ready for 24 prompts</h2>
+              <ol className="mt-2 grid list-decimal gap-1 pl-5 text-base text-ink">
+                <li>Get ready when the prompt appears.</li>
+                <li>Hold the face for 3 seconds.</li>
+                <li>See what Kindib read, after the last prompt.</li>
               </ol>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {!running && !failure ? (
-                  <button
-                    type="button"
-                    className={buttonClass("primary")}
-                    onClick={() => void start()}
-                    disabled={busy}
-                  >
-                    Start
-                  </button>
-                ) : null}
-                <button type="button" className={buttonClass("primary")} onClick={beginFirst}>
-                  Begin
-                </button>
-                <button
-                  type="button"
-                  className={buttonClass("secondary")}
-                  onClick={recalibrate}
-                  disabled={busy}
-                >
-                  Recalibrate
-                </button>
-              </div>
+              {reused ? <p className="mt-3 text-sm text-muted">{REUSED_NOTE}</p> : null}
             </div>
           ) : null}
           {mode === "run" ? (
             <div>
-              <p className="text-sm text-muted">
+              <p className="text-base text-ink">
                 Prompt {promptNo} of {promptTotal}
               </p>
-              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-track" aria-hidden="true">
-                <div
-                  className="h-full bg-accent"
-                  style={{ width: `${Math.max(0, Math.min(100, (promptNo / Math.max(promptTotal, 1)) * 100))}%` }}
-                />
-              </div>
-              <p className="mt-2 text-sm text-muted">
-                <span className={cue === "Get ready" ? "font-semibold text-ink" : ""}>Get ready</span>
-                {" → "}
-                <span className={cue === "Now" ? "font-semibold text-ink" : ""}>Do the face</span>
-                {" → "}
-                <span className={cue === "Rest" ? "font-semibold text-ink" : ""}>Rest</span>
-              </p>
               <p className="instruction">{instruction}</p>
-              <p className="mt-2 text-2xl text-accent" aria-live="polite">
+              <p className="round-cue mt-3" aria-hidden="true">
                 {paused ? "Paused" : cue}
               </p>
-              <div className="mt-2 grid w-full max-w-md gap-1.5">
+              {blockText ? <p className="mt-2 text-lg font-semibold text-ink">{blockText}</p> : null}
+              <div className="meter-grid">
                 <SignalMeter label="Brows up" value={liveMeters?.up ?? 0} mark={MARKS.up} />
                 <SignalMeter label="Brows lowered" value={liveMeters?.lowered ?? 0} mark={MARKS.lowered} />
                 <SignalMeter label="Head shake" value={liveMeters?.shake ?? 0} mark={MARKS.shake} />
                 <SignalMeter label="Nod" value={liveMeters?.nod ?? 0} mark={MARKS.nod} />
                 <p className="text-xs text-muted">The diamond is your mark.</p>
               </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" className={buttonClass("primary")} onClick={togglePause}>
-                  {paused ? "Resume" : "Pause"}
-                </button>
-                <button
-                  type="button"
-                  className={buttonClass("secondary")}
-                  onClick={recalibrate}
-                  disabled={busy}
-                >
-                  Recalibrate
-                </button>
-              </div>
-              <p className="mt-2 max-w-md text-xs leading-snug text-muted">{SELF_TEST_DISCLAIMER}</p>
-              {blockText ? <p className="mt-3 text-lg text-ink">{blockText}</p> : null}
-              <p className="sr-only" aria-live="polite">
-                {spoken}
-              </p>
             </div>
           ) : null}
           {mode === "repeat" ? (
             <div>
-              <p className="text-lg text-ink">
-                {repeatCount} not scored. {scoredCount} scored.
-              </p>
-              <p className="mt-2 text-sm text-muted">
-                You can repeat the ones that were not scored, once.
-              </p>
+              <h2 className="cup-quote">
+                {scoredCount} scored, {repeatCount} not scored
+              </h2>
+              <p className="mt-2 text-base text-muted">You can repeat the ones that were not scored, once.</p>
             </div>
           ) : null}
           {mode === "result" && report ? (
-            <section aria-live="polite">
-              <p className="text-3xl text-ink">
-                {report.result === "no result" ? "No result" : report.summary}
+            <section>
+              <h2 className="cup-quote">{report.result === "no result" ? "No result" : report.summary}</h2>
+              <p className="mt-1 text-base text-ink">
+                Correct means Kindib read the face the prompt asked for. Not scored: {report.notScored}.
+                {report.incomplete ? ` ${INCOMPLETE_TEXT}` : ""}
               </p>
-              <p className="mt-2 text-sm text-ink">Scored: {report.scored}</p>
-              <p className="text-sm text-ink">Not scored: {report.notScored}</p>
-              {report.incomplete ? <p className="mt-2 text-lg text-accent">{INCOMPLETE_TEXT}</p> : null}
-              <div className="mt-4 flex flex-col gap-1">
-                {PROMPT_SIGNALS.map((name) => {
-                  const row = report.perSignal[name];
-                  const line =
-                    row.scored === 0
-                      ? `${SIGNAL_LABEL[name]}: no result. Not scored: ${row.notScored}.`
-                      : `${SIGNAL_LABEL[name]}: ${row.correct} correct out of ${row.scored} scored. Not scored: ${row.notScored}.`;
-                  return (
-                    <p key={name} className="text-sm text-muted">
-                      {line}
-                    </p>
-                  );
-                })}
-              </div>
-              <table className="mt-4 w-full text-left text-sm text-muted">
-                <caption className="mb-2 text-left text-ink">
-                  Confusion table. Rows are the prompt. Columns are what Kindib read.
-                </caption>
-                <thead>
-                  <tr>
-                    <th className="py-1 pr-2 font-medium">Prompt</th>
-                    {PROMPT_SIGNALS.map((name) => (
-                      <th key={name} className="px-1 py-1 font-medium">
-                        {SIGNAL_LABEL[name]}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {PROMPT_SIGNALS.map((row) => (
-                    <tr key={row}>
-                      <th className="py-1 pr-2 font-medium text-ink">{SIGNAL_LABEL[row]}</th>
-                      {PROMPT_SIGNALS.map((column) => (
-                        <td key={column} className="px-1 py-1">
-                          {report.confusion[row][column]}
-                        </td>
+              <div className="overflow-x-auto" role="region" aria-label="Confusion table" tabIndex={0}>
+                <table className="read-table">
+                  <caption>Rows are the prompt. Columns are what Kindib read.</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Prompt</th>
+                      {PROMPT_SIGNALS.map((name) => (
+                        <th key={name} scope="col">
+                          {SIGNAL_LABEL[name]}
+                        </th>
                       ))}
+                      <th scope="col">Not scored</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="mt-3 text-sm text-ink">
+                  </thead>
+                  <tbody>
+                    {PROMPT_SIGNALS.map((row) => (
+                      <tr key={row}>
+                        <th scope="row">{SIGNAL_LABEL[row]}</th>
+                        {PROMPT_SIGNALS.map((column) => (
+                          <td key={column} className={row === column ? "read-match" : undefined}>
+                            {report.confusion[row][column]}
+                          </td>
+                        ))}
+                        <td>{report.perSignal[row].notScored}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-3 text-base text-ink">
                 Median time to detection:{" "}
-                {report.medianDetectionMs == null
-                  ? "not measured"
-                  : `${(report.medianDetectionMs / 1000).toFixed(1)} s`}
-                .
+                {report.medianDetectionMs == null ? "not measured" : `${(report.medianDetectionMs / 1000).toFixed(1)} s`}.
               </p>
-              <p className="mt-3 text-sm text-ink">{SELF_TEST_DISCLAIMER}</p>
-              {savedPath ? <p className="mt-2 text-sm text-muted">{savedPath}</p> : null}
+              {savedPath ? <p className="mt-2 break-all text-sm text-muted">{savedPath}</p> : null}
             </section>
           ) : null}
-        </div>
-        {mode === "result" ? null : (
-          <div className="min-h-0">
-            {running ? (
-              <div className="relative mx-auto aspect-[4/3] w-full max-w-[380px] lg:max-w-full overflow-hidden rounded-xl border border-line-subtle bg-raised">
-                <canvas
-                  ref={canvasRef}
-                  width={640}
-                  height={480}
-                  className="absolute inset-0 h-full w-full object-contain"
-                  aria-label="Mirrored camera preview. Not a saved photo."
-                />
-              </div>
-            ) : mode === "intro" || (mode === "idle" && !failure) ? null : (
-              <p className="rounded-xl border border-line-subtle bg-panel px-4 py-8 text-center text-sm text-muted">
-                The preview appears when the camera is on.
-              </p>
-            )}
+
+          <div className="action-row mt-4">
+            {mode === "intro" && running ? (
+              <NextButton onClick={beginFirst}>Begin</NextButton>
+            ) : null}
+            {mode === "run" ? (
+              <button type="button" className={buttonClass("primary")} onClick={togglePause}>
+                {paused ? "Resume" : "Pause"}
+              </button>
+            ) : null}
+            {mode === "repeat" ? (
+              <>
+                <button type="button" className={buttonClass("primary")} onClick={beginRepeat}>
+                  Repeat not scored
+                </button>
+                <button type="button" className={buttonClass("secondary")} onClick={() => showResults(trialsRef.current)}>
+                  Show results
+                </button>
+              </>
+            ) : null}
+            {mode === "result" ? (
+              <button type="button" className={buttonClass("primary")} onClick={() => void saveExport()}>
+                Save results
+              </button>
+            ) : null}
+            {mode === "retry" ? (
+              <button type="button" className={buttonClass("primary")} onClick={resetCalibration}>
+                Try again
+              </button>
+            ) : null}
+            {!running && !failure ? (
+              <button
+                type="button"
+                className={buttonClass(mode === "result" ? "secondary" : "primary")}
+                onClick={() => void start()}
+                disabled={busy}
+              >
+                {mode === "result" ? "Run again" : "Start"}
+              </button>
+            ) : null}
+            {running && mode !== "calibrate" && mode !== "retry" ? (
+              <button type="button" className={buttonClass("secondary")} onClick={recalibrate} disabled={busy}>
+                Recalibrate
+              </button>
+            ) : null}
           </div>
-        )}
-      </div>
-      {failure ? (
-        <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
-      ) : null}
-      {note && mode !== "retry" ? <p className="mt-2 text-sm text-accent">{note}</p> : null}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {mode === "repeat" ? (
-          <>
-            <button type="button" className={buttonClass("primary")} onClick={beginRepeat}>
-              Repeat not scored
-            </button>
-            <button type="button" className={buttonClass("secondary")} onClick={() => showResults(trialsRef.current)}>
-              Show results
-            </button>
-          </>
-        ) : null}
-        {mode === "result" ? (
-          <button type="button" className={buttonClass("primary")} onClick={() => void saveExport()}>
-            Save results
-          </button>
-        ) : null}
-        {mode === "retry" ? (
-          <button type="button" className={buttonClass("primary")} onClick={resetCalibration}>
-            Try again
-          </button>
-        ) : null}
-        {mode !== "intro" && !running && !failure ? (
-          <button
-            type="button"
-            className={buttonClass("primary")}
-            onClick={() => void start()}
-            disabled={busy}
-          >
-            Start
-          </button>
-        ) : null}
-        {mode !== "intro" && mode !== "run" ? (
-          <button
-            type="button"
-            className={buttonClass("secondary")}
-            onClick={recalibrate}
-            disabled={busy}
-          >
-            Recalibrate
-          </button>
+          {failure ? (
+            <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
+          ) : null}
+          {note && mode !== "retry" ? <p className="mt-2 text-sm font-semibold text-ink">{note}</p> : null}
+        </div>
+        {running && mode !== "result" ? (
+          <canvas
+            ref={canvasRef}
+            width={640}
+            height={480}
+            className="preview-canvas"
+            aria-label="Mirrored camera preview. Not a saved photo."
+          />
         ) : null}
       </div>
-      <p className="mt-2 text-balance text-sm text-muted lg:mt-auto">Esc stops and turns the camera off. Space pauses.</p>
+      <p className="mt-6 text-xs leading-snug text-muted">
+        {SELF_TEST_DISCLAIMER} Esc stops and turns the camera off. Space pauses.
+      </p>
     </main>
   );
 }

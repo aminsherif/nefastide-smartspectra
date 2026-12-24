@@ -116,9 +116,10 @@ test("the deck has six ASL cards and six draft EthSL cards", () => {
     ],
   );
   assert.equal(eth[0]?.meaning, "Do you want coffee?");
-  assert.equal(DRAFT_BADGE, "Draft: a signer must check this card");
+  assert.equal(DRAFT_BADGE, "Draft — awaiting signer review");
   assert.match(ASL_NOTE, /face only/);
   assert.match(ASL_NOTE, /not the hands/);
+  assert.match(ASL_NOTE, /No signer has reviewed/);
   assert.equal(roundCue(0)?.text, "3");
   assert.equal(roundCue(1000)?.text, "2");
   assert.equal(roundCue(2000)?.text, "1");

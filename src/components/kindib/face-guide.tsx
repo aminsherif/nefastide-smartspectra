@@ -10,7 +10,7 @@ const MEANS: Record<FaceSaid, string> = {
 };
 
 /** The five faces, acted out, so a screen that waits for the camera already teaches something. */
-export function FaceGuide({ title, note }: { title: string; note: string }) {
+export function FaceGuide({ title, note, lines }: { title: string; note: string; lines?: Record<FaceSaid, string> }) {
   return (
     <section>
       <h2 className="cup-quote">{title}</h2>
@@ -23,6 +23,7 @@ export function FaceGuide({ title, note }: { title: string; note: string }) {
               {FACE_NAME[face][0].toUpperCase() + FACE_NAME[face].slice(1)}
             </p>
             <p className="text-sm leading-snug text-muted">{MEANS[face]}</p>
+            {lines ? <p className="face-side-line">{lines[face]}</p> : null}
           </li>
         ))}
       </ul>

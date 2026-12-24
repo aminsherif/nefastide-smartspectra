@@ -139,18 +139,22 @@ test("EthSL maps each face state to a draft card, and ASL stays the coffee set",
   const neutral = sentenceFor("neutral", 0, null, "EthSL");
   assert.equal(neutral.text, ETHSL_NEUTRAL);
   assert.equal(neutral.amharic, "");
-  assert.equal(DRAFT_BADGE, "Draft: a signer must check this card");
+  assert.equal(DRAFT_BADGE, "Draft — awaiting signer review");
   const summary = calibrationSummary({
     medians: { neutralRaise: 0, upRaise: 1, loweredRaise: -1 },
     thresholds: { upEnter: 0.6, lowRaiseEnter: -0.6 },
   });
   assert.equal(
     summary,
-    "Calibrated to your face. Brow raise 60% of your range. Brow lowering 60% of your range.",
+    "Calibrated to your face. Your marks sit at 60% of your brow raise and 60% of your brow lowering.",
   );
   assert.equal(calibrationSummary(null), "Calibrated to your face.");
   const mirror = readFileSync(join(root, "src/components/kindib/live-mirror.tsx"), "utf8");
-  assert.match(mirror, /DRAFT_BADGE/);
+  assert.match(mirror, /language === "EthSL" \? <DraftMark/);
+  // A draft line keeps its mark in the list after a switch to ASL.
+  assert.match(mirror, /item\.draft \? <DraftMark/);
+  assert.equal(pushRecentSentence([], { text: up.text, draft: up.draft }, 0)[0]?.draft, true);
+  assert.equal(pushRecentSentence([], { text: UP_SENTENCE, draft: false }, 0)[0]?.draft, false);
   assert.match(mirror, /lang="am"/);
   assert.match(mirror, /Noto Sans Ethiopic/);
   assert.match(mirror, /Recent sentences/);

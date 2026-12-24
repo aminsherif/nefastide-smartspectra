@@ -12,8 +12,9 @@ import {
 import sampleDataUrl from "@/judge/sample-data.json?url";
 import { MAX_SAMPLE_BYTES, loadSample, profileSummary, toSavedSample } from "@/judge/sample.mjs";
 import { GRAMMAR_CONTRAST, grammarSignalForSentence, meterMarks } from "@/mirror/sentence.mjs";
-import { ASL_NOTE, DRAFT_BADGE, cardsFor } from "@/practice/cards.mjs";
+import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor } from "@/practice/cards.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
+import { DraftMark } from "./face-pair";
 import { useFocusHeading } from "./focus-heading";
 import { readThemePref, writeThemePref, type ThemeId } from "./prefs";
 import { SignalMeter, ThemePicker, Wordmark, buttonClass } from "./screen";
@@ -253,9 +254,6 @@ function GrammarContrast({ sentence }: { sentence: string }) {
           <h2 id="grammar-contrast-title" className="text-base text-ink">
             How the face changes the sentence
           </h2>
-          {language === "EthSL" ? (
-            <p className="text-xs font-semibold text-accent">{DRAFT_BADGE}</p>
-          ) : null}
         </div>
         <div
           className="flex gap-1"
@@ -305,13 +303,14 @@ function GrammarContrast({ sentence }: { sentence: string }) {
                   <span className="min-w-0 text-balance text-muted">
                     <span lang="am">{card.prompt}</span>
                     {` — ${card.meaning}`}
+                    {card.draft ? <DraftMark className="ml-2" /> : null}
                   </span>
                 </li>
               );
             })}
           </ul>
       )}
-      <p className="mt-1 text-xs leading-snug text-muted">{ASL_NOTE}</p>
+      <p className="mt-1 text-xs leading-snug text-muted">{language === "ASL" ? ASL_NOTE : FACE_ONLY_NOTE}</p>
     </section>
   );
 }

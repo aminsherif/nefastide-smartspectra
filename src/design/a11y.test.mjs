@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { FACE_FOUND, focusIsFree, trackingLiveLine } from "./a11y.mjs";
-import { contrast } from "./contrast.mjs";
+import { CONTRAST_PAIRS, contrast } from "./contrast.mjs";
 import { applyTheme, normalizeTheme, prefsWithTheme, THEME_IDS, THEMES } from "./themes.mjs";
 import { TOKENS } from "./tokens.mjs";
 
@@ -25,6 +25,12 @@ test("every theme meets the text and control contrast bars", () => {
   const styles = readFileSync(join(root, "src/styles.css"), "utf8");
   for (const id of THEME_IDS) {
     const theme = THEMES[id];
+    for (const pair of CONTRAST_PAIRS) {
+      for (const back of pair.on) {
+        const ratio = contrast(theme[pair.ink], theme[back]);
+        assert.ok(ratio >= pair.least, `${id} ${pair.ink}/${back} is ${ratio.toFixed(2)} for ${pair.use}`);
+      }
+    }
     assert.ok(contrast(theme.ink, theme.paper) >= 4.5, `${id} ink/paper`);
     assert.ok(contrast(theme.muted, theme.paper) >= 4.5, `${id} muted/paper`);
     assert.ok(contrast(theme.ink, theme.panel) >= 4.5, `${id} ink/panel`);
@@ -49,6 +55,26 @@ test("every theme meets the text and control contrast bars", () => {
   assert.equal(fake.documentElement.dataset.theme, "contrast");
   assert.equal(fake.documentElement.style.colorScheme, "dark");
   assert.equal(applyTheme("missing", undefined), "paper");
+});
+
+test("every text color a screen uses has a 4.5:1 rule on every surface", () => {
+  const surfaces = ["paper", "panel", "raised"];
+  /** @type {Set<string>} */
+  const used = new Set();
+  for (const folder of ["src/components/kindib", "src/lib"]) {
+    for (const name of readdirSync(join(root, folder))) {
+      const source = readFileSync(join(root, folder, name), "utf8");
+      for (const match of source.matchAll(/\btext-(ink|muted|accent-ink|accent|line-subtle|line|track|ok|warn|danger|paper|panel|raised)\b/g)) used.add(match[1]);
+    }
+  }
+  assert.ok(used.has("ink") && used.has("muted"));
+  for (const color of used) {
+    const ink = color.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+    const covered = CONTRAST_PAIRS.filter((pair) => pair.ink === ink && pair.least >= 4.5).flatMap((pair) => pair.on);
+    for (const back of ink === "accentInk" ? ["accent"] : surfaces) {
+      assert.ok(covered.some((on) => on === back), `text-${color} on ${back} has no 4.5:1 rule`);
+    }
+  }
 });
 
 test("a theme write keeps consent and camera choice", () => {

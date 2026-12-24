@@ -590,7 +590,7 @@ test("grammar rows map each coffee sentence to one face signal", () => {
   assert.equal(grammarSignalForSentence("Looking for your face"), "");
   const screen = readFileSync(join(root, "src/components/kindib/judge-screen.tsx"), "utf8");
   assert.match(screen, /How the face changes the sentence/);
-  assert.match(screen, /DRAFT_BADGE/);
+  assert.match(screen, /card\.draft \? <DraftMark/);
   assert.match(screen, /lang="am"/);
   assert.match(screen, /Keyboard shortcuts/);
   assert.match(screen, /Comma or period changes speed/);

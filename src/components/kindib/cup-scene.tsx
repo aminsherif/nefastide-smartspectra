@@ -405,7 +405,7 @@ export function CupScene({
 /** The guest alone, showing one face. */
 export function FacePortrait({ face, className = "" }: { face: FaceSaid; className?: string }) {
   return (
-    <svg viewBox="385 14 230 256" role="img" aria-label={`Drawing of a ${FACE_NAME[face]}.`} className={`cup-colors face-portrait ${className}`}>
+    <svg viewBox="385 14 230 256" role="img" aria-label={`Drawing of a face: ${FACE_NAME[face]}.`} className={`cup-colors face-portrait ${className}`}>
       <rect x="385" y="14" width="230" height="256" fill="var(--s-wall)" />
       <Basket />
       <Guest mood="waiting" shows={face} />

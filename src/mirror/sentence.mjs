@@ -192,7 +192,7 @@ export function calibrationSummary(profile) {
   const raise = rangeFraction(medians?.neutralRaise, medians?.upRaise, thresholds?.upEnter);
   const lowered = rangeFraction(medians?.neutralRaise, medians?.loweredRaise, thresholds?.lowRaiseEnter);
   if (raise == null || lowered == null) return base;
-  return `${base} Brow raise ${Math.round(raise * 100)}% of your range. Brow lowering ${Math.round(lowered * 100)}% of your range.`;
+  return `${base} Your marks sit at ${Math.round(raise * 100)}% of your brow raise and ${Math.round(lowered * 100)}% of your brow lowering.`;
 }
 
 /**

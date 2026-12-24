@@ -10,6 +10,7 @@
  *   gloss: string,
  *   label: string,
  *   atMs: number,
+ *   draft: boolean,
  * }} RecentSentence
  */
 
@@ -27,7 +28,7 @@ function clockLabel(ms) {
 /**
  * Newest first. A repeat of the current sentence is ignored. At most five.
  * @param {readonly RecentSentence[] | null | undefined} history
- * @param {{ text?: unknown, amharic?: unknown, gloss?: unknown } | null | undefined} entry
+ * @param {{ text?: unknown, amharic?: unknown, gloss?: unknown, draft?: unknown } | null | undefined} entry
  * @param {unknown} atMs
  * @returns {RecentSentence[]}
  */
@@ -44,6 +45,7 @@ export function pushRecentSentence(history, entry, atMs) {
       gloss: entry && typeof entry.gloss === "string" ? entry.gloss : "",
       label: clockLabel(at),
       atMs: at,
+      draft: entry?.draft === true,
     },
     ...list,
   ].slice(0, 5);

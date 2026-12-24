@@ -5,10 +5,10 @@ import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { readCanvasColors } from "@/design/themes.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
-import { whyForSentence } from "@/judge/play.mjs";
-import { LOOKING_TEXT, announceLine, calibrationCue, calibrationSummary, meterMarks, mirrorAfterCalibration, sentenceFor, poseForPrompt } from "@/mirror/sentence.mjs";
+import { ETHSL_NEUTRAL, GRAMMAR_CONTRAST, LOOKING_TEXT, announceLine, calibrationCue, calibrationSummary, grammarSignalForSentence, meterMarks, mirrorAfterCalibration, sentenceFor, poseForPrompt } from "@/mirror/sentence.mjs";
 import { pushRecentSentence } from "@/mirror/history.mjs";
-import { DRAFT_BADGE } from "@/practice/cards.mjs";
+import { cardsFor } from "@/practice/cards.mjs";
+import { coffeePair, facePair } from "@/practice/pairs.mjs";
 import { cueFromValidation, cueLabel } from "@/quality-cues.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import { landmarksUsable } from "@/tracking/guard.mjs";
@@ -17,6 +17,8 @@ import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
 import { FacePortrait } from "./cup-scene";
 import { FaceGuide } from "./face-guide";
+import { DraftMark, FacePair } from "./face-pair";
+import type { FaceSaid } from "@/cups/story.mjs";
 import { useFocusHeading } from "./focus-heading";
 import { SignalMeter, Wordmark, buttonClass } from "./screen";
 import { fitCanvas } from "./fit-canvas";
@@ -26,6 +28,9 @@ const MARKS = meterMarks();
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
 const ETHIOPIC_FONT =
   '"Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", "Kefa", sans-serif';
+/** The mirror's own five lines, one for each face. */
+const LINES = Object.fromEntries(GRAMMAR_CONTRAST.map((row) => [row.signal, row.sentence])) as Record<FaceSaid, string>;
+
 const RECORD_LIMIT_MS = 120_000;
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 
@@ -34,7 +39,7 @@ type Mode = "idle" | "calibrate" | "live" | "retry";
 type Linger = { sentence: string; untilMs: number };
 type Meters = { up: number; lowered: number; shake: number; nod: number };
 type Deck = "ASL" | "EthSL";
-type RecentLine = { text: string; amharic: string; gloss: string; label: string; atMs: number };
+type RecentLine = { text: string; amharic: string; gloss: string; label: string; atMs: number; draft: boolean };
 
 type VideoFrame = {
   tMs: number;
@@ -308,7 +313,7 @@ export function LiveMirrorScreen({
       const origin = liveStartRef.current ?? frame.tMs;
       const nextRecent = pushRecentSentence(
         recentRef.current,
-        { text: spoken.text, amharic: spoken.amharic, gloss: spoken.gloss },
+        { text: spoken.text, amharic: spoken.amharic, gloss: spoken.gloss, draft: spoken.draft },
         frame.tMs - origin,
       );
       if (nextRecent !== recentRef.current) {
@@ -525,6 +530,10 @@ export function LiveMirrorScreen({
   function chooseLanguage(next: Deck) {
     languageRef.current = next;
     heldRef.current = null;
+    // The old line belongs to the other language. The next frame brings the new one.
+    setSentence("");
+    setAmharic("");
+    setGloss("");
     setLanguage(next);
   }
 
@@ -594,112 +603,171 @@ export function LiveMirrorScreen({
       : mode === "retry"
         ? LOOKING_TEXT
         : prompt;
-  const why = mode === "live" && language === "ASL" && sentence ? whyForSentence(sentence) : "";
   const secondsLeft = Math.max(0, Math.ceil(leftMs / 1000));
   const showAmharic = mode === "live" && !blockText && Boolean(amharic);
+  const seen = blockText || mode !== "live" ? "" : grammarSignalForSentence(sentence);
+  // With a neutral face, the other side keeps the last face that changed the line.
+  const lastFace = recent.map((item) => grammarSignalForSentence(item.text)).find((name) => name && name !== "neutral");
+  const pairFace = (seen && seen !== "neutral" ? seen : (lastFace ?? "up")) as FaceSaid;
+  const draftCard = language === "EthSL" && amharic ? cardsFor("EthSL").find((item) => item.prompt === amharic) : undefined;
+  const calibrating = mode === "calibrate" && running;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[1280px] flex-col overflow-y-auto px-4 py-2 lg:h-dvh lg:max-h-[100dvh] lg:overflow-hidden">
-      <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-line-subtle pb-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+    <main className="cup-page">
+      <header className="cup-bar">
+        <div className="flex min-w-0 items-center gap-3">
           <Wordmark />
-          <h1 ref={headingRef} tabIndex={-1} className="text-xl text-ink">
+          <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
             Live mirror
           </h1>
-          <div className="flex gap-1" role="group" aria-label="Sentence language">
-            {(["ASL", "EthSL"] as const).map((name) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={language === name}
-                className={language === name ? buttonClass("primary") : buttonClass("secondary")}
-                onClick={() => chooseLanguage(name)}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-          {language === "EthSL" ? <p className="text-xs font-semibold text-accent">{DRAFT_BADGE}</p> : null}
         </div>
         <div className="action-row">
-          {failure ? null : running ? (
+          {running ? (
             <p
               role="status"
-              className="inline-flex items-center gap-2 rounded-lg border border-accent bg-raised px-4 py-2 text-sm font-medium text-ink"
+              className="inline-flex items-center gap-2 border-b-2 border-accent bg-raised px-3 py-2 text-sm font-semibold text-ink"
             >
               <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
               Camera on
             </p>
-          ) : (
-            <button type="button" className={buttonClass("primary")} onClick={() => void start()} disabled={busy}>
-              Start
-            </button>
-          )}
-          <button
-            type="button"
-            className={buttonClass("secondary")}
-            onClick={recalibrate}
-            disabled={busy}
-          >
-            Recalibrate
-          </button>
-          <button
-            type="button"
-            className={buttonClass("secondary")}
-            onClick={() => {
-              if (recordingRef.current) void stopAndSave();
-              else startRecording();
-            }}
-            disabled={busy || (!recording && !(running && mode === "live"))}
-          >
-            {recording ? "Stop & save sample" : "Record sample"}
-          </button>
-          {mode === "retry" ? (
-            <button type="button" className={buttonClass("primary")} onClick={recalibrate}>
-              Try again
-            </button>
           ) : null}
           <button type="button" className={buttonClass("secondary")} onClick={() => void leave()}>
             Home
           </button>
         </div>
       </header>
-      <p className="mt-1 text-sm leading-snug text-muted lg:mt-2">
-        The face changes the sentence. This does not judge hands, emotion, or health.
+      <p className="sr-only" aria-live="polite">
+        {announced}
+      </p>
+      <p className="sr-only" aria-live="polite">
+        {calibrating ? prompt : ""}
       </p>
       {!running && !failure ? (
-        <div className="mt-4">
-          <FaceGuide title="One line, five faces" note="Press Start, copy a face, and watch the sentence change." />
+        <div className="mt-2.5">
+          <FaceGuide title="One idea, five faces" note="Press Start, copy a face, and watch the sentence change." lines={LINES} />
         </div>
       ) : null}
-      <div className={running || failure ? "mt-2 grid grid-cols-1 items-start gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)] lg:overflow-hidden" : "hidden"}>
-        <div className="rounded-xl border border-line-subtle bg-panel p-4 lg:min-h-0 lg:overflow-y-auto">
-          {showAmharic ? (
-            <p className="text-balance font-serif text-3xl font-bold leading-tight text-ink lg:text-[2.25rem]">
-              <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
-                {amharic}
-              </span>
-              {gloss ? <span>{` ${gloss}`}</span> : null}
-            </p>
-          ) : (
-            <p className="text-balance font-serif text-3xl font-bold leading-tight text-ink lg:text-[2.25rem]">{headline}</p>
-          )}
-          {why ? <p className="mt-1 text-sm text-muted">{why}</p> : null}
-          {mode === "calibrate" && running ? (
-            <div className="mt-3 flex items-center gap-4">
-              <FacePortrait face={poseForPrompt(headline)} className="face-portrait-small" />
-              <p className="text-lg text-accent">Copy your guest. {secondsLeft} seconds left</p>
+      <div className={running || failure ? "practice-grid" : "hidden"}>
+        <div className="min-w-0">
+          {running ? (
+            <div className="flex" role="group" aria-label="Sentence language">
+              {(["ASL", "EthSL"] as const).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={language === name}
+                  className="deck-choice"
+                  onClick={() => chooseLanguage(name)}
+                >
+                  {name}
+                  <span className="sr-only">{name === "EthSL" ? ", Ethiopian Sign Language" : ", American Sign Language"}</span>
+                </button>
+              ))}
             </div>
           ) : null}
-          {mode === "retry" ? <p className="mt-2 text-lg text-accent">{note}</p> : null}
-          {mode === "live" && !reused && calLine ? <p className="mt-2 text-sm text-muted">{calLine}</p> : null}
-          {mode === "live" && reused ? <p className="mt-2 text-sm text-muted">{REUSED_NOTE}</p> : null}
+          {running && !calibrating ? (
+            <>
+              <p className="round-prompt mt-4">
+                {showAmharic ? (
+                  <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
+                    {amharic}
+                  </span>
+                ) : (
+                  headline
+                )}
+              </p>
+              {showAmharic && gloss ? <p className="mt-1 text-lg text-ink">{gloss}</p> : null}
+              {language === "EthSL" ? <DraftMark /> : null}
+            </>
+          ) : null}
+          {calibrating ? (
+            <div className="mt-4 flex items-center gap-4">
+              <FacePortrait face={poseForPrompt(prompt)} className="face-portrait-small" />
+              <div>
+                <p className="cup-quote">{blockText || prompt}</p>
+                <p className="mt-2 text-lg font-semibold text-ink">{secondsLeft} seconds left</p>
+              </div>
+            </div>
+          ) : null}
+          {mode === "retry" && running ? <p className="mt-2 text-lg font-semibold text-ink">{note}</p> : null}
+          {mode === "live" && running && language === "ASL" ? (
+            <FacePair pair={coffeePair(pairFace)} mark={seen ? (seen as FaceSaid) : null} markText="Your face now" />
+          ) : null}
+          {mode === "live" && running && language === "EthSL" && !blockText ? (
+            <FacePair
+              pair={
+                draftCard
+                  ? { ...facePair(draftCard), sides: [{ face: draftCard.signal, line: "", meaning: "" }] }
+                  : { sides: [{ face: "neutral", line: "", meaning: "" }], sameSigns: false, change: "" }
+              }
+              mark={sentence && !blockText ? (draftCard?.signal ?? (sentence === ETHSL_NEUTRAL ? "neutral" : null)) : null}
+              markText="Your face now"
+            />
+          ) : null}
+          {mode === "live" && meters && running ? (
+            <div className="meter-grid">
+              <SignalMeter label="Brows up" value={meters.up} mark={MARKS.up} />
+              <SignalMeter label="Brows lowered" value={meters.lowered} mark={MARKS.lowered} />
+              <SignalMeter label="Head shake" value={meters.shake} mark={MARKS.shake} />
+              <SignalMeter label="Nod" value={meters.nod} mark={MARKS.nod} />
+              <p className="text-xs text-muted">The diamond is your mark.</p>
+            </div>
+          ) : null}
+          {failure ? (
+            <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
+          ) : null}
+        </div>
+        <div className={failure ? "hidden" : "min-w-0"}>
+          <div className="relative">
+            <video
+              ref={videoRef}
+              className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
+              muted
+              playsInline
+              autoPlay
+              aria-hidden="true"
+            />
+            <canvas
+              ref={canvasRef}
+              width={640}
+              height={480}
+              className="preview-canvas"
+              aria-label={
+                showDots
+                  ? showNumbers
+                    ? "Mirrored camera preview with face dots and landmark numbers. Not a saved photo."
+                    : "Mirrored camera preview with face dots. Not a saved photo."
+                  : "Mirrored camera preview. Not a saved photo."
+              }
+            />
+          </div>
+          <div className="mt-2 flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1">
+            <button type="button" className="text-link" onClick={() => setShowDots((value) => !value)}>
+              {showDots ? "Hide dots" : "Show dots"}
+            </button>
+            {showDots ? (
+              <button type="button" className="text-link" onClick={() => setShowNumbers((value) => !value)}>
+                {showNumbers ? "Hide numbers" : "Show numbers"}
+              </button>
+            ) : null}
+            <button type="button" className="text-link" onClick={() => setHintOn((value) => !value)}>
+              {hintOn ? "Turn the voice hint off" : "Turn the voice hint on"}
+            </button>
+          </div>
+          {(mode === "calibrate" || mode === "live") && cue ? (
+            <p className="text-sm font-semibold text-ink" role="status">
+              {cue}
+            </p>
+          ) : null}
+          {talking && hintOn ? (
+            <p className="mt-1 text-sm font-semibold text-ink">Voice off: try it with your face only.</p>
+          ) : null}
           {recent.length > 0 ? (
-            <section className="mt-2" aria-label="Recent sentences">
-              <h2 className="text-sm font-semibold text-ink">Recent sentences</h2>
-              <ul className="mt-1 grid gap-0.5 text-sm leading-5 text-muted">
+            <section className="mt-3" aria-label="Recent sentences">
+              <h2 className="text-base text-ink">Recent sentences</h2>
+              <ul className="mt-1 grid gap-1 text-sm leading-snug text-muted">
                 {recent.map((item) => (
-                  <li key={`${item.atMs}-${item.text}`} className="truncate">
+                  <li key={`${item.atMs}-${item.text}`}>
                     <span>{item.label}</span>{" "}
                     {item.amharic ? (
                       <>
@@ -711,97 +779,54 @@ export function LiveMirrorScreen({
                     ) : (
                       item.text
                     )}
+                    {item.draft ? <DraftMark className="ml-2" /> : null}
                   </li>
                 ))}
               </ul>
             </section>
           ) : null}
-          <p className="sr-only" aria-live="polite">
-            {announced}
-          </p>
-          {mode === "live" && meters ? (
-            <div className="mt-3 grid gap-2">
-              <SignalMeter label="Brows up" value={meters.up} mark={MARKS.up} />
-              <SignalMeter label="Brows lowered" value={meters.lowered} mark={MARKS.lowered} />
-              <SignalMeter label="Head shake" value={meters.shake} mark={MARKS.shake} />
-              <SignalMeter label="Nod" value={meters.nod} mark={MARKS.nod} />
-              <p className="text-xs text-muted">The diamond is your mark.</p>
-            </div>
-          ) : null}
-          {talking && hintOn ? (
-            <p className="mt-2 text-sm text-accent">Voice off: try it with your face only.</p>
-          ) : null}
-          <button
-            type="button"
-            className="mt-2 inline-flex min-h-6 items-center text-sm text-muted underline"
-            onClick={() => setHintOn((value) => !value)}
-          >
-            {hintOn ? "Turn the voice hint off" : "Turn the voice hint on"}
-          </button>
-        </div>
-        <div className="min-h-0 min-w-0">
-          <div
-            className={`relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line-subtle bg-raised ${failure ? "lg:max-h-60" : ""}`}
-          >
-              <video
-                ref={videoRef}
-                className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
-                muted
-                playsInline
-                autoPlay
-                aria-hidden="true"
-              />
-              <canvas
-                ref={canvasRef}
-                width={640}
-                height={480}
-                className="absolute inset-0 h-full w-full object-contain"
-                aria-label={
-                  showDots
-                    ? showNumbers
-                      ? "Mirrored camera preview with face dots and landmark numbers. Not a saved photo."
-                      : "Mirrored camera preview with face dots. Not a saved photo."
-                    : "Mirrored camera preview. Not a saved photo."
-                }
-              />
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <button type="button" className={buttonClass("secondary")} onClick={() => setShowDots((value) => !value)}>
-                {showDots ? "Hide dots" : "Show dots"}
-              </button>
-              <button
-                type="button"
-                className={buttonClass("secondary")}
-                onClick={() => setShowNumbers((value) => !value)}
-                disabled={!showDots}
-                aria-label={
-                  showDots
-                    ? showNumbers
-                      ? "Hide numbers"
-                      : "Show numbers"
-                    : "Show numbers. Turn the dots on first."
-                }
-              >
-                {showNumbers && showDots ? "Hide numbers" : "Show numbers"}
-              </button>
-              {(mode === "calibrate" || mode === "live") && cue ? (
-                <p className="rounded-md border border-line-subtle bg-raised px-2 py-1 text-sm text-accent" role="status">
-                  {cue}
-                </p>
-              ) : null}
-            </div>
         </div>
       </div>
-      {failure ? (
-        <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
-      ) : null}
+      <div className="action-row mt-4">
+        {!running && !failure ? (
+          <button type="button" className={buttonClass("primary")} onClick={() => void start()} disabled={busy}>
+            Start
+          </button>
+        ) : null}
+        {mode === "retry" && running ? (
+          <button type="button" className={buttonClass("primary")} onClick={recalibrate}>
+            Try again
+          </button>
+        ) : null}
+        {running && mode === "live" ? (
+          <>
+            <button
+              type="button"
+              className={buttonClass("secondary")}
+              onClick={() => {
+                if (recordingRef.current) void stopAndSave();
+                else startRecording();
+              }}
+              disabled={busy}
+            >
+              {recording ? "Stop & save sample" : "Record sample"}
+            </button>
+            <button type="button" className={buttonClass("secondary")} onClick={recalibrate} disabled={busy}>
+              Recalibrate
+            </button>
+          </>
+        ) : null}
+      </div>
       {recording ? (
-        <p className="mt-1 text-xs text-muted">
-          Recording points only ({Math.floor(recordMs / 1000)} s). No video.
-        </p>
+        <p className="mt-2 text-sm text-ink">Recording points only ({Math.floor(recordMs / 1000)} s). No video.</p>
       ) : null}
-      {note && mode === "live" ? <p className="mt-1 text-xs text-muted">{note}</p> : null}
-      <p className="mt-1 text-xs text-muted">Esc goes home and turns the camera off.</p>
+      {note && (mode === "live" || !running) ? <p className="mt-2 break-all text-sm font-semibold text-ink">{note}</p> : null}
+      {mode === "live" && running && (reused || calLine) ? (
+        <p className="mt-2 text-sm text-muted">{reused ? REUSED_NOTE : calLine}</p>
+      ) : null}
+      <p className="mt-6 text-xs leading-snug text-muted">
+        The face changes the sentence. This does not judge hands, emotion, or health. Esc goes home and turns the camera off.
+      </p>
     </main>
   );
 }

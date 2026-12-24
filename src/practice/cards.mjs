@@ -14,13 +14,12 @@
  * }} PracticeCard
  */
 
-export const ASL_NOTE =
-  "Kindib checks the face only, not the hands. A teacher or signer is the real reference.";
+export const FACE_ONLY_NOTE = "Kindib checks the face only, not the hands.";
 
-export const DRAFT_BADGE = "Draft: a signer must check this card";
+export const ASL_NOTE = `${FACE_ONLY_NOTE} No signer has reviewed these cards yet, so trust a teacher or signer first.`;
 
-export const ETHSL_DISCLAIMER =
-  "Ethiopian Sign Language cards are drafts. A signer must check each one.";
+/** The one label for every Ethiopian Sign Language card, wherever it is shown. */
+export const DRAFT_BADGE = "Draft — awaiting signer review";
 
 /**
  * Short grammar label for a practice target. Not a grade.
