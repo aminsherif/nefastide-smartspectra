@@ -326,6 +326,28 @@ export function sameSigns(story) {
   return { line: cup.line, rows: [before, last].map((face) => ({ face, heard: cup.reactions[face].heard })) };
 }
 
+/**
+ * What to show beside a served cup. Two faces the guest saw, or, when the first
+ * face was right, what the same line says without it. `untried` marks that one.
+ * @param {Story} story
+ * @returns {{ line: string, rows: { face: FaceSaid, heard: string, untried?: boolean }[] } | null}
+ */
+export function twoMeanings(story) {
+  const pair = sameSigns(story);
+  if (pair || story.over) return pair;
+  const cup = currentCup(story);
+  if (story.said[story.index].at(-1) !== cup.wants) return null;
+  /** @type {FaceSaid} */
+  const other = cup.reads === "head" ? "nod" : "neutral";
+  return {
+    line: cup.line,
+    rows: [
+      { face: other, heard: cup.reactions[other].heard, untried: true },
+      { face: cup.wants, heard: cup.reactions[cup.wants].heard },
+    ],
+  };
+}
+
 /** @param {Story} story */
 export function endingLine(story) {
   const cups = story.served.filter(Boolean).length;

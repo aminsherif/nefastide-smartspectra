@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { PANEL_COLUMNS, SAMPLE_CLOTH, clothSource, pickedPanel, type Panel } from "@/cups/weave.mjs";
+import { PANEL_COLUMNS, SAMPLE_CLOTH, clothSource, pickedMeters, pickedPanel, type Panel } from "@/cups/weave.mjs";
 import { CeremonyRecord } from "./cloth";
 import { FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
 import { CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
 import { SoundCaption, SoundSwitch } from "./sound-switch";
+import { TableMeter } from "./table-meter";
 import { useTableSound } from "./use-table-sound";
 import { Wordmark, buttonClass } from "./screen";
 
@@ -26,6 +27,8 @@ export function ThreeCupsPreview({
   /** A finished cloth lies on the table until the first face starts a new one. */
   const [example, setExample] = useState(true);
   const { play, caption, soundOn, toggle } = useTableSound();
+  /** How far the last picked face has been woven, for the table edge. */
+  const [woven, setWoven] = useState(0);
   const weaveRef = useRef(0);
   const cup = currentCup(story);
   const reaction = said ? cup.reactions[said] : null;
@@ -56,12 +59,15 @@ export function ThreeCupsPreview({
     window.clearInterval(weaveRef.current);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       put(panel);
+      setWoven(PANEL_COLUMNS);
       return;
     }
     let shown = 0;
+    setWoven(0);
     weaveRef.current = window.setInterval(() => {
       shown += 2;
       put(panel.slice(0, shown));
+      setWoven(shown);
       if (shown >= PANEL_COLUMNS) window.clearInterval(weaveRef.current);
     }, 33);
   }
@@ -104,7 +110,7 @@ export function ThreeCupsPreview({
   return (
     <main className="cup-page">
       <header className="cup-bar">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
           <Wordmark />
           <h1 ref={headingRef} tabIndex={-1} className="text-xl text-ink sm:text-2xl">
             Three Cups
@@ -129,6 +135,7 @@ export function ThreeCupsPreview({
         </div>
         <SoundCaption text={caption} />
       </section>
+      {story.over ? null : <TableMeter cup={cup} meters={pickedMeters(said ?? "neutral", woven)} seen simulated />}
       {story.over ? (
         <div>
           <CeremonyRecord story={story} panels={cloth} picked />
@@ -146,9 +153,9 @@ export function ThreeCupsPreview({
           </button>
         </div>
       ) : (
-        <div className="mt-4">
+        <div className="mt-3 sm:mt-4">
           <p id="cup-why" className="text-lg font-semibold leading-snug text-ink">
-            {reaction ? reaction.why : `You sign ${cup.line}. What does your face do?`}
+            {reaction ? reaction.why : "Which face do you make?"}
           </p>
           <div className="face-row">
             <div className="face-choices" role="group" aria-label="Pick a face">
@@ -179,7 +186,9 @@ export function ThreeCupsPreview({
         </div>
       )}
       <CupNote>
-        <strong className="font-semibold text-ink">No camera here: you pick the face, or press 1 to 5.</strong>
+        <strong className="mb-1 block text-sm font-semibold text-ink">
+          No camera here: you pick the face, or press 1 to 5. In the desktop app, Presage SmartSpectra reads your webcam and your own brows and head move the table edge.
+        </strong>
       </CupNote>
     </main>
   );

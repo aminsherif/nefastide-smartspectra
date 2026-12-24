@@ -75,7 +75,7 @@ afterEach(() => {
 });
 
 test("turning sound off stops the pour and the queued clink at once", () => {
-  const sound = createTableSound();
+  const sound = createTableSound(true);
   sound.pour();
   assert.equal(playing(), 3);
   sound.setOn(false);
@@ -83,7 +83,7 @@ test("turning sound off stops the pour and the queued clink at once", () => {
 });
 
 test("nothing plays while off, and nothing old comes back when it is on again", () => {
-  const sound = createTableSound();
+  const sound = createTableSound(true);
   sound.wrong();
   sound.setOn(false);
   sound.pour();
@@ -94,15 +94,19 @@ test("nothing plays while off, and nothing old comes back when it is on again", 
   assert.equal(playing(), 2);
 });
 
-test("a table that starts muted opens no audio", () => {
-  const sound = createTableSound(false);
+test("a table starts muted and opens no audio until it is asked to", () => {
+  const sound = createTableSound();
   sound.pour();
   sound.wrong();
   assert.equal(contexts, 0);
+  sound.setOn(true);
+  sound.pour();
+  assert.equal(contexts, 1);
+  assert.equal(playing(), 3);
 });
 
 test("a new sound replaces the last one, and closing stops everything", () => {
-  const sound = createTableSound();
+  const sound = createTableSound(true);
   sound.pour();
   sound.wrong();
   assert.equal(playing(), 2);
@@ -118,7 +122,7 @@ test("a computer with no sound device does not stop the story", () => {
       }
     }
   );
-  const sound = createTableSound();
+  const sound = createTableSound(true);
   assert.doesNotThrow(() => {
     sound.pour();
     sound.wrong();
@@ -128,7 +132,7 @@ test("a computer with no sound device does not stop the story", () => {
 });
 
 test("every sound has a caption at the moment it is heard, and the caption clears", () => {
-  const sound = createTableSound();
+  const sound = createTableSound(true);
   for (const name of /** @type {("pour" | "wrong")[]} */ (["pour", "wrong"])) {
     sources = [];
     sound[name]();

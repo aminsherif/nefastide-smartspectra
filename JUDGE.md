@@ -10,8 +10,8 @@ It reads the face only. No real camera result, accuracy number, or signer review
 
 1. Open [Three Cups](https://aminsherif.github.io/nefastide-smartspectra/replay.html#three-cups). It says **SIMULATED**, because you pick the face with a button.
 2. The line is YOU WANT COFFEE. Pick **Neutral face**. The guest says "Oh, do I?" and the cup stays empty.
-3. Pick **Raised brows**. The signs are the same, but now they ask, so the coffee is poured. Both meanings are shown side by side.
-4. Turn the sound off. The captions on the wall, such as [coffee pours], stay.
+3. Pick **Raised brows**. The signs are the same, but now they ask, so the coffee is poured. Both meanings are shown side by side. The front edge of the table passes its mark. Here that is simulated. In the desktop app, SmartSpectra moves it from your own face.
+4. The sound starts off, and the captions on the wall, such as [coffee pours], tell the same story. Press **Sound off** to turn it on. The captions stay.
 5. Play the other two cups. On the third, try **Nod** first and the guest gets up to leave. Keys 1 to 5 pick a face, and Enter goes on.
 6. At the end, each cup stands under the part of the cloth it wove. A saved cloth says **Simulated**.
 7. Open [the replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay) and press Play. It says **SIMULATED SAMPLE**. The face points come from a script and run through the same signal rules as the camera.
@@ -31,7 +31,7 @@ It reads the face only. No real camera result, accuracy number, or signer review
 
 **Best Overall Human-Sensing App.** Kindib asks the SmartSpectra SDK for face landmarks and a talking flag, and nothing else. A 10 second calibration learns your own brow range. Brow and head movement then decides what the guest understood, how far the pot lifts, and what is woven.
 
-**Best Accessibility or Wellbeing Use.** It is a practice mirror for people learning American Sign Language, about a part of the grammar that is on the face. Every sound has a caption, whether the sound is on or off. Each movement has its own stitch shape, so the cloth does not depend on color. A lost face gets "Your guest could not see your face" and another try, not a wrong answer.
+**Best Accessibility or Wellbeing Use.** It is a practice mirror for people learning American Sign Language, about a part of the grammar that is on the face. The sound starts off, and every sound has a caption either way. Each movement has its own stitch shape, so the cloth does not depend on color. A lost face gets "Your guest could not see your face" and another try, not a wrong answer.
 
 ## Limits
 
@@ -79,7 +79,7 @@ npm.cmd start
 - [ ] **"Guest sees" line.** While you sign, the line under your picture should name the face you are making.
 - [ ] **Tibeb pattern.** The woven trim on the table, shawl, and cups should be even stepped diamonds, not smeared or flickering. Check at the size you will record.
 - [ ] **Third-cup pour.** On Baraka, the pot should lift as you shake your head, and the coffee should land in the third cup, not beside it.
-- [ ] **Sound captions.** [coffee pours] and [cup clinks] should show with the sound on and with it off.
+- [ ] **Sound captions.** [coffee pours] and [cup clinks] should show with the sound on and with it off. The button should say **Sound off** the first time. If an older build was used on this laptop, the old "on" choice is still saved, so press it once.
 - [ ] **Save the cloth.** The picture should say **Live**, and the file should be `kindib-cloth-live.png`.
 - [ ] **Save run report.** Open the JSON. It should say `"source": "camera"` and `"label": "Live"`, and match the faces you made.
 - [ ] **Privacy.** Do not open Settings or `.env` while recording. "Saved:" shows the full folder path, so save somewhere without your name in it.

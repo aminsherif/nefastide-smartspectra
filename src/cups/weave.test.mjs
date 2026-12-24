@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { meterMarks } from "../mirror/sentence.mjs";
 import { FACES } from "./story.mjs";
 import {
   CLOTH_ROWS,
@@ -10,6 +11,7 @@ import {
   clothCells,
   clothFaces,
   clothSource,
+  pickedMeters,
   clothSummary,
   describeCloth,
   markPath,
@@ -116,4 +118,14 @@ test("a saved cloth says whether a camera made it", () => {
   assert.equal(live.label, "Live");
   assert.equal(/live|webcam/i.test(Object.values(picked).join(" ")), false);
   assert.equal(/simulated/i.test(Object.values(live).join(" ")), false);
+});
+
+test("the simulated table edge passes only the mark of the picked face", () => {
+  const marks = meterMarks();
+  const names = /** @type {const} */ (["up", "lowered", "shake", "nod"]);
+  for (const face of FACES) {
+    assert.ok(names.every((name) => pickedMeters(face, 0)[name] === 0));
+    const done = pickedMeters(face, PANEL_COLUMNS);
+    for (const name of names) assert.equal(done[name] >= marks[name], name === face, `${face} ${name}`);
+  }
 });

@@ -129,7 +129,7 @@ export function HomeScreen({
           <button type="button" className="home-link" onClick={onJudge}>
             Judge mode (no camera) <Kbd>J</Kbd>
           </button>
-          <span className="sm:ml-auto">For learning American Sign Language. Reads your face, never your hands. No video is saved.</span>
+          <span className="sm:ml-auto">For learning American Sign Language. Presage SmartSpectra reads your face, never your hands. No video is saved.</span>
         </p>
       </nav>
     </main>

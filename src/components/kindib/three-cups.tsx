@@ -5,7 +5,7 @@ import { RUN_REPORT_FORMAT, createFrameMeter, type ErrorLog, type LineLog } from
 import { clothSource, weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
-import { calibrationCue, meterMarks, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
+import { calibrationCue, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
 import { SIGN_MS, roundCue } from "@/practice/round.mjs";
 import { describeCameraFailure } from "@/tracking/failures.mjs";
 import { freshCardScore, landmarksUsable, roundElapsed, startRoundClock } from "@/tracking/guard.mjs";
@@ -27,7 +27,6 @@ type Mode = "idle" | "calibrate" | "retry" | "ready" | "count" | "sign" | "reply
 type Meters = { up: number; lowered: number; shake: number; nod: number };
 type LineEvent = { name: string; phase: string; startMs: number; endMs: number | null };
 
-const MARKS = meterMarks();
 const NO_METERS: Meters = { up: 0, lowered: 0, shake: 0, nod: 0 };
 const NO_CLOTH: Panel[] = [[], [], []];
 /** With no usable face for this long, the rail on the table rests. */
@@ -564,13 +563,16 @@ export function ThreeCupsScreen({
     <main className="cup-page relative">
       <video ref={videoRef} className="pointer-events-none absolute h-px w-px opacity-0" muted playsInline autoPlay aria-hidden="true" />
       <header className="cup-bar">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
           <Wordmark />
           <h1 ref={headingRef} tabIndex={-1} className="text-xl text-ink sm:text-2xl">
             Three Cups
           </h1>
           {running || mode === "over" ? (
-            <p className="whitespace-nowrap text-xs font-semibold uppercase text-accent">{clothSource(false).label}</p>
+            <p className="whitespace-nowrap text-xs font-semibold uppercase text-accent">
+              {clothSource(false).label}
+              <span className="max-sm:hidden"> · SmartSpectra</span>
+            </p>
           ) : null}
         </div>
         <div className="action-row">
@@ -593,7 +595,7 @@ export function ThreeCupsScreen({
             <>
               <p className="cup-quote">Host a coffee ceremony in sign language.</p>
               <p className="mt-2 text-sm leading-snug text-muted">
-                Sign one short line for each cup. Your guest answers your face.
+                Sign one short line for each cup. SmartSpectra reads your brows and head from the webcam, and your guest answers.
               </p>
             </>
           ) : null}
@@ -647,11 +649,7 @@ export function ThreeCupsScreen({
         {mode === "calibrate" ? prompt : mode === "count" ? "Get ready." : mode === "sign" ? "Sign now." : ""}
       </p>
       {running && !story.over && mode !== "calibrate" && mode !== "retry" ? (
-        <TableMeter
-          seen={faceHere}
-          left={cup.reads === "brows" ? { face: "lowered", value: meters.lowered, mark: MARKS.lowered } : { face: "shake", value: meters.shake, mark: MARKS.shake }}
-          right={cup.reads === "brows" ? { face: "up", value: meters.up, mark: MARKS.up } : { face: "nod", value: meters.nod, mark: MARKS.nod }}
-        />
+        <TableMeter cup={cup} meters={meters} seen={faceHere} />
       ) : null}
 
       {mode === "over" ? <CeremonyRecord story={story} panels={cloth} picked={false} /> : null}

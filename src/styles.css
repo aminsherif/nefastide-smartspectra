@@ -174,11 +174,27 @@ h2,
   border-radius: 6px;
 }
 
+/*
+ * The mark hangs beside the title and takes no room. If it did, the header
+ * could wrap again when the focus leaves, and the button being pressed would
+ * move away from under the pointer.
+ */
+h1[tabindex="-1"] {
+  position: relative;
+}
+
 h1[tabindex="-1"]:focus-visible {
   outline: none;
-  box-shadow: inset 3px 0 0 var(--color-accent);
-  padding-left: 0.6rem;
+}
+
+h1[tabindex="-1"]:focus-visible::before {
+  position: absolute;
+  inset-block: 0.1em;
+  left: -6px;
+  width: 3px;
   border-radius: 2px;
+  background: var(--color-accent);
+  content: "";
 }
 
 /* Two short rows of choices. The chosen one is heavier and has a thicker line, so it reads in grey too. */
@@ -638,9 +654,8 @@ input[type="checkbox"] {
   line-height: 1;
 }
 
-.cup-hero h1[tabindex="-1"]:focus-visible {
-  box-shadow: none;
-  padding-left: 0;
+.cup-hero h1[tabindex="-1"]:focus-visible::before {
+  content: none;
 }
 
 .cup-hero p {
@@ -890,6 +905,13 @@ input[type="checkbox"] {
   white-space: nowrap;
 }
 
+.sound-switch svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  margin-right: 0.35rem;
+}
+
 /* The caption of a sound, on the wall beside the guest. */
 .sound-caption {
   position: absolute;
@@ -913,6 +935,20 @@ input[type="checkbox"] {
   .table-rail {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+
+  /* With buttons, the same drawings stand right below with their names, so one row is enough. */
+  .table-edge-short {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .table-edge-short .table-rail {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .table-edge-short .table-name span {
+    display: none;
   }
 
   .sound-caption {
@@ -1467,6 +1503,14 @@ input[type="checkbox"] {
 
 .cup-stage:has(.cup-camera) .cup-guest-leaving {
   transform: translate(152px, -9px) rotate(2deg);
+}
+
+/* On a phone the picture shows only the middle of the room, so the guest leaves less far and keeps their face in it. */
+@media (max-width: 860px) {
+  .cup-stage .cup-guest-leaving,
+  .cup-stage:has(.cup-camera) .cup-guest-leaving {
+    transform: translate(132px, -9px) rotate(2deg);
+  }
 }
 
 .cup-smoke {

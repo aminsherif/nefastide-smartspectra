@@ -265,11 +265,23 @@ test("the mark is a diamond and labels do not fade", () => {
   }
 });
 
-test("the sound choice is kept, and is on until someone turns it off", () => {
-  assert.equal(prefsWithTheme({}, "paper").soundOn, true);
-  assert.equal(prefsWithTheme({ soundOn: "no" }, "paper").soundOn, true);
-  const off = JSON.parse(JSON.stringify(prefsWithTheme({ soundOn: false }, "paper")));
-  assert.equal(prefsWithTheme(off, "forest").soundOn, false);
+test("the focus mark on a title takes no room, so the first click cannot miss its button", () => {
+  const styles = readFileSync(join(root, "src/styles.css"), "utf8");
+  const rules = [...styles.matchAll(/([^{}]*h1\[tabindex="-1"\]:focus[^{}]*)\{([^}]*)\}/g)];
+  assert.ok(rules.length >= 2);
+  for (const [, selector, body] of rules) {
+    assert.doesNotMatch(body, /padding|margin|border(-\w+)?-width|font|display/, selector);
+    if (selector.includes("::before") && !body.includes("content: none")) assert.match(body, /position: absolute/);
+  }
+});
+
+test("sound is off until someone turns it on, and either choice is kept", () => {
+  assert.equal(prefsWithTheme({}, "paper").soundOn, false);
+  assert.equal(prefsWithTheme({ soundOn: "yes" }, "paper").soundOn, false);
+  for (const soundOn of [true, false]) {
+    const saved = JSON.parse(JSON.stringify(prefsWithTheme({ soundOn }, "paper")));
+    assert.equal(prefsWithTheme(saved, "forest").soundOn, soundOn);
+  }
 });
 
 test("the next step never takes the focus from a control someone is using", () => {

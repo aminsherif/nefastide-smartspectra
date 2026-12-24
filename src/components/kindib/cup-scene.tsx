@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Panel } from "@/cups/weave.mjs";
 import { ClothPanel, Tibeb, TibebRing } from "./cloth";
-import { CUPS, CUPS_NOTE, FACE_NAME, endingLine, sameSigns, cupCue, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
+import { CUPS, CUPS_NOTE, FACE_NAME, endingLine, twoMeanings, cupCue, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
 
 const ETHIOPIC_FONT =
   '"Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", "Kefa", sans-serif';
@@ -451,9 +451,11 @@ export function GuestReply({ story, reaction }: { story: Story; reaction: Reacti
   return (
     <div>
       <p className="cup-quote">“{reaction.guest}”</p>
-      <p className="mt-2 text-sm leading-snug text-muted">
-        Your guest understood: <span className="font-semibold text-ink">{reaction.heard}</span>
-      </p>
+      {twoMeanings(story) ? null : (
+        <p className="mt-2 text-sm leading-snug text-muted">
+          Your guest understood: <span className="font-semibold text-ink">{reaction.heard}</span>
+        </p>
+      )}
       <p className="mt-1 text-sm font-semibold text-accent">{cupCue(story)}</p>
     </div>
   );
@@ -461,7 +463,7 @@ export function GuestReply({ story, reaction }: { story: Story; reaction: Reacti
 
 /** The point of the scene in two rows: the signs stayed the same and the meaning did not. */
 export function SameSigns({ story }: { story: Story }) {
-  const pair = sameSigns(story);
+  const pair = twoMeanings(story);
   if (!pair) return null;
   return (
     <div className="cup-pair">
@@ -471,7 +473,7 @@ export function SameSigns({ story }: { story: Story }) {
       <dl>
         {pair.rows.map((row) => (
           <div key={row.face}>
-            <dt>{FACE_NAME[row.face][0].toUpperCase() + FACE_NAME[row.face].slice(1)}</dt>
+            <dt>{row.untried ? `With a ${FACE_NAME[row.face]}` : FACE_NAME[row.face][0].toUpperCase() + FACE_NAME[row.face].slice(1)}</dt>
             <dd>{row.heard}</dd>
           </div>
         ))}

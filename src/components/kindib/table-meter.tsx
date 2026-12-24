@@ -1,5 +1,8 @@
-import { FACE_NAME, type FaceSaid } from "@/cups/story.mjs";
+import { FACE_NAME, type Cup, type FaceSaid } from "@/cups/story.mjs";
+import { meterMarks } from "@/mirror/sentence.mjs";
 import { FaceIcon } from "./cup-scene";
+
+const MARKS = meterMarks();
 
 type Side = { face: FaceSaid; value: number; mark: number };
 
@@ -28,14 +31,28 @@ function Half({ side, at, seen }: { side: Side; at: "left" | "right"; seen: bool
 
 /**
  * The front edge of the coffee table, as a rail that follows the brows or the
- * head. It draws the face engine's own readings and rests empty with no face.
+ * head, whichever this cup reads. With the camera it draws the face engine's own
+ * readings and rests empty with no face. Without it, `simulated` says so.
  */
-export function TableMeter({ left, right, seen }: { left: Side; right: Side; seen: boolean }) {
+export function TableMeter({
+  cup,
+  meters,
+  seen,
+  simulated = false,
+}: {
+  cup: Cup;
+  meters: Record<Exclude<FaceSaid, "neutral">, number>;
+  seen: boolean;
+  simulated?: boolean;
+}) {
+  const [a, b] = cup.reads === "brows" ? (["lowered", "up"] as const) : (["shake", "nod"] as const);
+  const left: Side = { face: a, value: meters[a], mark: MARKS[a] };
+  const right: Side = { face: b, value: meters[b], mark: MARKS[b] };
   return (
-    <section className={seen ? "cup-colors table-edge" : "cup-colors table-edge table-edge-rest"} aria-label="What your guest sees">
+    <section className={`cup-colors table-edge${seen ? "" : " table-edge-rest"}${simulated ? " table-edge-short" : ""}`} aria-label={simulated ? "What your guest sees, simulated" : "What your guest sees"}>
       <span className="table-name" aria-hidden="true">
         <FaceIcon face={left.face} />
-        {FACE_NAME[left.face]}
+        <span>{FACE_NAME[left.face]}</span>
       </span>
       <div className="table-rail">
         <Half side={left} at="left" seen={seen} />
@@ -43,7 +60,7 @@ export function TableMeter({ left, right, seen }: { left: Side; right: Side; see
         {seen ? null : <span className="table-rest">no face seen</span>}
       </div>
       <span className="table-name table-name-right" aria-hidden="true">
-        {FACE_NAME[right.face]}
+        <span>{FACE_NAME[right.face]}</span>
         <FaceIcon face={right.face} />
       </span>
     </section>

@@ -60,6 +60,18 @@ export function pickedPanel(face) {
   });
 }
 
+/**
+ * The table-edge reading for a face picked with a button, a few columns into its
+ * panel. It is made up, like the panel, and stays up when the panel is done.
+ * @param {FaceSaid} face
+ * @param {number} column
+ */
+export function pickedMeters(face, column) {
+  const meters = { up: 0, lowered: 0, shake: 0, nod: 0 };
+  if (face !== "neutral") meters[face] = 0.92 * Math.min(1, Math.max(0, (column - 7) / 7));
+  return meters;
+}
+
 /** A cloth to look at before anyone has signed. @type {Panel[]} */
 export const SAMPLE_CLOTH = [pickedPanel("up"), pickedPanel("lowered"), pickedPanel("shake")];
 

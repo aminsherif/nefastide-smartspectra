@@ -27,15 +27,26 @@ app.commandLine.appendSwitch("use-fake-device-for-media-stream", "device-count=1
 process.env.SMARTSPECTRA_API_KEY = "smoke-test-not-a-real-key";
 dialog.showSaveDialog = async () => ({ canceled: false, filePath: reportFile });
 
+/** A page that crashed or threw. Without this the script would only see a timeout, or nothing at all. */
+let pageProblem = "";
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** @param {string} what @param {() => Promise<unknown>} read */
 async function until(what, read, limitMs) {
   const end = Date.now() + limitMs;
+  /** @type {unknown} */
+  let reason;
   for (;;) {
-    const value = await read().catch(() => false);
-    if (value) return value;
-    if (Date.now() > end) throw new Error(`Timed out: ${what}`);
+    try {
+      const value = await read();
+      if (value) return value;
+      reason = undefined;
+    } catch (error) {
+      reason = error;
+    }
+    if (pageProblem) throw new Error(`${pageProblem}, while waiting for ${what}`);
+    if (Date.now() > end) throw new Error(`Timed out: ${what}`, { cause: reason });
     await wait(250);
   }
 }
@@ -48,6 +59,13 @@ async function run() {
 
   await import("../electron/main.mjs");
   const win = await until("the window", async () => BrowserWindow.getAllWindows()[0], 60_000);
+  win.webContents.on("render-process-gone", (_event, details) => {
+    // Closing the window at the end also ends the page, and that is a clean exit.
+    if (details.reason !== "clean-exit") pageProblem = `The page process ended: ${details.reason}`;
+  });
+  win.webContents.on("console-message", (_event, _level, message) => {
+    if (/^Uncaught /.test(message)) pageProblem ||= `The page threw: ${message}`;
+  });
   const js = (code) => win.webContents.executeJavaScript(code, true);
   const text = () => js("document.body.innerText");
   const click = (label) =>
@@ -55,8 +73,11 @@ async function run() {
       `the ${label} button`,
       () =>
         js(`(() => {
-          const button = [...document.querySelectorAll("button")].find(
-            (item) => item.textContent.trim().startsWith(${JSON.stringify(label)}) && !item.disabled);
+          const ready = [...document.querySelectorAll("button")].filter((item) => !item.disabled);
+          const label = ${JSON.stringify(label)};
+          // The whole label first, so "Start" can never press "Start over".
+          const button = ready.find((item) => item.textContent.trim() === label)
+            ?? ready.find((item) => item.textContent.trim().startsWith(label + " "));
           button?.click();
           return Boolean(button);
         })()`),
@@ -114,16 +135,35 @@ async function run() {
   await until("Home again", async () => /Three Cups/.test(await text()) && /Judge mode/.test(await text()), 20_000);
   await js(`window.dispatchEvent(new KeyboardEvent("keydown", { key: "3", bubbles: true }))`);
   await until("Three Cups", async () => /Host a coffee ceremony/.test(await text()), 10_000);
-  for (const visit of [1, 2]) {
+  // The first visit is silent, because sound starts off. The second turns it on, and the third finds it still on.
+  // Every visit has to show the same captions, and only a visit with sound may open a sound device.
+  for (const visit of ["muted", "turned on", "kept on"]) {
     await click("Try it without a camera");
+    const before = await js("window.smokeAudio.length");
+    assert.equal(await js(`document.querySelector('[role="switch"]').textContent`), visit === "kept on" ? "Sound on" : "Sound off");
+    if (visit === "turned on") await click("Sound off");
+    const caption = (words) =>
+      until(`the caption [${words}], ${visit}`, () => js(`document.querySelector(".sound-caption").textContent === "[${words}]"`), 10_000);
+    await click("Neutral face");
+    await caption("two low notes");
     await click("Raised brows");
     await until("the served cup", async () => /Coffee poured/.test(await text()), 10_000);
-    assert.equal(await js("window.smokeAudio.length"), visit);
+    await caption("coffee pours");
+    await caption("cup clinks");
+    assert.equal((await js("window.smokeAudio.length")) - before, visit === "muted" ? 0 : 1, visit);
     await press("Escape");
     await until("the sound to close", () => js("window.smokeAudio.every((item) => item.state === 'closed')"), 10_000);
     await until("Three Cups again", async () => /Host a coffee ceremony/.test(await text()), 10_000);
   }
-  console.log("ok - Three Cups closed its sound each time");
+  assert.equal(await js("window.smokeAudio.length"), 2);
+  console.log("ok - Three Cups started muted, showed every caption with the sound off and on, and closed its sound each time");
+  // The title has the focus here. Losing it must not move anything, or a real click on Start would miss.
+  const places = `JSON.stringify([...document.querySelectorAll("header *, button")].map((item) => { const box = item.getBoundingClientRect(); return [box.x, box.y]; }))`;
+  assert.equal(await js("document.activeElement.tagName"), "H1");
+  const held = await js(places);
+  await js("document.activeElement.blur()");
+  assert.equal(await js(places), held);
+  console.log("ok - the first click cannot move the page");
   await click("Start");
   await until("the Three Cups preview", () => js("document.querySelector('video')?.videoWidth > 0"), 40_000);
   await shoot("three-cups");
@@ -156,6 +196,7 @@ async function run() {
     tone.connect(audio.destination);
     tone.start();
   })()`);
+  if (pageProblem) throw new Error(pageProblem);
 }
 
 const guard = setTimeout(() => {

@@ -30,7 +30,7 @@ export const SOUND_CAPTIONS = {
  * @param {boolean} [startOn]
  * @returns {{ pour: () => void, wrong: () => void, setOn: (on: boolean) => void, close: () => void }}
  */
-export function createTableSound(startOn = true) {
+export function createTableSound(startOn = false) {
   /** @type {AudioContext | null} */
   let ctx = null;
   let on = startOn;

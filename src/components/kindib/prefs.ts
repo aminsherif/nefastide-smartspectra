@@ -17,7 +17,7 @@ const EMPTY: Prefs = {
   cameraConsent: false,
   cameraId: "",
   theme: DEFAULT_THEME,
-  soundOn: true,
+  soundOn: false,
 };
 
 export function readPrefs(): Prefs {

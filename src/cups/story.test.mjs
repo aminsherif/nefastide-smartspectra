@@ -15,6 +15,7 @@ import {
   speak,
   startStory,
   storyRecord,
+  twoMeanings,
 } from "./story.mjs";
 import { createFaceEngine, CALIBRATION_MS } from "../face-engine/engine.mjs";
 import { calibrationCue, poseForPrompt } from "../mirror/sentence.mjs";
@@ -114,6 +115,24 @@ test("the same signs are compared only after two faces, one of them the right on
   assert.equal(sameSigns(speak(both, null).story), null);
   assert.deepEqual(sameSigns(speak(both, "neutral").story)?.rows.map((row) => row.face), ["up", "neutral"]);
   assert.equal(sameSigns(nextCup(both)), null);
+});
+
+test("a served cup always shows two meanings, and says which face was not tried", () => {
+  let story = startStory();
+  for (const cup of CUPS) {
+    assert.equal(twoMeanings(story), null);
+    const pair = twoMeanings(speak(story, cup.wants).story);
+    assert.equal(pair?.line, cup.line);
+    assert.deepEqual(pair?.rows.map((row) => row.untried === true), [true, false]);
+    assert.equal(pair?.rows[1].face, cup.wants);
+    for (const row of pair?.rows ?? []) assert.equal(row.heard, cup.reactions[row.face].heard);
+    story = nextCup(speak(story, cup.wants).story);
+  }
+  assert.equal(twoMeanings(story), null);
+  const wrong = speak(startStory(), "neutral").story;
+  assert.equal(twoMeanings(wrong), null);
+  const both = speak(wrong, "up").story;
+  assert.deepEqual(twoMeanings(both), sameSigns(both));
 });
 
 test("an unseen face gets no reaction and serves nothing", () => {
