@@ -97,7 +97,7 @@ export function ThreeCupsPreview({
           </button>
         </div>
       </header>
-      <section className={story.over ? "cup-stage cup-stage-end" : "cup-stage"}>
+      <section className={`cup-stage cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
         <CupScene story={story} mood={mood} pouring={!story.over && said === cup.wants} cloth={cloth} />
         <div className={reaction ? "cup-bubble cup-bubble-says" : "cup-bubble"} aria-live="polite">
           {story.over ? <CupEnding story={story} /> : null}
@@ -134,7 +134,7 @@ export function ThreeCupsPreview({
                   key={face}
                   type="button"
                   aria-pressed={said === face}
-                  className={`${buttonClass(said === face ? "primary" : "secondary")} inline-flex items-center gap-2`}
+                  className="face-choice"
                   onClick={() => choose(face)}
                 >
                   <FaceIcon face={face} />
@@ -148,7 +148,7 @@ export function ThreeCupsPreview({
           </div>
         </div>
       )}
-      <div className="mt-4 border-t border-line-subtle pt-3">
+      <div className="mt-6">
         <p className="text-sm text-ink">
           <strong className="font-semibold">No camera here.</strong> You pick the face with a button. In the desktop app, the camera reads
           your real face.

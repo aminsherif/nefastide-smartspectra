@@ -1,6 +1,6 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Panel } from "@/cups/weave.mjs";
-import { ClothPanel } from "./cloth";
+import { ClothPanel, Tibeb, TibebRing } from "./cloth";
 import { CUPS, CUPS_NOTE, FACE_NAME, endingLine, sameSigns, cupCue, storyRecord, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
 
 const ETHIOPIC_FONT =
@@ -14,110 +14,206 @@ const MOOD_WORDS: Record<Mood, string> = {
   leaving: "is getting up to leave",
 };
 
-const MOUTH: Record<Mood, string> = {
-  waiting: "M478 194 Q500 202 522 194",
-  asking: "M484 195 Q500 186 516 195 Q500 209 484 195 Z",
-  pleased: "M474 189 Q500 196 526 189 Q518 212 500 212 Q482 212 474 189 Z",
-  puzzled: "M480 200 Q490 190 500 198 T522 194",
-  leaving: "M480 197 Q500 203 520 197",
+/**
+ * How each mood is held by the whole upper body, so it reads as a silhouette:
+ * the lift of each shoulder, and the lean of the head on the neck.
+ */
+const POSTURE: Record<Mood, { left: number; right: number; head: string }> = {
+  waiting: { left: 0, right: 0, head: "rotate(0deg)" },
+  asking: { left: -16, right: -12, head: "translate(3px, 1px) rotate(4deg) scale(1.06)" },
+  pleased: { left: 10, right: 8, head: "translate(-2px, 1px) rotate(-5deg)" },
+  puzzled: { left: 12, right: -24, head: "translate(6px, 3px) rotate(12deg)" },
+  leaving: { left: -4, right: 12, head: "translate(6px, 0px) rotate(7deg)" },
+};
+const STILL = POSTURE.waiting;
+
+const MOUTH = {
+  rest: "M479 197 Q490 199 500 198 Q510 199 521 197 Q510 203 500 203 Q490 203 479 197 Z",
+  ask: "M487 196 Q493 190 500 192 Q507 190 513 196 Q510 210 500 210 Q490 210 487 196 Z",
+  smile: "M470 189 Q485 195 500 195 Q515 195 530 189 Q524 214 500 215 Q476 214 470 189 Z",
+  twist: "M480 203 Q489 194 500 198 Q511 202 522 193 Q513 207 500 204 Q489 201 480 203 Z",
+  press: "M481 201 Q490 196 500 197 Q510 196 519 201 Q510 200 500 201 Q490 200 481 201 Z",
+  warm: "M475 194 Q488 200 500 200 Q512 200 525 194 Q514 208 500 208 Q486 208 475 194 Z",
+} as const;
+
+/** One brow, heavy at the nose and thin at the temple. The other side is its mirror. */
+const BROW = {
+  rest: "M452 134 Q462 119 478 118 Q488 118 494 123 Q496 129 492 132 Q480 127 470 128 Q460 129 452 134 Z",
+  high: "M450 134 Q459 112 477 109 Q489 109 495 119 Q497 126 492 127 Q481 119 470 120 Q459 123 450 134 Z",
+  low: "M451 124 Q464 118 477 121 Q488 124 496 132 Q497 139 491 139 Q479 131 468 129 Q459 127 451 124 Z",
 };
 
-/** How each brow sits, as a move and a turn. The guest talks with the brows too. */
-const BROWS: Record<Mood, [string, string]> = {
-  waiting: ["none", "none"],
-  asking: ["translateY(-15px)", "translateY(-15px)"],
-  pleased: ["translateY(-7px)", "translateY(-7px)"],
-  puzzled: ["translateY(5px) rotate(8deg)", "translateY(-15px) rotate(6deg)"],
-  leaving: ["rotate(-7deg)", "rotate(7deg)"],
+type Look = { brows: [string, string]; move: [string, string]; mouth: keyof typeof MOUTH; eyes: "" | "wide" | "narrow" };
+const same = (brow: string, move: string): Pick<Look, "brows" | "move"> => ({ brows: [brow, brow], move: [move, move] });
+
+const LOOKS: Record<Mood, Look> = {
+  waiting: { ...same(BROW.rest, "none"), mouth: "rest", eyes: "" },
+  asking: { ...same(BROW.high, "translateY(-13px)"), mouth: "ask", eyes: "wide" },
+  pleased: { ...same(BROW.high, "translateY(-3px)"), mouth: "smile", eyes: "narrow" },
+  puzzled: { brows: [BROW.low, BROW.high], move: ["translateY(3px)", "translateY(-15px)"], mouth: "twist", eyes: "" },
+  leaving: { ...same(BROW.rest, "rotate(-10deg)"), mouth: "warm", eyes: "" },
 };
 
-/** The guest shows a face to copy. */
-const SHOWN: Record<FaceSaid, { brows: [string, string]; mouth: string }> = {
-  neutral: { brows: ["none", "none"], mouth: MOUTH.waiting },
-  up: { brows: ["translateY(-21px)", "translateY(-21px)"], mouth: MOUTH.asking },
-  lowered: { brows: ["translateY(8px) rotate(13deg)", "translateY(8px) rotate(-13deg)"], mouth: "M482 198 Q500 192 518 198" },
-  shake: { brows: ["translateY(3px) rotate(6deg)", "translateY(3px) rotate(-6deg)"], mouth: "M482 198 Q500 193 518 198" },
-  nod: { brows: ["translateY(-5px)", "translateY(-5px)"], mouth: "M476 193 Q500 208 524 193" },
+/** The guest shows a face to copy. The head stays straight, so only the face speaks. */
+const SHOWN: Record<FaceSaid, Look> = {
+  neutral: LOOKS.waiting,
+  up: { ...same(BROW.high, "translateY(-17px)"), mouth: "ask", eyes: "wide" },
+  lowered: { ...same(BROW.low, "translateY(7px) rotate(6deg)"), mouth: "press", eyes: "narrow" },
+  shake: { ...same(BROW.low, "none"), mouth: "press", eyes: "" },
+  nod: { ...same(BROW.rest, "translateY(-4px)"), mouth: "warm", eyes: "" },
 };
 
 /** Where each cup stands, from left to right. */
 const cupX = (at: number) => 584 + at * 60;
 
-function Basket({ x, y, r }: { x: number; y: number; r: number }) {
+/**
+ * Every object is drawn twice: once as a thick line, then filled on top of it.
+ * What shows is one ink line of the same weight around everything on the table.
+ */
+function Inked({ children, weight = 6 }: { children: ReactNode; weight?: number }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${r / 60})`}>
-      <ellipse cx="5" cy="7" rx="60" ry="60" fill="var(--s-wall-deep)" />
-      <circle r="60" fill="var(--s-straw)" />
-      <circle r="49" fill="none" stroke="var(--s-berry)" strokeWidth="9" strokeDasharray="15 10.6" />
-      <circle r="35" fill="none" stroke="var(--s-leaf)" strokeWidth="8" strokeDasharray="10 8.3" />
-      <circle r="20" fill="none" stroke="var(--s-berry)" strokeWidth="8" strokeDasharray="7 5.6" />
-      <circle r="7" fill="var(--s-leaf)" />
-      <circle r="42" fill="none" stroke="var(--s-straw-dark)" strokeWidth="1.5" />
-      <circle r="28" fill="none" stroke="var(--s-straw-dark)" strokeWidth="1.5" />
-      <circle r="59" fill="none" stroke="var(--s-straw-dark)" strokeWidth="2.5" />
+    <>
+      <g className="ink-edge" strokeWidth={weight}>
+        {children}
+      </g>
+      {children}
+    </>
+  );
+}
+
+/** A flat woven basket on the wall. It frames the head, so the guest reads as a shape first. */
+function Basket() {
+  return (
+    <g aria-hidden="true" transform="translate(500 150)">
+      <Inked>
+        <circle r="136" fill="var(--s-basket)" />
+      </Inked>
+      <g fill="none" stroke="var(--s-basket-line)" strokeWidth="2.5">
+        {[128, 98, 90, 82].map((r) => (
+          <circle key={r} r={r} />
+        ))}
+      </g>
+      <circle r="113" fill="none" stroke="var(--s-berry)" strokeWidth="24" />
+      <TibebRing r={113} count={44} size={17} color="var(--s-basket)" />
     </g>
   );
 }
 
+const SASH = "M434 264 C456 312 520 340 604 356 L640 368";
+
 /** Curls along the edge of the hair. */
-const HAIR = [[432, 116], [430, 92], [440, 68], [458, 50], [480, 41], [502, 38], [524, 42], [545, 52], [561, 70], [570, 94], [568, 118]];
+const HAIR = [[431, 128], [427, 106], [432, 84], [443, 64], [459, 48], [479, 38], [501, 34], [523, 37], [543, 47], [558, 63], [569, 83], [573, 106], [569, 128]];
+const CURLS =
+  "M450 92 q5 -9 13 -5 M462 68 q7 -8 14 -2 M488 54 q8 -6 14 1 M516 57 q9 -4 13 4 M538 74 q9 -1 10 8 M441 112 q3 -8 10 -6 M549 100 q8 2 7 10 M474 84 q6 -6 12 -1 M506 76 q8 -4 12 3";
+
+function Eye() {
+  return (
+    <>
+      <path d="M459 150 Q472 137 489 150 Q474 159 459 150 Z" fill="var(--s-cloth)" />
+      <g className="cup-look">
+        <circle cx="474.5" cy="148.5" r="6.2" fill="var(--s-hair)" />
+      </g>
+      <path d="M455 151 Q471 134 491 150" fill="none" stroke="var(--s-skin-line)" strokeWidth="5" />
+      <path d="M463 156 Q474 161 486 154" fill="none" stroke="var(--s-skin-line)" strokeWidth="2.5" />
+    </>
+  );
+}
 
 function Guest({ mood, shows }: { mood: Mood; shows?: FaceSaid | null }) {
-  const [left, right] = shows ? SHOWN[shows].brows : BROWS[mood];
-  const mouth = shows ? SHOWN[shows].mouth : MOUTH[mood];
-  const open = shows ? shows === "up" : mood === "asking";
-  const smile = !shows && mood === "pleased";
+  const look = shows ? SHOWN[shows] : LOOKS[mood];
+  const { left, right, head } = shows ? STILL : POSTURE[mood];
+  const smile = look.mouth === "smile";
   const turn = shows === "shake" || shows === "nod" ? ` cup-head-${shows}` : smile ? " cup-head-glad" : "";
+  const mirror = "translate(1000 0) scale(-1 1)";
+  const body = `M340 440 C342 ${340 + left} 366 ${292 + left} 456 260 L544 260 C634 ${292 + right} 658 ${340 + right} 660 440 Z`;
   return (
-    <g className={`cup-guest cup-guest-${mood}`}>
-      <path d="M358 350 Q360 268 446 248 L554 248 Q640 268 642 350 Z" fill="var(--s-cloth)" />
-      <path d="M560 250 Q640 268 642 350 L588 350 Q596 292 560 250 Z" fill="var(--s-cloth-shade)" />
-      <path d="M392 276 Q384 312 388 350 M420 262 Q400 306 412 350 M604 276 Q616 312 610 350" fill="none" stroke="var(--s-cloth-fold)" strokeWidth="3" strokeLinecap="round" />
-      <path d="M474 210 L474 252 Q500 282 526 252 L526 210 Z" fill="var(--s-skin-shade)" />
-      <path d="M436 250 Q470 300 566 350 L526 350 Q440 310 410 262 Z" fill="var(--s-berry)" />
-      <path d="M423 256 Q456 306 546 350" fill="none" stroke="var(--s-straw)" strokeWidth="5" strokeDasharray="7 7" />
-      <path d="M474 248 Q500 284 526 248 L542 251 Q500 306 446 251 Z" fill="var(--s-cloth)" />
-      <g className={`cup-head${turn}`}>
-        <path d="M424 142 Q412 40 500 38 Q588 40 576 142 Q572 176 560 186 L440 186 Q428 176 424 142 Z" fill="var(--s-hair)" />
-        {HAIR.map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="13" fill="var(--s-hair)" />
-        ))}
-        <ellipse cx="438" cy="154" rx="10" ry="15" fill="var(--s-skin-shade)" />
-        <ellipse cx="562" cy="154" rx="10" ry="15" fill="var(--s-skin-shade)" />
-        <path d="M440 136 Q440 78 500 78 Q560 78 560 136 Q562 238 500 240 Q438 238 440 136 Z" fill="var(--s-skin)" />
-        <path d="M544 98 Q560 112 560 136 Q562 238 500 240 Q548 214 544 98 Z" fill="var(--s-skin-shade)" />
-        <path d="M452 176 Q458 190 470 192" fill="none" stroke="var(--s-skin-light)" strokeWidth="7" strokeLinecap="round" />
-        {shows === "up" || (!shows && mood === "asking") ? (
-          <path d="M474 86 Q500 80 526 86" fill="none" stroke="var(--s-skin-shade)" strokeWidth="3.5" strokeLinecap="round" />
-        ) : null}
-        {shows === "lowered" ? (
-          <path d="M495 118 L493 131 M505 118 L507 131" fill="none" stroke="var(--s-skin-line)" strokeWidth="3" strokeLinecap="round" />
-        ) : null}
-        <g className={`cup-gaze ${shows === "up" || open ? "cup-gaze-wide" : shows === "lowered" ? "cup-gaze-narrow" : ""}`}>
-        <g className="cup-eyes">
-          <ellipse cx="474" cy="147" rx="11" ry="8" fill="var(--s-cloth)" />
-          <ellipse cx="526" cy="147" rx="11" ry="8" fill="var(--s-cloth)" />
-          <g className="cup-look">
-            <circle cx="475" cy="147" r="6.4" fill="var(--s-hair)" />
-            <circle cx="525" cy="147" r="6.4" fill="var(--s-hair)" />
-            <circle cx="477.5" cy="144.5" r="1.9" fill="var(--s-cloth)" />
-            <circle cx="527.5" cy="144.5" r="1.9" fill="var(--s-cloth)" />
-          </g>
-          <path d="M462 145 Q474 135 486 145 M514 145 Q526 135 538 145" fill="none" stroke="var(--s-skin-line)" strokeWidth="3" strokeLinecap="round" />
-        </g>
-        </g>
-        <path className="cup-brow" style={{ transform: left }} d="M455 131 Q471 116 491 127" fill="none" stroke="var(--s-hair)" strokeWidth="8" strokeLinecap="round" />
-        <path className="cup-brow" style={{ transform: right }} d="M509 127 Q529 116 545 131" fill="none" stroke="var(--s-hair)" strokeWidth="8" strokeLinecap="round" />
-        <path d="M500 150 Q496 168 490 174 Q500 181 510 174" fill="none" stroke="var(--s-skin-line)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-        <path
-          d={mouth}
-          fill={smile ? "var(--s-cloth)" : open ? "var(--s-skin-line)" : "none"}
-          stroke="var(--s-skin-line)"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+    <g className={`cup-guest cup-guest-${mood}`} strokeLinecap="round" strokeLinejoin="round">
+      <Inked>
+        <path className="cup-body" d={body} fill="var(--s-cloth)" />
+      </Inked>
+      <path
+        className="cup-body"
+        d={`M566 268 C634 ${292 + right} 658 ${340 + right} 660 440 L612 440 C616 366 604 304 566 268 Z`}
+        fill="var(--s-cloth-shade)"
+      />
+      <g fill="none" stroke="var(--s-cloth-fold)" strokeWidth="2.5">
+        <path className="cup-body" d={`M414 ${284 + left / 2} C396 304 386 330 388 350`} />
+        <path className="cup-body" d={`M384 ${306 + left} C374 322 368 336 368 350`} />
+        <path className="cup-body" d={`M590 ${290 + right / 2} C606 308 614 330 614 350`} />
       </g>
+      <path d="M473 208 L471 256 Q500 292 529 256 L527 208 Z" fill="var(--s-skin-shade)" />
+      <path d="M473 226 Q500 262 527 226 L527 208 L473 208 Z" fill="var(--s-skin-line)" opacity="0.45" />
+      <path d={SASH} fill="none" stroke="var(--s-berry)" strokeWidth="24" strokeLinecap="butt" />
+      <Tibeb d={SASH} size={15} color="var(--s-cloth)" />
+      <path d="M467 246 Q500 298 533 246 L548 257 Q504 318 450 258 Z" fill="var(--s-cloth)" />
+      <path d="M450 258 Q504 318 548 257" fill="none" stroke="var(--s-cloth-fold)" strokeWidth="2.5" />
+      <g className={`cup-head${turn}`}>
+        <g className="cup-tilt" style={{ transform: head }}>
+          <Inked>
+            <path d="M428 146 C414 60 452 34 500 34 C548 34 586 60 572 146 C568 172 560 184 552 190 L448 190 C440 184 432 172 428 146 Z" fill="var(--s-hair)" />
+            {HAIR.map(([x, y]) => (
+              <circle key={`${x}-${y}`} cx={x} cy={y} r="12" fill="var(--s-hair)" />
+            ))}
+          </Inked>
+          <path d={CURLS} fill="none" stroke="var(--s-hair-light)" strokeWidth="2.5" />
+          <path d="M446 144 Q432 136 432 152 Q433 170 447 172 Z M554 144 Q568 136 568 152 Q567 170 553 172 Z" fill="var(--s-skin-shade)" />
+          <path
+            d="M444 134 C446 96 468 80 500 80 C532 80 554 96 556 134 C558 168 550 198 532 220 C520 235 510 240 500 240 C490 240 480 235 468 220 C450 198 442 168 444 134 Z"
+            fill="var(--s-skin)"
+          />
+          <path d="M540 98 C552 108 556 120 556 134 C558 168 550 198 532 220 C520 235 510 240 500 240 C528 222 548 176 540 98 Z" fill="var(--s-skin-shade)" />
+          <path d="M453 180 Q458 198 470 210" fill="none" stroke="var(--s-skin-light)" strokeWidth="5" />
+          {look.eyes === "wide" ? (
+            <path d="M472 92 Q500 86 528 92 M480 100 Q500 95 520 100" fill="none" stroke="var(--s-skin-line)" strokeWidth="2.5" />
+          ) : null}
+          {look.mouth === "press" ? (
+            <path d="M495 120 Q492 127 494 134 M505 120 Q508 127 506 134" fill="none" stroke="var(--s-skin-line)" strokeWidth="2.5" />
+          ) : null}
+          {smile || look.mouth === "warm" ? (
+            <path d="M464 184 Q460 192 464 200 M536 184 Q540 192 536 200" fill="none" stroke="var(--s-skin-line)" strokeWidth="2.5" />
+          ) : null}
+          <g className={look.eyes ? `cup-gaze cup-gaze-${look.eyes}` : "cup-gaze"}>
+            <g className="cup-eyes">
+              <Eye />
+              <g transform={mirror}>
+                <Eye />
+              </g>
+            </g>
+          </g>
+          <path className="cup-brow" style={{ transform: look.move[0] }} d={look.brows[0]} fill="var(--s-hair)" />
+          <g transform={mirror}>
+            <path className="cup-brow" style={{ transform: look.move[1] }} d={look.brows[1]} fill="var(--s-hair)" />
+          </g>
+          <path d="M497 152 Q495 166 488 174 Q487 180 494 180 Q500 184 506 180 Q513 180 512 174" fill="none" stroke="var(--s-skin-line)" strokeWidth="2.5" />
+          <path d={MOUTH[look.mouth]} fill={smile ? "var(--s-cloth)" : "var(--s-skin-line)"} stroke="var(--s-skin-line)" strokeWidth="2.5" />
+          <path d="M491 219 Q500 223 509 219" fill="none" stroke="var(--s-skin-shade)" strokeWidth="2.5" />
+        </g>
+      </g>
+      {mood === "leaving" ? null : <Hands />}
+      {/* Arrows say in a still picture what the head does when it moves. */}
+      {shows === "shake" ? <Arrow d="M424 252 H576 M437 241 L424 252 L437 263 M563 241 L576 252 L563 263" /> : null}
+      {shows === "nod" ? <Arrow d="M595 96 V196 M584 109 L595 96 L606 109 M584 183 L595 196 L606 183" /> : null}
+    </g>
+  );
+}
+
+function Arrow({ d }: { d: string }) {
+  return (
+    <g fill="none">
+      <path d={d} stroke="var(--s-hair)" strokeWidth="13" />
+      <path d={d} stroke="var(--s-cloth)" strokeWidth="6" />
+    </g>
+  );
+}
+
+/** Resting on the table, one over the other. They say nothing: this app is about the face. */
+function Hands() {
+  return (
+    <g>
+      <path d="M420 348 C424 326 444 316 470 318 C490 319 504 326 506 336 L504 348 Z" fill="var(--s-skin-shade)" />
+      <path d="M580 348 C578 326 556 312 526 312 C502 312 484 321 480 332 C478 340 482 346 490 348 Z" fill="var(--s-skin)" />
+      <path d="M502 320 Q490 326 490 338 M518 318 Q506 324 505 338 M534 318 Q522 325 521 338" fill="none" stroke="var(--s-skin-line)" strokeWidth="2.5" />
+      <path d="M414 350 C412 330 420 318 438 312 L448 324 C440 330 438 340 440 350 Z M590 350 C592 326 580 312 556 306 L548 318 C560 324 566 336 564 350 Z" fill="var(--s-cloth)" stroke="var(--s-cloth-fold)" strokeWidth="2.5" />
     </g>
   );
 }
@@ -128,15 +224,12 @@ const BARE: Panel = [];
 function Popcorn() {
   return (
     <g aria-hidden="true">
-      {[[812, 312], [828, 303], [846, 306], [862, 301], [879, 310], [838, 294], [854, 292], [870, 298], [822, 314], [846, 314], [868, 314]].map(([x, y]) => (
-        <g key={`${x}-${y}`}>
-          <circle cx={x} cy={y} r="9" fill="var(--s-cloth)" />
-          <circle cx={x + 5} cy={y + 4} r="5" fill="var(--s-cloth-shade)" />
-          <circle cx={x - 2} cy={y + 2} r="2" fill="var(--s-straw)" />
-        </g>
-      ))}
-      <path d="M798 312 Q802 340 830 341 L862 341 Q890 340 894 312 Q846 324 798 312 Z" fill="var(--s-straw)" />
-      <path d="M801 322 Q846 334 891 322" fill="none" stroke="var(--s-berry)" strokeWidth="5" strokeDasharray="10 7" />
+      <Inked>
+        <path d="M806 316 q-6 -12 6 -14 q0 -12 13 -10 q5 -11 16 -5 q9 -8 17 1 q12 -3 13 8 q12 1 8 13 q4 8 -4 10 L812 322 Z" fill="var(--s-cloth)" />
+        <path d="M800 314 Q804 340 830 341 H862 Q888 340 892 314 Q846 325 800 314 Z" fill="var(--s-basket)" />
+      </Inked>
+      <path d="M820 306 q5 -6 11 -1 M838 297 q6 -5 11 1 M856 306 q5 -6 11 0 M838 312 q5 -5 10 0" fill="none" stroke="var(--s-cloth-fold)" strokeWidth="2.5" strokeLinecap="round" />
+      <Tibeb d="M806 327 Q846 337 886 327" size={9} period={11} color="var(--s-berry)" />
     </g>
   );
 }
@@ -144,65 +237,85 @@ function Popcorn() {
 function Incense() {
   return (
     <g aria-hidden="true">
-      <g className="cup-smoke" fill="none" stroke="var(--s-cloth)" strokeLinecap="round">
-        <path d="M940 296 q-16 -26 0 -52 t0 -52 t0 -52 t0 -52" strokeWidth="6" />
-        <path d="M946 298 q14 -22 0 -44 t2 -44 t-2 -44" strokeWidth="4" />
+      <g className="cup-smoke-height">
+        <path
+          className="cup-smoke"
+          d="M941 296 C926 268 958 246 943 212 C930 182 960 160 946 118 C966 158 942 184 955 210 C972 246 940 268 947 296 Z"
+          fill="var(--s-steam)"
+        />
       </g>
-      <path d="M916 298 H968 Q966 320 950 324 L956 338 H928 L934 324 Q918 320 916 298 Z" fill="var(--s-clay)" />
-      <path d="M920 306 H964" stroke="var(--s-berry)" strokeWidth="4" />
-      <ellipse cx="942" cy="298" rx="22" ry="5" fill="var(--s-ember)" />
+      <Inked>
+        <path d="M918 300 H968 Q968 320 952 325 L958 341 H928 L934 325 Q918 320 918 300 Z" fill="var(--s-clay)" />
+      </Inked>
+      <path d="M922 300 Q943 290 964 300 Q943 306 922 300 Z" fill="var(--s-ember)" />
+      <Tibeb d="M924 312 H963" size={7} period={10} color="var(--s-clay-light)" />
     </g>
   );
 }
 
-/** The pot, drawn around the tip of its spout, which is at 0,0. */
+/** The jebena, drawn around the tip of its spout, which is at 0,0. */
 function Pot() {
+  const handle = "M80 -34 C112 -44 134 -10 108 30";
   return (
-    <>
-      <path d="M78 -24 Q122 -24 98 40" fill="none" stroke="var(--s-clay)" strokeWidth="10" strokeLinecap="round" />
-      <path d="M0 0 L36 40" stroke="var(--s-clay)" strokeWidth="12" strokeLinecap="round" />
-      <path d="M52 20 L56 -44 L78 -44 L82 20 Z" fill="var(--s-clay)" />
-      <path d="M48 -52 L86 -52 L78 -38 L56 -38 Z" fill="var(--s-clay)" />
-      <path d="M58 -52 Q67 -72 76 -52 Z" fill="var(--s-straw)" />
-      <path d="M67 8 C108 8 118 44 108 66 Q102 84 88 88 L46 88 Q32 84 26 66 C16 44 26 8 67 8 Z" fill="var(--s-clay)" />
-      <path d="M40 34 Q34 50 40 66" fill="none" stroke="var(--s-clay-light)" strokeWidth="5" strokeLinecap="round" />
-      <path d="M61 -32 L59 4" stroke="var(--s-clay-light)" strokeWidth="4" strokeLinecap="round" />
-      <path d="M29 40 Q67 56 106 40" fill="none" stroke="var(--s-berry)" strokeWidth="4" />
-    </>
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <path d={handle} fill="none" stroke="var(--s-contour)" strokeWidth="15" />
+      <Inked>
+        <path d="M-3 3 L7 -5 Q26 16 50 28 L36 52 Q18 28 -3 3 Z" fill="var(--s-clay)" />
+        <path d="M61 -50 Q68 -72 75 -50 Z" fill="var(--s-basket)" />
+        <path
+          d="M50 -52 H86 Q80 -40 78 -26 Q76 -6 82 14 C106 20 117 38 114 58 C111 80 94 91 67 91 C40 91 23 80 20 58 C17 38 28 20 52 14 Q59 -6 57 -26 Q56 -40 50 -52 Z"
+          fill="var(--s-clay)"
+        />
+      </Inked>
+      <path d={handle} fill="none" stroke="var(--s-clay)" strokeWidth="9" />
+      <path d="M58 -30 H77 M57 -22 H77" stroke="var(--s-clay-light)" strokeWidth="2.5" />
+      <path d="M33 46 Q28 60 35 73" fill="none" stroke="var(--s-clay-light)" strokeWidth="5" />
+      <Tibeb d="M27 40 Q67 52 107 40" size={9} period={11} color="var(--s-clay-light)" />
+    </g>
   );
 }
 
 function Cup({ x, full, now, pouring }: { x: number; full: boolean; now: boolean; pouring: boolean }) {
   return (
-    <g aria-hidden="true">
-      {now ? <ellipse className="cup-now" cx={x} cy="336" rx="35" ry="9" fill="none" stroke="var(--s-straw)" strokeWidth="4" /> : null}
-      <ellipse cx={x} cy="335" rx="27" ry="6" fill="var(--s-cloth-shade)" />
-      <path d={`M${x - 23} 297 Q${x - 21} 326 ${x - 9} 334 L${x + 9} 334 Q${x + 21} 326 ${x + 23} 297 Z`} fill="var(--s-cloth)" stroke="var(--s-cup-edge)" strokeWidth="4" />
-      <path d={`M${x + 10} 297 L${x + 23} 297 Q${x + 21} 326 ${x + 9} 334 L${x + 2} 334 Q${x + 13} 322 ${x + 10} 297 Z`} fill="var(--s-cloth-shade)" />
-      <path d={`M${x - 21} 312 Q${x} 320 ${x + 21} 312`} fill="none" stroke="var(--s-berry)" strokeWidth="4" />
-      <ellipse cx={x} cy="297" rx="23" ry="7.5" fill="var(--s-cloth)" stroke="var(--s-cup-edge)" strokeWidth="2" />
+    <g aria-hidden="true" transform={`translate(${x} 0)`}>
+      {full ? (
+        <path
+          className={pouring ? "cup-steam cup-steam-poured" : "cup-steam"}
+          d="M-3 290 C-14 274 8 262 -4 240 C12 260 -2 274 4 290 Z M9 288 C4 278 16 270 9 256 C20 270 10 278 13 288 Z"
+          fill="var(--s-steam)"
+        />
+      ) : null}
+      <Inked>
+        {now ? <ellipse cy="337" rx="34" ry="7" fill="var(--s-basket)" /> : null}
+        <ellipse cy="335" rx="26" ry="5" fill="var(--s-cloth-shade)" />
+        <path d="M-23 298 Q-21 325 -9 334 H9 Q21 325 23 298 A23 7 0 0 0 -23 298 Z" fill="var(--s-cloth)" />
+      </Inked>
+      <path d="M-23 298 Q-21 325 -9 334 H9 Q21 325 23 298 A23 7 0 0 0 -23 298 Z" fill="none" stroke="var(--s-hem)" strokeWidth="2.5" />
+      <path d="M11 304 Q19 303 22 300 Q20 325 9 334 H1 Q12 323 11 304 Z" fill="var(--s-cloth-shade)" />
+      <Tibeb d="M-20 313 Q0 321 20 313" size={8} period={10} color="var(--s-berry)" />
+      <ellipse cy="298" rx="22" ry="6.5" fill="var(--s-cloth-shade)" />
       <ellipse
         className={pouring ? "cup-fill cup-fill-poured" : "cup-fill"}
-        cx={x}
-        cy="298"
+        cy="299"
         rx="19"
-        ry="5.5"
+        ry="5"
         fill="var(--s-coffee)"
         style={{ transform: `scale(${full ? 1 : 0})` }}
       />
-      {full ? (
-        <g className={pouring ? "cup-steam cup-steam-poured" : "cup-steam"} fill="none" stroke="var(--s-cloth)" strokeWidth="4" strokeLinecap="round">
-          <path d={`M${x - 7} 284 q-9 -13 0 -25 t0 -25`} />
-          <path d={`M${x + 8} 284 q-9 -13 0 -25`} />
-        </g>
-      ) : null}
     </g>
   );
 }
 
+/** Light from a window on the wall. It sinks and stretches over the afternoon, and by the third cup it is gone. */
+const LIGHT = [
+  "M700 34 H756 L772 104 H716 Z M768 34 H824 L840 104 H784 Z M719 116 H775 L791 186 H735 Z M787 116 H843 L859 186 H803 Z",
+  "M690 96 H752 L790 172 H728 Z M768 96 H830 L868 172 H806 Z M735 186 H797 L835 262 H773 Z M813 186 H875 L913 262 H851 Z",
+  "M690 200 H752 L790 262 H728 Z M768 200 H830 L868 262 H806 Z M735 262 H797 L835 262 H773 Z M813 262 H875 L913 262 H851 Z",
+];
+
 /**
- * The guest, the pot, and three cups. The colors are the scene's own and stay
- * the same in every theme except High contrast.
+ * The guest, the pot, and three cups. `cup-time-…` on the section around it
+ * sets the hour, and the theme sets the room.
  * `lift` is how far the face is toward the one this cup needs, from 0 to 1.
  * The pot rises with it. `pouring` plays the pour for the current cup.
  * `shows` makes the guest act out a face to copy. `cloth` is what has been woven.
@@ -228,37 +341,46 @@ export function CupScene({
   const label = `Drawing. Your guest ${shows ? `shows a ${FACE_NAME[shows]}` : MOOD_WORDS[mood]}. ${served} of 3 cups served.`;
   const potStyle = {
     "--pour-x": `${pourX}px`,
-    transform: `translate(262px, ${248 - rise * 30}px) rotate(${-rise * 12}deg) scale(1)`,
+    transform: `translate(280px, ${248 - rise * 30}px) rotate(${-rise * 12}deg) scale(1)`,
   } as CSSProperties;
   return (
-    <svg viewBox={story.over ? "-340 0 1680 400" : "0 0 1000 400"} preserveAspectRatio="xMidYMax slice" role="img" aria-label={label} className={`cup-scene cup-time-${story.index}`}>
-      <rect x="-400" y="-300" width="1800" height="700" fill="var(--s-wall)" />
-      <path d="M-400 -300 L330 -300 L700 400 L-400 400 Z" fill="var(--s-wall-light)" />
-      <circle className="cup-glow" cx="500" cy="190" r="230" fill="var(--s-glow)" />
-      <circle className="cup-glow" cx="500" cy="190" r="165" fill="var(--s-glow)" />
-      <Basket x={742} y={92} r={54} />
-      <Basket x={872} y={138} r={74} />
+    <svg viewBox={story.over ? "-340 0 1680 400" : "0 0 1000 400"} preserveAspectRatio="xMidYMax slice" role="img" aria-label={label} className="cup-scene">
+      <defs>
+        <radialGradient id="cup-fire">
+          <stop offset="0" stopColor="var(--s-fire)" stopOpacity="0.55" />
+          <stop offset="1" stopColor="var(--s-fire)" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect className="cup-air" x="-400" y="-300" width="1800" height="700" fill="var(--s-wall)" />
+      <path className="cup-air cup-window" d={LIGHT[story.index]} fill="var(--s-light)" />
+      <rect className="cup-air" x="-400" y="262" width="1800" height="80" fill="var(--s-wall-low)" />
+      <ellipse className="cup-air cup-firelight" cx="720" cy="320" rx="520" ry="250" fill="url(#cup-fire)" />
+      <Basket />
       <Guest mood={mood} shows={shows} />
-      <Incense />
-      <rect x="-400" y="336" width="1800" height="90" fill="var(--s-wood)" />
-      <rect x="-400" y="336" width="1800" height="7" fill="var(--s-wood-light)" />
-      <rect x="-400" y="394" width="1800" height="30" fill="var(--s-wood-deep)" />
-      <rect x="24" y="345" width="956" height="55" fill="var(--s-wood-deep)" />
-      <rect x="20" y="341" width="960" height="55" fill="var(--s-cloth)" />
-      <path d="M20 396 H980" stroke="var(--s-cloth)" strokeWidth="9" strokeDasharray="2.5 5" />
+      <rect x="-400" y="337" width="1800" height="100" fill="var(--s-wood)" />
+      <path d="M-400 337 H1400" stroke="var(--s-contour)" strokeWidth="3" />
+      <Tibeb d="M-400 370 H1400" size={14} period={20} color="var(--s-wood-light)" />
+      <rect x="20" y="342" width="960" height="54" fill="var(--s-cloth)" />
+      <path d="M22.5 396 H980" stroke="var(--s-cloth)" strokeWidth="9" strokeDasharray="2.5 5" />
+      <path d="M33 346 V392 M39 346 V392 M961 346 V392 M967 346 V392" stroke="var(--s-cloth-fold)" strokeWidth="2.5" strokeDasharray="4 3" />
       <g transform="translate(50 344.5) scale(5 2.85)">
         {CUPS.map((cup, at) => (
           <ClothPanel key={cup.id} panel={cloth[at] ?? BARE} at={at} />
         ))}
       </g>
-      <path d="M548 340 L556 331 H742 L750 340 Z" fill="var(--s-wood-light)" />
+      <Incense />
       <Popcorn />
-      <ellipse cx="332" cy="339" rx="56" ry="6" fill="var(--s-wood-deep)" />
+      <Inked>
+        <path d="M542 336 H746 L740 343 H548 Z" fill="var(--s-wood-light)" />
+        <ellipse cx="347" cy="339" rx="42" ry="5" fill="var(--s-basket)" />
+      </Inked>
       {story.served[1] ? (
         <g aria-hidden="true">
-          <path d="M424 304 Q418 338 440 338 L468 338 Q490 338 484 304 Z" fill="var(--s-straw)" />
-          <path d="M423 314 Q454 324 485 314" fill="none" stroke="var(--s-berry)" strokeWidth="5" />
-          <ellipse cx="454" cy="303" rx="30" ry="8" fill="var(--s-cloth)" stroke="var(--s-straw-dark)" strokeWidth="3" />
+          <Inked>
+            <path d="M398 308 Q394 340 414 341 H440 Q460 340 456 308 Z" fill="var(--s-basket)" />
+            <ellipse cx="427" cy="307" rx="29" ry="7" fill="var(--s-cloth)" />
+          </Inked>
+          <Tibeb d="M401 326 Q427 333 453 326" size={9} period={11} color="var(--s-berry)" />
         </g>
       ) : null}
       {CUPS.map((cup, at) => {
@@ -266,7 +388,12 @@ export function CupScene({
         return <Cup key={cup.id} x={cupX(at)} full={story.served[at]} now={now} pouring={pouring && now} />;
       })}
       {pouring ? (
-        <path className="cup-stream" aria-hidden="true" d={`M${pourX} 252 L${pourX} 298`} stroke="var(--s-coffee)" strokeWidth="6" strokeLinecap="round" />
+        <path
+          className="cup-stream"
+          aria-hidden="true"
+          d={`M${pourX - 3.5} 238 Q${pourX + 1} 268 ${pourX - 2} 299 H${pourX + 2} Q${pourX + 4} 268 ${pourX + 3.5} 238 Z`}
+          fill="var(--s-coffee)"
+        />
       ) : null}
       <g aria-hidden="true" className={pouring ? "cup-pot cup-pot-pours" : "cup-pot"} style={potStyle}>
         <Pot />
@@ -275,17 +402,13 @@ export function CupScene({
   );
 }
 
-const ARROW = { fill: "none", stroke: "var(--s-straw)", strokeWidth: 7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
-
 /** The guest alone, showing one face. */
 export function FacePortrait({ face, className = "" }: { face: FaceSaid; className?: string }) {
   return (
     <svg viewBox="385 14 230 256" role="img" aria-label={`Drawing of a ${FACE_NAME[face]}.`} className={`cup-colors face-portrait ${className}`}>
       <rect x="385" y="14" width="230" height="256" fill="var(--s-wall)" />
-      <path d="M385 14 H475 L590 270 H385 Z" fill="var(--s-wall-light)" />
+      <Basket />
       <Guest mood="waiting" shows={face} />
-      {face === "shake" ? <path d="M412 250 H588 M426 238 L412 250 L426 262 M574 238 L588 250 L574 262" {...ARROW} /> : null}
-      {face === "nod" ? <path d="M594 90 V190 M582 104 L594 90 L606 104 M582 176 L594 190 L606 176" {...ARROW} /> : null}
     </svg>
   );
 }
@@ -343,15 +466,15 @@ export function SameSigns({ story }: { story: Story }) {
   const pair = sameSigns(story);
   if (!pair) return null;
   return (
-    <div className="mt-3 border-t border-line-subtle pt-2 text-sm">
-      <p className="text-muted">
-        Same line, <span className="font-semibold text-ink">{pair.line}</span>, two faces:
+    <div className="cup-pair">
+      <p>
+        Same line, <strong>{pair.line}</strong>, two faces:
       </p>
-      <dl className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-base">
+      <dl>
         {pair.rows.map((row) => (
-          <div key={row.face} className="contents">
-            <dt className="text-muted">{FACE_NAME[row.face][0].toUpperCase() + FACE_NAME[row.face].slice(1)}</dt>
-            <dd className="font-medium text-ink">{row.heard}</dd>
+          <div key={row.face}>
+            <dt>{FACE_NAME[row.face][0].toUpperCase() + FACE_NAME[row.face].slice(1)}</dt>
+            <dd>{row.heard}</dd>
           </div>
         ))}
       </dl>

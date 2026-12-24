@@ -568,7 +568,7 @@ export function ThreeCupsScreen({
         </div>
       </header>
 
-      <section className={story.over ? "cup-stage cup-stage-end" : "cup-stage"}>
+      <section className={`cup-stage cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
         <CupScene story={story} mood={mood} lift={mode === "sign" ? meters[cup.wants] : 0} pouring={pouring} cloth={cloth} shows={mode === "calibrate" ? pose : shows} />
         <div className={mode === "reply" && reaction ? "cup-bubble cup-bubble-says" : "cup-bubble"}>
           {mode === "idle" ? (
@@ -583,7 +583,7 @@ export function ThreeCupsScreen({
             <>
               <p className="text-sm text-muted">First, Kindib learns your face. Copy your guest.</p>
               <p className="cup-quote mt-1">{prompt}</p>
-              <p className="mt-2 text-lg font-semibold text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
+              <p className="mt-2 tabular text-lg font-semibold text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
             </>
           ) : null}
           {mode === "retry" ? <p className="text-lg font-semibold leading-snug text-ink">{note}</p> : null}

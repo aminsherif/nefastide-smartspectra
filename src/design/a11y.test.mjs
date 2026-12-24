@@ -254,3 +254,43 @@ test("the next step never takes the focus from a control someone is using", () =
   const live = readFileSync(join(root, "src/components/kindib/three-cups.tsx"), "utf8");
   assert.equal(live.includes("autoFocus"), false);
 });
+
+test("the stylesheet and the theme list hold the same colors", () => {
+  const styles = readFileSync(join(root, "src/styles.css"), "utf8");
+  const colors = Object.keys(THEMES.paper).filter((key) => /^#/.test(String(THEMES.paper[/** @type {"ink"} */ (key)])));
+  assert.equal(colors.length, 17);
+  for (const id of THEME_IDS) {
+    const block = styles.slice(styles.indexOf(`[data-theme="${id}"] {`)).split("}")[0];
+    for (const key of colors) {
+      const name = key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+      const value = THEMES[id][/** @type {"ink"} */ (key)];
+      assert.ok(block.includes(`  --${name}: ${value};`), `${id} ${name}`);
+      if (key.startsWith("canvas")) assert.ok(block.includes(`  --color-${name}: ${value};`), `${id} color-${name}`);
+    }
+  }
+});
+
+test("words and outlines can be read in every room at every hour", () => {
+  const styles = readFileSync(join(root, "src/styles.css"), "utf8");
+  for (const id of THEME_IDS) {
+    for (const hour of ["the first cup", "the second cup", "the third cup"]) {
+      const at = styles.indexOf(`/* ${id}: ${hour}`);
+      assert.ok(at > 0, `${id} ${hour}`);
+      const block = styles.slice(at).split("}")[0];
+      const read = (/** @type {string} */ name) => /** @type {RegExpExecArray} */ (new RegExp(`--s-${name}: (#[0-9a-f]{6});`).exec(block))[1];
+      for (const back of ["wall", "wall-low"]) {
+        assert.ok(contrast(read("say"), read(back)) >= 4.5, `${id} ${hour} say/${back}`);
+        assert.ok(contrast(read("say-soft"), read(back)) >= 4.5, `${id} ${hour} say-soft/${back}`);
+      }
+      assert.ok(contrast(read("contour"), read("wall")) >= 3, `${id} ${hour} contour/wall`);
+    }
+  }
+});
+
+test("the scene is drawn with one outline and a few line weights", () => {
+  const scene = readFileSync(join(root, "src/components/kindib/cup-scene.tsx"), "utf8").split("export function FaceIcon")[0];
+  assert.ok((scene.match(/<Inked>/g) ?? []).length >= 8);
+  const weights = new Set([...scene.matchAll(/strokeWidth="([\d.]+)"/g)].map((match) => Number(match[1])));
+  const thin = [...weights].filter((weight) => weight <= 6).sort((a, b) => a - b);
+  assert.deepEqual(thin, [2.5, 3, 5, 6]);
+});

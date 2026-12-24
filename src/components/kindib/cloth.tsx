@@ -14,6 +14,41 @@ import {
 import { saveCloth } from "./cloth-image";
 import { buttonClass } from "./screen";
 
+/** Three dashes of different width on one line make a row of stepped diamonds, as on a *tibeb* border. */
+const STEPS = [
+  [1, 0.16],
+  [0.62, 0.44],
+  [0.26, 0.74],
+];
+
+/** The woven trim of the whole scene: table, cloth, shawl, cups, and pot. One color at a time. */
+export function Tibeb({ d, size, period = 15, color }: { d: string; size: number; period?: number; color: string }) {
+  return (
+    <g aria-hidden="true" fill="none" stroke={color} strokeLinecap="butt">
+      {STEPS.map(([width, long]) => (
+        <path
+          key={width}
+          d={d}
+          strokeWidth={size * width}
+          strokeDasharray={`${period * long} ${period * (1 - long)}`}
+          strokeDashoffset={(period * long) / 2 - period / 2}
+        />
+      ))}
+    </g>
+  );
+}
+
+/** The same trim around a circle, with a whole number of diamonds. */
+export function TibebRing({ r, count, size, color }: { r: number; count: number; size: number; color: string }) {
+  return (
+    <g fill="none" stroke={color}>
+      {STEPS.map(([width, long]) => (
+        <circle key={width} r={r} pathLength={count} strokeWidth={size * width} strokeDasharray={`${long} ${1 - long}`} strokeDashoffset={long / 2} />
+      ))}
+    </g>
+  );
+}
+
 /** One panel as one path per color, so a frame of weaving stays cheap to draw. */
 export const ClothPanel = memo(function ClothPanel({ panel, at }: { panel: Panel; at: number }) {
   const paths = useMemo(() => {
@@ -62,10 +97,12 @@ export function FinishedCloth({ panels, picked = false }: { panels: Panel[]; pic
       </div>
       <svg
         className="finished-cloth"
-        viewBox={`-3 -3 ${PANEL_COLUMNS * 3 + 6} ${CLOTH_ROWS + 6}`}
+        viewBox={`-8 -2.5 ${PANEL_COLUMNS * 3 + 16} ${CLOTH_ROWS + 5}`}
         role="img"
         aria-label={describeCloth(panels)}
       >
+        <Tibeb d={`M-4.5 -2.5 V${CLOTH_ROWS + 2.5}`} size={3} period={2.75} color="var(--s-hair)" />
+        <Tibeb d={`M${PANEL_COLUMNS * 3 + 4.5} -2.5 V${CLOTH_ROWS + 2.5}`} size={3} period={2.75} color="var(--s-hair)" />
         {panels.map((panel, at) => (
           <ClothPanel key={at} panel={panel} at={at} />
         ))}

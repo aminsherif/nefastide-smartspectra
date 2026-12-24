@@ -29,7 +29,7 @@ export function Screen({
 export function Mark({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="var(--accent)" />
+      <rect width="32" height="32" rx="3" fill="var(--accent)" />
       <path
         d="M6 13.5c2.4-3.2 5-3.2 7.4 0"
         fill="none"
@@ -61,7 +61,7 @@ export function Wordmark() {
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="rounded border border-line-subtle bg-raised px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted">
+    <kbd className="border-b border-current px-0.5 font-mono text-[11px] font-medium text-muted">
       {children}
     </kbd>
   );
@@ -72,7 +72,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 export function buttonClass(kind: "primary" | "secondary" | "ghost" = "primary") {
   // Unavailable buttons change color and border instead of fading, so the label stays at least 4.5:1.
   const base =
-    "rounded-lg px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-raised disabled:text-muted";
+    "rounded px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-raised disabled:text-muted";
   if (kind === "secondary") return `${base} border border-line bg-panel text-ink hover:bg-raised`;
   if (kind === "ghost") return `${base} text-muted hover:bg-raised hover:text-ink`;
   return `${base} border border-accent bg-accent text-accent-ink`;
@@ -92,10 +92,10 @@ export function ThemePicker({
   nowrap?: boolean;
 }) {
   const blurbs: Record<ThemeId, string> = {
-    paper: "Daylight light",
-    slate: "Graphite dark",
-    forest: "Calm pine dark",
-    contrast: "Pure black high contrast",
+    paper: "Cream and espresso ink",
+    slate: "Dusk, with lamplight",
+    forest: "Highland green",
+    contrast: "Black, white and one yellow",
   };
   if (cards) {
     return (
