@@ -158,6 +158,20 @@ test("buttons, links that act as buttons, and the theme pickers are at least 44 
   }
 });
 
+test("the replay controls and Clear are at least 44 px wide too, at 320 px as well", () => {
+  const judge = screen("judge-screen.tsx");
+  assert.match(judge, /function toolClass[\s\S]{0,120}min-h-11 min-w-11/);
+  assert.match(judge, /type="range"\s+className="[^"]*\bh-11 w-full/);
+  const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(styles, /^\.text-link \{[^}]*min-width: 44px/m);
+  // The nine sections share the row, so their width comes from the columns: 20 px of padding at each side, 4 px between.
+  const [, few, from, many] = (/className="grid grid-cols-(\d) gap-1 min-\[(\d+)px\]:grid-cols-(\d)"/.exec(judge) ?? []).map(Number);
+  const width = (/** @type {number} */ page, /** @type {number} */ columns) => (page - 40 - 4 * (columns - 1)) / columns;
+  // A desktop scrollbar takes 15 px of the page, and the breakpoint does not see that.
+  assert.ok(width(320 - 15, few) >= 44);
+  assert.ok(width(from - 15, many) >= 44);
+});
+
 test("with the system's own colors, every page color is a system color and filled buttons keep their words", () => {
   const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const block = styles.slice(styles.indexOf("@media (forced-colors: active)")).split("@media (prefers-reduced-motion")[0];

@@ -125,7 +125,7 @@ export function HomeScreen({
             </button>
           ))}
         </div>
-        <p className="mt-2 flex flex-wrap items-center gap-x-5 text-sm text-muted">
+        <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-muted">
           <button type="button" className="home-link" onClick={onCameraTest}>
             Camera test {shortcutsOn ? <Kbd>C</Kbd> : null}
           </button>

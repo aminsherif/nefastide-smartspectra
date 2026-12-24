@@ -49,7 +49,7 @@ Faces differ, so it starts with a 7.5 second calibration: neutral, brows up, bro
 
 - A brow signal must get 60% of the way from your neutral face to your own raised or lowered face, and stay there for 250 ms.
 - A shake or a nod needs two changes of direction inside 1.6 seconds.
-- In Three Cups, the signal you held longest over the four seconds decides what the guest understood.
+- In Three Cups, a question is read from the brows first and an answer from the head first. The one you held longest over the four seconds decides what the guest understood.
 
 The readings also lift the coffee pot while you sign, so you see your face doing something before the answer comes.
 
@@ -60,7 +60,8 @@ The readings also lift the coffee pot while you sign, so you see your face doing
 - **It works from the keyboard,** and the single-key shortcuts can be turned off. When a button goes away, focus moves to the next button or the page title.
 - **Changes are sent to screen readers as short, polite messages:** the guest's answer, each calibration step, a lost face, and a face that is back.
 - **Reduced motion is respected,** from the system setting or a switch in the app. The cup is simply full, with the same words beside it.
-- **Four themes,** including high contrast.
+- **Four themes,** including high contrast, which comes on by itself if your system asks for more contrast.
+- **Large enough to read and press.** Words are at least 14 px, and the buttons in the game and the replay are at least 44×44 px, down to a 320 px wide screen.
 - **One problem, one message, one button.** A closed privacy shutter or an unplugged camera doesn't cost you a cup you already served.
 
 These were checked with automated tests, an accessibility checker, and a browser. No screen reader user has tried it, and no Deaf person has tested it. [ACE TO FILL: change this sentence only if one of them has.]
@@ -81,7 +82,7 @@ The app doesn't save webcam video. A saved clip holds the 15 points and their ti
 - Self test, 24 prompts: [ACE TO FILL: right, wrong, not scored. This is how well Kindib read one face, not a signing score.]
 - Landmark points on a real face: [ACE TO FILL: did all 15 sit in the right place with Show numbers on?]
 
-The 286 automated tests pass. They use generated face points, so they say nothing about a real camera.
+The 296 automated tests pass. They use generated face points, so they say nothing about a real camera.
 
 ## What it can't do
 

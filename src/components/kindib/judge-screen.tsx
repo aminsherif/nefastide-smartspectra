@@ -67,7 +67,7 @@ const SIGNAL_FACE: Record<string, string> = {
 };
 
 function toolClass(active = false) {
-  const base = "whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium min-h-11 max-sm:flex-1";
+  const base = "whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium min-h-11 min-w-11 max-sm:flex-1";
   return active
     ? `${base} border border-accent bg-accent text-accent-ink`
     : `${base} border border-line text-ink hover:bg-raised`;
@@ -805,7 +805,7 @@ export function JudgeScreen({
           </p>
         </div>
         <div
-          className="own-colors relative mt-1 h-1.5 w-full overflow-hidden bg-track"
+          className="own-colors pointer-events-none relative mt-1 h-1.5 w-full overflow-hidden bg-track"
           aria-hidden="true"
         >
           {sections.map((item, number) => {
@@ -814,7 +814,6 @@ export function JudgeScreen({
             return (
               <div
                 key={item.id}
-                title={`${number + 1}. ${item.title}`}
                 className="absolute top-0 h-full"
                 style={{
                   left: `${left}%`,
@@ -840,9 +839,10 @@ export function JudgeScreen({
               ))
             : null}
         </div>
+        {/* 44 px to press. The box starts at the top of the colored bar, so the bar can be pressed too, and the track stays thin. */}
         <input
           type="range"
-          className="mt-1 h-6 w-full accent-accent"
+          className="-mt-1.5 block h-11 w-full accent-accent"
           min={0}
           max={Math.max(duration, 1)}
           step={1}
@@ -941,7 +941,8 @@ export function JudgeScreen({
       ) : null}
       <nav className="mt-2 sm:mt-1" aria-label="Sample sections">
         <span className="sr-only">Sections</span>
-        <div className="grid grid-cols-9 gap-1">
+        {/* Nine in a row are 44 px wide only from 500 px. Below that they stand in two rows, all in view. */}
+        <div className="grid grid-cols-5 gap-1 min-[500px]:grid-cols-9">
         {sections.map((item, number) => {
           const current = item.id === view?.sectionId;
           return (

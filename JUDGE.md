@@ -16,7 +16,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 2. The line is YOU WANT COFFEE. Pick **Neutral face**. The guest says "Oh, do I?" and the cup stays empty.
 3. Pick **Raised brows**. The signs are the same, but now they ask, so the coffee is poured. Both meanings are shown side by side. The front edge of the table passes its mark. Here that is simulated. In the desktop app, SmartSpectra moves it from your own face.
 4. The sound starts off, and the captions on the wall, such as [coffee pours], tell the same story. Press **Sound off** to turn it on. The captions stay.
-5. Play the other two cups. On the third, try **Nod** first and the guest gets up to leave. Keys 1 to 5 pick a face, and Enter goes on. **Colors, keys, and motion** at the bottom has the four themes, including High contrast.
+5. Play the other two cups. On the third, try **Nod** first and the guest gets up to leave. Keys 1 to 5 pick a face, and Enter goes on. **Colors, keys, and motion** at the bottom has the four themes, including High contrast, and **Follow system**, which turns High contrast on when your system asks for more contrast.
 6. At the end, each cup stands under the part of the cloth it wove. A saved cloth says **Simulated**.
 7. Open [the replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay) and press Play. It says **SIMULATED SAMPLE**. The face points come from a script and run through the same signal rules as the camera.
 
@@ -59,12 +59,15 @@ The wiring was checked in Chromium with generated landmarks and an automated che
 - [ ] **Keys.** The one-key shortcuts (such as C, L, P, T, J, 3) do not clash with the reader's own keys.
 - [ ] **Keys and motion.** Both switches say their name, their state, and the line under them. With **Single-key shortcuts** off, every screen still works with Tab, Enter, Space, and Esc.
 - [ ] **Save the cloth.** The result is read once.
+- [ ] **Contrast themes.** With a real Windows contrast theme on, every label can be read, and Tab always shows where you are.
 
 Closed since the last check, by code and automated tests, not yet by a screen reader user:
 
 - **Single-key shortcuts** can be turned off, in Settings, in the replay's Shortcuts window, and under "Colors, keys, and motion" on the public page. They start on. Off, no letter, number, comma, period, arrow, or page-wide Space does anything, and the hints for them go away. Tab, Esc, and Enter or Space on a button still work.
 - **Reduce motion** stops the blink, the steam, and every other movement in the pictures at once. It is in Settings and on the public page. The system's reduced motion setting always counts, also if nobody touches the switch, and the switch cannot turn it off.
 - **Save the cloth** says what happened, on the page and to a screen reader. The desktop app says "Cloth picture saved." only after the file is written, and "Not saved." if the save window is closed. A browser does not tell the page how a download ended, so there it says "Your browser is saving the cloth picture."
+- **Keyboard focus** was walked with Tab through Three Cups on the public page, the replay, Home, and Settings, in Chromium, in all four themes and with emulated system contrast colors. Every control was reached in order, and its ring was measured on all four sides. Tab now also leaves room for the ring at the edge of the window.
+- **Buttons** in Three Cups and the replay, the replay timeline, and its nine sections are at least 44×44 px, down to a 320 px wide page.
 
 Decided, not a gap: the sound captions stay hidden from screen readers. They are written for people who see the page and do not hear the sound. A screen reader already reads the guest's answer, and it holds the same news: "Coffee poured" for [coffee pours] and [cup clinks], and "No coffee poured" for [two low notes]. Reading the captions too would add up to two more lines after every face, on top of that answer. This does not depend on the sound being on. The sound button is a switch, so a screen reader says on or off when it is reached and when it is pressed. If a tester misses the captions, this is the decision to change.
 
@@ -74,4 +77,4 @@ Still open:
 - Nobody has heard the Amharic read aloud.
 - No signer has reviewed the lines, the faces, or the EthSL cards.
 - A real face, a real webcam, and a real Presage key have not been tried together.
-- The two switches cannot be reached before the age and camera agreement in the desktop app. That screen has no shortcuts, and the system's reduced motion setting works there.
+- In the desktop app, **Reduce motion** cannot be reached before the age and camera agreement. The system's reduced motion setting works there. That screen has no shortcuts, and Judge mode, which opens from it, has the shortcut switch in its Shortcuts window.
