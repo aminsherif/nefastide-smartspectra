@@ -8,16 +8,16 @@ Calibrate before you record. Start on the Three Cups screen with the first line 
 
 | Time | On screen | Say |
 | --- | --- | --- |
-| 0:00–0:08 | Raise your brows, then lower them. The rail on the table edge follows. | "In sign language, your eyebrows ask the question. This is my face, live." |
-| 0:08–0:18 | **Abol.** Sign YOU WANT COFFEE with a neutral face. "Oh, do I?" The cup stays empty. | "I signed 'you want coffee' and forgot my eyebrows. So I told my guest." |
-| 0:18–0:29 | **Ask again**, with raised brows. The pot lifts, the cloth turns green, [coffee pours]. | "Same signs, brows up. Now it's a question. And every sound is written on the wall." |
-| 0:29–0:39 | **Tona.** SUGAR WHERE, with lowered brows. | "'Where' questions need lowered brows." |
-| 0:39–0:50 | **Baraka.** Shake your head. The guest stays. | "Is it finished? I shake my head: no. So my guest stays for the last cup." |
-| 0:50–1:03 | The three cups under the cloth. **Save the cloth**, point at **Live**, then **Save run report**. | "My face wove this. It holds movement, never a picture of me. The report has no photo and no key." |
-| 1:03–1:12 | `replay.html#replay`, with **SIMULATED SAMPLE** in view. | "No camera? This replay is simulated, and it says so." |
-| 1:12–1:21 | Back to the table, or the title. | "It reads the face only, not the hands. No signer has reviewed it yet, and that's the next step. Kindib means eyebrow." |
+| 0:00–0:10 | Raise your brows, then lower them. The lines on your brows and the rail on the table edge follow. | "In sign language, your eyebrows ask the question. Presage SmartSpectra is reading mine, live, from this webcam." |
+| 0:10–0:21 | **Abol.** Sign YOU WANT COFFEE with a neutral face. "Oh, do I?" The cup stays empty. | "I signed 'you want coffee' and forgot my eyebrows. So I told my guest." |
+| 0:21–0:33 | **Ask again**, with raised brows. The thread on your brows and in the cloth turns green. The pot pours. | "Same signs, brows up. Now it's a question." |
+| 0:33–0:44 | **Tona.** SUGAR WHERE, with lowered brows. | "'Where' needs lowered brows." |
+| 0:44–0:56 | **Baraka.** Shake your head. The guest stays. | "Is it finished? I shake my head: no. So my guest stays for the last cup." |
+| 0:56–1:07 | **Finish.** The three cups under the cloth. Press **Save the cloth**. | "My face wove this. It holds the movement, never a picture of me." |
+| 1:07–1:21 | Cut to the agreement screen with its two boxes. | "It asks before it uses my camera, and saves no video. It reads the face, not the hands, and no signer has reviewed it yet. That's the next step. Kindib means eyebrow." |
 
-- The rules ask for consent and a live signal. If it helps, open on the two agreement boxes for 3 seconds and say "It asks before it uses my camera", then cut to the rail moving with your brows by second 10 and name Presage SmartSpectra. That makes about 84 seconds. Stay under 90.
+- Everything in the video is live, so nothing in it needs a "simulated" label. The no-camera page is a link in the post, not a scene here.
+- Move your brows as large as is natural. The camera picture is only a quarter of the screen.
 - If a take needs a cut, cut between cups, never inside a line.
 - If a line goes wrong, keep it or record the whole cup again. Do not put button footage in a live shot.
 - Add captions to the video itself. This is an app about sign language.
@@ -36,9 +36,10 @@ npm.cmd run check
 npm.cmd start
 ```
 
-- [ ] **Real webcam.** Run Camera test for the full 3 minutes and press **Save results**. If it fails, fix what it names before you record. Turn on **Show numbers** and check that the points sit on your brows, eyelids, nose, chin, and cheeks.
+- [ ] **Real webcam.** Run Camera test for the full 3 minutes and press **Save results**. If it fails, do what the message says and press **Run again**. Turn on **Show numbers** and check that the points sit on your brows, eyelids, nose, chin, and cheeks.
 - [ ] **SmartSpectraSDK folder.** After that real run, look in the `SmartSpectraSDK` folder in the app's cache folder (search `%APPDATA%` and `%LOCALAPPDATA%` for the name). `DEV_POST_DRAFT.md` has a bracket for what is in it. Share no file from it.
 - [ ] **Leave while it starts.** On each camera screen, press Start and then Esc at once. The webcam light should be off within a few seconds and stay off.
+- [ ] **Lines on your brows.** In Three Cups, two lines on your picture should sit on the inner half of your brows and move with them. If they sit anywhere else, the point numbers are wrong: do not record, and write down what you saw.
 - [ ] **Table-edge rail.** Open Three Cups and calibrate. Raise and lower your brows: the rail should pass the diamond on the correct side. Look away: it should go dashed and say "no face seen".
 - [ ] **"Guest sees" line.** While you sign, the line under your picture should name the face you are making.
 - [ ] **Tibeb pattern.** The woven trim on the table, shawl, and cups should be even stepped diamonds, not smeared or flickering. Check at the size you will record.

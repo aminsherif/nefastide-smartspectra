@@ -1,5 +1,5 @@
 ---
-title: "[ACE TO FILL: headline. Working option: Kindib: in sign language, your eyebrows ask the question]"
+title: "Kindib: raise your eyebrows, or nobody gets coffee"
 published: false
 tags: devchallenge, presagechallenge
 cover_image: "[ACE TO FILL: a real-camera screenshot, or public/og.jpg, which is drawn art]"
@@ -63,7 +63,7 @@ Faces differ, so it starts with a 7.5 second calibration: neutral, brows up, bro
 - A shake or a nod needs two changes of direction inside 1.6 seconds.
 - In Three Cups, a question is read from the brows first and an answer from the head first. The one you held longest over the four seconds decides what the guest understood.
 
-The readings also lift the coffee pot while you sign, so you see your face doing something before the answer comes.
+You can see the reading while it happens. Your brows are drawn on your camera picture from the points SmartSpectra sends, and they take the color of the thread your face is weaving: green for raised, red for lowered, blue for a head shake. The coffee pot lifts as you get closer.
 
 ## Prize Categories
 
@@ -82,7 +82,7 @@ It is designed Deaf-first, so nothing depends on hearing:
 - **Reduced motion is respected,** from the system setting or a switch in the app, which is already on the first screen. The cup is simply full, with the same words beside it.
 - **Four themes,** including high contrast, which comes on by itself if your system asks for more contrast.
 - **Large enough to read and press.** Words are at least 14 px, and the buttons in the game and the replay are at least 44×44 px, down to a 320 px wide screen.
-- **One problem, one message, one button.** A closed privacy shutter or an unplugged camera doesn't cost you a cup you already served.
+- **One problem, one message, one button.** Another app has the camera, the shutter is closed, the key is wrong: each says what to do, in plain words. You never lose a cup you already served.
 
 These were checked with automated tests, an accessibility checker, and a browser. No screen reader user has tried it, and no Deaf person has tested it. [ACE TO FILL: change this sentence only if one of them has.]
 
@@ -142,7 +142,7 @@ The SDK also makes its own folder, `SmartSpectraSDK`, in the app's cache folder.
 - Self test, 24 prompts: [ACE TO FILL: right, wrong, not scored. This is how well Kindib read one face, not a signing score.]
 - Landmark points on a real face: [ACE TO FILL: did all 15 sit in the right place with Show numbers on?]
 
-The 317 automated tests pass. They use generated face points, so they say nothing about a real camera.
+The 332 automated tests pass. They use generated face points, so they say nothing about a real camera.
 
 ## What it can't do
 
@@ -156,8 +156,6 @@ The 317 automated tests pass. They use generated face points, so they say nothin
 ## Related work
 
 [BrowUp](https://dev.to/ali_hamza_4bd92ee9f67e78702/browup-in-sign-language-your-eyebrows-are-grammar-now-you-can-see-yours-p19), from the November round of this challenge, also teaches the facial grammar of ASL. It gives a verdict on whether you held a marker for the whole sentence. In Kindib, a guest answers what your face said.
-
-[ACE TO FILL: the headline and BrowUp's title share the same opening words. Keep it or pick another.]
 
 ## Next
 
