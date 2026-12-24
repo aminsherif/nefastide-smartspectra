@@ -229,7 +229,7 @@ export function CameraMirror({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className={`${buttonClass("primary")} disabled:opacity-50`}
+            className={buttonClass("primary")}
             onClick={() => void start()}
             disabled={busy || live}
           >
@@ -237,7 +237,7 @@ export function CameraMirror({
           </button>
           <button
             type="button"
-            className={`${buttonClass("secondary")} disabled:opacity-50`}
+            className={buttonClass("secondary")}
             onClick={() => void stop()}
             disabled={busy || !live}
           >
@@ -273,7 +273,7 @@ export function CameraMirror({
       <div className="mt-2 flex flex-wrap gap-3">
         <button
           type="button"
-          className={`${buttonClass("primary")} disabled:opacity-50`}
+          className={buttonClass("primary")}
           onClick={() => void start()}
           disabled={busy || live}
         >
@@ -281,7 +281,7 @@ export function CameraMirror({
         </button>
         <button
           type="button"
-          className={`${buttonClass("secondary")} disabled:opacity-50`}
+          className={buttonClass("secondary")}
           onClick={() => void stop()}
           disabled={busy || !live}
         >

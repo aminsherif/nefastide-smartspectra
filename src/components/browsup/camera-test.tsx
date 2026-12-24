@@ -770,7 +770,7 @@ export function CameraTestScreen({
         {failure ? null : (
           <button
             type="button"
-            className={`${buttonClass("primary")} disabled:opacity-50`}
+            className={buttonClass("primary")}
             onClick={() => void start()}
             disabled={busy || running}
           >
@@ -779,7 +779,7 @@ export function CameraTestScreen({
         )}
         <button
           type="button"
-          className={`${buttonClass("secondary")} disabled:opacity-50`}
+          className={buttonClass("secondary")}
           onClick={() => void finish("stopped")}
           disabled={!running}
         >
@@ -787,7 +787,7 @@ export function CameraTestScreen({
         </button>
         <button
           type="button"
-          className={`${buttonClass("secondary")} disabled:opacity-50`}
+          className={buttonClass("secondary")}
           onClick={() => void save()}
           disabled={!result || running}
         >
@@ -795,7 +795,7 @@ export function CameraTestScreen({
         </button>
         <button
           type="button"
-          className={`${buttonClass("secondary")} disabled:opacity-50`}
+          className={buttonClass("secondary")}
           onClick={() => void saveSample()}
           disabled={recordedCount === 0 || running}
         >

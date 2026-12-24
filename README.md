@@ -148,7 +148,7 @@ npm.cmd run pages
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the tests (146 tests on this checkout). `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app.
+`npm run check` is the typecheck, then lint, then the tests (147 tests on this checkout). `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app.
 
 Layout:
 

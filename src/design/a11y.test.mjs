@@ -212,3 +212,20 @@ test("the name, the live line, and the meters stay in the screens", () => {
   assert.equal(mirror.includes("Your mark"), false);
   assert.equal(mirror.includes("toFixed"), false);
 });
+
+test("the mark is a diamond and labels do not fade", () => {
+  const screen = readFileSync(join(root, "src/components/browsup/screen.tsx"), "utf8");
+  assert.match(screen, /h-2\.5 w-2\.5 -translate-x-1\/2 -translate-y-1\/2 rotate-45 border border-paper bg-ink/);
+  const mirror = readFileSync(join(root, "src/components/browsup/live-mirror.tsx"), "utf8");
+  assert.match(mirror, /role="status"\s+className="[^"]*border-accent bg-raised[^"]*text-ink"[\s\S]{0,120}Camera on/);
+  for (const name of readdirSync(join(root, "src/components/browsup"))) {
+    const source = readFileSync(join(root, "src/components/browsup", name), "utf8");
+    assert.equal(/disabled:opacity-/.test(source), false, name);
+  }
+  for (const id of THEME_IDS) {
+    const theme = THEMES[id];
+    assert.ok(contrast(theme.ink, theme.raised) >= 4.5, id);
+    assert.ok(contrast(theme.muted, theme.raised) >= 4.5, id);
+    assert.ok(contrast(theme.accent, theme.raised) >= 3, id);
+  }
+});

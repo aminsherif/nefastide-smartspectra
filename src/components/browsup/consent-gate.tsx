@@ -71,7 +71,7 @@ export function ConsentGate({
             <button
               type="submit"
               disabled={!adult || !camera}
-              className={`${buttonClass("primary")} disabled:cursor-not-allowed disabled:opacity-40`}
+              className={buttonClass("primary")}
             >
               Continue
             </button>

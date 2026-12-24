@@ -124,6 +124,17 @@
   color-scheme: dark;
 }
 
+/* Keep a single word from landing alone on the last line. Utilities still win. */
+@layer base {
+  h1,
+  h2,
+  p,
+  li,
+  button {
+    text-wrap: pretty;
+  }
+}
+
 button,
 [role="button"] {
   cursor: pointer;

@@ -671,7 +671,7 @@ export function PracticeScreen({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className={`${buttonClass("secondary")} disabled:opacity-50`}
+            className={buttonClass("secondary")}
             onClick={recalibrate}
             disabled={busy}
           >
@@ -853,7 +853,7 @@ export function PracticeScreen({
             <>
               <div>
                 <p
-                  className={blockText ? "text-3xl font-semibold leading-tight text-ink opacity-40" : "text-3xl font-semibold leading-tight text-ink"}
+                  className={blockText ? "text-3xl font-semibold leading-tight text-muted" : "text-3xl font-semibold leading-tight text-ink"}
                   lang={cardLang(card)}
                   style={cardLang(card) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}
                 >
@@ -974,7 +974,7 @@ export function PracticeScreen({
         {!running && !failure ? (
           <button
             type="button"
-            className={`${buttonClass("primary")} disabled:opacity-50`}
+            className={buttonClass("primary")}
             onClick={() => void start()}
             disabled={busy}
           >

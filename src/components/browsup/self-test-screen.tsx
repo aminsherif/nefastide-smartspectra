@@ -737,7 +737,7 @@ export function SelfTestScreen({
       </header>
       <div
         className={
-          mode === "result" ? "mt-3" : running ? "mt-2 grid grid-cols-1 items-start gap-3 lg:grid-cols-2" : "mt-3"
+          mode === "result" ? "mt-3" : running ? "mt-2 grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)]" : "mt-3"
         }
       >
         <div className={mode === "result" ? "" : "lg:min-h-0 lg:overflow-y-auto"}>
@@ -765,7 +765,7 @@ export function SelfTestScreen({
                 {!running && !failure ? (
                   <button
                     type="button"
-                    className={`${buttonClass("primary")} disabled:opacity-50`}
+                    className={buttonClass("primary")}
                     onClick={() => void start()}
                     disabled={busy}
                   >
@@ -777,7 +777,7 @@ export function SelfTestScreen({
                 </button>
                 <button
                   type="button"
-                  className={`${buttonClass("secondary")} disabled:opacity-50`}
+                  className={buttonClass("secondary")}
                   onClick={recalibrate}
                   disabled={busy}
                 >
@@ -821,7 +821,7 @@ export function SelfTestScreen({
                 </button>
                 <button
                   type="button"
-                  className={`${buttonClass("secondary")} disabled:opacity-50`}
+                  className={buttonClass("secondary")}
                   onClick={recalibrate}
                   disabled={busy}
                 >
@@ -909,7 +909,7 @@ export function SelfTestScreen({
         {mode === "result" ? null : (
           <div className="min-h-0">
             {running ? (
-              <div className="relative mx-auto aspect-[4/3] w-full max-w-[380px] overflow-hidden rounded-xl border border-line-subtle bg-raised">
+              <div className="relative mx-auto aspect-[4/3] w-full max-w-[380px] lg:max-w-full overflow-hidden rounded-xl border border-line-subtle bg-raised">
                 <canvas
                   ref={canvasRef}
                   width={640}
@@ -954,7 +954,7 @@ export function SelfTestScreen({
         {mode !== "intro" && !running && !failure ? (
           <button
             type="button"
-            className={`${buttonClass("primary")} disabled:opacity-50`}
+            className={buttonClass("primary")}
             onClick={() => void start()}
             disabled={busy}
           >
@@ -964,7 +964,7 @@ export function SelfTestScreen({
         {mode !== "intro" && mode !== "run" ? (
           <button
             type="button"
-            className={`${buttonClass("secondary")} disabled:opacity-50`}
+            className={buttonClass("secondary")}
             onClick={recalibrate}
             disabled={busy}
           >
@@ -972,7 +972,7 @@ export function SelfTestScreen({
           </button>
         ) : null}
       </div>
-      <p className="mt-2 text-sm text-muted lg:mt-auto">Esc stops and turns the camera off. Space pauses.</p>
+      <p className="mt-2 text-balance text-sm text-muted lg:mt-auto">Esc stops and turns the camera off. Space pauses.</p>
     </main>
   );
 }

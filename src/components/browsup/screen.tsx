@@ -70,7 +70,9 @@ export function Kbd({ children }: { children: ReactNode }) {
 // Class strings live beside the components. Fast refresh does not need this helper.
 // eslint-disable-next-line react-refresh/only-export-components
 export function buttonClass(kind: "primary" | "secondary" | "ghost" = "primary") {
-  const base = "rounded-lg px-4 py-2 text-sm font-medium";
+  // Unavailable buttons change color and border instead of fading, so the label stays at least 4.5:1.
+  const base =
+    "rounded-lg px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-raised disabled:text-muted";
   if (kind === "secondary") return `${base} border border-line bg-panel text-ink hover:bg-raised`;
   if (kind === "ghost") return `${base} text-muted hover:bg-raised hover:text-ink`;
   return `${base} border border-accent bg-accent text-accent-ink`;
@@ -211,7 +213,7 @@ export function SignalMeter({
       <div className="relative mt-1 h-2 rounded-md bg-track" aria-hidden="true">
         <div className="h-2 rounded-md bg-accent" style={{ width: `${level * 100}%` }} />
         <span
-          className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-sm border border-paper bg-ink"
+          className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-paper bg-ink"
           style={{ left: `${cut * 100}%` }}
         />
       </div>

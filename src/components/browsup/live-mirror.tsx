@@ -594,8 +594,8 @@ export function LiveMirrorScreen({
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[1280px] flex-col overflow-y-auto px-4 py-2 lg:h-dvh lg:max-h-[100dvh] lg:overflow-hidden">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-line-subtle pb-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <Wordmark />
           <h1 ref={headingRef} tabIndex={-1} className="text-xl text-ink">
             Live mirror
@@ -615,20 +615,23 @@ export function LiveMirrorScreen({
           </div>
           {language === "EthSL" ? <p className="text-xs font-semibold text-accent">{DRAFT_BADGE}</p> : null}
         </div>
-        <div className="flex flex-wrap gap-2">
-          {failure ? null : (
-            <button
-              type="button"
-              className={`${buttonClass("primary")} disabled:opacity-50`}
-              onClick={() => void start()}
-              disabled={busy || running}
+        <div className="flex flex-wrap gap-x-2 gap-y-1">
+          {failure ? null : running ? (
+            <p
+              role="status"
+              className="inline-flex items-center gap-2 rounded-lg border border-accent bg-raised px-4 py-2 text-sm font-medium text-ink"
             >
-              {running ? "Camera on" : "Start"}
+              <span className="h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+              Camera on
+            </p>
+          ) : (
+            <button type="button" className={buttonClass("primary")} onClick={() => void start()} disabled={busy}>
+              Start
             </button>
           )}
           <button
             type="button"
-            className={`${buttonClass("secondary")} disabled:opacity-50`}
+            className={buttonClass("secondary")}
             onClick={recalibrate}
             disabled={busy}
           >
@@ -636,7 +639,7 @@ export function LiveMirrorScreen({
           </button>
           <button
             type="button"
-            className={`${buttonClass("secondary")} disabled:opacity-50`}
+            className={buttonClass("secondary")}
             onClick={() => {
               if (recordingRef.current) void stopAndSave();
               else startRecording();
@@ -655,20 +658,20 @@ export function LiveMirrorScreen({
           </button>
         </div>
       </header>
-      <p className="mt-2 text-sm leading-snug text-muted">
+      <p className="mt-1 text-sm leading-snug text-muted lg:mt-2">
         The face changes the sentence. This does not judge hands, emotion, or health.
       </p>
       <div className="mt-2 grid grid-cols-1 items-start gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)] lg:overflow-hidden">
         <div className="rounded-xl border border-line-subtle bg-panel p-4 lg:min-h-0 lg:overflow-y-auto">
           {showAmharic ? (
-            <p className="text-3xl font-semibold leading-tight text-ink lg:text-[2.25rem]">
+            <p className="text-balance text-3xl font-semibold leading-tight text-ink lg:text-[2.25rem]">
               <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
                 {amharic}
               </span>
               {gloss ? <span>{` ${gloss}`}</span> : null}
             </p>
           ) : (
-            <p className="text-3xl font-semibold leading-tight text-ink lg:text-[2.25rem]">{headline}</p>
+            <p className="text-balance text-3xl font-semibold leading-tight text-ink lg:text-[2.25rem]">{headline}</p>
           )}
           {why ? <p className="mt-1 text-sm text-muted">{why}</p> : null}
           {mode === "calibrate" && running ? (
@@ -752,7 +755,7 @@ export function LiveMirrorScreen({
               </button>
               <button
                 type="button"
-                className={`${buttonClass("secondary")} disabled:opacity-50`}
+                className={buttonClass("secondary")}
                 onClick={() => setShowNumbers((value) => !value)}
                 disabled={!showDots}
                 aria-label={
