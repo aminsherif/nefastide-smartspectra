@@ -29,7 +29,12 @@ jobs:
       - name: Load the SmartSpectra SDK
         run: node -e "const { SmartSpectraSDK } = require('@smartspectra/node-sdk'); console.log(SmartSpectraSDK.version, process.platform, process.arch, SmartSpectraSDK.availableCameras());"
       - name: Open the desktop app with a fake webcam
-        run: npx.cmd electron scripts/desktop-smoke.mjs
+        # Five times, because a crash while closing only happens now and then.
+        run: |
+          foreach ($try in 1..5) {
+            npx.cmd electron scripts/desktop-smoke.mjs
+            if ($LASTEXITCODE -ne 0) { throw "run $try ended with $LASTEXITCODE" }
+          }
         timeout-minutes: 7
         env:
           BROWSUP_SMOKE_SHOTS: smoke-shots

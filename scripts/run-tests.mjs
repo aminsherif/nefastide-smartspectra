@@ -29,6 +29,7 @@ const files = [
   "electron/static-server.test.mjs",
   "electron/sdk-surface.test.mjs",
   "electron/save-choice.test.mjs",
+  "electron/sdk-exit.test.mjs",
   "scripts/with-app-env.test.mjs",
 ].map((rel) => join(root, rel));
 

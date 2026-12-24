@@ -111,7 +111,13 @@ const guard = setTimeout(() => {
 app.whenReady().then(run).then(
   () => {
     clearTimeout(guard);
-    app.exit(0);
+    // Leave the way a person does, with the camera still on. A crash here fails the job.
+    setTimeout(() => {
+      console.error("not ok - the app did not close");
+      app.exit(1);
+    }, 20_000).unref();
+    app.once("will-quit", () => console.log("ok - the app closed with the camera on"));
+    BrowserWindow.getAllWindows()[0]?.close();
   },
   async (error) => {
     console.error("not ok -", error);

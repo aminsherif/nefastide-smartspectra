@@ -13,8 +13,10 @@ import { CAMERA_PERMISSIONS_POLICY, allowPagePermission } from "./page-guard.mjs
 import { applySaveKey, saveDialogTitle } from "./save-choice.mjs";
 import { allowedDocUrl, consentAccepted } from "./session-policy.mjs";
 import { startStaticServer } from "./static-server.mjs";
+import { trackSessions } from "./sdk-exit.mjs";
 
 const require = createRequire(import.meta.url);
+const { SmartSpectraSDK } = require("@smartspectra/node-sdk");
 const { bindSmartSpectraIpc } = require("@smartspectra/node-sdk/main");
 const sdkVersion = String(require("@smartspectra/node-sdk/package.json").version || "");
 
@@ -27,6 +29,8 @@ loadEnvFile(path.join(root, ".env"));
 // Windows slows a covered window down, which would count as a slow camera.
 app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
 app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
+
+const sessions = trackSessions(SmartSpectraSDK);
 
 let quitting = false;
 /** @type {number | null} */
@@ -355,5 +359,5 @@ app.on("before-quit", (event) => {
   if (quitting) return;
   event.preventDefault();
   quitting = true;
-  stopManagedServer().finally(() => app.quit());
+  void Promise.allSettled([sessions.closeAll(), stopManagedServer()]).then(() => app.quit());
 });

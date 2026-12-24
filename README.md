@@ -160,7 +160,7 @@ npm.cmd run pages
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the tests (174 tests on this checkout). `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx electron scripts/desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key. The Windows workflow runs the check, loads the SDK, runs that script, and runs `npm start`.
+`npm run check` is the typecheck, then lint, then the tests (177 tests on this checkout). `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx electron scripts/desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key. The Windows workflow runs the check, loads the SDK, runs that script, and runs `npm start`.
 
 Layout:
 
