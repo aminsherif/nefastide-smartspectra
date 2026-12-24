@@ -50,3 +50,47 @@ export function pushRecentSentence(history, entry, atMs) {
     ...list,
   ].slice(0, 5);
 }
+
+/**
+ * The recent sentences of one visit to Live mirror. A camera restart keeps them
+ * and stops the clock until the camera is back. Only `clear` empties the list.
+ */
+export function createRecentSentences() {
+  /** @type {RecentSentence[]} */
+  let list = [];
+  /** Mirror time before the last camera start. */
+  let before = 0;
+  let elapsed = 0;
+  /** @type {number | null} */
+  let origin = null;
+  return {
+    list: () => list,
+    /** The camera starts again. Its frame times may start from zero. */
+    restart() {
+      before = elapsed;
+      origin = null;
+    },
+    clear() {
+      list = [];
+      before = 0;
+      elapsed = 0;
+      origin = null;
+    },
+    /** Every live frame moves the clock, also one without a sentence. @param {number} tMs */
+    frame(tMs) {
+      if (!Number.isFinite(tMs)) return;
+      origin ??= tMs;
+      elapsed = Math.max(elapsed, before + tMs - origin);
+    },
+    /**
+     * @param {Parameters<typeof pushRecentSentence>[1]} entry
+     * @returns {boolean} true when the list changed
+     */
+    push(entry) {
+      const next = pushRecentSentence(list, entry, elapsed);
+      if (next === list) return false;
+      list = next;
+      return true;
+    },
+  };
+}

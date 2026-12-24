@@ -7,7 +7,7 @@ import { readCanvasColors } from "@/design/themes.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
 import { ETHSL_NEUTRAL, GRAMMAR_CONTRAST, LOOKING_TEXT, announceLine, calibrationCue, calibrationSummary, grammarSignalForSentence, meterMarks, mirrorAfterCalibration, sentenceFor, poseForPrompt } from "@/mirror/sentence.mjs";
-import { pushRecentSentence } from "@/mirror/history.mjs";
+import { createRecentSentences } from "@/mirror/history.mjs";
 import { cardsFor } from "@/practice/cards.mjs";
 import { coffeePair, facePair } from "@/practice/pairs.mjs";
 import { cueFromValidation, cueLabel } from "@/quality-cues.mjs";
@@ -114,8 +114,7 @@ export function LiveMirrorScreen({
   const recordOriginRef = useRef<number | null>(null);
   const recordShownRef = useRef(-1);
   const savingRef = useRef(false);
-  const liveStartRef = useRef<number | null>(null);
-  const recentRef = useRef<RecentLine[]>([]);
+  const [recentLines] = useState(createRecentSentences);
   const [recent, setRecent] = useState<RecentLine[]>([]);
   const [language, setLanguage] = useState<Deck>("ASL");
   const [cue, setCue] = useState("");
@@ -136,10 +135,14 @@ export function LiveMirrorScreen({
   }, [calibration]);
 
   useEffect(() => {
-    recentRef.current = [];
-    liveStartRef.current = null;
+    recentLines.clear();
     setRecent([]);
-  }, [cameraId]);
+  }, [cameraId, recentLines]);
+
+  function clearRecent() {
+    recentLines.clear();
+    setRecent([]);
+  }
 
   function clearMirror() {
     engineRef.current = createFaceEngine();
@@ -153,9 +156,6 @@ export function LiveMirrorScreen({
     setAmharic("");
     setGloss("");
     setCalLine("");
-    recentRef.current = [];
-    liveStartRef.current = null;
-    setRecent([]);
     watchRef.current = armWatch(performance.now());
     setWatchGen((value) => value + 1);
     qualityRef.current = null;
@@ -316,7 +316,7 @@ export function LiveMirrorScreen({
         if (clipMs >= RECORD_LIMIT_MS) void stopAndSave();
       }
     }
-    if (liveStartRef.current == null && Number.isFinite(frame.tMs)) liveStartRef.current = frame.tMs;
+    recentLines.frame(frame.tMs);
     const output = engineRef.current.push(sample);
     const spoken = sentenceFor(output.state, frame.tMs, heldRef.current, languageRef.current);
     heldRef.current = spoken.held;
@@ -325,16 +325,8 @@ export function LiveMirrorScreen({
     setGloss(spoken.gloss);
     setMeters(output.meters);
     if (spoken.sentence) {
-      const origin = liveStartRef.current ?? frame.tMs;
-      const nextRecent = pushRecentSentence(
-        recentRef.current,
-        { text: spoken.text, amharic: spoken.amharic, gloss: spoken.gloss, draft: spoken.draft },
-        frame.tMs - origin,
-      );
-      if (nextRecent !== recentRef.current) {
-        recentRef.current = nextRecent;
-        setRecent(nextRecent);
-      }
+      const line = { text: spoken.text, amharic: spoken.amharic, gloss: spoken.gloss, draft: spoken.draft };
+      if (recentLines.push(line)) setRecent(recentLines.list());
     }
     const next = announceLine(announcedRef.current, spoken.text, frame.tMs);
     if (next.speak && !recovered) {
@@ -479,6 +471,8 @@ export function LiveMirrorScreen({
         calibrationRef.current = null;
         onCalibration(null);
       }
+      // The sentences so far stay, and their clock waits for the camera.
+      recentLines.restart();
       if (forceNew || !beginReused()) beginCalibration();
       const session = createFaceSession({
         onStream: attachStream,
@@ -563,6 +557,7 @@ export function LiveMirrorScreen({
     }
     calibrationRef.current = null;
     onCalibration(null);
+    recentLines.restart();
     beginCalibration();
   }
 
@@ -785,7 +780,20 @@ export function LiveMirrorScreen({
           ) : null}
           {recent.length > 0 ? (
             <section className="mt-3" aria-label="Recent sentences">
-              <h2 className="text-base text-ink">Recent sentences</h2>
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="text-base text-ink">Recent sentences</h2>
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    clearRecent();
+                    // This button goes away with the list, so the focus waits on the title.
+                    headingRef.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
               <ul className="mt-1 grid gap-1 text-sm leading-snug text-muted">
                 {recent.map((item) => (
                   <li key={`${item.atMs}-${item.text}`}>

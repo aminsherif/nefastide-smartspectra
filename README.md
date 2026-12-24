@@ -69,7 +69,7 @@ PowerShell often blocks `npm.ps1` because of the script execution policy. `npm.c
 
 After the window opens, confirm you are 18 or older and agree to the webcam. On Home, choose Camera test, or press C.
 
-If the camera is unplugged or another app has it, the app says "The camera is unplugged or busy." Close the other app or plug the camera in, then press Restart Camera. In Three Cups the message is on the wall, and the ceremony goes on where it stopped. The Self test also goes on where it stopped, with its answers kept. A camera another app has just let go of is tried three times before that message appears.
+If the camera is unplugged or another app has it, the app says "The camera is unplugged or busy." Close the other app or plug the camera in, then press Restart Camera. In Three Cups the message is on the wall, and the ceremony goes on where it stopped. The Self test also goes on where it stopped, with its answers kept. Practice goes back to the same card, and Live mirror keeps its recent sentences until you press **Clear** or leave the screen. A camera another app has just let go of is tried three times before that message appears.
 
 If no face is seen for 5 seconds, Three Cups, Practice, Live mirror, Self test, and Camera test say "can't see your face", name the privacy shutter, and show one main button. The message leaves by itself when the face is back. In Camera test the button is **Stop and start again**. The run it leaves counts as stopped, with no pass and no fail, and is not saved.
 
@@ -188,7 +188,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the tests (256 tests on this checkout). `scripts/run-tests.mjs` lists the test files and stops if one is missing from the list. `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx vite build --config vite.desktop.config.ts` builds the desktop page. `npx electron scripts/desktop-smoke.mjs` needs that build, and opens the desktop app with a fake webcam and a made-up key. The Windows workflow runs the check, loads the SDK, runs that script, and runs `npm start`.
+`npm run check` is the typecheck, then lint, then the tests (264 tests on this checkout). `scripts/run-tests.mjs` lists the test files and stops if one is missing from the list. `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx vite build --config vite.desktop.config.ts` builds the desktop page. `npx electron scripts/desktop-smoke.mjs` needs that build, and opens the desktop app with a fake webcam and a made-up key. The Windows workflow runs the check, loads the SDK, runs that script, and runs `npm start`.
 
 Layout:
 

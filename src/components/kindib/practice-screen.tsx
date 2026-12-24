@@ -6,6 +6,7 @@ import { calibrationCue, meterMarks, mirrorAfterCalibration, poseForPrompt } fro
 import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor, ruleLabel } from "@/practice/cards.mjs";
 import { contrastDrill } from "@/practice/contrast.mjs";
 import { facePair, sawFace } from "@/practice/pairs.mjs";
+import { createCardPlace } from "@/practice/place.mjs";
 import { missedCardIds, noteResult, resultStatus, sessionCounts, sessionLine } from "@/practice/progress.mjs";
 import { SIGN_MS, roundCue, summarizeRound } from "@/practice/round.mjs";
 import { shapeSignalChart } from "@/practice/signal-chart.mjs";
@@ -120,6 +121,9 @@ export function PracticeScreen({
   const [mode, setMode] = useState<Mode>("idle");
   const [deck, setDeck] = useState<Deck>("ASL");
   const [card, setCard] = useState<Card | null>(null);
+  /** The card to go back to when the camera starts again. */
+  const [place] = useState(() => createCardPlace<Card>());
+  const [resuming, setResuming] = useState<Card | null>(null);
   const [cueText, setCueText] = useState("3");
   const [leftMs, setLeftMs] = useState(CALIBRATION_MS);
   const [prompt, setPrompt] = useState("Neutral face. Look straight ahead and hold still.");
@@ -158,6 +162,7 @@ export function PracticeScreen({
     setPrompt("Neutral face. Look straight ahead and hold still.");
     setLeftMs(CALIBRATION_MS);
     setResult(null);
+    place.recalibrated();
     setNote("");
     setReused(false);
     blockRef.current = "";
@@ -170,14 +175,21 @@ export function PracticeScreen({
     engineRef.current = createFaceEngine();
     calStartRef.current = null;
     if (!engineRef.current.loadProfile(saved).ok) return false;
-    setResult(null);
     setNote("");
     setReused(true);
     blockRef.current = "";
     setBlockText("");
-    setPhase("pick");
+    // A card that was open waits for the camera.
+    if (!place.resume()) setPhase("pick");
     headingRef.current?.focus({ preventScroll: true });
     return true;
+  }
+
+  /** Back to the open card, or to the list when there is none. */
+  function goToPlace() {
+    const back = place.resume();
+    if (back?.show === "round") beginRound(back.card);
+    else setPhase(back ? "result" : "pick");
   }
 
   function attachStream(stream: unknown) {
@@ -257,6 +269,7 @@ export function PracticeScreen({
     setBlockText("");
     blockRef.current = "";
     missing.clear();
+    place.finish();
     setPhase("result");
   }
   const finishRef = useRef(finishRound);
@@ -371,7 +384,7 @@ export function PracticeScreen({
       if (profile) onCalibration(profile);
       setNote("");
       setReused(false);
-      setPhase("pick");
+      goToPlace();
       headingRef.current?.focus({ preventScroll: true });
       return;
     }
@@ -497,6 +510,7 @@ export function PracticeScreen({
     setRunning(false);
     missing.clear();
     setPhase("idle");
+    setResuming(place.resume()?.card ?? null);
     setBusy(true);
     setNote("");
     setFailure(null);
@@ -560,6 +574,7 @@ export function PracticeScreen({
       missing.open(performance.now());
       runningRef.current = true;
       setRunning(true);
+      if (modeRef.current === "idle") goToPlace();
       headingRef.current?.focus({ preventScroll: true });
     } catch (error) {
       const record =
@@ -579,6 +594,7 @@ export function PracticeScreen({
       setPhase("idle");
     } finally {
       setBusy(false);
+      setResuming(null);
     }
   }
 
@@ -594,6 +610,7 @@ export function PracticeScreen({
 
   function beginRound(next: Card) {
     cardRef.current = next;
+    place.begin(next);
     setCard(next);
     eventsRef.current = [];
     metersRef.current = [];
@@ -617,6 +634,7 @@ export function PracticeScreen({
 
   function showAllCards() {
     cardRef.current = null;
+    place.leave();
     eventsRef.current = [];
     metersRef.current = [];
     originRef.current = null;
@@ -643,6 +661,7 @@ export function PracticeScreen({
         return;
       }
       if (deck.startsWith("contrast")) {
+        place.leave();
         setPhase("summary");
         headingRef.current?.focus({ preventScroll: true });
         return;
@@ -732,7 +751,18 @@ export function PracticeScreen({
       </p>
       <div className={showPreview ? "practice-grid" : "mt-2.5"}>
         <div className="min-w-0">
-          {!running && !failure && mode === "idle" ? (
+          {resuming && !running && !failure ? (
+            <div>
+              <p className="cup-quote">
+                Opening the camera. Practice goes on with{" "}
+                <span lang={cardLang(resuming)} style={cardLang(resuming) === "am" ? { fontFamily: ETHIOPIC_FONT } : undefined}>
+                  {resuming.prompt}
+                </span>
+              </p>
+              {resuming.draft ? <DraftMark /> : null}
+            </div>
+          ) : null}
+          {!running && !failure && !resuming && mode === "idle" ? (
             <section>
               <h2 className="cup-quote">Same signs, another face, another meaning</h2>
               <p className="mt-1 max-w-2xl text-base text-muted">
@@ -932,7 +962,7 @@ export function PracticeScreen({
                 Try again
               </button>
             ) : null}
-            {!running && !failure ? (
+            {!running && !failure && !resuming ? (
               <button type="button" className={buttonClass("primary")} onClick={() => void start()} disabled={busy}>
                 Start
               </button>

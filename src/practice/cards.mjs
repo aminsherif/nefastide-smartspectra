@@ -19,7 +19,10 @@ export const FACE_ONLY_NOTE = "Kindib checks the face only, not the hands.";
 export const ASL_NOTE = `${FACE_ONLY_NOTE} No signer has reviewed these cards yet, so trust a teacher or signer first.`;
 
 /** The one label for every Ethiopian Sign Language card, wherever it is shown. */
-export const DRAFT_BADGE = "Draft — awaiting signer review";
+const REVIEW = "awaiting signer review";
+export const DRAFT_BADGE = `Draft — ${REVIEW}`;
+/** What is ready and what is not, beside the headline of the public page. */
+export const SCOPE_NOTE = `ASL pairs are ready to practice now. EthSL cards are drafts ${REVIEW}.`;
 
 /**
  * Short grammar label for a practice target. Not a grade.

@@ -522,9 +522,22 @@ input[type="checkbox"] {
   padding-bottom: 0.6rem;
 }
 
-/* What the public page is about, in one line at any width. */
-.cup-caption {
+/* What the public page is about, and beside it what is ready and what is not. */
+.cup-claim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 1.25rem;
   padding-bottom: 0.6rem;
+}
+
+.cup-scope {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.cup-caption {
   color: var(--ink);
   font-family: var(--font-serif);
   font-size: 1.4rem;
@@ -562,6 +575,11 @@ input[type="checkbox"] {
     white-space: nowrap;
   }
 
+  /* Room for the focus mark, which stands between the logo and the title. */
+  .cup-page-play .wordmark {
+    margin-right: 0.3rem;
+  }
+
   .cup-page-play .wordmark span {
     position: absolute;
     width: 1px;
@@ -583,6 +601,15 @@ input[type="checkbox"] {
 
   .cup-page-play .sound-switch svg {
     margin-right: 0.2rem;
+  }
+
+  .cup-page-play .wordmark {
+    margin-right: 0.35rem;
+  }
+
+  .cup-page-play .wordmark svg {
+    width: 24px;
+    height: 24px;
   }
 }
 
@@ -630,6 +657,29 @@ input[type="checkbox"] {
   top: 7%;
   left: 3.5%;
   width: 28%;
+}
+
+/* On a wide screen the words hang on the wall and push nothing, so they need no room. */
+.answer-room {
+  display: none;
+}
+
+/* The line under the table keeps the height of its longest version. It stands on the buttons. */
+.cup-why {
+  display: grid;
+  align-items: end;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.375;
+}
+
+.cup-why > * {
+  grid-area: 1 / 1;
+}
+
+.why-room {
+  visibility: hidden;
 }
 
 /* The same signs with two faces. This pair is the point of the app. */
@@ -814,6 +864,19 @@ input[type="checkbox"] {
   color: var(--accent-ink);
 }
 
+/* Just wide enough for one row, so the row is set tighter. */
+@media (min-width: 861px) and (max-width: 960px) {
+  .face-choices {
+    gap: 0.25rem;
+  }
+
+  .face-choice {
+    gap: 0.3rem;
+    padding-inline: 0.35rem;
+    font-size: 0.9375rem;
+  }
+}
+
 .home-link {
   color: var(--ink);
   text-decoration: underline;
@@ -864,24 +927,61 @@ input[type="checkbox"] {
     width: auto;
     margin: 0.75rem;
   }
-}
 
-/* A short phone: the picture and the gaps give way, so the faces and the next button stay in view. */
-@media (max-width: 860px) and (max-height: 760px) {
+  /*
+   * With buttons, the words under the picture keep the height of the longest
+   * answer, and the picture takes what is left of the screen. Nothing below
+   * them moves, and the faces and the next button stay in view.
+   */
   .cup-page-play .cup-scene {
-    aspect-ratio: 9 / 4;
+    height: clamp(7rem, calc(100svh - 43rem), 68vw);
+    aspect-ratio: auto;
   }
 
   .cup-page-play .cup-bubble {
-    margin: 0.5rem 0.75rem;
+    display: grid;
+    align-items: center;
+  }
+
+  .cup-page-play .cup-bubble > * {
+    min-width: 0;
+    grid-area: 1 / 1;
+  }
+
+  .answer-room {
+    display: block;
+    visibility: hidden;
+  }
+}
+
+/* Most phones: the words and the gaps give way too, so the guest stays large. */
+@media (max-width: 860px) and (max-height: 900px) {
+  .cup-page-play .cup-scene {
+    height: clamp(6.6rem, calc(100svh - 35.25rem), 68vw);
+  }
+
+  .cup-page-play .cup-bar,
+  .cup-page-play .cup-claim {
+    padding-bottom: 0.35rem;
+  }
+
+  .cup-page-play .cup-scope {
+    font-size: 0.8125rem;
+    line-height: 1.25;
+  }
+
+  .cup-page-play .cup-bubble {
+    margin: 0.4rem 0.75rem;
   }
 
   .cup-page-play .cup-bubble .cup-quote {
-    font-size: 1.3rem;
+    font-size: 1.2rem;
   }
 
   .cup-page-play .cup-pair {
-    margin-top: 0.4rem;
+    margin-top: 0.3rem;
+    font-size: 0.8125rem;
+    line-height: 1.35;
   }
 
   .cup-page-play .cup-pair dl {
@@ -894,8 +994,9 @@ input[type="checkbox"] {
     font-size: 1rem;
   }
 
-  .cup-page-play #cup-why {
+  .cup-page-play .cup-why {
     font-size: 1rem;
+    line-height: 1.3;
   }
 
   .cup-page-play .face-row {
@@ -906,6 +1007,13 @@ input[type="checkbox"] {
   .cup-page-play .face-choice {
     gap: 0.1rem;
     padding-block: 0.25rem;
+  }
+}
+
+/* Two lines are enough for every line under the table. */
+@media (max-width: 380px) and (max-height: 900px) {
+  .cup-page-play .cup-why {
+    font-size: 0.9375rem;
   }
 }
 

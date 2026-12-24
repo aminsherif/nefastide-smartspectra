@@ -1,7 +1,9 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import type { Panel } from "@/cups/weave.mjs";
 import { ClothPanel, Tibeb, TibebRing } from "./cloth";
-import { CUPS, CUPS_NOTE, FACE_NAME, endingLine, twoMeanings, cupCue, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
+import { CUPS, CUPS_NOTE, FACES, FACE_NAME, endingLine, everyAnswer, startStory, twoMeanings, cupCue, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
+
+const ANSWERS = everyAnswer();
 
 const ETHIOPIC_FONT =
   '"Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", "Kefa", sans-serif';
@@ -494,6 +496,39 @@ export function SameSigns({ story }: { story: Story }) {
         ))}
       </dl>
     </div>
+  );
+}
+
+/**
+ * Every task and every answer of all three cups, laid over each other and never
+ * shown. They hold the height of the longest one, so no answer moves the buttons.
+ */
+export function AnswerRoom() {
+  return (
+    <>
+      {CUPS.map((cup, index) => (
+        <div key={cup.id} className="answer-room" aria-hidden="true">
+          <CupHeading story={{ ...startStory(), index }} />
+        </div>
+      ))}
+      {ANSWERS.map(({ story, reaction }) => (
+        <div key={`${story.index} ${story.said[story.index].join(" ")}`} className="answer-room" aria-hidden="true">
+          <GuestReply story={story} reaction={reaction} />
+          <SameSigns story={story} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** The same for the line under the table. */
+export function WhyRoom() {
+  return CUPS.flatMap((cup) =>
+    FACES.map((face) => (
+      <span key={`${cup.id} ${face}`} className="why-room" aria-hidden="true">
+        {cup.reactions[face].why}
+      </span>
+    )),
   );
 }
 

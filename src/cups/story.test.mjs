@@ -7,6 +7,7 @@ import {
   cupCue,
   currentCup,
   endingLine,
+  everyAnswer,
   faceSaid,
   guestMood,
   liveMood,
@@ -233,4 +234,27 @@ test("the ending keeps each cup's faces and the guest's answer, with nothing mad
   assert.deepEqual([baraka.tries, baraka.faces, baraka.answer], [0, [], ""]);
   const after = speak(speak(startStory(), "up").story, "nod").story;
   assert.equal(storyRecord(after)[0].answer, CUPS[0].reactions.up.guest);
+});
+
+test("the room kept for the guest's answer covers every answer a player can get", () => {
+  /** @param {import("./story.mjs").Story} story */
+  const words = (story) => {
+    const pair = twoMeanings(story);
+    // Which of the two faces stands first does not change the height.
+    const rows = pair?.rows.map((row) => row.heard).sort() ?? [];
+    return JSON.stringify([story.index, story.said[story.index].at(-1), pair ? "" : cupCue(story), rows]);
+  };
+  const kept = new Set(everyAnswer().map(({ story }) => words(story)));
+  for (let index = 0; index < CUPS.length; index += 1) {
+    const { wants } = CUPS[index];
+    for (const one of FACES) {
+      const first = speak({ ...startStory(), index }, one);
+      assert.ok(kept.has(words(first.story)), `${index} ${one}`);
+      for (const two of FACES) {
+        const second = speak(first.story, two).story;
+        // Two wrong faces show no pair, so the last one reads like a first one.
+        assert.ok(kept.has(words(second)) || (two === wants && one !== wants), `${index} ${one} ${two}`);
+      }
+    }
+  }
 });

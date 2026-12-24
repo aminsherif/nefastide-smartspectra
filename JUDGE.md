@@ -81,7 +81,7 @@ npm.cmd start
 - [ ] **Third-cup pour.** On Baraka, the pot should lift as you shake your head, and the coffee should land in the third cup, not beside it.
 - [ ] **Sound captions.** [coffee pours] and [cup clinks] should show with the sound on and with it off. The button should say **Sound off** the first time. If an older build was used on this laptop, the old "on" choice is still saved, so press it once.
 - [ ] **Recovery.** Between two cups, close the privacy shutter. After about 5 seconds the wall should say "Your guest can't see your face." Open it, and **Sign the line** should come back by itself.
-- [ ] **Recovery elsewhere.** In Practice, close the shutter during the calibration. After about 5 seconds it should say "Kindib can't see your face." Open it, and the calibration should start again by itself.
+- [ ] **Recovery elsewhere.** In Practice, close the shutter during the calibration. After about 5 seconds it should say "Kindib can't see your face." Open it, and the calibration should start again by itself. Then open a card, close the shutter, and press Restart Camera. The same card should come back.
 - [ ] **Unsaved run.** After one cup, close the window. The app should ask. **Go back** should leave everything as it was.
 - [ ] **Save the cloth.** The picture should say **Live**, and the file should be `kindib-cloth-live.png`.
 - [ ] **Save run report.** Open the JSON. It should say `"source": "camera"` and `"label": "Live"`, and match the faces you made.

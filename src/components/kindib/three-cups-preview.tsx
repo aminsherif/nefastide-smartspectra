@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { PANEL_COLUMNS, SAMPLE_CLOTH, SOURCE_NOTE, clothSource, pickedMeters, pickedPanel, type Panel } from "@/cups/weave.mjs";
 import { createStepGate } from "@/cups/flow.mjs";
+import { SCOPE_NOTE } from "@/practice/cards.mjs";
 import { CeremonyRecord } from "./cloth";
 import { FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
-import { CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
+import { AnswerRoom, CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns, WhyRoom } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
 import { SoundCaption, SoundSwitch } from "./sound-switch";
@@ -135,14 +136,22 @@ export function ThreeCupsPreview({
           </button>
         </div>
       </header>
-      {story.over ? null : <p className="cup-caption">In sign language, <span>your eyebrows ask the question.</span></p>}
+      {story.over ? null : (
+        <div className="cup-claim">
+          <p className="cup-caption">In sign language, <span>your eyebrows ask the question.</span></p>
+          <p className="cup-scope">{SCOPE_NOTE}</p>
+        </div>
+      )}
       <section className={`cup-stage cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
         <CupScene story={story} mood={mood} pouring={!story.over && said === cup.wants} cloth={example ? SAMPLE_CLOTH : cloth} />
         <div className="cup-bubble" aria-live="polite">
-          {story.over ? <CupEnding story={story} /> : null}
-          {!story.over && !reaction ? <CupHeading story={story} /> : null}
-          {!story.over && reaction ? <GuestReply story={story} reaction={reaction} /> : null}
-          {!story.over && reaction ? <SameSigns story={story} /> : null}
+          <div>
+            {story.over ? <CupEnding story={story} /> : null}
+            {!story.over && !reaction ? <CupHeading story={story} /> : null}
+            {!story.over && reaction ? <GuestReply story={story} reaction={reaction} /> : null}
+            {!story.over && reaction ? <SameSigns story={story} /> : null}
+          </div>
+          {story.over ? null : <AnswerRoom />}
         </div>
         <SoundCaption text={caption} />
       </section>
@@ -173,9 +182,10 @@ export function ThreeCupsPreview({
         </div>
       ) : (
         <div className="mt-3 sm:mt-4">
-          <p id="cup-why" className="text-lg font-semibold leading-snug text-ink">
-            {reaction ? reaction.why : "Which face do you make?"}
-          </p>
+          <div className="cup-why">
+            <p id="cup-why">{reaction ? reaction.why : "Which face do you make?"}</p>
+            <WhyRoom />
+          </div>
           <div className="face-row">
             <div className="face-choices" role="group" aria-label="Pick a face">
               {FACES.map((face, at) => (

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { toRunReport } from "../cups/run-report.mjs";
+import { SCOPE_NOTE } from "../practice/cards.mjs";
 import { SOURCE_NOTE, clothSource } from "../cups/weave.mjs";
 import { toSelfTestExport } from "../self-test/score.mjs";
 import { SIMULATED_NOTE, buildRecordedSample, loadSample, sampleFileName, sampleOrigin, toSavedSample } from "./sample.mjs";
@@ -67,4 +68,10 @@ test("the camera screen saves a live cloth and the button version a simulated on
   assert.match(buttons, /<CeremonyRecord [^>]*picked \/>/);
   assert.match(buttons, /clothSource\(true\)\.label/);
   assert.doesNotMatch(buttons, /clothSource\(false\)|saveResult/);
+});
+
+test("the public headline says beside it what is ready and what is a draft", () => {
+  assert.equal(SCOPE_NOTE, "ASL pairs are ready to practice now. EthSL cards are drafts awaiting signer review.");
+  const buttons = read("../components/kindib/three-cups-preview.tsx");
+  assert.match(buttons, /your eyebrows ask the question\.<\/span><\/p>\s*<p className="cup-scope">\{SCOPE_NOTE\}<\/p>/);
 });

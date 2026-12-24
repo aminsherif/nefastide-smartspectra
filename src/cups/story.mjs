@@ -114,7 +114,7 @@ export const CUPS = [
         heard: "Where is the sugar? I'll tell you.",
         guest: "Go on, tell me. Where is it?",
         mood: "puzzled",
-        why: "With raised brows, WHERE can look like a question you will answer yourself. Lower them.",
+        why: "Raised brows on WHERE can look like a question you answer yourself. Lower them.",
       },
       shake: {
         heard: "No sugar.",
@@ -279,6 +279,25 @@ export function nextCup(story) {
   if (story.over) return story;
   if (story.index >= CUPS.length - 1) return { ...story, over: true };
   return { ...story, index: story.index + 1 };
+}
+
+/**
+ * Every answer a guest can give: each face before the cup is served, and each
+ * other face after it, when two faces stand side by side. A screen uses them to
+ * keep room for the longest one.
+ * @returns {{ story: Story, reaction: Reaction }[]}
+ */
+export function everyAnswer() {
+  return CUPS.flatMap((cup, index) => {
+    const start = { ...startStory(), index };
+    const served = speak(start, cup.wants).story;
+    return FACES.flatMap((face) =>
+      (face === cup.wants ? [start] : [start, served]).map((from) => ({
+        story: speak(from, face).story,
+        reaction: cup.reactions[face],
+      })),
+    );
+  });
 }
 
 /**
