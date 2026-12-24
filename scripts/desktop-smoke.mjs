@@ -3,7 +3,7 @@
  *
  *   npx electron scripts/desktop-smoke.mjs
  *
- * BROWSUP_SMOKE_SHOTS is the folder for the screenshot.
+ * KINDIB_SMOKE_SHOTS is the folder for the screenshot.
  *
  * It proves that the native SmartSpectra library loads, that the window, both
  * preloads and the camera path work, and that a failed check is saved as a
@@ -18,8 +18,8 @@ import path from "node:path";
 import { app, BrowserWindow, dialog } from "electron";
 
 const require = createRequire(import.meta.url);
-const shots = path.resolve(process.env.BROWSUP_SMOKE_SHOTS || "smoke-shots");
-const folder = mkdtempSync(path.join(tmpdir(), "browsup-smoke-"));
+const shots = path.resolve(process.env.KINDIB_SMOKE_SHOTS || "smoke-shots");
+const folder = mkdtempSync(path.join(tmpdir(), "kindib-smoke-"));
 const reportFile = path.join(folder, "report.json");
 
 app.setPath("userData", path.join(folder, "profile"));
@@ -68,8 +68,8 @@ async function run() {
   };
 
   await until("the first screen", async () => (await text()).length > 40, 30_000);
-  assert.equal(await js("Boolean(window.browsup?.isDesktop && window.__smartspectraBridge)"), true);
-  const versions = await js("window.browsup.versions()");
+  assert.equal(await js("Boolean(window.kindib?.isDesktop && window.__smartspectraBridge)"), true);
+  const versions = await js("window.kindib.versions()");
   assert.equal(versions.ok, true);
   assert.equal(versions.sdk, SmartSpectraSDK.version);
   console.log("ok - the window opened with both preloads");

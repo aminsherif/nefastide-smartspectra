@@ -69,7 +69,7 @@ test("session progress counts the latest try and retry skips seen cards", () => 
   assert.equal(resultStatus("none"), "unseen");
   assert.equal(resultStatus("none", true), "seen");
   assert.equal(resultStatus("seen", false), "unseen");
-  const screen = readFileSync(join(root, "src/components/browsup/practice-screen.tsx"), "utf8");
+  const screen = readFileSync(join(root, "src/components/kindib/practice-screen.tsx"), "utf8");
   assert.match(screen, /ruleLabel/);
   assert.match(screen, /Grammar contrast/);
   assert.match(screen, /Retry missed/);

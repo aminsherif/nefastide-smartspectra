@@ -109,7 +109,7 @@ export function LiveMirrorScreen({
   const [amharic, setAmharic] = useState("");
   const [gloss, setGloss] = useState("");
   const headingRef = useFocusHeading();
-  const desktop = Boolean(window.browsup?.isDesktop);
+  const desktop = Boolean(window.kindib?.isDesktop);
   const showDotsRef = useRef(showDots);
   const showNumbersRef = useRef(showNumbers);
   const languageRef = useRef<Deck>("ASL");
@@ -432,7 +432,7 @@ export function LiveMirrorScreen({
       const typed = draftKey.trim();
       let apiKey = typed;
       if (!apiKey) {
-        const loaded = await window.browsup?.sessionKey?.({
+        const loaded = await window.kindib?.sessionKey?.({
           adultConfirmed: true,
           cameraConsent: true,
         });
@@ -561,8 +561,8 @@ export function LiveMirrorScreen({
         frames,
         profile: engineRef.current.getProfile(),
       });
-      if (window.browsup?.saveResult) {
-        const saved = await window.browsup.saveResult(body);
+      if (window.kindib?.saveResult) {
+        const saved = await window.kindib.saveResult(body);
         if (saved?.ok && saved.path) {
           setNote(`Saved. ${saved.path}`);
           return;
@@ -574,10 +574,10 @@ export function LiveMirrorScreen({
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "browsup-recorded-sample.json";
+      link.download = "kindib-recorded-sample.json";
       link.click();
       URL.revokeObjectURL(url);
-      setNote("Saved browsup-recorded-sample.json on this computer.");
+      setNote("Saved kindib-recorded-sample.json on this computer.");
     } catch {
       setNote("The sample was not saved.");
     } finally {

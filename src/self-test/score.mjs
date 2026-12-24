@@ -9,10 +9,10 @@ export const GET_READY_MS = 1000;
 export const RESPOND_MS = 3000;
 export const REST_MS = 1000;
 
-export const SELF_TEST_FORMAT = "browsup-self-test-v1";
+export const SELF_TEST_FORMAT = "kindib-self-test-v1";
 
 export const SELF_TEST_DISCLAIMER =
-  "This measures how well BrowsUp read the face you made for each prompt, for one person on one camera. It is not a signing score.";
+  "This measures how well Kindib read the face you made for each prompt, for one person on one camera. It is not a signing score.";
 
 export const INCOMPLETE_TEXT = "This run is incomplete.";
 

@@ -613,7 +613,7 @@ export function JudgeScreen({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "browsup-sample.json";
+    link.download = "kindib-sample.json";
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -732,7 +732,7 @@ export function JudgeScreen({
                 : "No face"
             }
           />
-          <p className="mt-1 text-center text-xs text-muted">Drawn from the face points BrowsUp uses.</p>
+          <p className="mt-1 text-center text-xs text-muted">Drawn from the face points Kindib uses.</p>
         </div>
         <div className="min-w-0">
           {view ? <Meters meters={view.meters} /> : null}

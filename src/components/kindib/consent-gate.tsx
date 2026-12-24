@@ -20,7 +20,7 @@ export function ConsentGate({
   const [camera, setCamera] = useState(false);
 
   function openPrivacy() {
-    const bridge = window.browsup;
+    const bridge = window.kindib;
     if (bridge?.openDoc) {
       void bridge.openDoc(PRIVACY_DOC_URL);
       return;
@@ -42,12 +42,12 @@ export function ConsentGate({
           }}
         >
           <h1 ref={headingRef} tabIndex={-1} className="text-3xl text-ink">
-            BrowsUp
+            Kindib
           </h1>
           <p className="text-sm leading-snug text-muted">
             This app is for adults. It is a webcam practice mirror for American Sign Language and
             Ethiopian Sign Language. The face carries grammar, such as raised eyebrows for a yes or no
-            question. BrowsUp reads only the face. It does not judge hands, emotions, or health.
+            question. Kindib reads only the face. It does not judge hands, emotions, or health.
           </p>
           <label className="flex min-h-10 items-center gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-sm leading-snug text-ink">
             <input

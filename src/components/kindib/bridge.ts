@@ -21,7 +21,7 @@ export type DesktopBridge = {
 
 declare global {
   interface Window {
-    browsup?: DesktopBridge;
+    kindib?: DesktopBridge;
   }
 }
 

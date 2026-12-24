@@ -1,13 +1,13 @@
 import { useFocusHeading } from "./focus-heading";
 import { Screen, Wordmark } from "./screen";
 
-export function BrowsUpPlaceholder() {
+export function KindibPlaceholder() {
   const headingRef = useFocusHeading();
   return (
     <Screen>
       <Wordmark />
       <h1 ref={headingRef} tabIndex={-1} className="mt-3 text-5xl text-ink">
-        BrowsUp
+        Kindib
       </h1>
       <p className="mt-4 text-lg leading-relaxed text-muted">
         A webcam practice mirror for learning American Sign Language and Ethiopian Sign Language

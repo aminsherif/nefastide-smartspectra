@@ -23,7 +23,7 @@ export function SettingsPanel({
   onTheme: (theme: ThemeId) => void;
 }) {
   const headingRef = useFocusHeading();
-  const desktop = Boolean(window.browsup?.isDesktop);
+  const desktop = Boolean(window.kindib?.isDesktop);
   const [remember, setRemember] = useState(false);
   const [hasSavedKey, setHasSavedKey] = useState(false);
   const [keyNote, setKeyNote] = useState("");
@@ -41,7 +41,7 @@ export function SettingsPanel({
   }, [onBack]);
 
   useEffect(() => {
-    const bridge = window.browsup;
+    const bridge = window.kindib;
     if (!bridge?.isDesktop) return undefined;
     let cancel = false;
     void bridge.keyStatus().then((result) => {
@@ -84,7 +84,7 @@ export function SettingsPanel({
 
   async function saveKey(event: FormEvent) {
     event.preventDefault();
-    const bridge = window.browsup;
+    const bridge = window.kindib;
     if (!bridge?.saveKey) {
       setKeyNote("Key storage is available in the desktop app.");
       return;
@@ -110,7 +110,7 @@ export function SettingsPanel({
   }
 
   async function clearSavedKey() {
-    const result = await window.browsup?.clearKey();
+    const result = await window.kindib?.clearKey();
     if (result?.ok) {
       setHasSavedKey(false);
       setKeyNote("The saved key was removed.");
@@ -197,7 +197,7 @@ export function SettingsPanel({
           </form>
           <section className="rounded-xl border border-line-subtle bg-panel p-4">
             <h2 className="text-base font-semibold text-ink">Camera</h2>
-            <p className="mt-1 text-sm text-muted">Camera choice is stored on this device under browsup.prefs.</p>
+            <p className="mt-1 text-sm text-muted">Camera choice is stored on this device under kindib.prefs.</p>
             <label className="mt-3 block text-sm text-ink" htmlFor="camera">
               Camera
             </label>

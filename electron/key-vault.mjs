@@ -4,7 +4,7 @@ import path from "node:path";
 import { app, safeStorage } from "electron";
 
 function keyFile() {
-  return path.join(app.getPath("userData"), "browsup-key.bin");
+  return path.join(app.getPath("userData"), "kindib-key.bin");
 }
 
 export function encryptionAvailable() {

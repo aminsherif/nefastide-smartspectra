@@ -1,9 +1,9 @@
 // @ts-check
 /**
- * BrowsUp sample file, format browsup-sample-v1.
+ * Kindib sample file, format kindib-sample-v1.
  *
  * {
- *   format: "browsup-sample-v1",
+ *   format: "kindib-sample-v1",
  *   source: "simulated" | "recorded",
  *   seed?: number,
  *   note: string,
@@ -19,7 +19,7 @@
 import { USED_LANDMARKS } from "../camera/brow-test.mjs";
 import { profileFrom } from "../face-engine/engine.mjs";
 
-export const SAMPLE_FORMAT = "browsup-sample-v1";
+export const SAMPLE_FORMAT = "kindib-sample-v1";
 export const MAX_SAMPLE_FRAMES = 25000;
 export const MAX_SAMPLE_BYTES = 25 * 1024 * 1024;
 
@@ -27,7 +27,7 @@ export const SAMPLE_NOTE =
   "These are face points and stay on this computer until shared. No video.";
 
 export const FORMAT_NOTE =
-  "browsup-sample-v1. source is simulated or recorded. frames hold tMs and [index, x, y] points. No video.";
+  "kindib-sample-v1. source is simulated or recorded. frames hold tMs and [index, x, y] points. No video.";
 
 const KINDS = new Set(["calibration", "mirror", "practice", "practice-lost", "calibration-fail"]);
 
@@ -170,7 +170,7 @@ export function loadSample(input) {
     return { ok: false, reason: "The sample file is not an object." };
   }
   const record = /** @type {Record<string, unknown>} */ (input);
-  if (record.format !== SAMPLE_FORMAT) return { ok: false, reason: "The sample format is not browsup-sample-v1." };
+  if (record.format !== SAMPLE_FORMAT) return { ok: false, reason: "The sample format is not kindib-sample-v1." };
   if ("image" in record || "video" in record || "jpeg" in record || "apiKey" in record) {
     return { ok: false, reason: "The sample must not carry a picture or a key." };
   }

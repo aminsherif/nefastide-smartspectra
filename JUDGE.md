@@ -1,6 +1,6 @@
 # Judge notes
 
-This page is a tour of BrowsUp. It does not report a camera result, an accuracy number, or a signer review. None of those have been done.
+This page is a tour of Kindib (ቅንድብ, the Amharic word for eyebrow). It does not report a camera result, an accuracy number, or a signer review. None of those have been done.
 
 ## 60-second tour of the public sample
 
@@ -9,9 +9,9 @@ This page is a tour of BrowsUp. It does not report a camera result, an accuracy 
 3. The section strip is numbered 1 through 9. Press a number, or its button, to jump. The timeline can be dragged without stopping playback.
 4. Transport, speed, and utilities are separate groups. Speed is 0.5×, 1×, or 2×. Comma and period change it when focus is not in a text field. `?` opens a Keyboard shortcuts dialog. Esc, `?`, Close, or the backdrop closes that dialog first. Esc goes home only when the dialog is closed.
 5. "How the face changes the sentence" puts the face cue beside the sentence and highlights the row that is playing. EthSL shows the draft line "Draft: a signer must check this card."
-6. **Load sample** opens a `browsup-sample-v1` file. A recorded file is labeled **RECORDED SAMPLE**. **Built-in sample** returns to the generated clip.
+6. **Load sample** opens a `kindib-sample-v1` file. A recorded file is labeled **RECORDED SAMPLE**. **Built-in sample** returns to the generated clip.
 
-The page does not open a camera and does not ask for an API key. Paper, Slate, Forest, and High contrast are built in. The choice is stored only as `theme` in `browsup.prefs`.
+The page does not open a camera and does not ask for an API key. Paper, Slate, Forest, and High contrast are built in. The choice is stored only as `theme` in `kindib.prefs`.
 
 ## What to look for in the desktop app
 
@@ -23,9 +23,9 @@ No real webcam or real face has been recorded for this checkout. The Windows run
 
 ## The two tracks, in plain words
 
-**Best Overall Human-Sensing App.** BrowsUp asks the SmartSpectra SDK for face landmarks and a talking flag only. A 10 second calibration sets brow thresholds for that face. Live mirror, Practice, and Self test use those signals. Judge mode can replay the same path from a sample, with no camera.
+**Best Overall Human-Sensing App.** Kindib asks the SmartSpectra SDK for face landmarks and a talking flag only. A 10 second calibration sets brow thresholds for that face. Live mirror, Practice, and Self test use those signals. Judge mode can replay the same path from a sample, with no camera.
 
-**Best Accessibility or Wellbeing Use.** The face changes the grammar of a short example: a statement, a yes/no question, a wh-question, a negation, or an affirmation. The app is a practice mirror for people learning American Sign Language, with draft Ethiopian Sign Language cards. It does not read hands. It does not claim to judge emotion or health, and it is not a medical device. A blocked face is "Not scored." It is not counted right or wrong.
+**Best Accessibility or Wellbeing Use.** The face changes the grammar of a short example: a statement, a yes/no question, a wh-question, a negation, or an affirmation. Only the statement and the yes/no question use the same signs. The other examples also add a sign. The app is a practice mirror for people learning American Sign Language, with draft Ethiopian Sign Language cards. It does not read hands. It does not claim to judge emotion or health, and it is not a medical device. A blocked face is "Not scored." It is not counted right or wrong.
 
 ## Limits
 

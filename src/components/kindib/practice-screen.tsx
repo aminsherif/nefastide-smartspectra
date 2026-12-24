@@ -123,7 +123,7 @@ export function PracticeScreen({
   const calibrationRef = useRef(calibration);
   const deckRef = useRef<Deck | null>(null);
   const queueRef = useRef<string[] | null>(null);
-  const desktop = Boolean(window.browsup?.isDesktop);
+  const desktop = Boolean(window.kindib?.isDesktop);
   const cards = cardsForDeck(deck);
   deckRef.current = deck;
   queueRef.current = queue;
@@ -475,7 +475,7 @@ export function PracticeScreen({
     try {
       let apiKey = draftKey.trim();
       if (!apiKey) {
-        const loaded = await window.browsup?.sessionKey?.({
+        const loaded = await window.kindib?.sessionKey?.({
           adultConfirmed: true,
           cameraConsent: true,
         });

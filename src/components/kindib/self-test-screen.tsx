@@ -158,7 +158,7 @@ export function SelfTestScreen({
   const [reused, setReused] = useState(false);
   const calibrationRef = useRef(calibration);
   const headingRef = useFocusHeading();
-  const desktop = Boolean(window.browsup?.isDesktop);
+  const desktop = Boolean(window.kindib?.isDesktop);
 
   useEffect(() => {
     calibrationRef.current = calibration;
@@ -408,7 +408,7 @@ export function SelfTestScreen({
 
   useEffect(() => {
     let cancel = false;
-    void window.browsup?.versions?.().then((value) => {
+    void window.kindib?.versions?.().then((value) => {
       if (cancel || !value?.ok) return;
       versionsRef.current = { app: value.app || "1.0.0", sdk: value.sdk || "" };
     });
@@ -537,7 +537,7 @@ export function SelfTestScreen({
     try {
       let apiKey = draftKey.trim();
       if (!apiKey) {
-        const loaded = await window.browsup?.sessionKey?.({
+        const loaded = await window.kindib?.sessionKey?.({
           adultConfirmed: true,
           cameraConsent: true,
         });
@@ -686,8 +686,8 @@ export function SelfTestScreen({
       sdkVersion: versionsRef.current.sdk,
       date: new Date().toISOString(),
     });
-    if (window.browsup?.saveResult) {
-      const saved = await window.browsup.saveResult(body);
+    if (window.kindib?.saveResult) {
+      const saved = await window.kindib.saveResult(body);
       if (saved?.ok && saved.path) {
         setSavedPath(saved.path);
         setNote("");
@@ -700,7 +700,7 @@ export function SelfTestScreen({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "browsup-self-test.json";
+    link.download = "kindib-self-test.json";
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -871,7 +871,7 @@ export function SelfTestScreen({
               </div>
               <table className="mt-4 w-full text-left text-sm text-muted">
                 <caption className="mb-2 text-left text-ink">
-                  Confusion table. Rows are the prompt. Columns are what BrowsUp read.
+                  Confusion table. Rows are the prompt. Columns are what Kindib read.
                 </caption>
                 <thead>
                   <tr>

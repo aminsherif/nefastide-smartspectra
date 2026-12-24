@@ -1,13 +1,13 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("browsup", {
+contextBridge.exposeInMainWorld("kindib", {
   isDesktop: true,
-  openDoc: (url) => ipcRenderer.invoke("browsup:open-doc", url),
-  keyStatus: () => ipcRenderer.invoke("browsup:key-status"),
-  saveKey: (opts) => ipcRenderer.invoke("browsup:save-key", opts ?? {}),
-  clearKey: () => ipcRenderer.invoke("browsup:clear-key"),
-  sessionKey: (opts) => ipcRenderer.invoke("browsup:session-key", opts ?? {}),
-  cameraActive: (on) => ipcRenderer.invoke("browsup:camera-active", on === true),
-  versions: () => ipcRenderer.invoke("browsup:versions"),
-  saveResult: (payload) => ipcRenderer.invoke("browsup:save-result", payload ?? {}),
+  openDoc: (url) => ipcRenderer.invoke("kindib:open-doc", url),
+  keyStatus: () => ipcRenderer.invoke("kindib:key-status"),
+  saveKey: (opts) => ipcRenderer.invoke("kindib:save-key", opts ?? {}),
+  clearKey: () => ipcRenderer.invoke("kindib:clear-key"),
+  sessionKey: (opts) => ipcRenderer.invoke("kindib:session-key", opts ?? {}),
+  cameraActive: (on) => ipcRenderer.invoke("kindib:camera-active", on === true),
+  versions: () => ipcRenderer.invoke("kindib:versions"),
+  saveResult: (payload) => ipcRenderer.invoke("kindib:save-result", payload ?? {}),
 });

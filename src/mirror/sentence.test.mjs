@@ -149,12 +149,12 @@ test("EthSL maps each face state to a draft card, and ASL stays the coffee set",
     "Calibrated to your face. Brow raise 60% of your range. Brow lowering 60% of your range.",
   );
   assert.equal(calibrationSummary(null), "Calibrated to your face.");
-  const mirror = readFileSync(join(root, "src/components/browsup/live-mirror.tsx"), "utf8");
+  const mirror = readFileSync(join(root, "src/components/kindib/live-mirror.tsx"), "utf8");
   assert.match(mirror, /DRAFT_BADGE/);
   assert.match(mirror, /lang="am"/);
   assert.match(mirror, /Noto Sans Ethiopic/);
   assert.match(mirror, /Recent sentences/);
   assert.match(mirror, /cueLabel/);
-  assert.equal(mirror.includes("browsup.prefs"), false);
+  assert.equal(mirror.includes("kindib.prefs"), false);
   assert.equal(mirror.includes("toFixed"), false);
 });

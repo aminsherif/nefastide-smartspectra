@@ -1,5 +1,5 @@
 /**
- * Contrast helpers for the BrowsUp colour tokens.
+ * Contrast helpers for the Kindib colour tokens.
  * WCAG relative luminance, not a camera or scoring rule.
  */
 

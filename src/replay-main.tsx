@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { JudgeScreen } from "@/components/browsup/judge-screen";
-import { readThemePref } from "@/components/browsup/prefs";
+import { JudgeScreen } from "@/components/kindib/judge-screen";
+import { readThemePref } from "@/components/kindib/prefs";
 import { applyTheme } from "@/design/themes.mjs";
 import "@/styles.css";
 

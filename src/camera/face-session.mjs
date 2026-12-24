@@ -445,7 +445,7 @@ export function forgetCameraMode() {
  * @param {boolean} on
  */
 function keepAwake(on) {
-  const bridge = /** @type {any} */ (globalThis).browsup;
+  const bridge = /** @type {any} */ (globalThis).kindib;
   try {
     void bridge?.cameraActive?.(on)?.catch?.(() => undefined);
   } catch {

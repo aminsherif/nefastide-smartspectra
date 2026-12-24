@@ -1,12 +1,14 @@
-# BrowsUp
+# Kindib
 
-## 1. What BrowsUp does
+## 1. What Kindib does
 
-BrowsUp is a practice mirror for people learning American Sign Language and Ethiopian Sign Language. It reads only the face. It does not read hands, emotions, or health.
+Kindib (ቅንድብ) is the Amharic word for eyebrow. It is a practice mirror for people learning American Sign Language, with draft Ethiopian Sign Language cards. It reads only the face. It does not read hands, emotions, or health.
 
-The face carries part of the grammar. Raised eyebrows can turn a sentence into a yes or no question. A head shake can make it negative. BrowsUp shows that on a camera, or on a sample that never opens one.
+The face carries part of the grammar. In ASL, the signs YOU LIKE COFFEE are a statement with a neutral face and a yes or no question with raised eyebrows. In Kindib the sentence on screen changes as your face changes, so you see what your face just said. The wh-question, negative, and yes examples also add a sign (WHAT, NOT, YES), because the face alone does not add that word.
 
-The no-camera sample is a simulated sample: [https://aminsherif.github.io/nefastide-smartspectra/replay.html](https://aminsherif.github.io/nefastide-smartspectra/replay.html). It starts with SIMULATED SAMPLE on the screen. It does not use a webcam, an API key, or the SmartSpectra SDK. **Load sample** can open a recorded `browsup-sample-v1` file, which is then labeled RECORDED SAMPLE. **Built-in sample** switches back to the simulated file.
+**Related work.** [BrowUp](https://dev.to/ali_hamza_4bd92ee9f67e78702/browup-in-sign-language-your-eyebrows-are-grammar-now-you-can-see-yours-p19), an entry in the November round of the same challenge, also teaches the facial grammar of ASL. It gives a verdict on whether a marker was held for the whole sentence.
+
+The no-camera sample is a simulated sample: [https://aminsherif.github.io/nefastide-smartspectra/replay.html](https://aminsherif.github.io/nefastide-smartspectra/replay.html). It starts with SIMULATED SAMPLE on the screen. It does not use a webcam, an API key, or the SmartSpectra SDK. **Load sample** can open a recorded `kindib-sample-v1` file, which is then labeled RECORDED SAMPLE. **Built-in sample** switches back to the simulated file.
 
 ## Architecture
 
@@ -75,7 +77,7 @@ Pass means all of these, and only if the 3 minutes finish:
 
 Stopping early is "not complete", not a pass. Face readings under 15 per second are a warning. They do not pass or fail the test.
 
-Choose Save results. A save dialog opens. The report has the camera mode asked for and given, every mode that was tried, the frame rates, the check, errors, restarts, the brow numbers with any extra round, and `failReasons` in plain sentences. It has no pictures, landmarks, key, or camera name. The suggested file is `browsup-camera-test-<time>.json` in your Documents folder. Cancel leaves nothing saved. If the dialog itself fails, the app writes that file under its user-data folder in `camera-tests`. Save sample writes a separate landmarks sample through the same dialog.
+Choose Save results. A save dialog opens. The report has the camera mode asked for and given, every mode that was tried, the frame rates, the check, errors, restarts, the brow numbers with any extra round, and `failReasons` in plain sentences. It has no pictures, landmarks, key, or camera name. The suggested file is `kindib-camera-test-<time>.json` in your Documents folder. Cancel leaves nothing saved. If the dialog itself fails, the app writes that file under its user-data folder in `camera-tests`. Save sample writes a separate landmarks sample through the same dialog.
 
 ## 4. How each signal is used
 
@@ -106,8 +108,8 @@ Personal thresholds come from a 10 second calibration: neutral, then brows up, t
 - **Camera test.** The 3 minute check in section 3. It does not score signing.
 - **Live mirror.** After calibration, one example sentence changes with the face: a statement, a yes or no question, a wh-question, a negative, or a yes. An ASL / EthSL toggle stays in memory. EthSL wording is a draft. The last five sentence changes stay on screen until Recalibrate, a camera change, or leaving. A short line under the large sentence says which eyebrow or head movement changed it. Four meters show brows up, brows lowered, head shake, and nod. **Recalibrate** runs calibration again. **Record sample** / **Stop & save sample** keeps up to 2 minutes of the 15 landmark points, with the calibration numbers when a profile exists. It saves no video and no key. **Show numbers** / **Hide numbers** draws those 15 indexes. Numbers stay off until you turn them on, and the button is disabled while the dots are off.
 - **Practice cards.** Six ASL cards and six EthSL cards. Each card names one face signal and a short grammar rule. **Grammar contrast** walks one coffee idea from a neutral face through brows up, brows lowered, head shake, and nod. A 3, 2, 1 countdown leads into 4 seconds of "Sign now." The result is a sentence and one chart. The chart's drop mark is the drop time from that result. Session counts stay in memory. **Retry missed** repeats cards that were not seen or not scored. **Recalibrate** is on this screen too, and a calibration from earlier in the same session is reused.
-- **Self test.** After calibration, 24 prompts: five brows up, five brows lowered, five shakes, five nods, and four neutral. A trial is right or wrong only at the end. A blocked face is not scored. The saved line says this is how well BrowsUp read the face, not a signing score. It reuses the same in-memory calibration, and **Recalibrate** is available.
-- **Judge mode.** No camera and no API key. It is a card on Home, and it is also available before consent. Press J. The public page is the same sample. Playback controls sit in three groups: transport (Play, Restart, Step), speed (0.5×, 1×, 2×), and utilities (Show numbers, Save sample, Load sample, keyboard shortcuts). The timeline can be scrubbed. Sections 1 to 9 are a numbered strip. A panel titled "How the face changes the sentence" lists the face cue beside the sentence and highlights the row that is playing. The EthSL list is a draft and says a signer must check it. **Load sample** opens a `browsup-sample-v1` file and labels a recorded one RECORDED SAMPLE. A recorded mirror clip that includes a calibration profile is replayed with that profile. **Built-in sample** returns to the simulated file. A short tour for reviewers is in [JUDGE.md](JUDGE.md).
+- **Self test.** After calibration, 24 prompts: five brows up, five brows lowered, five shakes, five nods, and four neutral. A trial is right or wrong only at the end. A blocked face is not scored. The saved line says this is how well Kindib read the face, not a signing score. It reuses the same in-memory calibration, and **Recalibrate** is available.
+- **Judge mode.** No camera and no API key. It is a card on Home, and it is also available before consent. Press J. The public page is the same sample. Playback controls sit in three groups: transport (Play, Restart, Step), speed (0.5×, 1×, 2×), and utilities (Show numbers, Save sample, Load sample, keyboard shortcuts). The timeline can be scrubbed. Sections 1 to 9 are a numbered strip. A panel titled "How the face changes the sentence" lists the face cue beside the sentence and highlights the row that is playing. The EthSL list is a draft and says a signer must check it. **Load sample** opens a `kindib-sample-v1` file and labels a recorded one RECORDED SAMPLE. A recorded mirror clip that includes a calibration profile is replayed with that profile. **Built-in sample** returns to the simulated file. A short tour for reviewers is in [JUDGE.md](JUDGE.md).
 
 The meters on Live mirror, Practice, Self test, and Judge mode mark your threshold with a diamond. Live mirror shows a "Camera on" status while the camera runs. In Judge mode, `?` opens the Keyboard shortcuts dialog, and Esc closes it. There are four color themes: Paper, Slate, Forest, and High contrast. Below desktop width, the camera preview sits under the controls.
 
@@ -135,18 +137,18 @@ The camera is used to read those two face metrics and to draw the preview on thi
 
 What stays on the computer:
 
-- Consent, the chosen camera id, and the color theme, in local storage under `browsup.prefs`. The themes are Paper, Slate, Forest, and High contrast. That store does not hold the API key.
+- Consent, the chosen camera id, and the color theme, in local storage under `kindib.prefs`. The themes are Paper, Slate, Forest, and High contrast. That store does not hold the API key.
 - A key you type and do not save stays in page memory for that start only.
-- A key you choose to remember is encrypted with Electron `safeStorage` and written to `browsup-key.bin` in the app user-data folder. Settings says when a key is saved. Remove saved key deletes that file.
+- A key you choose to remember is encrypted with Electron `safeStorage` and written to `kindib-key.bin` in the app user-data folder. Settings says when a key is saved. Remove saved key deletes that file.
 - If no saved key exists, start uses `SMARTSPECTRA_API_KEY` from `.env`.
 
 The app constructs the SDK with `enableTelemetry: false` and with only `FACE_LANDMARKS` and `TALKING`. The [SDK privacy note](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy) says telemetry defaults to on. When it is on, Presage says the SDK sends aggregate measurement-session summaries and device-readiness reports over the same authenticated TLS channel as its other server requests. Those reports do not include raw video frames or measured physiological values. The same note says that when telemetry is disabled, the SDK starts no telemetry session and transmits nothing. This app does not add an upload of its own. The API key is still passed to the SDK so it can authenticate.
 
 Saved JSON is numbers and short text. A camera-test file has versions, the date, frame-rate numbers, brow percents, face share, tracking codes, error codes, and the pass or fail lines. It drops landmarks, pictures, and keys. A self-test file has counts, a confusion table, and timings, and it is labeled camera or SIMULATED SAMPLE. A judge sample file is the simulated points, also without a key.
 
-A recorded mirror sample (`browsup-sample-v1`) stores only the 15 rounded landmark points as `[index, x, y]`, a timestamp on each frame, and the calibration numbers when a profile was saved with the clip. It has no video, no photo, and no API key. On the desktop app the save dialog suggests `browsup-sample-<time>.json` in Documents. Cancel leaves nothing saved. If the dialog itself fails, the app writes that file under its user-data folder in `camera-tests`. In a browser the download is `browsup-recorded-sample.json`.
+A recorded mirror sample (`kindib-sample-v1`) stores only the 15 rounded landmark points as `[index, x, y]`, a timestamp on each frame, and the calibration numbers when a profile was saved with the clip. It has no video, no photo, and no API key. On the desktop app the save dialog suggests `kindib-sample-<time>.json` in Documents. Cancel leaves nothing saved. If the dialog itself fails, the app writes that file under its user-data folder in `camera-tests`. In a browser the download is `kindib-recorded-sample.json`.
 
-To delete them, delete the JSON files you saved. Use Remove saved key for the encrypted key. Withdraw agreement clears the two consent flags in `browsup.prefs`. There is no video file to delete.
+To delete them, delete the JSON files you saved. Use Remove saved key for the encrypted key. Withdraw agreement clears the two consent flags in `kindib.prefs`. There is no video file to delete.
 
 ## 9. Development
 
@@ -172,7 +174,7 @@ Layout:
 - `src/self-test/` is the 24-prompt score
 - `src/tracking/` is the face guard and the silence watchdog
 - `src/judge/` is the simulated sample, and it can also load a recorded one
-- `src/components/browsup/` is the screens
+- `src/components/kindib/` is the screens
 - `replay.html` and `docs/` are the public sample
 
 License: [MIT](LICENSE). Copyright (c) 2026 Amin Mohammed.

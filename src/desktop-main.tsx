@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowsUpApp } from "@/components/browsup/browsup-app";
-import { readThemePref } from "@/components/browsup/prefs";
+import { KindibApp } from "@/components/kindib/kindib-app";
+import { readThemePref } from "@/components/kindib/prefs";
 import { applyTheme } from "@/design/themes.mjs";
 import "@/styles.css";
 
@@ -11,7 +11,7 @@ const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <BrowsUpApp />
+      <KindibApp />
     </StrictMode>,
   );
 }

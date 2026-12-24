@@ -37,7 +37,7 @@ jobs:
           }
         timeout-minutes: 7
         env:
-          BROWSUP_SMOKE_SHOTS: smoke-shots
+          KINDIB_SMOKE_SHOTS: smoke-shots
       - name: Open the desktop app the way a person does
         shell: pwsh
         run: |
@@ -46,12 +46,12 @@ jobs:
           $window = $null
           foreach ($try in 1..60) {
             Start-Sleep -Seconds 1
-            $window = Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "BrowsUp" }
+            $window = Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "Kindib" }
             if ($window) { break }
           }
           Get-Content $log, "start.err.log"
           Get-Process electron -ErrorAction SilentlyContinue | Format-Table Id, MainWindowHandle, MainWindowTitle
-          if (-not $window) { throw "npm start did not open the BrowsUp window" }
+          if (-not $window) { throw "npm start did not open the Kindib window" }
           "npm start opened the window: $($window.MainWindowTitle)"
           taskkill /PID $app.Id /T /F
           exit 0

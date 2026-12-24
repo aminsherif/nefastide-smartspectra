@@ -51,7 +51,7 @@ export function CameraMirror({
   const [cue, setCue] = useState("");
   const [fps, setFps] = useState(0);
   const [talking, setTalking] = useState<boolean | null>(null);
-  const desktop = Boolean(window.browsup?.isDesktop);
+  const desktop = Boolean(window.kindib?.isDesktop);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -114,7 +114,7 @@ export function CameraMirror({
       const typed = draftKey.trim();
       let apiKey = typed;
       if (!apiKey) {
-        const result = await window.browsup?.sessionKey?.({
+        const result = await window.kindib?.sessionKey?.({
           adultConfirmed: true,
           cameraConsent: true,
         });

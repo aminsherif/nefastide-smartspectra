@@ -11,7 +11,7 @@ const viteBin = path.join(root, "node_modules", "vite", "bin", "vite.js");
 
 function fail(message) {
   console.error(message);
-  console.error("Desktop page build failed. BrowsUp was not opened.");
+  console.error("Desktop page build failed. Kindib was not opened.");
   process.exit(1);
 }
 

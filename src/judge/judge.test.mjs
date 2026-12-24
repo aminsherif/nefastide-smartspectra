@@ -36,7 +36,7 @@ test("a missing source is a simulated sample, and only recorded says recorded", 
   assert.equal(sampleLabel("simulated"), "SIMULATED SAMPLE");
   assert.equal(sampleLabel("recorded"), "RECORDED SAMPLE");
   const saved = toSavedSample({
-    format: "browsup-sample-v1",
+    format: "kindib-sample-v1",
     sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 10 }],
     frames: [{ tMs: 0, points: [] }],
   });
@@ -48,7 +48,7 @@ test("a missing source is a simulated sample, and only recorded says recorded", 
 
 test("loadSample labels a minimal recorded sample", () => {
   const loaded = loadSample({
-    format: "browsup-sample-v1",
+    format: "kindib-sample-v1",
     source: "recorded",
     sections: [{ id: "a", title: "Recorded", kind: "mirror", startMs: 0, endMs: 10 }],
     frames: [{ tMs: 0, points: [] }],
@@ -87,7 +87,7 @@ test("buildRecordedSample keeps a recorded clip and its profile, and drops pictu
   const without = runSample(buildRecordedSample({ frames, title: "Brows up" }));
   assert.equal(without.findings?.sentences.includes(UP_SENTENCE), false);
   const dropped = loadSample({
-    format: "browsup-sample-v1",
+    format: "kindib-sample-v1",
     source: "recorded",
     profile: "not-a-profile",
     sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 10 }],
@@ -128,7 +128,7 @@ test("recorded clips that start on a camera clock are shifted to 0", () => {
   );
 
   const loaded = loadSample({
-    format: "browsup-sample-v1",
+    format: "kindib-sample-v1",
     source: "recorded",
     sections: [{ id: "recorded-mirror", title: "Camera test", kind: "mirror", startMs: 0, endMs: 5_000_250 }],
     frames: [
@@ -149,7 +149,7 @@ test("recorded clips that start on a camera clock are shifted to 0", () => {
   assert.equal(loadedSection.endMs, 250);
 
   const offset = loadSample({
-    format: "browsup-sample-v1",
+    format: "kindib-sample-v1",
     source: "recorded",
     sections: [
       { id: "a", title: "A", kind: "mirror", startMs: 5_000_000, endMs: 5_000_100 },
@@ -174,7 +174,7 @@ test("recorded clips that start on a camera clock are shifted to 0", () => {
   assert.equal(offsetSections[1].endMs, 200);
 
   const multi = loadSample({
-    format: "browsup-sample-v1",
+    format: "kindib-sample-v1",
     sections: [
       { id: "a", title: "A", kind: "calibration", startMs: 0, endMs: 100 },
       { id: "b", title: "B", kind: "mirror", startMs: 100, endMs: 200 },
@@ -231,7 +231,7 @@ test("a mirror clip with points and no profile does not say the points are missi
 
 test("an incomplete calibration profile is dropped and not called included", () => {
   const loaded = loadSample({
-    format: "browsup-sample-v1",
+    format: "kindib-sample-v1",
     source: "recorded",
     profile: { medians: { neutralRaise: 1 } },
     sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 100 }],
@@ -247,7 +247,7 @@ test("an incomplete calibration profile is dropped and not called included", () 
   const profile = calibrateProfile();
   assert.ok(profile);
   const kept = loadSample({
-    format: "browsup-sample-v1",
+    format: "kindib-sample-v1",
     source: "recorded",
     profile,
     sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 100 }],
@@ -261,14 +261,14 @@ test("an incomplete calibration profile is dropped and not called included", () 
 test("loadSample rejects more than 25,000 frames", () => {
   const frames = Array.from({ length: MAX_SAMPLE_FRAMES + 1 }, (_, index) => ({ tMs: index, points: [] }));
   const loaded = loadSample({
-    format: "browsup-sample-v1",
+    format: "kindib-sample-v1",
     sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: frames.length }],
     frames,
   });
   assert.equal(loaded.ok, false);
   if (loaded.ok) return;
   assert.equal(loaded.reason, "The sample has too many frames (max 25,000).");
-  const screen = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
+  const screen = readFileSync(join(root, "src/components/kindib/judge-screen.tsx"), "utf8");
   assert.match(screen, /The sample file is too large \(max 25 MB\)\./);
   assert.match(screen, /Press Play to watch the sentence change\./);
   assert.match(screen, /frameIndexAtTime/);
@@ -279,7 +279,7 @@ test("the loader rejects a bad file and a picture", () => {
   assert.equal(loadSample({ format: "other" }).ok, false);
   assert.equal(
     loadSample({
-      format: "browsup-sample-v1",
+      format: "kindib-sample-v1",
       image: "data:image/jpeg,abc",
       sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 10 }],
       frames: [{ tMs: 0, points: [] }],
@@ -288,7 +288,7 @@ test("the loader rejects a bad file and a picture", () => {
   );
   assert.equal(
     loadSample({
-      format: "browsup-sample-v1",
+      format: "kindib-sample-v1",
       sections: [{ id: "a", title: "A", kind: "mirror", startMs: 0, endMs: 10 }],
       frames: [{ tMs: 5, points: [] }, { tMs: 1, points: [] }],
     }).ok,
@@ -341,14 +341,14 @@ test("judge mode does not ask for a camera, a key, or the network", () => {
     "src/judge/sample.mjs",
     "src/judge/generate.mjs",
     "src/judge/play.mjs",
-    "src/components/browsup/judge-screen.tsx",
+    "src/components/kindib/judge-screen.tsx",
     "src/replay-main.tsx",
   ];
   for (const rel of files) {
     const text = readFileSync(join(root, rel), "utf8");
     assert.equal(/getUserMedia|sessionKey|createFaceSession|@smartspectra/.test(text), false, rel);
     const fetches = text.match(/fetch\(/g) ?? [];
-    if (rel === "src/components/browsup/judge-screen.tsx") {
+    if (rel === "src/components/kindib/judge-screen.tsx") {
       // Same-origin sample asset only. Judge mode still opens no camera, key, or API.
       assert.deepEqual(fetches, ["fetch("]);
       assert.match(text, /import sampleDataUrl from "@\/judge\/sample-data\.json\?url"/);
@@ -360,11 +360,11 @@ test("judge mode does not ask for a camera, a key, or the network", () => {
       assert.deepEqual(fetches, [], rel);
     }
   }
-  const app = readFileSync(join(root, "src/components/browsup/browsup-app.tsx"), "utf8");
+  const app = readFileSync(join(root, "src/components/kindib/kindib-app.tsx"), "utf8");
   const judgeAt = app.indexOf('screen === "judge"');
   const consentAt = app.indexOf("if (!consented)");
   assert.ok(judgeAt > -1 && consentAt > judgeAt);
-  assert.match(readFileSync(join(root, "src/components/browsup/consent-gate.tsx"), "utf8"), /Judge mode \(no camera\)/);
+  assert.match(readFileSync(join(root, "src/components/kindib/consent-gate.tsx"), "utf8"), /Judge mode \(no camera\)/);
 });
 
 test("the signal chart is one line, not a raw series or a grade", () => {
@@ -537,7 +537,7 @@ test("Space plays only when focus is not a button or link", () => {
   assert.equal(spaceAction("BODY"), "play");
   assert.equal(spaceAction("DIV"), "play");
   assert.equal(spaceAction(""), "play");
-  const screen = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
+  const screen = readFileSync(join(root, "src/components/kindib/judge-screen.tsx"), "utf8");
   assert.match(screen, /spaceAction/);
   assert.match(screen, /SIMULATED SAMPLE|played\.label/);
   assert.match(screen, /fillText\("No face"/);
@@ -548,7 +548,7 @@ test("Space plays only when focus is not a button or link", () => {
 });
 
 test("judge mode announces a section or sentence change, not every frame", () => {
-  const screen = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
+  const screen = readFileSync(join(root, "src/components/kindib/judge-screen.tsx"), "utf8");
   assert.match(screen, /aria-live="polite"/);
   assert.match(screen, /aria-atomic="true"/);
   assert.match(screen, /className="sr-only"/);
@@ -574,7 +574,7 @@ test("a scrub lands on the nearest frame and speed scales the clock", () => {
   assert.equal(stepPlaybackSpeed(1, 1), 2);
   assert.equal(stepPlaybackSpeed(0.5, -1), 0.5);
   assert.equal(stepPlaybackSpeed(2, 1), 2);
-  const screen = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
+  const screen = readFileSync(join(root, "src/components/kindib/judge-screen.tsx"), "utf8");
   assert.match(screen, /aria-label="Sample timeline"/);
   assert.match(screen, /scaledPlaybackMs/);
   assert.match(screen, /ArrowLeft/);
@@ -588,7 +588,7 @@ test("grammar rows map each coffee sentence to one face signal", () => {
   assert.equal(grammarSignalForSentence(SHAKE_SENTENCE), "shake");
   assert.equal(grammarSignalForSentence(NOD_SENTENCE), "nod");
   assert.equal(grammarSignalForSentence("Looking for your face"), "");
-  const screen = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
+  const screen = readFileSync(join(root, "src/components/kindib/judge-screen.tsx"), "utf8");
   assert.match(screen, /How the face changes the sentence/);
   assert.match(screen, /DRAFT_BADGE/);
   assert.match(screen, /lang="am"/);

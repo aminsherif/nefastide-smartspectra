@@ -54,7 +54,7 @@ export function Wordmark() {
   return (
     <p className="wordmark">
       <Mark />
-      <span>BrowsUp</span>
+      <span>Kindib</span>
     </p>
   );
 }

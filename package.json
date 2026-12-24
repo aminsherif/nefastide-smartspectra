@@ -1,7 +1,7 @@
 {
-  "name": "browsup",
+  "name": "kindib",
   "version": "1.0.0",
-  "description": "BrowsUp, a webcam practice mirror for American Sign Language and Ethiopian Sign Language that reads only the face",
+  "description": "Kindib, a webcam practice mirror for American Sign Language and Ethiopian Sign Language that reads only the face",
   "private": true,
   "sideEffects": false,
   "type": "module",

@@ -47,7 +47,7 @@ export function HomeScreen({
   }, [onCameraTest, onLiveMirror, onPractice, onSelfTest, onJudge]);
 
   useEffect(() => {
-    const bridge = window.browsup;
+    const bridge = window.kindib;
     if (!bridge?.isDesktop) {
       setKeyLine("");
       return undefined;
@@ -93,7 +93,7 @@ export function HomeScreen({
       <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 ref={headingRef} tabIndex={-1} className="text-3xl text-ink">
-            BrowsUp
+            Kindib
           </h1>
           <p className="mt-1 text-sm leading-snug text-muted">
             A webcam practice mirror for learning American Sign Language and Ethiopian Sign Language

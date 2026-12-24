@@ -215,7 +215,7 @@ function createWindow(origin) {
     height: 800,
     minWidth: 360,
     minHeight: 640,
-    title: "BrowsUp",
+    title: "Kindib",
     backgroundColor: "#0d171c",
     autoHideMenuBar: true,
     webPreferences: {
@@ -243,7 +243,7 @@ function createWindow(origin) {
     event.preventDefault();
   });
 
-  const fallback = `<!doctype html><html lang="en"><meta charset="utf-8"><title>BrowsUp</title><body style="margin:0;background:#141820;color:#f4efe6;font-family:Georgia,serif"><main style="max-width:36rem;padding:3rem"><h1>BrowsUp</h1><p>The page did not start. From the project folder, run npm start and leave this window open.</p></main></body></html>`;
+  const fallback = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Kindib</title><body style="margin:0;background:#141820;color:#f4efe6;font-family:Georgia,serif"><main style="max-width:36rem;padding:3rem"><h1>Kindib</h1><p>The page did not start. From the project folder, run npm start and leave this window open.</p></main></body></html>`;
   if (!origin) {
     void win.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(fallback)}`);
   } else {
@@ -264,7 +264,7 @@ function createWindow(origin) {
 }
 
 app.whenReady().then(async () => {
-  ipcMain.handle("browsup:open-doc", (event, url) => {
+  ipcMain.handle("kindib:open-doc", (event, url) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
     if (!allowedDocUrl(url)) return { ok: false, message: "blocked" };
     return shell.openExternal(url).then(
@@ -272,36 +272,36 @@ app.whenReady().then(async () => {
       () => ({ ok: false, message: "blocked" }),
     );
   });
-  ipcMain.handle("browsup:key-status", (event) => {
+  ipcMain.handle("kindib:key-status", (event) => {
     if (!trustedSender(event)) return { ok: false, hasSavedKey: false, hasEnvKey: false, message: "rejected" };
     const hasEnvKey = String(process.env.SMARTSPECTRA_API_KEY ?? "").trim().length > 0;
     return { ok: true, hasSavedKey: hasSavedKey(), hasEnvKey };
   });
-  ipcMain.handle("browsup:save-key", (event, opts) => {
+  ipcMain.handle("kindib:save-key", (event, opts) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
     return applySaveKey(opts, { saveKey, hasSavedKey });
   });
-  ipcMain.handle("browsup:clear-key", (event) => {
+  ipcMain.handle("kindib:clear-key", (event) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
     return clearKey();
   });
-  ipcMain.handle("browsup:session-key", (event, opts) => {
+  ipcMain.handle("kindib:session-key", (event, opts) => {
     if (!trustedSender(event)) return { ok: false, apiKey: "", message: "rejected" };
     return sessionKeyPayload(opts);
   });
-  ipcMain.handle("browsup:camera-active", (event, on) => {
+  ipcMain.handle("kindib:camera-active", (event, on) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
     setAwake(on === true);
     return { ok: true };
   });
-  ipcMain.handle("browsup:versions", (event) => {
+  ipcMain.handle("kindib:versions", (event) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
     return { ok: true, app: app.getVersion(), sdk: sdkVersion };
   });
-  ipcMain.handle("browsup:save-result", async (event, payload) => {
+  ipcMain.handle("kindib:save-result", async (event, payload) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
     const sample =
-      payload && typeof payload === "object" && payload.format === "browsup-sample-v1";
+      payload && typeof payload === "object" && payload.format === "kindib-sample-v1";
     const selfTest =
       payload && typeof payload === "object" && payload.format === SELF_TEST_FORMAT;
     const body = sample
@@ -312,10 +312,10 @@ app.whenReady().then(async () => {
     const text = JSON.stringify(body, null, 2);
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     const filename = sample
-      ? `browsup-sample-${stamp}.json`
+      ? `kindib-sample-${stamp}.json`
       : selfTest
-        ? `browsup-self-test-${stamp}.json`
-        : `browsup-camera-test-${stamp}.json`;
+        ? `kindib-self-test-${stamp}.json`
+        : `kindib-camera-test-${stamp}.json`;
     let filePath = "";
     try {
       const choice = await dialog.showSaveDialog(mainWindow ?? undefined, {

@@ -249,7 +249,7 @@ export function CameraTestScreen({
   const [recordedCount, setRecordedCount] = useState(0);
   const [result, setResult] = useState<Saved | null>(null);
   const [savedPath, setSavedPath] = useState("");
-  const desktop = Boolean(window.browsup?.isDesktop);
+  const desktop = Boolean(window.kindib?.isDesktop);
   const headingRef = useFocusHeading();
   const showNumbersRef = useRef(showNumbers);
   const highlightRef = useRef(highlightUsed);
@@ -430,7 +430,7 @@ export function CameraTestScreen({
 
   useEffect(() => {
     let cancel = false;
-    void window.browsup?.versions?.().then((value) => {
+    void window.kindib?.versions?.().then((value) => {
       if (cancel || !value?.ok) return;
       versionsRef.current = {
         app: value.app || "1.0.0",
@@ -655,7 +655,7 @@ export function CameraTestScreen({
       const typed = draftKey.trim();
       let apiKey = typed;
       if (!apiKey) {
-        const loaded = await window.browsup?.sessionKey?.({
+        const loaded = await window.kindib?.sessionKey?.({
           adultConfirmed: true,
           cameraConsent: true,
         });
@@ -854,7 +854,7 @@ export function CameraTestScreen({
 
   async function save() {
     if (!result) return;
-    const saved = await window.browsup?.saveResult?.(result);
+    const saved = await window.kindib?.saveResult?.(result);
     if (saved?.ok && saved.path) {
       setSavedPath(saved.path);
       setNote("");
@@ -865,7 +865,7 @@ export function CameraTestScreen({
 
   async function saveSample() {
     const body = buildRecordedSample({ frames: recordedRef.current, title: "Camera test" });
-    const saved = await window.browsup?.saveResult?.(body);
+    const saved = await window.kindib?.saveResult?.(body);
     if (saved?.ok && saved.path) {
       setSavedPath(saved.path);
       setNote("");

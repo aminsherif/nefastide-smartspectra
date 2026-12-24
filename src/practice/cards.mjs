@@ -15,7 +15,7 @@
  */
 
 export const ASL_NOTE =
-  "BrowsUp checks the face only, not the hands. A teacher or signer is the real reference.";
+  "Kindib checks the face only, not the hands. A teacher or signer is the real reference.";
 
 export const DRAFT_BADGE = "Draft: a signer must check this card";
 

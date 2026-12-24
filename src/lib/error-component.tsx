@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { stopActiveSession } from "@/camera/active-session.mjs";
-import { useFocusHeading } from "@/components/browsup/focus-heading";
-import { buttonClass } from "@/components/browsup/screen";
+import { useFocusHeading } from "@/components/kindib/focus-heading";
+import { buttonClass } from "@/components/kindib/screen";
 
 function publicErrorLine(error: unknown) {
   const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
@@ -24,7 +24,7 @@ export function AppErrorComponent({ error }: ErrorComponentProps) {
       role="alert"
     >
       <h1 ref={headingRef} tabIndex={-1} className="text-4xl text-ink">
-        BrowsUp
+        Kindib
       </h1>
       <p className="mt-4 leading-relaxed text-muted">
         This screen stopped. If a camera session was open, it was asked to stop.

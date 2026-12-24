@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BrowsUpPlaceholder } from "@/components/browsup/placeholder";
+import { KindibPlaceholder } from "@/components/kindib/placeholder";
 
 function HostedPage() {
-  return <BrowsUpPlaceholder />;
+  return <KindibPlaceholder />;
 }
 
 export const Route = createFileRoute("/")({

@@ -65,7 +65,7 @@ test("a theme write keeps consent and camera choice", () => {
   assert.equal(fallback.theme, "paper");
   assert.equal(fallback.cameraId, "cam-1");
   assert.equal(fallback.adultConfirmed, true);
-  const screen = readFileSync(join(root, "src/components/browsup/prefs.ts"), "utf8");
+  const screen = readFileSync(join(root, "src/components/kindib/prefs.ts"), "utf8");
   assert.match(screen, /writeThemePref/);
   assert.match(screen, /prefsWithTheme/);
 });
@@ -142,16 +142,16 @@ test("screens do not keep the old dark gold palette", () => {
 
 test("headings take focus and shortcuts open as a dialog", () => {
   for (const rel of [
-    "src/components/browsup/home-screen.tsx",
-    "src/components/browsup/judge-screen.tsx",
-    "src/components/browsup/live-mirror.tsx",
-    "src/components/browsup/practice-screen.tsx",
+    "src/components/kindib/home-screen.tsx",
+    "src/components/kindib/judge-screen.tsx",
+    "src/components/kindib/live-mirror.tsx",
+    "src/components/kindib/practice-screen.tsx",
   ]) {
     const source = readFileSync(join(root, rel), "utf8");
     assert.match(source, /useFocusHeading/, rel);
     assert.match(source, /tabIndex=\{-1\}/, rel);
   }
-  const judge = readFileSync(join(root, "src/components/browsup/judge-screen.tsx"), "utf8");
+  const judge = readFileSync(join(root, "src/components/kindib/judge-screen.tsx"), "utf8");
   assert.match(judge, /role="dialog"/);
   assert.match(judge, /aria-modal="true"/);
   assert.match(judge, /aria-labelledby="keyboard-shortcuts-title"/);
@@ -160,12 +160,12 @@ test("headings take focus and shortcuts open as a dialog", () => {
   assert.match(judge, /event\.key === "Tab"/);
   assert.match(judge, /wasHelpOpenRef\.current && !helpOpen/);
   assert.equal((judge.match(/helpButtonRef\.current\?\.focus/g) ?? []).length, 1);
-  const practice = readFileSync(join(root, "src/components/browsup/practice-screen.tsx"), "utf8");
+  const practice = readFileSync(join(root, "src/components/kindib/practice-screen.tsx"), "utf8");
   assert.match(practice, /deck-choice/);
   const styles = readFileSync(join(root, "src/styles.css"), "utf8");
   assert.match(styles, /\.deck-choice:focus-visible/);
   assert.match(styles, /input\[type="checkbox"\][\s\S]{0,120}1\.5rem/);
-  const settings = readFileSync(join(root, "src/components/browsup/settings-panel.tsx"), "utf8");
+  const settings = readFileSync(join(root, "src/components/kindib/settings-panel.tsx"), "utf8");
   const back = settings.indexOf("onClick={onBack}");
   const camera = settings.indexOf('htmlFor="camera"');
   const heading = settings.indexOf("tabIndex={-1}");
@@ -185,8 +185,8 @@ test("a recovered face clears the problem and says face found once", () => {
 });
 
 test("the name, the live line, and the meters stay in the screens", () => {
-  const wordmark = readFileSync(join(root, "src/components/browsup/screen.tsx"), "utf8");
-  assert.match(wordmark, /BrowsUp/);
+  const wordmark = readFileSync(join(root, "src/components/kindib/screen.tsx"), "utf8");
+  assert.match(wordmark, /Kindib/);
   assert.equal(wordmark.includes("Face practice mirror"), false);
   assert.match(wordmark, /above your mark/);
   assert.match(wordmark, /below your mark/);
@@ -194,32 +194,32 @@ test("the name, the live line, and the meters stay in the screens", () => {
   const styles = readFileSync(join(root, "src/styles.css"), "utf8");
   assert.match(styles, /prefers-reduced-motion/);
   for (const rel of [
-    "src/components/browsup/practice-screen.tsx",
-    "src/components/browsup/self-test-screen.tsx",
-    "src/components/browsup/live-mirror.tsx",
+    "src/components/kindib/practice-screen.tsx",
+    "src/components/kindib/self-test-screen.tsx",
+    "src/components/kindib/live-mirror.tsx",
   ]) {
     const source = readFileSync(join(root, rel), "utf8");
     assert.match(source, /trackingLiveLine/, rel);
     assert.match(source, /FACE_FOUND/, rel);
   }
-  const selfTest = readFileSync(join(root, "src/components/browsup/self-test-screen.tsx"), "utf8");
+  const selfTest = readFileSync(join(root, "src/components/kindib/self-test-screen.tsx"), "utf8");
   assert.match(selfTest, /function showResults[\s\S]{0,180}releaseCamera/);
   assert.match(selfTest, /className="instruction"/);
   const generate = readFileSync(join(root, "src/judge/generate.mjs"), "utf8");
   assert.match(generate, /function liveliness/);
   assert.equal(/breathe/i.test(generate), false);
-  const mirror = readFileSync(join(root, "src/components/browsup/live-mirror.tsx"), "utf8");
+  const mirror = readFileSync(join(root, "src/components/kindib/live-mirror.tsx"), "utf8");
   assert.equal(mirror.includes("Your mark"), false);
   assert.equal(mirror.includes("toFixed"), false);
 });
 
 test("the mark is a diamond and labels do not fade", () => {
-  const screen = readFileSync(join(root, "src/components/browsup/screen.tsx"), "utf8");
+  const screen = readFileSync(join(root, "src/components/kindib/screen.tsx"), "utf8");
   assert.match(screen, /h-2\.5 w-2\.5 -translate-x-1\/2 -translate-y-1\/2 rotate-45 border border-paper bg-ink/);
-  const mirror = readFileSync(join(root, "src/components/browsup/live-mirror.tsx"), "utf8");
+  const mirror = readFileSync(join(root, "src/components/kindib/live-mirror.tsx"), "utf8");
   assert.match(mirror, /role="status"\s+className="[^"]*border-accent bg-raised[^"]*text-ink"[\s\S]{0,120}Camera on/);
-  for (const name of readdirSync(join(root, "src/components/browsup"))) {
-    const source = readFileSync(join(root, "src/components/browsup", name), "utf8");
+  for (const name of readdirSync(join(root, "src/components/kindib"))) {
+    const source = readFileSync(join(root, "src/components/kindib", name), "utf8");
     assert.equal(/disabled:opacity-/.test(source), false, name);
     // Anything with a hover state is a control, so its border uses the 3:1 line token.
     assert.equal(/border-line-subtle[^"`]*hover:/.test(source), false, name);

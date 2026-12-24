@@ -13,7 +13,7 @@ import { createFaceEngine } from "@/face-engine/engine.mjs";
 
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 
-export function BrowsUpApp() {
+export function KindibApp() {
   const [prefs, setPrefs] = useState<Prefs>(() => readPrefs());
   const [screen, setScreen] = useState<
     "home" | "settings" | "test" | "mirror" | "practice" | "selftest" | "judge"

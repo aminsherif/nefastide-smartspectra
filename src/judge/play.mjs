@@ -234,7 +234,7 @@ export function runSample(sample) {
           liveMeters = { ...output.meters };
         }
       } else {
-        why = "BrowsUp learns your own brow range here.";
+        why = "Kindib learns your own brow range here.";
       }
       hero = line;
     } else if (kind === "mirror") {

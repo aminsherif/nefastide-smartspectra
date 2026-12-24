@@ -37,7 +37,7 @@ function mulberry32(seed) {
 test("prompt counts are 24", () => {
   assert.equal(
     SELF_TEST_DISCLAIMER,
-    "This measures how well BrowsUp read the face you made for each prompt, for one person on one camera. It is not a signing score.",
+    "This measures how well Kindib read the face you made for each prompt, for one person on one camera. It is not a signing score.",
   );
   assert.equal(INCOMPLETE_TEXT, "This run is incomplete.");
   const list = buildPromptList();
@@ -185,7 +185,7 @@ test("export shape is numbers only, and simulated samples stay labeled", () => {
     points: [{ x: 1, y: 2 }],
     video: "data:video/mp4,abc",
   });
-  assert.equal(once.format, "browsup-self-test-v1");
+  assert.equal(once.format, "kindib-self-test-v1");
   assert.equal(once.source, "camera");
   assert.equal(once.label, "");
   assert.equal(once.counts.correct, 24);
@@ -239,9 +239,9 @@ test("one repeat replaces only the prompts that were not scored", () => {
 });
 
 test("the self test screen is after consent and uses the shared watchdog", () => {
-  const screen = readFileSync(join(root, "src/components/browsup/self-test-screen.tsx"), "utf8");
-  const app = readFileSync(join(root, "src/components/browsup/browsup-app.tsx"), "utf8");
-  const home = readFileSync(join(root, "src/components/browsup/home-screen.tsx"), "utf8");
+  const screen = readFileSync(join(root, "src/components/kindib/self-test-screen.tsx"), "utf8");
+  const app = readFileSync(join(root, "src/components/kindib/kindib-app.tsx"), "utf8");
+  const home = readFileSync(join(root, "src/components/kindib/home-screen.tsx"), "utf8");
   assert.match(screen, /SELF_TEST_DISCLAIMER/);
   assert.match(screen, /INCOMPLETE_TEXT/);
   assert.match(screen, /Pause/);
@@ -254,14 +254,14 @@ test("the self test screen is after consent and uses the shared watchdog", () =>
   const selfAt = app.indexOf('screen === "selftest"');
   assert.ok(consentAt > 0 && selfAt > consentAt);
   for (const file of [
-    "src/components/browsup/practice-screen.tsx",
-    "src/components/browsup/live-mirror.tsx",
-    "src/components/browsup/camera-test.tsx",
+    "src/components/kindib/practice-screen.tsx",
+    "src/components/kindib/live-mirror.tsx",
+    "src/components/kindib/camera-test.tsx",
   ]) {
     const source = readFileSync(join(root, file), "utf8");
     assert.match(source, /tickWatch/, file);
     assert.match(source, /observeReading/, file);
   }
-  const mirror = readFileSync(join(root, "src/components/browsup/live-mirror.tsx"), "utf8");
+  const mirror = readFileSync(join(root, "src/components/kindib/live-mirror.tsx"), "utf8");
   assert.match(mirror, /up: 0/);
 });

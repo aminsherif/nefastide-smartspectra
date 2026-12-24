@@ -7,7 +7,7 @@ import test from "node:test";
 import { resolveStaticPath, startStaticServer } from "./static-server.mjs";
 
 test("static paths cannot leave the bundle folder", () => {
-  const root = path.join(tmpdir(), "browsup-static-root");
+  const root = path.join(tmpdir(), "kindib-static-root");
   assert.equal(resolveStaticPath(root, "/"), path.resolve(root, "index.html"));
   assert.equal(resolveStaticPath(root, "/assets/app.js"), path.resolve(root, "assets/app.js"));
   assert.equal(resolveStaticPath(root, "/../.env"), null);
@@ -16,10 +16,10 @@ test("static paths cannot leave the bundle folder", () => {
 });
 
 test("the desktop server answers from the built folder on loopback", async () => {
-  const root = mkdtempSync(path.join(tmpdir(), "browsup-static-"));
+  const root = mkdtempSync(path.join(tmpdir(), "kindib-static-"));
   writeFileSync(
     path.join(root, "index.html"),
-    "<!doctype html><title>BrowsUp</title><p>placeholder</p>",
+    "<!doctype html><title>Kindib</title><p>placeholder</p>",
   );
   const server = await startStaticServer(root);
   try {
