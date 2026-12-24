@@ -399,6 +399,18 @@ function toPublicError(error, apiKey) {
   return coded(code ?? "session-error", message);
 }
 
+const loadRenderer = () => import("@smartspectra/node-sdk/renderer");
+const loadMessages = () => import("@smartspectra/node-sdk/messages");
+
+/**
+ * Load the SDK's code while a person reads the start screen, so Start does not
+ * wait for it. Nothing runs: no camera, no key, no network. A failed load is
+ * reported by Start, which tries again.
+ */
+export function preloadSdk() {
+  void Promise.allSettled([loadRenderer(), loadMessages()]);
+}
+
 /**
  * The renderer SDK posts this object, including the API key, to main.
  * Telemetry stays on unless `enableTelemetry` is false. Omitting
@@ -407,7 +419,7 @@ function toPublicError(error, apiKey) {
  * @param {{ apiKey: string, requestedMetrics: number[], enableTelemetry: false }} options
  */
 async function defaultCreateSdk(options) {
-  const sdkModule = await import("@smartspectra/node-sdk/renderer");
+  const sdkModule = await loadRenderer();
   return new sdkModule.SmartSpectraSDK({
     apiKey: options.apiKey,
     requestedMetrics: options.requestedMetrics,
@@ -517,7 +529,7 @@ export function createFaceSession(options = {}) {
 
   async function ensureDecoder() {
     if (decoder) return decoder;
-    const mod = await import("@smartspectra/node-sdk/messages");
+    const mod = await loadMessages();
     decoder = (buf) => mod.decodeMetrics(buf);
     return decoder;
   }

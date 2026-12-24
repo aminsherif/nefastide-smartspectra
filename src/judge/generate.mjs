@@ -7,13 +7,10 @@
 import { CALIBRATION_MS } from "../face-engine/engine.mjs";
 import { PRACTICE_CARDS } from "../practice/cards.mjs";
 import { COUNTDOWN_MS, SIGN_MS } from "../practice/round.mjs";
-import { FORMAT_NOTE, SAMPLE_FORMAT, SIMULATED_NOTE, compactFrame, sampleLabel } from "./sample.mjs";
+import { FORMAT_NOTE, RESULT_HOLD_MS, SAMPLE_FORMAT, SIMULATED_NOTE, compactFrame, sampleLabel } from "./sample.mjs";
 
 export const SAMPLE_SEED = 8;
 export const SAMPLE_DT_MS = 50;
-
-/** How long a finished result stays on screen before the next section. */
-const RESULT_HOLD_MS = 4000;
 
 const MIRROR_MS = 8000;
 const NOD_NEUTRAL = 70 / 120;

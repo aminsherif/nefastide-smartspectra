@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { createFaceEngine } from "../face-engine/engine.mjs";
+import { CALIBRATION_MS, createFaceEngine } from "../face-engine/engine.mjs";
 import { DRAFT_BADGE } from "../practice/cards.mjs";
 import { pushRecentSentence } from "./history.mjs";
 import {
@@ -83,10 +83,10 @@ test("calibration failure keeps the engine reason and asks for a retry", () => {
   assert.equal(again.calibrated, true);
   assert.equal(again.mode, "live");
   assert.equal(calibrationCue(0)?.phase, "neutral");
-  assert.equal(calibrationCue(3400)?.phase, "up");
-  assert.equal(calibrationCue(6800)?.phase, "lowered");
-  assert.equal(calibrationCue(10_000)?.phase, "lowered");
-  assert.equal(calibrationCue(10_001), null);
+  assert.equal(calibrationCue(CALIBRATION_MS / 3 + 50)?.phase, "up");
+  assert.equal(calibrationCue((CALIBRATION_MS * 2) / 3 + 50)?.phase, "lowered");
+  assert.equal(calibrationCue(CALIBRATION_MS)?.phase, "lowered");
+  assert.equal(calibrationCue(CALIBRATION_MS + 1), null);
 });
 
 test("recent sentences keep five changes, newest first", () => {

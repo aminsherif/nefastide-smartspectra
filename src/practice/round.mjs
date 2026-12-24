@@ -68,15 +68,15 @@ function isSignal(value) {
 
 /**
  * @param {number} elapsedMs
+ * @param {number} [countdownMs] whole seconds
  * @returns {{ phase: "count" | "sign" | "done", text: string, signNow: boolean, leftMs: number } | null}
  */
-export function roundCue(elapsedMs) {
+export function roundCue(elapsedMs, countdownMs = COUNTDOWN_MS) {
   if (typeof elapsedMs !== "number" || !Number.isFinite(elapsedMs) || elapsedMs < 0) return null;
-  const total = COUNTDOWN_MS + SIGN_MS;
-  if (elapsedMs < 1000) return { phase: "count", text: "3", signNow: false, leftMs: total - elapsedMs };
-  if (elapsedMs < 2000) return { phase: "count", text: "2", signNow: false, leftMs: total - elapsedMs };
-  if (elapsedMs < COUNTDOWN_MS) {
-    return { phase: "count", text: "1", signNow: false, leftMs: total - elapsedMs };
+  const total = countdownMs + SIGN_MS;
+  if (elapsedMs < countdownMs) {
+    const text = String(Math.ceil((countdownMs - elapsedMs) / 1000));
+    return { phase: "count", text, signNow: false, leftMs: total - elapsedMs };
   }
   if (elapsedMs < total) {
     return { phase: "sign", text: "Sign now", signNow: true, leftMs: total - elapsedMs };

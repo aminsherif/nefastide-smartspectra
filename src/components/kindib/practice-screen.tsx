@@ -335,8 +335,9 @@ export function PracticeScreen({
       reset: frame.reset === true,
     };
     if (modeRef.current === "calibrate") {
-      if (!sample.reset && calStartRef.current == null) calStartRef.current = sample.tMs;
-      if (calStartRef.current == null) return;
+      // Only a reading with a face can start, fill, or end the calibration.
+      if (!landmarksUsable(sample.points, sample.reset)) return;
+      calStartRef.current ??= sample.tMs;
       const elapsed = sample.tMs - calStartRef.current;
       const cue = calibrationCue(Math.min(Math.max(elapsed, 0), CALIBRATION_MS));
       if (cue) {

@@ -127,4 +127,9 @@ test("the deck has six ASL cards and six draft EthSL cards", () => {
   assert.equal(roundCue(3000)?.signNow, true);
   assert.equal(roundCue(6999)?.phase, "sign");
   assert.equal(roundCue(7000)?.phase, "done");
+  // Three Cups counts from 2, and the signing time is the same.
+  assert.deepEqual(
+    [0, 999, 1000, 1999, 2000, 5999, 6000].map((ms) => roundCue(ms, 2000)?.text),
+    ["2", "2", "1", "1", "Sign now", "Sign now", "Done"],
+  );
 });

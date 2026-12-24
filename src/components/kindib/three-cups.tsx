@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
-import { awayNotice, createStepGate, resumeAt, waitingLine } from "@/cups/flow.mjs";
+import { bindPageRelease, createFaceSession, preloadSdk } from "@/camera/face-session.mjs";
+import { LINE_COUNTDOWN_MS, awayNotice, createStepGate, resumeAt, waitingLine } from "@/cups/flow.mjs";
 import { FACE_NAME, currentCup, faceSaid, guestMood, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
 import { RUN_REPORT_FORMAT, createFrameMeter, type ErrorLog, type LineLog } from "@/cups/run-report.mjs";
 import { clothSource, weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
@@ -24,6 +24,12 @@ import { useSilenceWatch } from "./silence-watch";
 import { TableMeter } from "./table-meter";
 
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
+/** The first number of the countdown. */
+const FIRST_COUNT = String(LINE_COUNTDOWN_MS / 1000);
+
+/** Read while the camera opens, so the prompts that follow are no surprise. */
+const CALIBRATION_PLAN = `Next, copy your guest for ${CALIBRATION_MS / 1000} seconds: a still face, brows up, brows lowered. Kindib measures your own brows, so the marks fit your face.`;
+
 type Mode = "idle" | "calibrate" | "retry" | "ready" | "count" | "sign" | "reply" | "over";
 type Meters = { up: number; lowered: number; shake: number; nod: number };
 type LineEvent = { name: string; phase: string; startMs: number; endMs: number | null };
@@ -116,7 +122,7 @@ export function ThreeCupsScreen({
   const [watchGen, setWatchGen] = useState(0);
   const [prompt, setPrompt] = useState(FIRST_PROMPT);
   const [leftMs, setLeftMs] = useState(CALIBRATION_MS);
-  const [cueText, setCueText] = useState("3");
+  const [cueText, setCueText] = useState(FIRST_COUNT);
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
   const [blockText, setBlockText] = useState("");
@@ -133,6 +139,10 @@ export function ThreeCupsScreen({
   const seenAtRef = useRef(-Infinity);
   const [faceHere, setFaceHere] = useState(false);
   const desktop = Boolean(window.kindib?.isDesktop);
+
+  useEffect(() => {
+    if (desktop) preloadSdk();
+  }, [desktop]);
 
   useEffect(() => {
     calibrationRef.current = calibration;
@@ -229,7 +239,7 @@ export function ThreeCupsScreen({
     setSpoken("");
     clearBlockNow();
     clearReply();
-    setCueText("3");
+    setCueText(FIRST_COUNT);
     setPhase("count");
   }
 
@@ -308,7 +318,7 @@ export function ThreeCupsScreen({
       const effect = applyRoundTracking(phase, scoreRef.current, stepped, previous === "blocked");
       scoreRef.current = effect.score;
       clockRef.current = nextRoundClock(clockRef.current, wallNow, effect.blocked, effect.restartCountdown);
-      if (effect.restartCountdown) setCueText("3");
+      if (effect.restartCountdown) setCueText(FIRST_COUNT);
       // A face lost in the middle of a line ends it. The guest did not see the whole line.
       if (effect.score.notScored) {
         finishRef.current();
@@ -372,9 +382,9 @@ export function ThreeCupsScreen({
     const blocked = result.stepped ? applyTracking(previous, result.stepped, wall) : false;
     const sample = { tMs: frame.tMs, points: frame.points, stable: frame.stable === true, reset: frame.reset === true };
     if (modeRef.current === "calibrate") {
-      if (awayRef.current) return;
-      if (!sample.reset && calStartRef.current == null) calStartRef.current = sample.tMs;
-      if (calStartRef.current == null) return;
+      // Only a reading with a face can start, fill, or end the calibration.
+      if (awayRef.current || !usable) return;
+      calStartRef.current ??= sample.tMs;
       const elapsed = sample.tMs - calStartRef.current;
       const cue = calibrationCue(Math.min(Math.max(elapsed, 0), CALIBRATION_MS));
       if (cue) {
@@ -463,7 +473,7 @@ export function ThreeCupsScreen({
   useEffect(() => {
     if (mode !== "count" && mode !== "sign") return undefined;
     const timer = window.setInterval(() => {
-      const cue = roundCue(roundElapsed(clockRef.current, performance.now()));
+      const cue = roundCue(roundElapsed(clockRef.current, performance.now()), LINE_COUNTDOWN_MS);
       if (!cue || cue.phase === "done") {
         finishRef.current();
         return;
@@ -662,9 +672,9 @@ export function ThreeCupsScreen({
       : away
         ? away
         : mode === "idle" && busy
-          ? { title: "Opening the camera.", detail: "This can take a few seconds." }
+          ? { title: "Opening the camera.", detail: calibration ? "This can take a few seconds." : CALIBRATION_PLAN }
           : running && !heard && mode === "calibrate"
-            ? { title: "The camera is on.", detail: "SmartSpectra is getting ready." }
+            ? { title: "The camera is on. SmartSpectra is getting ready.", detail: calibration ? "" : CALIBRATION_PLAN }
             : mode === "idle"
               ? waitingLine(story)
               : null;
@@ -724,7 +734,7 @@ export function ThreeCupsScreen({
           ) : null}
           {mode === "calibrate" && !wall ? (
             <>
-              <p className="text-sm text-muted">First, Kindib learns your face. Copy your guest.</p>
+              <p className="text-sm text-muted">Copy your guest. This sets your own brow marks.</p>
               <p className="cup-quote mt-1">{prompt}</p>
               <p className="mt-2 text-lg font-semibold text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
             </>

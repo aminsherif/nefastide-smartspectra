@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createFaceEngine, EYE_HOLD_MS, eyeClosedLimit, HEAD_QUIET_MS, HOLD_MS, MOTION_WINDOW_MS } from "./engine.mjs";
+import { CALIBRATION_MS, createFaceEngine, EYE_HOLD_MS, eyeClosedLimit, HEAD_QUIET_MS, HOLD_MS, MIN_PHASE_SAMPLES, MOTION_WINDOW_MS, POSE_LEAD_MS } from "./engine.mjs";
 import { measureBrows, measurePose } from "./geometry.mjs";
 
 /**
@@ -86,19 +86,19 @@ function calibrate(engine, adjust = {}) {
   const upLift = adjust.upLift ?? 8;
   const lowLift = adjust.lowLift ?? -4;
   const pinch = adjust.pinch ?? 8;
-  const end = adjust.end ?? 10_000;
+  const end = adjust.end ?? CALIBRATION_MS;
   const lidDrop = adjust.lidDrop ?? 0;
   const stable = adjust.stable !== false;
   /** @type {["neutral" | "up" | "lowered", number, Pose][]} */
   const phases = [
     ["neutral", 0, {}],
-    ["up", 3500, { browLift: upLift }],
-    ["lowered", 7000, { browLift: lowLift, pinch, lidDrop }],
+    ["up", CALIBRATION_MS / 3, { browLift: upLift }],
+    ["lowered", (CALIBRATION_MS * 2) / 3, { browLift: lowLift, pinch, lidDrop }],
   ];
   for (const [phase, start, pose] of phases) {
     for (let i = 0; i <= 30; i += 1) {
-      const span = end - 7000;
-      const t = phase === "lowered" ? 7000 + (span * i) / 30 : start + i * 100;
+      const stop = phase === "lowered" ? end : start + CALIBRATION_MS / 3 - 1;
+      const t = start + ((stop - start) * i) / 30;
       engine.calibrate(frame(t, pose, { stable }), phase);
     }
   }
@@ -411,12 +411,54 @@ test("calibration stores medians and puts thresholds between the poses", () => {
   assert.equal(result.reason, "");
 });
 
-test("calibration shorter than 10 seconds fails and does not pretend", () => {
+test("a slow start to each pose stays out of the baseline", () => {
   const engine = createFaceEngine();
-  const result = calibrate(engine, { end: 9000 });
+  const pose = CALIBRATION_MS / 3;
+  /** The person moves 0.8 seconds after each prompt. @type {["neutral" | "up" | "lowered", Pose, Pose][]} */
+  const steps = [
+    ["neutral", { browLift: 8 }, {}],
+    ["up", {}, { browLift: 8 }],
+    ["lowered", { browLift: 8 }, { browLift: -4, pinch: 8 }],
+  ];
+  steps.forEach(([phase, before, after], index) => {
+    for (let t = 0; t < pose + 40; t += 40) {
+      const tMs = index * pose + Math.min(t, pose);
+      engine.calibrate(frame(tMs, t < 800 ? before : after), phase);
+    }
+  });
+  const result = engine.finishCalibration();
+  assert.equal(result.ok, true, result.reason);
+  if (!result.ok) return;
+  assert.deepEqual(result.medians, readyEngine().result.medians);
+  assert.ok(result.noise.raise < 1e-9, "no late reading was kept");
+});
+
+test("a person who moves as late as the 10 second calibration allowed still gets the same marks", () => {
+  // Three 3.33 second poses that kept every reading: the median held to half a pose.
+  const allowedBefore = 10_000 / 3 / 2;
+  const allowedNow = (CALIBRATION_MS / 3 + POSE_LEAD_MS) / 2;
+  assert.ok(allowedNow >= allowedBefore, `${allowedNow} < ${allowedBefore}`);
+});
+
+test("a pose with too few settled readings is refused", () => {
+  const engine = createFaceEngine();
+  const pose = CALIBRATION_MS / 3;
+  for (const [index, phase] of /** @type {const} */ (["neutral", "up", "lowered"]).entries()) {
+    // The lead, then one reading short of enough.
+    const times = [0, ...Array.from({ length: MIN_PHASE_SAMPLES - 1 }, (_, at) => POSE_LEAD_MS + at * 50), pose];
+    for (const t of phase === "up" ? times.slice(0, -1) : times) engine.calibrate(frame(index * pose + t), phase);
+  }
+  const result = engine.finishCalibration();
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /Not enough brows-up samples/);
+});
+
+test("calibration shorter than its full length fails and does not pretend", () => {
+  const engine = createFaceEngine();
+  const result = calibrate(engine, { end: CALIBRATION_MS - 100 });
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.match(result.reason, /10 seconds/);
+  assert.match(result.reason, /shorter than 7\.5 seconds/);
   assert.match(result.reason, /Try again/);
   const later = engine.push(frame(0, { browLift: 8 }));
   assert.equal(later.state, "unknown");

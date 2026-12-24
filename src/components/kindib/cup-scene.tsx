@@ -352,7 +352,7 @@ export function CupScene({
     transform: `translate(280px, ${248 - rise * 30}px) rotate(${-rise * 12}deg) scale(1)`,
   } as CSSProperties;
   return (
-    <svg viewBox={story.over ? "-500 0 2000 400" : "0 0 1000 400"} preserveAspectRatio="xMidYMax slice" role="img" aria-label={label} className={pourAt < 0 ? "cup-scene" : "cup-scene cup-scene-pours"}>
+    <svg viewBox="-500 0 2000 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label={label} className={pourAt < 0 ? "cup-scene" : "cup-scene cup-scene-pours"}>
       <defs>
         <radialGradient id="cup-fire">
           <stop offset="0" stopColor="var(--s-fire)" stopOpacity="0.55" />

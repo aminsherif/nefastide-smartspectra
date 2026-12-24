@@ -4,7 +4,7 @@
  * Nothing here stores a sentence or a score in advance.
  */
 
-import { createFaceEngine } from "../face-engine/engine.mjs";
+import { CALIBRATION_MS, createFaceEngine } from "../face-engine/engine.mjs";
 import {
   LOWERED_SENTENCE,
   NEUTRAL_SENTENCE,
@@ -25,7 +25,7 @@ import {
   practiceOutcome,
   stepGuard,
 } from "../tracking/guard.mjs";
-import { loadSample, pointsFromTriples, sampleLabel } from "./sample.mjs";
+import { RESULT_HOLD_MS, loadSample, pointsFromTriples, sampleLabel } from "./sample.mjs";
 
 /** @type {Record<string, string>} */
 const SENTENCE_WHY = {
@@ -71,6 +71,26 @@ function sectionAt(sections, tMs) {
       return typeof start === "number" && typeof end === "number" && tMs >= start && tMs < end;
     }) ?? null
   );
+}
+
+/**
+ * How long a file's calibration lasts. A file saved when it took 10 seconds
+ * still plays through its own three poses.
+ * @param {Record<string, unknown> | null | undefined} section
+ */
+function calibrationSpan(section) {
+  const length = Number(section?.endMs) - Number(section?.startMs) - RESULT_HOLD_MS;
+  return Math.max(CALIBRATION_MS, length || 0);
+}
+
+/**
+ * The same moment, on the clock of calibrationCue.
+ * @param {Record<string, unknown> | null | undefined} section
+ * @param {number} elapsed
+ */
+function calibrationAt(section, elapsed) {
+  const span = calibrationSpan(section);
+  return (Math.max(0, Math.min(elapsed, span)) * CALIBRATION_MS) / span;
 }
 
 /**
@@ -214,12 +234,12 @@ export function runSample(sample) {
     if (kind === "calibration") {
       const start = /** @type {number} */ (section?.startMs);
       const elapsed = tMs - start;
-      const cue = calibrationCue(Math.max(0, Math.min(elapsed, 10000)));
-      if (!calDone && cue && elapsed <= 10000) {
+      const cue = calibrationCue(calibrationAt(section, elapsed));
+      if (!calDone && cue && elapsed <= calibrationSpan(section)) {
         engine.calibrate(engineFrame, cue.phase);
         line = cue.text;
       }
-      if (!calDone && elapsed >= 10000) {
+      if (!calDone && elapsed >= calibrationSpan(section)) {
         calResult = engine.finishCalibration();
         calDone = true;
       }
@@ -335,13 +355,13 @@ export function runSample(sample) {
     } else if (kind === "calibration-fail") {
       const start = /** @type {number} */ (section?.startMs);
       const elapsed = tMs - start;
-      const cue = calibrationCue(Math.max(0, Math.min(elapsed, 10000)));
-      if (!failDone && cue && elapsed <= 10000) {
+      const cue = calibrationCue(calibrationAt(section, elapsed));
+      if (!failDone && cue && elapsed <= calibrationSpan(section)) {
         failedEngine.calibrate(engineFrame, cue.phase);
         line = cue.text;
         why = "The face keeps moving, but not enough to separate the poses.";
       }
-      if (!failDone && elapsed >= 10000) {
+      if (!failDone && elapsed >= calibrationSpan(section)) {
         failResult = failedEngine.finishCalibration();
         failedEngine = createFaceEngine();
         failDone = true;

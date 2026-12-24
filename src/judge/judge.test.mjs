@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { createFaceEngine } from "../face-engine/engine.mjs";
+import { CALIBRATION_MS, createFaceEngine } from "../face-engine/engine.mjs";
 import {
   LOWERED_SENTENCE,
   NEUTRAL_SENTENCE,
@@ -308,7 +308,7 @@ test("the generator is repeatable", () => {
   assert.notDeepEqual(generateSample(8), generateSample(9));
   assert.ok(first.frames.length > 60);
   const end = first.sections.at(-1)?.endMs ?? 0;
-  assert.ok(end >= 88000 && end <= 92000, String(end));
+  assert.ok(end >= 83000 && end <= 87000, String(end));
 });
 
 test("the shipped sample matches the generator and the engine", () => {
@@ -332,7 +332,24 @@ test("the shipped sample matches the generator and the engine", () => {
   assert.equal(run.findings?.lostWrong, false);
   assert.equal(run.findings?.failedCalibration, true);
   assert.match(run.findings?.failedReason ?? "", /did not separate/);
-  assert.doesNotMatch(run.findings?.failedReason ?? "", /shorter than 10 seconds/);
+  assert.doesNotMatch(run.findings?.failedReason ?? "", /shorter than/);
+});
+
+test("a file saved with the longer calibration still calibrates on its own poses", () => {
+  const file = generateSample(8);
+  const first = file.sections[0];
+  const now = CALIBRATION_MS;
+  const before = 10_000;
+  // Stretch the poses to 10 seconds, the way older files hold them.
+  const old = {
+    ...file,
+    sections: [{ ...first, endMs: first.endMs + before - now }],
+    frames: file.frames
+      .filter((frame) => frame.tMs < first.endMs)
+      .map((frame) => ({ ...frame, tMs: frame.tMs <= now ? (frame.tMs * before) / now : frame.tMs + before - now })),
+  };
+  const run = runSample(old);
+  assert.equal(run.findings?.calibrationOk, true);
 });
 
 test("judge mode does not ask for a camera, a key, or the network", () => {
@@ -646,12 +663,12 @@ function calibrateProfile() {
   /** @type {["neutral" | "up" | "lowered", number, ReturnType<typeof makeBrows>][]} */
   const phases = [
     ["neutral", 0, makeBrows(0)],
-    ["up", 3500, makeBrows(8)],
-    ["lowered", 7000, makeBrows(-4, 8)],
+    ["up", CALIBRATION_MS / 3, makeBrows(8)],
+    ["lowered", (CALIBRATION_MS * 2) / 3, makeBrows(-4, 8)],
   ];
   for (const [phase, start, points] of phases) {
     for (let i = 0; i <= 30; i += 1) {
-      const t = phase === "lowered" ? 7000 + (3000 * i) / 30 : start + i * 100;
+      const t = start + (CALIBRATION_MS * i) / 90;
       engine.calibrate({ tMs: t, points, stable: true, reset: false }, phase);
     }
   }

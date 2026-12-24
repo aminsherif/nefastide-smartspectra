@@ -176,8 +176,8 @@ test("made-up faces go through the real face engine to the right guest", () => {
   const engine = createFaceEngine();
   let tMs = 0;
   const poses = { neutral: {}, up: { raise: 0.3 }, lowered: { raise: -0.2, lower: 0.12 } };
-  for (; tMs <= CALIBRATION_MS; tMs += 40) {
-    const cue = calibrationCue(tMs);
+  for (; tMs < CALIBRATION_MS + 40; tMs += 40) {
+    const cue = calibrationCue(Math.min(tMs, CALIBRATION_MS));
     if (cue) engine.calibrate({ tMs, points: points(poses[cue.phase]), stable: true, reset: false }, cue.phase);
   }
   assert.equal(engine.finishCalibration().ok, true);
@@ -205,7 +205,7 @@ test("made-up faces go through the real face engine to the right guest", () => {
 });
 
 test("the drawing shows the same face the calibration asks for", () => {
-  for (const at of [0, 1000, 4000, 9000]) {
+  for (const at of [0, 0.1, 0.4, 0.9].map((part) => part * CALIBRATION_MS)) {
     const cue = calibrationCue(at);
     assert.ok(cue);
     assert.equal(poseForPrompt(cue.text), cue.phase);

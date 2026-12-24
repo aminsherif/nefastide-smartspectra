@@ -113,7 +113,7 @@ export function ThreeCupsPreview({
   }
 
   return (
-    <main className="cup-page" onMouseDown={noStraySelection}>
+    <main className="cup-page cup-page-play" onMouseDown={noStraySelection}>
       <header className="cup-bar">
         <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
           <Wordmark />
@@ -127,12 +127,12 @@ export function ThreeCupsPreview({
         </div>
         <div className="action-row">
           <SoundSwitch soundOn={soundOn} onToggle={toggle} />
-          <button type="button" className={buttonClass("secondary")} onClick={onBack}>
+          <button type="button" className={`${buttonClass("secondary")} max-sm:hidden`} onClick={onBack}>
             {backLabel}
           </button>
         </div>
       </header>
-      {story.over ? null : <p className="cup-caption">In sign language, your eyebrows ask the question.</p>}
+      {story.over ? null : <p className="cup-caption">In sign language, <span>your eyebrows ask the question.</span></p>}
       <section className={`cup-stage cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
         <CupScene story={story} mood={mood} pouring={!story.over && said === cup.wants} cloth={example ? SAMPLE_CLOTH : cloth} />
         <div className="cup-bubble" aria-live="polite">
@@ -194,6 +194,10 @@ export function ThreeCupsPreview({
           </div>
         </div>
       )}
+      {/* A phone has room for one button beside the title, so this one waits here. */}
+      <button type="button" className={`${buttonClass("secondary")} mt-6 min-h-11 self-start sm:hidden`} onClick={onBack}>
+        {backLabel}
+      </button>
       <CupNote>
         <strong className="mb-1 block text-sm font-semibold text-ink">
           No camera here: you pick the face, or press 1 to 5. In the desktop app, Presage SmartSpectra reads your webcam and your own brows and head move the table edge.

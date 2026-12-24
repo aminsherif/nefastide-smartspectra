@@ -18,11 +18,19 @@ export const MIN_REVERSAL = 0.035;
 /** When shake and nod both match, one must exceed the other by this factor. */
 const CLEAR_MOTION_RATIO = 1.35;
 
-/** Personal setup has to cover this much time. */
-export const CALIBRATION_MS = 10_000;
+/** Personal setup has to cover this much time: 2.5 seconds for each of the three poses. */
+export const CALIBRATION_MS = 7_500;
 
-/** Samples required in each pose. */
-const MIN_PHASE_SAMPLES = 5;
+/**
+ * Reading the prompt and moving the face takes a moment, so the first readings
+ * of each pose are left out of the baseline. With them out, the median still
+ * holds for a person who moves 1.67 seconds late, the same as with three
+ * 3.33 second poses that kept every reading.
+ */
+export const POSE_LEAD_MS = 850;
+
+/** Samples required in each pose, after the lead. */
+export const MIN_PHASE_SAMPLES = 10;
 
 /** Enter a brow state this far from neutral toward the pose. */
 export const ENTER_FRAC = 0.6;
@@ -331,6 +339,9 @@ export function createFaceEngine() {
   /** @type {{ neutral: CalSample[], up: CalSample[], lowered: CalSample[] }} */
   let samples = { neutral: [], up: [], lowered: [] };
   let collecting = false;
+  /** When each pose began, and the last reading of any pose. @type {Partial<Record<CalPhase, number>>} */
+  let poseFrom = {};
+  let lastCalMs = -Infinity;
   /** @type {null | {
    *   medians: CalMedians,
    *   noise: { raise: number, inner: number, opening: number },
@@ -355,6 +366,8 @@ export function createFaceEngine() {
   function clearSamples() {
     samples = { neutral: [], up: [], lowered: [] };
     collecting = false;
+    poseFrom = {};
+    lastCalMs = -Infinity;
   }
 
   /**
@@ -406,6 +419,9 @@ export function createFaceEngine() {
       collecting = true;
       reset();
     }
+    const from = (poseFrom[phase] ??= read.tMs);
+    lastCalMs = Math.max(lastCalMs, read.tMs);
+    if (read.tMs - from < POSE_LEAD_MS) return true;
     samples[phase].push({
       tMs: read.tMs,
       raiseRatio: pose.raiseRatio,
@@ -435,10 +451,9 @@ export function createFaceEngine() {
     if (lowered.length < MIN_PHASE_SAMPLES) {
       return fail("Not enough brows-lowered samples. Try again.");
     }
-    const times = [...neutral, ...up, ...lowered].map((sample) => sample.tMs);
-    const span = Math.max(...times) - Math.min(...times);
+    const span = lastCalMs - Math.min(...Object.values(poseFrom));
     if (!(span >= CALIBRATION_MS)) {
-      return fail("Calibration was shorter than 10 seconds. Try again.");
+      return fail(`Calibration was shorter than ${CALIBRATION_MS / 1000} seconds. Try again.`);
     }
     const neutralRaise = center(neutral, (sample) => sample.raiseRatio);
     const upRaise = center(up, (sample) => sample.raiseRatio);

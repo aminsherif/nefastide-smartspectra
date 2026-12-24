@@ -116,7 +116,7 @@ The landmark numbers follow a usual face-mesh order. They have not been checked 
 
 The other points used with these are the forehead 10, chin 152, and cheeks 234 and 454. The camera test lists the same fifteen indexes: 1, 10, 33, 55, 105, 133, 152, 159, 234, 263, 285, 334, 362, 386, 454.
 
-Personal thresholds come from a 10 second calibration: neutral, then brows up, then brows lowered. The last good calibration stays in memory for Live mirror, Three Cups, Practice, and Self test until you quit the app or change the chosen camera. It is not written to disk. **Recalibrate** runs the 10 seconds again.
+Personal thresholds come from a 7.5 second calibration: neutral, then brows up, then brows lowered, 2.5 seconds each. The first 0.85 seconds of each are left out, because that is when the face is still moving, and each needs at least 10 readings after that. The last good calibration stays in memory for Live mirror, Three Cups, Practice, and Self test until you quit the app or change the chosen camera. It is not written to disk. **Recalibrate** runs the calibration again.
 
 ## 5. Screens
 
@@ -182,7 +182,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the tests (244 tests on this checkout). `scripts/run-tests.mjs` lists the test files and stops if one is missing from the list. `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx vite build --config vite.desktop.config.ts` builds the desktop page. `npx electron scripts/desktop-smoke.mjs` needs that build, and opens the desktop app with a fake webcam and a made-up key. The Windows workflow runs the check, loads the SDK, runs that script, and runs `npm start`.
+`npm run check` is the typecheck, then lint, then the tests (248 tests on this checkout). `scripts/run-tests.mjs` lists the test files and stops if one is missing from the list. `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx vite build --config vite.desktop.config.ts` builds the desktop page. `npx electron scripts/desktop-smoke.mjs` needs that build, and opens the desktop app with a fake webcam and a made-up key. The Windows workflow runs the check, loads the SDK, runs that script, and runs `npm start`.
 
 Layout:
 

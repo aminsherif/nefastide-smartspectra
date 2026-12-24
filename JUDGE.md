@@ -29,7 +29,7 @@ It reads the face only. No real camera result, accuracy number, or signer review
 
 ## The two tracks
 
-**Best Overall Human-Sensing App.** Kindib asks the SmartSpectra SDK for face landmarks and a talking flag, and nothing else. A 10 second calibration learns your own brow range. Brow and head movement then decides what the guest understood, how far the pot lifts, and what is woven.
+**Best Overall Human-Sensing App.** Kindib asks the SmartSpectra SDK for face landmarks and a talking flag, and nothing else. A 7.5 second calibration learns your own brow range. Brow and head movement then decides what the guest understood, how far the pot lifts, and what is woven.
 
 **Best Accessibility or Wellbeing Use.** It is a practice mirror for people learning American Sign Language, about a part of the grammar that is on the face. The sound starts off, and every sound has a caption either way. Each movement has its own stitch shape, so the cloth does not depend on color. A lost face gets "Your guest could not see your face" and another try, not a wrong answer. A closed privacy shutter, an unplugged camera, or a refused key gets one plain message and one main button, and a cup that was served stays served.
 
@@ -41,20 +41,20 @@ It reads the face only. No real camera result, accuracy number, or signer review
 - Every Ethiopian Sign Language card says **Draft — awaiting signer review**.
 - It has not been tested on a real webcam, a real face, or a screen reader. On Windows it has only been opened by GitHub, with a fake webcam.
 
-## Demo video script, 85 seconds
+## Demo video script, 81 seconds
 
-Calibrate before you record. Start on the Three Cups screen with the first line up, the camera on, and **LIVE** in the header. Each line takes about 7 seconds: a 3 second countdown, then 4 seconds of signing.
+Calibrate before you record. Start on the Three Cups screen with the first line up, the camera on, and **LIVE** in the header. Each line takes 6 seconds from the press: a 2 second countdown, then 4 seconds of signing. The times below come from those numbers and have not been rehearsed.
 
 | Time | On screen | Say |
 | --- | --- | --- |
 | 0:00–0:08 | Raise your brows, then lower them. The rail on the table edge follows. | "In sign language, your eyebrows ask the question. This is my face, live." |
-| 0:08–0:19 | **Abol.** Sign YOU WANT COFFEE with a neutral face. "Oh, do I?" The cup stays empty. | "I signed 'you want coffee' and forgot my eyebrows. So I told my guest." |
-| 0:19–0:31 | **Ask again**, with raised brows. The pot lifts, the cloth turns green, [coffee pours]. | "Same signs, brows up. Now it's a question. And every sound is written on the wall." |
-| 0:31–0:42 | **Tona.** SUGAR WHERE, with lowered brows. | "'Where' questions need lowered brows." |
-| 0:42–0:54 | **Baraka.** Shake your head. The guest stays. | "Is it finished? I shake my head: no. So my guest stays for the last cup." |
-| 0:54–1:07 | The three cups under the cloth. **Save the cloth**, point at **Live**, then **Save run report**. | "My face wove this. It holds movement, never a picture of me. The report has no photo and no key." |
-| 1:07–1:16 | `replay.html#replay`, with **SIMULATED SAMPLE** in view. | "No camera? This replay is simulated, and it says so." |
-| 1:16–1:25 | Back to the table, or the title. | "It reads the face only, not the hands. No signer has reviewed it yet, and that's the next step. Kindib means eyebrow." |
+| 0:08–0:18 | **Abol.** Sign YOU WANT COFFEE with a neutral face. "Oh, do I?" The cup stays empty. | "I signed 'you want coffee' and forgot my eyebrows. So I told my guest." |
+| 0:18–0:29 | **Ask again**, with raised brows. The pot lifts, the cloth turns green, [coffee pours]. | "Same signs, brows up. Now it's a question. And every sound is written on the wall." |
+| 0:29–0:39 | **Tona.** SUGAR WHERE, with lowered brows. | "'Where' questions need lowered brows." |
+| 0:39–0:50 | **Baraka.** Shake your head. The guest stays. | "Is it finished? I shake my head: no. So my guest stays for the last cup." |
+| 0:50–1:03 | The three cups under the cloth. **Save the cloth**, point at **Live**, then **Save run report**. | "My face wove this. It holds movement, never a picture of me. The report has no photo and no key." |
+| 1:03–1:12 | `replay.html#replay`, with **SIMULATED SAMPLE** in view. | "No camera? This replay is simulated, and it says so." |
+| 1:12–1:21 | Back to the table, or the title. | "It reads the face only, not the hands. No signer has reviewed it yet, and that's the next step. Kindib means eyebrow." |
 
 - If a take needs a cut, cut between cups, never inside a line.
 - If a line goes wrong, keep it or record the whole cup again. Do not put button footage in a live shot.

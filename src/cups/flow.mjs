@@ -8,6 +8,12 @@ import { CUPS, currentCup } from "./story.mjs";
 /** A double-click takes one step. The next button often stands where the last one was. */
 export const STEP_GAP_MS = 500;
 
+/**
+ * From the press to "Sign now". The line is on the wall before the press, with
+ * no time limit, so this only has to cover moving from the keyboard to signing.
+ */
+export const LINE_COUNTDOWN_MS = 2000;
+
 /** With no usable face for this long, the wall says what to do. */
 export const AWAY_MS = 5000;
 

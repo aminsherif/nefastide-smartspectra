@@ -20,6 +20,9 @@
 import { USED_LANDMARKS } from "../camera/brow-test.mjs";
 import { profileFrom } from "../face-engine/engine.mjs";
 
+/** How long a finished result stays on screen before the next section. */
+export const RESULT_HOLD_MS = 4000;
+
 export const SAMPLE_FORMAT = "kindib-sample-v1";
 export const MAX_SAMPLE_FRAMES = 25000;
 export const MAX_SAMPLE_BYTES = 25 * 1024 * 1024;
