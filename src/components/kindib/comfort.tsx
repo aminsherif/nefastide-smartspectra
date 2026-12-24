@@ -1,8 +1,8 @@
 import { useId, useSyncExternalStore } from "react";
 import { motionIsCalm } from "@/design/comfort.mjs";
-import { onTheme, readThemeChoice, systemWantsContrast, writeComfort, writeThemePref } from "./prefs";
+import { onTheme, systemWantsContrast, writeComfort, writeThemePref } from "./prefs";
 import { ThemePicker } from "./screen";
-import { useComfort, useSystemCalm, useTheme } from "./use-comfort";
+import { useComfort, useSystemCalm, useThemePick } from "./use-comfort";
 
 function Switch({ label, note, checked, disabled, onChange }: { label: string; note: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
   const noteId = useId();
@@ -55,18 +55,18 @@ export function MotionSwitch() {
 
 const systemColorsOn = () => window.matchMedia("(forced-colors: active)").matches;
 
-/** The four themes, and a line that says when the system had a part in the colors. */
+/** The four themes, the way back to the system setting, and a line that says when the system had a part in the colors. */
 export function ThemeChoice() {
-  const theme = useTheme();
+  const pick = useThemePick();
   const systemColors = useSyncExternalStore(onTheme, systemColorsOn);
-  const automatic = systemWantsContrast() && !readThemeChoice().themeChosen;
+  const systemContrast = useSyncExternalStore(onTheme, systemWantsContrast);
   return (
     <div>
-      <ThemePicker value={theme} onChange={writeThemePref} cards />
+      <ThemePicker value={pick} onChange={writeThemePref} cards />
       <p role="status" className="text-sm leading-snug text-muted [&:not(:empty)]:mt-2">
         {systemColors
           ? "Your system's contrast colors are on, so the page uses those. The theme you pick here shows when they are off."
-          : automatic
+          : systemContrast && pick === "system"
             ? "Your system asks for more contrast, so High contrast is on. Pick any theme to change it."
             : ""}
       </p>

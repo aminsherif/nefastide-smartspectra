@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
-import { THEMES, THEME_IDS, type ThemeId } from "@/design/themes.mjs";
+import { THEMES, THEME_IDS, type ThemeId, type ThemePick } from "@/design/themes.mjs";
 
 export function Screen({ children, width = "max-w-2xl" }: { children: ReactNode; width?: string }) {
   return <main className={`mx-auto flex min-h-dvh w-full ${width} flex-col justify-start px-6 py-5`}>{children}</main>;
@@ -66,7 +66,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 export function buttonClass(kind: "primary" | "secondary" | "ghost" = "primary") {
   // Unavailable buttons change color and border instead of fading, so the label stays at least 4.5:1.
   const base =
-    "whitespace-nowrap rounded px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-raised disabled:text-muted";
+    "min-h-11 whitespace-nowrap rounded px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:border-dashed disabled:border-line disabled:bg-raised disabled:text-muted";
   if (kind === "secondary") return `${base} border border-line bg-panel text-ink hover:bg-raised`;
   if (kind === "ghost") return `${base} text-muted hover:bg-raised hover:text-ink`;
   return `${base} border border-accent bg-accent text-accent-ink`;
@@ -77,8 +77,8 @@ export function ThemePicker({
   onChange,
   cards = false,
 }: {
-  value: ThemeId;
-  onChange: (theme: ThemeId) => void;
+  value: ThemePick;
+  onChange: (pick: ThemePick) => void;
   cards?: boolean;
 }) {
   const blurbs: Record<ThemeId, string> = {
@@ -88,6 +88,10 @@ export function ThemePicker({
     contrast: "Black, white and one yellow",
   };
   if (cards) {
+    const cardClass = (selected: boolean) =>
+      selected
+        ? "rounded-xl border border-accent bg-raised p-3 text-left"
+        : "rounded-xl border border-line bg-panel p-3 text-left hover:border-accent hover:bg-raised";
     return (
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Color theme">
         {THEME_IDS.map((id) => {
@@ -98,11 +102,7 @@ export function ThemePicker({
               key={id}
               type="button"
               aria-pressed={selected}
-              className={
-                selected
-                  ? "rounded-xl border border-accent bg-raised p-3 text-left"
-                  : "rounded-xl border border-line bg-panel p-3 text-left hover:border-accent hover:bg-raised"
-              }
+              className={cardClass(selected)}
               onClick={() => onChange(id)}
             >
               <span className="flex items-center justify-between gap-3">
@@ -117,25 +117,42 @@ export function ThemePicker({
             </button>
           );
         })}
+        <button
+          type="button"
+          aria-pressed={value === "system"}
+          className={`${cardClass(value === "system")} sm:col-span-2`}
+          onClick={() => onChange("system")}
+        >
+          <span className="block text-sm font-semibold text-ink">Follow system</span>
+          <span className="mt-1 block text-sm text-muted">Paper, or High contrast when your system asks</span>
+        </button>
       </div>
     );
   }
+  const words: Record<ThemePick, string> = {
+    paper: THEMES.paper.label,
+    slate: THEMES.slate.label,
+    forest: THEMES.forest.label,
+    contrast: "Contrast",
+    system: "System",
+  };
+  const picks: ThemePick[] = [...THEME_IDS, "system"];
   return (
-    <div className="flex min-w-0 gap-3 max-sm:gap-2" role="group" aria-label="Color theme">
-      {THEME_IDS.map((id) => {
+    <div className="flex min-w-0 flex-wrap gap-x-3 max-sm:gap-x-1" role="group" aria-label="Color theme">
+      {picks.map((id) => {
         const selected = value === id;
         return (
           <button
             key={id}
             type="button"
             aria-pressed={selected}
-            title={THEMES[id].note}
-            className={`border-b-2 px-1 py-1 text-sm max-sm:min-h-10 ${
+            title={id === "system" ? "Follow the system's contrast setting" : THEMES[id].note}
+            className={`min-h-11 min-w-11 border-b-2 px-1 py-1 text-sm max-sm:px-0.5 ${
               selected ? "border-accent font-semibold text-ink" : "border-line text-muted hover:text-ink"
             }`}
             onClick={() => onChange(id)}
           >
-            {id === "contrast" ? "Contrast" : THEMES[id].label}
+            {words[id]}
           </button>
         );
       })}

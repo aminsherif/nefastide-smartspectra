@@ -75,8 +75,8 @@ export function ConsentGate({
             <li>This app does not save webcam video, and it adds no upload of its own.</li>
             <li>Kindib reads your face only. It does not judge hands, emotions, or health.</li>
           </ul>
-          <details className="mt-3 text-sm text-muted">
-            <summary className="cursor-pointer font-semibold text-ink">What the SmartSpectra SDK sends</summary>
+          <details className="text-sm text-muted">
+            <summary className="cursor-pointer py-1 max-sm:py-3 font-semibold text-ink">What the SmartSpectra SDK sends</summary>
             <p className="mt-2">
               Kindib turns SDK telemetry off, so the SDK starts no telemetry session. Your API key is still checked by the SmartSpectra
               server. In the SDK, telemetry is on by default. When it is on, it sends session summaries and device-readiness reports to
@@ -84,7 +84,7 @@ export function ConsentGate({
               values.
             </p>
           </details>
-          <button type="button" className="home-link mt-2 text-sm" onClick={openPrivacy}>
+          <button type="button" className="py-1 text-sm text-ink underline underline-offset-[3px] max-sm:py-3" onClick={openPrivacy}>
             SDK privacy note
           </button>
         </div>

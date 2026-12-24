@@ -1037,7 +1037,7 @@ export function CameraTestScreen({
           <StatusLine text={savedPath ? `Saved: ${savedPath}` : ""} className="text-sm text-ink" />
           <StatusLine text={note} />
           <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void back(onSettings)} />
-          <label className="mt-3 flex min-h-10 items-center gap-2 text-sm text-ink">
+          <label className="mt-3 flex min-h-11 items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
               className="shrink-0"

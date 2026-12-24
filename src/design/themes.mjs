@@ -3,6 +3,7 @@ import { comfortFrom } from "./comfort.mjs";
 
 /**
  * @typedef {"paper" | "slate" | "forest" | "contrast"} ThemeId
+ * @typedef {ThemeId | "system"} ThemePick
  * @typedef {"light" | "dark"} ColorScheme
  * @typedef {{
  *   id: ThemeId,
@@ -145,6 +146,25 @@ export function themeToShow(saved, systemContrast) {
 }
 
 /**
+ * What a press in the theme picker stores. Paper is marked as picked like any other theme, so it stays when
+ * the system asks for more contrast. "system" takes the mark away, and the system setting counts again.
+ * @param {ThemePick} pick
+ * @returns {{ theme: ThemeId, themeChosen: boolean }}
+ */
+export function choiceFromPick(pick) {
+  return pick === "system" ? { theme: DEFAULT_THEME, themeChosen: false } : { theme: pick, themeChosen: true };
+}
+
+/**
+ * The button to show as pressed. A theme that only the system turned on is not a picked one.
+ * @param {{ theme: ThemeId, themeChosen: boolean }} saved
+ * @returns {ThemePick}
+ */
+export function pickFromChoice(saved) {
+  return saved.themeChosen ? saved.theme : "system";
+}
+
+/**
  * Keep consent, camera, sound, and comfort choices. Only the theme field is normalized. Sound is off until someone turns it on: the captions tell the whole story.
  * @param {unknown} current
  * @param {unknown} theme
@@ -157,6 +177,8 @@ export function prefsWithTheme(current, theme) {
     cameraId: typeof record.cameraId === "string" ? record.cameraId : "",
     theme: normalizeTheme(theme),
     // Older files have no such field, and store Paper for everyone. Any other theme was picked by hand.
+    // Someone who picked Paper back then cannot be told from someone who never picked, so they follow
+    // the system until they pick Paper once more. Guessing the other way would ignore the system setting.
     themeChosen: record.themeChosen === true || normalizeTheme(theme) !== DEFAULT_THEME,
     soundOn: record.soundOn === true,
     ...comfortFrom(record),

@@ -510,7 +510,8 @@ input[type="checkbox"] {
   min-height: 100dvh;
   flex-direction: column;
   margin-inline: auto;
-  padding: 0.6rem 1.25rem 0.6rem;
+  /* The buttons in the header are 44 px high, so the room above them can be small. */
+  padding: 0.4rem 1.25rem;
 }
 
 .cup-bar {
@@ -911,6 +912,7 @@ input[type="checkbox"] {
 }
 
 .home-link {
+  min-height: 44px;
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1556,7 +1558,7 @@ input[type="checkbox"] {
 }
 
 .text-link {
-  min-height: 2.5rem;
+  min-height: 44px;
   color: var(--ink);
   font-size: 0.875rem;
   text-decoration: underline;
@@ -1768,6 +1770,13 @@ input[type="checkbox"] {
 
 .action-grid > button {
   min-height: 48px;
+}
+
+/* Two columns at 320 px: the longest label needs the room that the side padding takes. */
+@media (max-width: 359px) {
+  .action-grid > button {
+    padding-inline: 0.25rem;
+  }
 }
 
 @media (min-width: 640px) {

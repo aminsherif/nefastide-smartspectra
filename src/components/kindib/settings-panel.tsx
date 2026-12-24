@@ -179,9 +179,9 @@ export function SettingsPanel({
               autoComplete="off"
               value={draftKey}
               onChange={(event) => onDraftKey(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-ink"
+              className="mt-1 min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2 text-ink"
             />
-            <label className="mt-3 flex min-h-10 items-center gap-3 text-sm text-ink">
+            <label className="mt-3 flex min-h-11 items-center gap-3 text-sm text-ink">
               <input
                 type="checkbox"
                 className="shrink-0"
@@ -209,7 +209,7 @@ export function SettingsPanel({
               id="camera"
               value={prefs.cameraId}
               onChange={(event) => onChange({ ...prefs, cameraId: event.target.value })}
-              className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-ink"
+              className="mt-1 min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2 text-ink"
             >
               <option value="">Default camera</option>
               {cameras.map((camera) => (

@@ -1,5 +1,5 @@
 import { applyMotion, type Comfort } from "@/design/comfort.mjs";
-import { DEFAULT_THEME, MORE_CONTRAST, applyTheme, prefsWithTheme, themeToShow } from "@/design/themes.mjs";
+import { DEFAULT_THEME, MORE_CONTRAST, applyTheme, choiceFromPick, pickFromChoice, prefsWithTheme, themeToShow, type ThemePick } from "@/design/themes.mjs";
 
 const PREFS_KEY = "kindib.prefs";
 
@@ -66,13 +66,18 @@ export function readThemePref(): ThemeId {
   return themeToShow(readThemeChoice(), systemWantsContrast());
 }
 
+/** The picked theme, or "system" while the system setting decides. */
+export function readThemePick(): ThemePick {
+  return pickFromChoice(readThemeChoice());
+}
+
 /** Update only the theme fields. When storage is blocked the choice lasts until reload. */
-export function writeThemePref(theme: ThemeId) {
-  themeChoice = { theme, themeChosen: true };
+export function writeThemePref(pick: ThemePick) {
+  themeChoice = choiceFromPick(pick);
   // The page first: a canvas reads its colors from there.
-  applyTheme(theme, document);
+  applyTheme(readThemePref(), document);
   try {
-    writePrefs(prefsWithTheme({ ...readPrefs(), ...themeChoice }, theme));
+    writePrefs({ ...readPrefs(), ...themeChoice });
   } catch {
     /* the colors are already on the page */
   }

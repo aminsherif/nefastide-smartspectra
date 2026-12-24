@@ -224,7 +224,7 @@ export function ThreeCupsPreview({
         </div>
       )}
       {/* A phone has room for one button beside the title, so this one waits here. */}
-      <button type="button" className={`${buttonClass("secondary")} mt-6 min-h-11 self-start sm:hidden`} onClick={onBack}>
+      <button type="button" className={`${buttonClass("secondary")} mt-6 self-start sm:hidden`} onClick={onBack}>
         {backLabel}
       </button>
       <CupNote>

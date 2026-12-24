@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { CUPS } from "../cups/story.mjs";
 import { applyMotion, comfortFrom, mayShortcut, motionIsCalm } from "./comfort.mjs";
-import { MORE_CONTRAST, THEME_IDS, prefsWithTheme, themeToShow } from "./themes.mjs";
+import { MORE_CONTRAST, THEME_IDS, choiceFromPick, pickFromChoice, prefsWithTheme, themeToShow } from "./themes.mjs";
 
 const folder = new URL("../components/kindib/", import.meta.url);
 const screen = (/** @type {string} */ name) => readFileSync(new URL(name, folder), "utf8");
@@ -76,8 +76,8 @@ test("the public page and Settings offer the four themes, and keep the choice", 
   const comfort = screen("comfort.tsx");
   assert.match(comfort.split("export function ComfortDetails")[1], /<ThemeChoice \/>/);
   assert.match(screen("settings-panel.tsx"), /<ThemeChoice \/>/);
-  assert.match(comfort, /<ThemePicker value=\{theme\} onChange=\{writeThemePref\} cards \/>/);
-  assert.match(screen("prefs.ts"), /themeChosen: true \};[\s\S]*applyTheme\(theme, document\);[\s\S]*writePrefs\(prefsWithTheme/);
+  assert.match(comfort, /<ThemePicker value=\{pick\} onChange=\{writeThemePref\} cards \/>/);
+  assert.match(screen("prefs.ts"), /themeChoice = choiceFromPick\(pick\);[\s\S]*applyTheme\(readThemePref\(\), document\);[\s\S]*writePrefs\(\{ \.\.\.readPrefs\(\), \.\.\.themeChoice \}\)/);
 });
 
 test("High contrast is the default when the system asks for more contrast, and a picked theme stays", () => {
@@ -103,6 +103,59 @@ test("a stored theme counts as picked only when a person must have picked it", (
   const later = prefsWithTheme({ ...prefsWithTheme({}, "paper"), soundOn: true, calmMotion: true }, "paper");
   assert.equal(themeToShow(later, true), "contrast");
   assert.equal(prefsWithTheme(JSON.parse(JSON.stringify(prefsWithTheme({ themeChosen: true }, "paper"))), "paper").themeChosen, true);
+});
+
+/** Stores a pick over what was there, and reads it back the way the next start does. */
+const afterReload = (/** @type {object} */ before, /** @type {import("./themes.mjs").ThemePick} */ pick) => {
+  const choice = choiceFromPick(pick);
+  const stored = JSON.parse(JSON.stringify(prefsWithTheme({ ...before, ...choice }, choice.theme)));
+  return prefsWithTheme(stored, stored.theme);
+};
+
+test("a picked Paper is stored as picked, so more contrast never replaces it on the next start", () => {
+  const paper = afterReload({}, "paper");
+  assert.deepEqual([paper.theme, paper.themeChosen], ["paper", true]);
+  assert.equal(themeToShow(paper, true), "paper");
+  // Also when an older file, or the automatic High contrast, was there before.
+  for (const before of [{ theme: "paper" }, prefsWithTheme({}, "paper")]) {
+    assert.equal(themeToShow(prefsWithTheme(before, "paper"), true), "contrast");
+    assert.equal(themeToShow(afterReload(before, "paper"), true), "paper");
+  }
+});
+
+test("Follow system gives any picked theme back to the system setting, and keeps the other choices", () => {
+  for (const theme of THEME_IDS) {
+    const picked = afterReload({ adultConfirmed: true, cameraConsent: true, cameraId: "cam", soundOn: true, shortcutsOn: false }, theme);
+    assert.equal(pickFromChoice(picked), theme);
+    const following = afterReload(picked, "system");
+    assert.equal(pickFromChoice(following), "system");
+    assert.equal(themeToShow(following, true), "contrast");
+    assert.equal(themeToShow(following, false), "paper");
+    assert.deepEqual({ ...following, theme: 0, themeChosen: 0 }, { ...picked, theme: 0, themeChosen: 0 });
+  }
+});
+
+test("both pickers offer Follow system, and show it as pressed while it decides", () => {
+  const picker = screen("screen.tsx").split("export function ThemePicker")[1].split("export function SignalMeter")[0];
+  assert.match(picker, /aria-pressed=\{value === "system"\}[\s\S]*onChange\("system"\)[\s\S]*>Follow system</);
+  assert.match(picker, /const picks: ThemePick\[\] = \[\.\.\.THEME_IDS, "system"\];/);
+  // The pick, not the theme on the page: automatic High contrast must not look like a picked one.
+  assert.match(screen("comfort.tsx"), /const pick = useThemePick\(\);/);
+  assert.match(screen("judge-screen.tsx"), /<ThemePicker value=\{themePick\} onChange=\{writeThemePref\} \/>/);
+});
+
+test("buttons, links that act as buttons, and the theme pickers are at least 44 px high", () => {
+  assert.match(screen("screen.tsx"), /const base =\s+"min-h-11 /);
+  assert.match(screen("screen.tsx"), /className=\{`min-h-11 min-w-11 border-b-2/);
+  const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  for (const name of ["home-link", "text-link", "deck-choice", "face-choice"]) {
+    const height = new RegExp(`^\\.${name} \\{[^}]*min-height: (\\d+)px`, "m").exec(styles);
+    assert.ok(Number(height?.[1]) >= 44, name);
+  }
+  // A smaller minimum on a control would win or lose by the order of the stylesheet, so there is none.
+  for (const name of readdirSync(folder).filter((file) => file.endsWith(".tsx"))) {
+    for (const [tag] of screen(name).matchAll(/<(?:button|label|input|select)\b[^>]*?className="[^"]*"/g)) assert.doesNotMatch(tag, /min-h-(?:[1-9]|10)\b/, name);
+  }
 });
 
 test("with the system's own colors, every page color is a system color and filled buttons keep their words", () => {

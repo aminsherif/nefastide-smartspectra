@@ -17,7 +17,7 @@ import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor } from "@/practice/cards.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { DraftMark } from "./face-pair";
 import { ShortcutSwitch } from "./comfort";
-import { useComfort, useTheme } from "./use-comfort";
+import { useComfort, useTheme, useThemePick } from "./use-comfort";
 import { useFocusHeading } from "./focus-heading";
 import { writeThemePref } from "./prefs";
 import { SignalMeter, ThemePicker, Wordmark, buttonClass } from "./screen";
@@ -67,14 +67,14 @@ const SIGNAL_FACE: Record<string, string> = {
 };
 
 function toolClass(active = false) {
-  const base = "whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium max-sm:min-h-10 max-sm:flex-1";
+  const base = "whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium min-h-11 max-sm:flex-1";
   return active
     ? `${base} border border-accent bg-accent text-accent-ink`
     : `${base} border border-line text-ink hover:bg-raised`;
 }
 
 function utilClass(active = false) {
-  const base = "whitespace-nowrap rounded-md border px-2.5 py-1 text-sm font-medium max-sm:min-h-10 max-sm:px-0";
+  const base = "whitespace-nowrap rounded-md border px-2.5 py-1 text-sm font-medium min-h-11 max-sm:px-0";
   return active
     ? `${base} border-accent bg-accent text-accent-ink`
     : `${base} border-transparent text-ink underline underline-offset-4 hover:bg-raised`;
@@ -281,7 +281,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
           </h2>
         </div>
         <div
-          className="flex gap-1"
+          className="flex gap-1 sm:-mt-3 sm:-mb-1"
           role="group"
           aria-label="Grammar language"
         >
@@ -292,8 +292,8 @@ function GrammarContrast({ sentence }: { sentence: string }) {
               aria-pressed={language === name}
               className={
                 language === name
-                  ? "max-sm:min-h-10 whitespace-nowrap rounded-md bg-accent px-2.5 py-1 text-sm font-medium text-accent-ink"
-                  : "max-sm:min-h-10 whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium text-ink hover:bg-raised"
+                  ? "min-h-11 whitespace-nowrap rounded-md bg-accent px-2.5 py-1 text-sm font-medium text-accent-ink"
+                  : "min-h-11 whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium text-ink hover:bg-raised"
               }
               onClick={() => setLanguage(name)}
             >
@@ -348,6 +348,7 @@ export function JudgeScreen({
   onThreeCups?: () => void;
 }) {
   const shownTheme = useTheme();
+  const themePick = useThemePick();
   const [sample, setSample] = useState<unknown>(null);
   const [builtin, setBuiltin] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -707,7 +708,8 @@ export function JudgeScreen({
     <main className="mx-auto flex w-full max-w-[1200px] flex-col px-5 py-1.5">
       <div inert={helpOpen} className="flex flex-col">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto">
+        {/* On a narrow phone the logo stands without its name, so the label and Back fit beside it. */}
+        <div className={`flex w-full min-w-0 items-center gap-3 sm:w-auto ${onBack ? "max-[400px]:[&_.wordmark_span]:sr-only" : ""}`}>
           <Wordmark />
           <span className="whitespace-nowrap text-sm font-semibold text-accent">
             {label}
@@ -720,19 +722,19 @@ export function JudgeScreen({
         </div>
         <div className="flex w-full min-w-0 items-center justify-between gap-x-5 gap-y-2 max-sm:flex-wrap sm:ml-auto sm:w-auto">
           {onBack ? (
-            <button type="button" className={`${buttonClass("secondary")} hidden sm:inline-flex`} onClick={onBack}>
+            <button type="button" className={`${buttonClass("secondary")} hidden sm:block`} onClick={onBack}>
               Back
             </button>
           ) : null}
           {onThreeCups ? (
-            <button type="button" className={`${buttonClass("secondary")} min-h-11`} onClick={onThreeCups}>
+            <button type="button" className={buttonClass("secondary")} onClick={onThreeCups}>
               Three Cups
             </button>
           ) : null}
-          <ThemePicker value={shownTheme} onChange={writeThemePref} />
+          <ThemePicker value={themePick} onChange={writeThemePref} />
         </div>
       </header>
-      <h1 ref={headingRef} tabIndex={-1} className={`mt-3 ${heroClass}`}>
+      <h1 ref={headingRef} tabIndex={-1} className={`mt-3 sm:mt-2 ${heroClass}`}>
         {showStartCue ? "Press Play to watch the sentence change." : hero}
       </h1>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -862,7 +864,7 @@ export function JudgeScreen({
           onChange={(event) => seekTo(Number(event.target.value))}
         />
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 sm:mt-1">
         <div className="flex items-center gap-1 max-sm:w-full" role="group" aria-label="Playback speed">
           {PLAYBACK_SPEEDS.map((rate) => (
             <button
@@ -937,7 +939,7 @@ export function JudgeScreen({
           {loadError}
         </p>
       ) : null}
-      <nav className="mt-2" aria-label="Sample sections">
+      <nav className="mt-2 sm:mt-1" aria-label="Sample sections">
         <span className="sr-only">Sections</span>
         <div className="grid grid-cols-9 gap-1">
         {sections.map((item, number) => {
@@ -951,8 +953,8 @@ export function JudgeScreen({
               title={`${number + 1}. ${item.title}`}
               className={
                 current
-                  ? "max-sm:min-h-10 whitespace-nowrap border-b-2 border-accent bg-accent px-1 py-1 text-sm font-semibold text-accent-ink"
-                  : "max-sm:min-h-10 whitespace-nowrap border-b-2 border-line px-1 py-1 text-sm text-ink hover:bg-raised"
+                  ? "min-h-11 whitespace-nowrap border-b-2 border-accent bg-accent px-1 py-1 text-sm font-semibold text-accent-ink"
+                  : "min-h-11 whitespace-nowrap border-b-2 border-line px-1 py-1 text-sm text-ink hover:bg-raised"
               }
               onClick={() => jump(item.id)}
             >
@@ -962,7 +964,7 @@ export function JudgeScreen({
         })}
         </div>
       </nav>
-      <p className="mt-2 text-sm text-muted">
+      <p className="mt-2 text-sm text-muted sm:mt-1">
         {shortcutsOn ? "Space plays or pauses. Comma or period changes speed. ? lists shortcuts. " : "Single-key shortcuts are off. "}
         {onBack ? "Esc goes home. " : ""}
         <a className="inline-flex min-h-6 items-center underline" href={REPO_URL} rel="noreferrer">
