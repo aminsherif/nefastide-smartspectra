@@ -39,7 +39,7 @@ It reads the face only. No real camera result, accuracy number, or signer review
 - It does not judge emotion or health, and it is not a medical device.
 - The lines are ASL in an Ethiopian setting. No signer has reviewed them.
 - Every Ethiopian Sign Language card says **Draft — awaiting signer review**.
-- It has not been tested on a real webcam, a real face, or a screen reader. On Windows, only an earlier version has been opened, by GitHub, with a fake webcam.
+- It has not been tested on a real webcam, a real face, or a screen reader. On Windows it has only been opened by GitHub, with a fake webcam.
 
 ## Demo video script, 85 seconds
 
