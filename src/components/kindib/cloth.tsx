@@ -76,6 +76,15 @@ function Stitch({ face }: { face: FaceSaid }) {
   );
 }
 
+/** The dark border at each end. A phone stacks the three panels and leaves it out. */
+function ClothEnd() {
+  return (
+    <svg className="cloth-end" viewBox={`0 -2.5 8 ${CLOTH_ROWS + 5}`} aria-hidden="true">
+      <Tibeb d={`M4 -2.5 V${CLOTH_ROWS + 2.5}`} size={3} period={2.75} color="var(--s-hair)" />
+    </svg>
+  );
+}
+
 /** The finished cloth, shown at the end with a way to keep it. */
 export function FinishedCloth({ panels, picked = false }: { panels: Panel[]; picked?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -91,22 +100,19 @@ export function FinishedCloth({ panels, picked = false }: { panels: Panel[]; pic
               : "Every stitch is a moment of your brows or head. It is not a picture of you."}
           </p>
         </div>
-        <button type="button" className={buttonClass("secondary")} onClick={() => ref.current && saveCloth(panels, ref.current, picked)}>
+        <button type="button" className={buttonClass("secondary")} onClick={() => ref.current && void saveCloth(panels, ref.current, picked)}>
           Save the cloth
         </button>
       </div>
-      <svg
-        className="finished-cloth"
-        viewBox={`-8 -2.5 ${PANEL_COLUMNS * 3 + 16} ${CLOTH_ROWS + 5}`}
-        role="img"
-        aria-label={describeCloth(panels)}
-      >
-        <Tibeb d={`M-4.5 -2.5 V${CLOTH_ROWS + 2.5}`} size={3} period={2.75} color="var(--s-hair)" />
-        <Tibeb d={`M${PANEL_COLUMNS * 3 + 4.5} -2.5 V${CLOTH_ROWS + 2.5}`} size={3} period={2.75} color="var(--s-hair)" />
+      <div className="finished-cloth" role="img" aria-label={describeCloth(panels)}>
+        <ClothEnd />
         {panels.map((panel, at) => (
-          <ClothPanel key={at} panel={panel} at={at} />
+          <svg key={at} viewBox={`${at * PANEL_COLUMNS} 0 ${PANEL_COLUMNS} ${CLOTH_ROWS}`} aria-hidden="true">
+            <ClothPanel panel={panel} at={at} />
+          </svg>
         ))}
-      </svg>
+        <ClothEnd />
+      </div>
       {/* The picture's label already says this, with more detail. */}
       <p className="cloth-caption" aria-hidden="true">
         {clothSummary(panels).map((cup) => (

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { PANEL_COLUMNS, pickedPanel, type Panel } from "@/cups/weave.mjs";
+import { PANEL_COLUMNS, SAMPLE_CLOTH, clothSource, pickedPanel, type Panel } from "@/cups/weave.mjs";
 import { FinishedCloth } from "./cloth";
 import { FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
 import { CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
@@ -22,6 +22,8 @@ export function ThreeCupsPreview({
   const [story, setStory] = useState(startStory);
   const [said, setSaid] = useState<FaceSaid | null>(null);
   const [cloth, setCloth] = useState(NO_CLOTH);
+  /** A finished cloth lies on the table until the first face starts a new one. */
+  const [example, setExample] = useState(true);
   const { sound, soundOn, toggle } = useTableSound();
   const weaveRef = useRef(0);
   const cup = currentCup(story);
@@ -64,6 +66,7 @@ export function ThreeCupsPreview({
   }
 
   function choose(face: FaceSaid) {
+    setExample(false);
     weave(face);
     if (face === cup.wants) sound.pour();
     else sound.wrong();
@@ -72,6 +75,7 @@ export function ThreeCupsPreview({
   }
 
   function goOn() {
+    setExample(false);
     if (cloth[story.index].length > 0 && said) {
       window.clearInterval(weaveRef.current);
       setCloth(cloth.map((old, index) => (index === story.index ? pickedPanel(said) : old)));
@@ -84,11 +88,12 @@ export function ThreeCupsPreview({
   return (
     <main className="cup-page">
       <header className="cup-bar">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
           <Wordmark />
-          <h1 ref={headingRef} tabIndex={-1} className="text-2xl text-ink">
+          <h1 ref={headingRef} tabIndex={-1} className="text-xl text-ink sm:text-2xl">
             Three Cups
           </h1>
+          <p className="whitespace-nowrap text-xs font-semibold uppercase text-accent">{clothSource(true).label}</p>
         </div>
         <div className="action-row">
           <SoundSwitch soundOn={soundOn} onToggle={toggle} />
@@ -97,8 +102,9 @@ export function ThreeCupsPreview({
           </button>
         </div>
       </header>
+      {story.over ? null : <p className="cup-caption">In sign language, your eyebrows ask the question.</p>}
       <section className={`cup-stage cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
-        <CupScene story={story} mood={mood} pouring={!story.over && said === cup.wants} cloth={cloth} />
+        <CupScene story={story} mood={mood} pouring={!story.over && said === cup.wants} cloth={example ? SAMPLE_CLOTH : cloth} />
         <div className="cup-bubble" aria-live="polite">
           {story.over ? <CupEnding story={story} /> : null}
           {!story.over && !reaction ? <CupHeading story={story} /> : null}

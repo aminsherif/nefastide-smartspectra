@@ -491,6 +491,17 @@ input[type="checkbox"] {
   padding-bottom: 0.6rem;
 }
 
+/* What the public page is about, in one line at any width. */
+.cup-caption {
+  padding-bottom: 0.6rem;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: clamp(0.8rem, 3.75vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
 .cup-scene {
   position: absolute;
   inset: 0;
@@ -779,10 +790,38 @@ input[type="checkbox"] {
 }
 
 .finished-cloth {
-  display: block;
+  display: flex;
+  align-items: center;
   width: 100%;
   margin-top: 0.75rem;
   background: var(--s-cloth);
+}
+
+.finished-cloth svg {
+  display: block;
+  flex: 60 1 0;
+  min-width: 0;
+}
+
+.finished-cloth .cloth-end {
+  flex-grow: 8;
+}
+
+@media (max-width: 640px) {
+  .finished-cloth {
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+
+  .finished-cloth svg {
+    flex: none;
+    width: 100%;
+  }
+
+  .finished-cloth .cloth-end {
+    display: none;
+  }
 }
 
 .cloth-caption {

@@ -4,10 +4,10 @@ This page is a tour of Kindib (ቅንድብ, the Amharic word for eyebrow). It d
 
 ## 60-second tour of the public sample
 
-1. Open [the public page](https://aminsherif.github.io/nefastide-smartspectra/replay.html). It opens on **Three Cups**. This version has no camera, and it says so.
+1. Open [the public page](https://aminsherif.github.io/nefastide-smartspectra/replay.html). It opens on **Three Cups**. This version has no camera, and it is labeled **SIMULATED**.
 2. The line is YOU WANT COFFEE. Pick **Neutral face**. The guest says "Oh, do I?" and the cup stays empty.
 3. Pick **Raised brows**. The signs are the same, but now it is a question, so the coffee is poured. Both meanings are shown side by side.
-4. Watch the cloth on the table. Each face weaves its own pattern, and the finished cloth can be saved at the end. On this page the movement is made up. In the desktop app it is your own.
+4. Watch the cloth on the table. Each face weaves its own pattern, and the finished cloth can be saved at the end as a picture marked **Simulated**. On this page the movement is made up. In the desktop app it is your own.
 5. Play the other two cups. On the third, try **Nod** first and the guest gets up to leave.
 6. Press **See the face signals** for the replay, or open `replay.html#replay`. The label is **SIMULATED SAMPLE**. Press Play and the sentence changes as the generated face moves. Press 1 to 9 to jump, and `?` for the shortcuts. **Load sample** opens a `kindib-sample-v1` file, and a recorded one is labeled **RECORDED SAMPLE**.
 

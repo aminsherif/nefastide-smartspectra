@@ -104,7 +104,7 @@ export function markPath(tone, x, y) {
 export function clothSummary(panels) {
   return CUPS.map((cup, at) => {
     const panel = panels[at] ?? [];
-    const faces = [...new Set(panel.flatMap((stitch) => (stitch ? [stitch.face] : [])))];
+    const faces = clothFaces([panel]);
     const moved = faces.filter((face) => face !== "neutral");
     return {
       name: cup.name,
@@ -131,6 +131,16 @@ export function describeCloth(panels) {
 /** @param {Panel[]} panels @returns {FaceSaid[]} every face stitched into the cloth, in order of first appearance */
 export function clothFaces(panels) {
   return [...new Set(panels.flatMap((panel) => panel.flatMap((stitch) => (stitch ? [stitch.face] : []))))];
+}
+
+/**
+ * Where a saved cloth came from. Only a run with the camera may say live.
+ * @param {boolean} picked true when the faces were picked with buttons
+ */
+export function clothSource(picked) {
+  return picked
+    ? { label: "Simulated", note: "Faces picked with buttons, no camera", file: "kindib-cloth-simulated.png" }
+    : { label: "Live", note: "Face movement from a webcam, no photo", file: "kindib-cloth-live.png" };
 }
 
 const SHAKE = [1, 2, 3, 4, 5, 4, 3, 2];

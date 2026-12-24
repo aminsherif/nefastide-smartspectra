@@ -9,6 +9,7 @@ import {
   TONE_MARKS,
   clothCells,
   clothFaces,
+  clothSource,
   clothSummary,
   describeCloth,
   markPath,
@@ -104,4 +105,15 @@ test("every tone has its own stitch, so none depends on color", () => {
     for (const [x, y] of TONE_MARKS[tone]) assert.ok(x >= -0.1 && x <= 1.1 && y >= -0.1 && y <= 1.1, tone);
   }
   assert.equal(markPath("neutral", 2, 3), "M2.2 3.2L2.72 3.2L2.72 3.72L2.2 3.72z");
+});
+
+test("a saved cloth says whether a camera made it", () => {
+  const picked = clothSource(true);
+  const live = clothSource(false);
+  assert.equal(picked.label, "Simulated");
+  assert.match(picked.note, /no camera/);
+  assert.match(picked.file, /simulated/);
+  assert.equal(live.label, "Live");
+  assert.equal(/live|webcam/i.test(Object.values(picked).join(" ")), false);
+  assert.equal(/simulated/i.test(Object.values(live).join(" ")), false);
 });

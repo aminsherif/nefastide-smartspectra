@@ -58,3 +58,31 @@ test("the public sample links point at the live Pages site", () => {
     }
   }
 });
+
+/** @param {Buffer} jpeg @returns {{ width: number, height: number } | null} read from the frame header */
+function jpegSize(jpeg) {
+  for (let at = 2; at + 9 < jpeg.length && jpeg[at] === 0xff; at += 2 + jpeg.readUInt16BE(at + 2)) {
+    if (jpeg[at + 1] >= 0xc0 && jpeg[at + 1] <= 0xc2) {
+      return { height: jpeg.readUInt16BE(at + 5), width: jpeg.readUInt16BE(at + 7) };
+    }
+  }
+  return null;
+}
+
+test("the share card is a 1200 by 630 picture and every page describes it", () => {
+  const picture = readFileSync(join(root, "public/og.jpg"));
+  assert.deepEqual(jpegSize(picture), { width: 1200, height: 630 });
+  assert.ok(picture.equals(readFileSync(join(root, "docs/og.jpg"))), "docs/og.jpg is out of date, run npm run pages");
+  for (const rel of ["replay.html", "docs/index.html", "docs/replay.html"]) {
+    const text = readFileSync(join(root, rel), "utf8");
+    assert.match(text, /name="twitter:card" content="summary_large_image"/, rel);
+    for (const name of ['property="og:image"', 'name="twitter:image"']) {
+      assert.match(text, new RegExp(`${name}\\s+content="${PUBLIC_SAMPLE_URL}og\\.jpg"`), rel);
+    }
+    for (const name of ['property="og:image:alt"', 'name="twitter:image:alt"']) {
+      assert.match(text, new RegExp(`${name}\\s+content="[^"]{20,}"`), rel);
+    }
+    assert.match(text, /property="og:image:width" content="1200"/, rel);
+    assert.match(text, /property="og:image:height" content="630"/, rel);
+  }
+});

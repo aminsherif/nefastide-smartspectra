@@ -1,21 +1,40 @@
 import { FACE_NAME } from "@/cups/story.mjs";
-import { CLOTH_ROWS, PANEL_COLUMNS, TONE_COLORS, TONE_MARKS, clothCells, clothFaces, type Panel, type Tone } from "@/cups/weave.mjs";
+import {
+  CLOTH_ROWS,
+  PANEL_COLUMNS,
+  TONE_COLORS,
+  TONE_MARKS,
+  clothCells,
+  clothSource,
+  clothSummary,
+  type Panel,
+  type Tone,
+} from "@/cups/weave.mjs";
 
-const CELL = 12;
-const PAD = 60;
-const STRIP = 190;
+const CELL = 18;
+const MARGIN = 90;
+const LABELS = 330;
+const HEAD = 150;
+const FOOT = 80;
+const BAND = CLOTH_ROWS * CELL;
+const GAP = CELL * 1.5;
 
 /**
- * Draw the finished cloth as a card and hand it to the browser to save.
- * `from` lends its colors. `picked` marks a cloth made with buttons.
+ * Draw the finished cloth as a card, one band for each cup, and hand it to the
+ * browser to save. `from` lends its colors. `picked` marks a cloth made with buttons.
  */
-export function saveCloth(panels: Panel[], from: Element, picked = false) {
+export async function saveCloth(panels: Panel[], from: Element, picked = false) {
   const styles = getComputedStyle(from);
   const read = (name: string) => styles.getPropertyValue(name).trim();
+  const family = read("--font-serif") || "sans-serif";
+  const ink = read("--s-hair");
+  const source = clothSource(picked);
+  const cups = clothSummary(panels);
+  await Promise.all([700, 500].map((weight) => document.fonts.load(`${weight} 40px ${family}`))).catch(() => undefined);
+
   const canvas = document.createElement("canvas");
-  canvas.width = PANEL_COLUMNS * panels.length * CELL + PAD * 2;
-  const clothEnd = CLOTH_ROWS * CELL + PAD * 2;
-  canvas.height = clothEnd + STRIP;
+  canvas.width = MARGIN * 2 + LABELS + PANEL_COLUMNS * CELL;
+  canvas.height = MARGIN * 2 + HEAD + cups.length * BAND + (cups.length - 1) * GAP + FOOT;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
@@ -25,44 +44,41 @@ export function saveCloth(panels: Panel[], from: Element, picked = false) {
     for (const [dx, dy] of TONE_MARKS[tone]) ctx.lineTo(x + dx * size, y + dy * size);
     ctx.fill();
   };
+  const write = (text: string, x: number, y: number, size: number, weight = 500, align: CanvasTextAlign = "left") => {
+    ctx.fillStyle = ink;
+    ctx.font = `${weight} ${size}px ${family}`;
+    ctx.textAlign = align;
+    ctx.fillText(text, x, y);
+  };
 
+  const right = canvas.width - MARGIN;
   ctx.fillStyle = read("--s-cloth");
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  panels.forEach((panel, at) => {
-    for (const item of clothCells(panel, at * PANEL_COLUMNS)) stitch(item.tone, PAD + item.x * CELL, PAD + item.y * CELL, CELL);
+  write("Kindib", MARGIN - 4, MARGIN + 76, 104, 700);
+  write("Three Cups", right, MARGIN + 76, 56, 700, "right");
+
+  cups.forEach((cup, at) => {
+    const top = MARGIN + HEAD + at * (BAND + GAP);
+    for (const cell of clothCells(panels[at] ?? [])) stitch(cell.tone, MARGIN + LABELS + cell.x * CELL, top + cell.y * CELL, CELL);
+    write(cup.name, MARGIN, top + 44, 56, 700);
+    if (!cup.woven) write("not woven", MARGIN, top + 104, 36);
+    cup.faces.forEach((face, row) => {
+      const y = top + 104 + row * 52;
+      stitch(face, MARGIN, y - 29, 32);
+      write(FACE_NAME[face], MARGIN + 48, y, 36);
+    });
   });
 
-  ctx.fillStyle = read("--s-cloth-fold");
-  ctx.fillRect(PAD, clothEnd, canvas.width - PAD * 2, 3);
-  const font = read("--font-serif") || "sans-serif";
-  const ink = read("--s-hair");
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = ink;
-  ctx.font = `700 52px ${font}`;
-  ctx.fillText("Kindib · Three Cups", PAD, clothEnd + 58);
-  ctx.font = `500 40px ${font}`;
-  ctx.textAlign = "right";
-  ctx.fillText(
-    picked ? "Sample made with buttons · Face movements only — no photo" : "Face movements only — no photo",
-    canvas.width - PAD,
-    clothEnd + 58,
-  );
-  ctx.textAlign = "left";
-  let x = PAD;
-  for (const face of clothFaces(panels)) {
-    const name = FACE_NAME[face][0].toUpperCase() + FACE_NAME[face].slice(1);
-    stitch(face, x, clothEnd + 114, 34);
-    ctx.fillStyle = ink;
-    ctx.fillText(name, x + 50, clothEnd + 132);
-    x += 50 + ctx.measureText(name).width + 64;
-  }
+  const base = canvas.height - MARGIN;
+  write(source.label, MARGIN, base, 34, 700);
+  write(source.note, right, base, 34, 500, "right");
 
   canvas.toBlob((blob) => {
     if (!blob) return;
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "kindib-cloth.png";
+    link.download = source.file;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }, "image/png");
