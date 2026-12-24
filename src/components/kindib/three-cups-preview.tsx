@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
 import type { ThemeId } from "@/design/themes.mjs";
-import { CupEnding, CupHeading, CupNote, CupScene, GuestReply } from "./cup-scene";
+import { CupEnding, CupHeading, CupNote, CupScene, GuestReply, SameSigns } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
 import { ThemePicker, Wordmark, buttonClass } from "./screen";
 
@@ -69,7 +69,7 @@ export function ThreeCupsPreview({
         Here you pick the face with a button. In the desktop app, the camera reads your real face.
       </p>
       <div className="mt-2 grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <CupScene story={story} mood={mood} />
+        <CupScene story={story} mood={mood} pouring={!story.over && said === cup.wants} />
         <div className="min-w-0">
           {story.over ? (
             <CupEnding story={story} />
@@ -91,6 +91,7 @@ export function ThreeCupsPreview({
               </div>
               <div className="mt-4 min-h-32" aria-live="polite">
                 {reaction ? <GuestReply reaction={reaction} /> : null}
+                {reaction ? <SameSigns story={story} /> : null}
               </div>
             </>
           )}

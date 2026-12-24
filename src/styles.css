@@ -282,8 +282,51 @@ input[type="checkbox"] {
   transition-duration: 1200ms;
 }
 
+/* The cup fills while the stream is running. */
+.cup-fill-poured {
+  transition-delay: 800ms;
+}
+
 .cup-steam {
-  animation: cup-steam 1200ms ease-out 900ms both;
+  animation: cup-steam 1200ms ease-out 2000ms both;
+}
+
+/* The pot turns around the tip of its spout, so the tip stays over the cup. */
+.cup-pot {
+  transition: transform 160ms ease-out;
+}
+
+.cup-pot-pours {
+  animation: cup-pour 2800ms ease-in-out;
+}
+
+.cup-stream {
+  opacity: 0;
+  animation: cup-stream 2800ms linear;
+}
+
+@keyframes cup-pour {
+  25%,
+  72% {
+    transform: translate(var(--pour-x), 156px) rotate(-32deg) scale(0.85) translate(-34px, -168px);
+  }
+}
+
+@keyframes cup-stream {
+  0%,
+  27% {
+    opacity: 0;
+  }
+
+  30%,
+  68% {
+    opacity: 1;
+  }
+
+  71%,
+  100% {
+    opacity: 0;
+  }
 }
 
 @keyframes cup-steam {

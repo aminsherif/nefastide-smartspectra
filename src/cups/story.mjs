@@ -290,6 +290,35 @@ export function guestMood(story, reaction) {
   return currentCup(story).id === "baraka" ? "asking" : "waiting";
 }
 
+/**
+ * How the guest looks while you are still signing. This is only a look. The
+ * answer still waits for the end of the line, so nobody gets up to leave yet.
+ * @param {Story} story
+ * @param {FaceSaid} seen
+ * @returns {Mood}
+ */
+export function liveMood(story, seen) {
+  if (story.over || seen === "neutral") return guestMood(story, null);
+  return seen === currentCup(story).wants ? "pleased" : "puzzled";
+}
+
+/**
+ * Two different faces on the same line, and what the guest understood each
+ * time. One of the two is the face that worked. Null until both were seen.
+ * @param {Story} story
+ * @returns {{ line: string, rows: { face: FaceSaid, heard: string }[] } | null}
+ */
+export function sameSigns(story) {
+  if (story.over) return null;
+  const cup = currentCup(story);
+  const seen = story.said[story.index];
+  const last = seen.at(-1);
+  if (last == null) return null;
+  const before = seen.filter((said) => said != null && said !== last && (said === cup.wants || last === cup.wants)).at(-1);
+  if (before == null) return null;
+  return { line: cup.line, rows: [before, last].map((face) => ({ face, heard: cup.reactions[face].heard })) };
+}
+
 /** @param {Story} story */
 export function endingLine(story) {
   const cups = story.served.filter(Boolean).length;

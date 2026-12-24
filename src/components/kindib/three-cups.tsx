@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
-import { FACE_NAME, currentCup, faceSaid, guestMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
+import { FACE_NAME, currentCup, faceSaid, guestMood, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, meterMarks, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
@@ -9,7 +9,7 @@ import { describeCameraFailure } from "@/tracking/failures.mjs";
 import { freshCardScore, landmarksUsable, roundElapsed, startRoundClock } from "@/tracking/guard.mjs";
 import { applyRoundTracking, armWatch, nextRoundClock, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
-import { CupEnding, CupHeading, CupNote, CupScene, GuestReply } from "./cup-scene";
+import { CupEnding, CupHeading, CupNote, CupScene, GuestReply, SameSigns } from "./cup-scene";
 import { fitCanvas } from "./fit-canvas";
 import { useFocusHeading } from "./focus-heading";
 import { SignalMeter, Wordmark, buttonClass } from "./screen";
@@ -446,7 +446,8 @@ export function ThreeCupsScreen({
   const inLine = mode === "count" || mode === "sign";
   const served = !story.over && story.served[story.index];
   const tried = !story.over && story.said[story.index].length > 0;
-  const mood = guestMood(story, reaction);
+  const mood = mode === "sign" ? liveMood(story, seenNow) : guestMood(story, reaction);
+  const pouring = mode === "reply" && reaction !== null && reaction === cup.reactions[cup.wants];
 
   return (
     <main className="relative mx-auto flex min-h-dvh w-full max-w-[1160px] flex-col px-4 py-2">
@@ -471,7 +472,7 @@ export function ThreeCupsScreen({
       <div className="mt-2 grid items-start gap-4 lg:grid-cols-[minmax(0,640px)_minmax(0,1fr)]">
         <div className="min-w-0">
           <div className="max-w-[640px]">
-            <CupScene story={story} mood={mood} />
+            <CupScene story={story} mood={mood} lift={mode === "sign" ? meters[cup.wants] : 0} pouring={pouring} />
           </div>
           <div className="mt-3 max-w-[640px]">
             {mode === "idle" && !failure ? (
@@ -494,6 +495,7 @@ export function ThreeCupsScreen({
             {mode === "ready" || inLine ? <CupHeading story={story} /> : null}
             <div aria-live="polite">
               {mode === "reply" && reaction ? <GuestReply reaction={reaction} /> : null}
+              {mode === "reply" && reaction ? <SameSigns story={story} /> : null}
               {mode === "reply" && !reaction ? (
                 <>
                   <p className="text-2xl font-semibold leading-tight text-ink">Your guest could not see your face.</p>
@@ -604,7 +606,7 @@ export function ThreeCupsScreen({
           </button>
         ) : null}
       </div>
-      <div className="mt-2 max-w-4xl">
+      <div className="mt-2">
         <CupNote />
         <p className="mt-1 text-xs text-muted">Esc goes home and turns the camera off.</p>
       </div>

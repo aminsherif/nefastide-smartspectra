@@ -41,7 +41,7 @@ No real webcam or real face has been recorded for this checkout. The Windows run
 | Time | What to show |
 | --- | --- |
 | 0:00 | Desktop app, Three Cups, camera on. Sign YOU WANT COFFEE with a flat face. The guest says "Oh, do I?" and the cup stays empty. |
-| 0:15 | Same signs, brows up. Point at the brow meter. The guest says yes and the coffee pours. |
+| 0:15 | Same signs, brows up. The pot lifts while your brows rise, then the coffee pours. Point at the two meanings shown side by side. |
 | 0:30 | Second cup: SUGAR WHERE with lowered brows. Third cup: nod by mistake so the guest gets up, then shake your head so they stay. |
 | 0:55 | Live mirror: the example sentence changes with the face. |
 | 1:10 | Camera test: show the saved report from this laptop, if there is one. |

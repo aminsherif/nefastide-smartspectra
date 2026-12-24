@@ -8,7 +8,9 @@ import {
   endingLine,
   faceSaid,
   guestMood,
+  liveMood,
   nextCup,
+  sameSigns,
   speak,
   startStory,
   storyRecord,
@@ -83,6 +85,34 @@ test("a nod sends the guest away and a head shake keeps them", () => {
   assert.equal(guestMood(nextCup(speak(last, "nod").story), null), "leaving");
   assert.equal(guestMood(nextCup(speak(last, "shake").story), null), "pleased");
   assert.equal(guestMood(nextCup(last), null), "waiting");
+});
+
+test("the guest looks up while you sign but never leaves before the line ends", () => {
+  for (let story = startStory(); !story.over; story = nextCup(story)) {
+    const { wants } = currentCup(story);
+    assert.equal(liveMood(story, "neutral"), guestMood(story, null));
+    for (const face of FACES) {
+      if (face !== "neutral") assert.equal(liveMood(story, face), face === wants ? "pleased" : "puzzled");
+    }
+  }
+});
+
+test("the same signs are compared only after two faces, one of them the right one", () => {
+  const first = speak(startStory(), "neutral").story;
+  assert.equal(sameSigns(startStory()), null);
+  assert.equal(sameSigns(first), null);
+  assert.equal(sameSigns(speak(first, "nod").story), null);
+  const both = speak(speak(first, null).story, "up").story;
+  assert.deepEqual(sameSigns(both), {
+    line: "YOU WANT COFFEE",
+    rows: [
+      { face: "neutral", heard: "You want coffee." },
+      { face: "up", heard: "Do you want coffee?" },
+    ],
+  });
+  assert.equal(sameSigns(speak(both, null).story), null);
+  assert.deepEqual(sameSigns(speak(both, "neutral").story)?.rows.map((row) => row.face), ["up", "neutral"]);
+  assert.equal(sameSigns(nextCup(both)), null);
 });
 
 test("an unseen face gets no reaction and serves nothing", () => {
