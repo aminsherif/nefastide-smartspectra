@@ -24,11 +24,25 @@ import {
   captureElapsed,
   createBrowReader,
   faceWidthShare,
+  forgetHeadPosition,
   noisyReadings,
   pooledSamples,
   readingNoise,
 } from "@/camera/brow-reading.mjs";
-import { CHECK_MS, CONNECT_MS, judgePrecheck, pictureLight, preflightRows } from "@/camera/precheck.mjs";
+import {
+  ADVICE_FPS_MS,
+  CHECK_MS,
+  CONNECT_MS,
+  judgePrecheck,
+  latestCheck,
+  lensCovered,
+  needsSettings,
+  nextAfterCheck,
+  pictureLight,
+  preflightRows,
+  slowStartLine,
+  testAdvice,
+} from "@/camera/precheck.mjs";
 import { kindibWords } from "@/cups/flow.mjs";
 import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
@@ -58,6 +72,9 @@ const AWAY_WORDS = kindibWords("The clock keeps running, and no brow reading is 
 /** The extra round uses its own hold numbers, starting on a neutral prompt. */
 const RETRY_HOLD = 24;
 
+/** How long one line of advice stays. */
+const ADVICE_HOLD_MS = 4_000;
+
 /** Session errors that a fresh start can clear. Error 14 is one of them. */
 const RESTARTABLE = new Set([5, 6, 7, 8, 9, 10, 11, 14]);
 
@@ -77,10 +94,10 @@ type SessionError = { code: unknown; meaning: string; during: "check" | "test" }
 type CheckSeen = {
   startMs: number;
   answered: boolean;
-  lights: { mean: number; spread: number }[];
-  codes: unknown[];
+  lights: { at: number; value: { mean: number; spread: number } }[];
+  codes: { at: number; value: unknown }[];
   faceTimes: number[];
-  faceShares: number[];
+  faceShares: { at: number; value: number }[];
 };
 
 type Point = { x: number; y: number } | null;
@@ -233,6 +250,13 @@ export function CameraTestScreen({
   const retryRef = useRef<Reading[]>([]);
   const extraRef = useRef(false);
   const restartsRef = useRef(0);
+  /** An error may restart the check once. Opening the shutter has a restart of its own. */
+  const errorRestartRef = useRef(false);
+  const coveredRef = useRef(false);
+  const judgedAtRef = useRef(0);
+  const keyFromRef = useRef("");
+  const lastFrameMovedRef = useRef(0);
+  const adviceAtRef = useRef(0);
   const cameraRef = useRef<unknown>(null);
   const frameSizeRef = useRef({ width: 640, height: 480 });
   const versionsRef = useRef({ app: "1.0.0", sdk: "" });
@@ -246,6 +270,9 @@ export function CameraTestScreen({
   const [prompt, setPrompt] = useState("Neutral face");
   const [settle, setSettle] = useState(false);
   const [note, setNote] = useState("");
+  /** What to do now, while the check waits or the test still runs. */
+  const [advice, setAdvice] = useState("");
+  const [slowLine, setSlowLine] = useState("");
   const [liveFps, setLiveFps] = useState("not measured");
   const [liveLow, setLiveLow] = useState("not measured");
   const [liveFaceRate, setLiveFaceRate] = useState("not measured");
@@ -347,6 +374,7 @@ export function CameraTestScreen({
     endedRef.current = ended;
     runningRef.current = false;
     missing.clear();
+    setAdvice("");
     setLive(null);
     setRunning(false);
     setPhase("idle");
@@ -422,14 +450,37 @@ export function CameraTestScreen({
   const finishRef = useRef(finish);
   finishRef.current = finish;
 
-  /** End the 15 second check. Go straight into the test when nothing blocks it. */
+  /** The camera starts again without a press. The check begins from the start. */
+  function restartAlone(why: string) {
+    restartsRef.current += 1;
+    coveredRef.current = false;
+    runningRef.current = false;
+    endedRef.current = "error";
+    setAdvice("");
+    setRunning(false);
+    setPhase("idle");
+    setNote(why);
+    void sessionRef.current?.stop().then(() => startRef.current(true));
+  }
+
+  /** End the 15 second check, or wait for the person to fix what is wrong. Go straight into the test when nothing blocks it. */
   function concludeCheck() {
     const seen = checkRef.current;
-    const outcome = judgePrecheck({
-      ...seen,
-      endMs: performance.now(),
-      cameraStamps: cameraTimes(samplesRef.current),
-    });
+    const now = performance.now();
+    const outcome = judgePrecheck(latestCheck({ ...seen, cameraStamps: cameraTimes(samplesRef.current) }, now));
+    if (phaseRef.current === "check") {
+      const next = nextAfterCheck(outcome, { checkedMs: now - seen.startMs, wasCovered: coveredRef.current });
+      if (outcome.items.some((item) => item.id === "picture" && item.status === "fail")) coveredRef.current = true;
+      if (next === "wait") {
+        setAdvice(`${outcome.problems.join(" ")} The test starts by itself after that.`);
+        return;
+      }
+      if (next === "reopen") {
+        restartAlone("The shutter is open. Starting the camera again for this light.");
+        return;
+      }
+    }
+    setAdvice("");
     checkResultRef.current = outcome;
     setCheck(outcome);
     if (!outcome.ready) {
@@ -446,6 +497,7 @@ export function CameraTestScreen({
     missing.open(startedAtRef.current);
     setWatchGen((value) => value + 1);
     setLeftMs(TEST_MS);
+    setNote("");
     setPhase("test");
   }
   const concludeRef = useRef(concludeCheck);
@@ -484,8 +536,8 @@ export function CameraTestScreen({
           nowMs: wall,
           opened: cameraTimes(samplesRef.current).length > 0,
           answered: seen.answered,
-          lights: seen.lights.slice(-1),
-          codes: seen.codes.slice(-1),
+          lights: seen.lights.slice(-1).map((item) => item.value),
+          codes: seen.codes.slice(-1).map((item) => item.value),
           faceTimes: seen.faceTimes.slice(-1),
         });
       }
@@ -493,8 +545,16 @@ export function CameraTestScreen({
         if (seen.answered) {
           samplesRef.current = { ...emptySamples(), errors: samplesRef.current.errors };
           checkRef.current = { ...emptyCheck(wall), answered: true };
+          setSlowLine("");
+          judgedAtRef.current = 0;
           setPhase("check");
-        } else if (wall - seen.startMs >= CONNECT_MS) concludeRef.current();
+        } else {
+          setSlowLine(slowStartLine("connect", wall - seen.startMs));
+        }
+        if (!seen.answered && wall - seen.startMs >= CONNECT_MS) {
+          setSlowLine("");
+          concludeRef.current();
+        }
         return;
       }
       if (phaseRef.current === "check") {
@@ -502,10 +562,14 @@ export function CameraTestScreen({
         if (tick % 2 === 0 && light && video && video.readyState >= 2) {
           light.drawImage(video, 0, 0, tiny.width, tiny.height);
           const read = pictureLight(light.getImageData(0, 0, tiny.width, tiny.height).data);
-          if (read) seen.lights.push(read);
+          if (read) seen.lights.push({ at: wall, value: read });
         }
         setLeftMs(Math.max(0, CHECK_MS - (wall - seen.startMs)));
-        if (wall - seen.startMs >= CHECK_MS) concludeRef.current();
+        // Once the 15 seconds are over, look again every second.
+        if (wall - seen.startMs >= CHECK_MS && wall - judgedAtRef.current >= 1000) {
+          judgedAtRef.current = wall;
+          concludeRef.current();
+        }
         return;
       }
       if (phaseRef.current !== "test") return;
@@ -513,6 +577,7 @@ export function CameraTestScreen({
       if (elapsed >= TEST_MS && !extraRef.current) {
         extraRef.current = true;
         retryRef.current = noisyReadings(samplesRef.current.reader);
+        if (retryRef.current.length > 0) forgetHeadPosition(samplesRef.current.reader);
         if (retryRef.current.length > 0) setNote("A brow reading was noisy. One extra round will read it again.");
       }
       const extra = retryRef.current.length > 0;
@@ -536,6 +601,21 @@ export function CameraTestScreen({
       setLiveRaise(brows.raisePct);
       setLiveLower(brows.lowerPct);
       setLiveDrop(brows.eyelidDropPct);
+      const recent = cameraTimes(samplesRef.current).filter((at) => at >= wall - ADVICE_FPS_MS);
+      const spanMs = recent.length > 1 ? recent[recent.length - 1] - recent[0] : 0;
+      // A line that changes twice a second cannot be read, or heard.
+      if (wall - adviceAtRef.current >= ADVICE_HOLD_MS) {
+        const help = testAdvice({
+          elapsedMs: elapsed,
+          kind: step?.kind ?? "",
+          recentFps: elapsed > ADVICE_FPS_MS && spanMs > ADVICE_FPS_MS / 2 ? ((recent.length - 1) * 1000) / spanMs : null,
+          moved: wall - lastFrameMovedRef.current < 700,
+          raisePct: brows.raisePct,
+          lowerPct: brows.lowerPct,
+        });
+        if (help) adviceAtRef.current = wall;
+        setAdvice(help);
+      }
       const share = faceShare(samplesRef.current.faceFrames, samplesRef.current.totalFrames);
       const steady = faceShare(samplesRef.current.steadyFrames, samplesRef.current.faceFrames);
       setLiveFace(share == null ? "not measured" : `${Math.round(share * 100)}%`);
@@ -663,12 +743,20 @@ export function CameraTestScreen({
       return;
     }
     setBusy(true);
-    setNote("");
+    // A start without a press keeps the line that says why.
+    if (!automatic) setNote("");
+    setAdvice("");
+    setSlowLine("");
+    coveredRef.current = false;
+    lastFrameMovedRef.current = -Infinity;
+    const pressedAt = performance.now();
+    const slowTimer = window.setInterval(() => setSlowLine(slowStartLine("opening", performance.now() - pressedAt)), 1000);
     setSavedPath("");
     setResult(null);
     if (!automatic) {
       setErrors([]);
       restartsRef.current = 0;
+      errorRestartRef.current = false;
     }
     setCheck(null);
     setLive(null);
@@ -686,7 +774,7 @@ export function CameraTestScreen({
     setLiveFace("not measured");
     setLiveSteady("not measured");
     try {
-      const { apiKey, problem } = await readStartKey({
+      const { apiKey, problem, from } = await readStartKey({
         typed: draftKey,
         load: () => window.kindib?.sessionKey?.({ adultConfirmed: true, cameraConsent: true }),
         isOpen,
@@ -700,6 +788,7 @@ export function CameraTestScreen({
         setFailure(describeCameraFailure({ code: problem }));
         return;
       }
+      keyFromRef.current = from;
       await sessionRef.current?.stop();
       unbindRef.current?.();
       if (!isOpen()) return;
@@ -753,7 +842,7 @@ export function CameraTestScreen({
             if (phaseRef.current === "check") {
               checkRef.current.faceTimes.push(performance.now());
               const share = faceWidthShare(points, frame.width);
-              if (share != null) checkRef.current.faceShares.push(share);
+              if (share != null) checkRef.current.faceShares.push({ at: performance.now(), value: share });
             }
             samples.faceFrames += 1;
             if (frame.stable) samples.steadyFrames += 1;
@@ -786,12 +875,13 @@ export function CameraTestScreen({
           const at = extra ? elapsed - TEST_MS : elapsed;
           const step = promptAt(at);
           if (!step?.sampling) return;
-          addBrowFrame(
+          const kept = addBrowFrame(
             samples.reader,
             extra ? RETRY_HOLD * PROMPT_MS + at : at,
             step.kind,
             points,
           );
+          if (kept === "moved") lastFrameMovedRef.current = performance.now();
         },
         onStatus(status) {
           if (status === "idle" && runningRef.current && !endedRef.current) {
@@ -809,19 +899,19 @@ export function CameraTestScreen({
           setErrors(samples.errors.slice());
           setNote("");
           const checking = phaseRef.current === "connect" || phaseRef.current === "check";
-          if (checking && restartsRef.current === 0 && RESTARTABLE.has(Number(info.code))) {
-            restartsRef.current = 1;
-            runningRef.current = false;
-            endedRef.current = "error";
-            setRunning(false);
-            setPhase("idle");
-            setNote("The camera stopped during the check. Starting it again.");
-            void sessionRef.current?.stop().then(() => startRef.current(true));
+          if (checking && !errorRestartRef.current && RESTARTABLE.has(Number(info.code))) {
+            errorRestartRef.current = true;
+            restartAlone("The camera stopped during the check. Starting it again.");
             return;
           }
           const described = describeCameraFailure({ code: info.code });
           if (phaseRef.current !== "test") {
-            const outcome = judgePrecheck({ failureId: described.id, failureCode: info.code });
+            const outcome = judgePrecheck({
+              failureId: described.id,
+              failureCode: info.code,
+              keyFrom: keyFromRef.current,
+              covered: checkRef.current.lights.slice(-1).some((item) => lensCovered(item.value)),
+            });
             checkResultRef.current = outcome;
             setCheck(outcome);
             if (!endedRef.current) void finishRef.current("check");
@@ -833,7 +923,7 @@ export function CameraTestScreen({
         onQuality(code) {
           qualityCodeRef.current = code;
           checkRef.current.answered = true;
-          if (phaseRef.current === "check") checkRef.current.codes.push(code);
+          if (phaseRef.current === "check") checkRef.current.codes.push({ at: performance.now(), value: code });
         },
       });
       sessionRef.current = session;
@@ -874,6 +964,8 @@ export function CameraTestScreen({
       runningRef.current = false;
       setRunning(false);
     } finally {
+      window.clearInterval(slowTimer);
+      if (phaseRef.current !== "connect") setSlowLine("");
       setBusy(false);
     }
   }
@@ -924,7 +1016,9 @@ export function CameraTestScreen({
     phase === "connect"
       ? "Checking the key"
       : phase === "check"
-        ? "Checking the camera"
+        ? advice
+          ? "Waiting for you"
+          : "Checking the camera"
         : running
           ? prompt
           : busy
@@ -965,7 +1059,7 @@ export function CameraTestScreen({
         <div className="min-w-0">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="cup-quote">{promptText}</h2>
-            {phase === "check" || phase === "test" ? <p className="cup-quote">{clock(leftMs)}</p> : null}
+            {(phase === "check" && !advice) || phase === "test" ? <p className="cup-quote">{clock(leftMs)}</p> : null}
           </div>
           {!running && !result ? (
             <p className="mt-1 text-base leading-snug text-muted">
@@ -977,6 +1071,9 @@ export function CameraTestScreen({
           {checking ? (
             <p className="mt-1 text-base leading-snug text-muted">Look at the camera with a relaxed face. The words below are live.</p>
           ) : null}
+          <p role="status" className="max-w-xl text-base font-semibold leading-snug text-ink [&:not(:empty)]:mt-2">
+            {missing.away ? "" : advice || slowLine}
+          </p>
           {phase === "test" && !missing.away ? (
             <p className="mt-1 text-base text-muted">{settle ? "Settle, then hold." : "Hold. Kindib is measuring."}</p>
           ) : null}
@@ -1019,7 +1116,17 @@ export function CameraTestScreen({
           </dl>
 
           <div className="action-grid mt-3">
-            <button type="button" className={buttonClass("primary")} onClick={() => void start()} disabled={busy || running}>
+            {result?.ended === "check" && needsSettings(check) ? (
+              <button type="button" className={buttonClass("primary")} onClick={() => void back(onSettings)}>
+                Open Settings
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={buttonClass(result?.ended === "check" && needsSettings(check) ? "secondary" : "primary")}
+              onClick={() => void start()}
+              disabled={busy || running}
+            >
               {result?.ended === "check" ? "Check again" : result ? "Run again" : "Start camera test"}
             </button>
             <button type="button" className={buttonClass("secondary")} onClick={() => void finish("stopped")} disabled={!running}>
@@ -1116,7 +1223,7 @@ export function CameraTestScreen({
               {faceNote ? <p className="mt-2 text-sm text-ink">{faceNote}</p> : null}
             </>
           ) : null}
-          {errors.length > 0 ? (
+          {errors.length > 0 && result?.ended !== "check" ? (
             <ul className="mt-2 text-sm text-ink">
               {errors.map((error, index) => (
                 <li key={`${String(error.code)}-${index}`}>

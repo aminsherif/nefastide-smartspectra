@@ -31,18 +31,46 @@ const MAX_TILT_DEG = 8;
 /** Neutral frames needed before the head position is known. */
 const NEUTRAL_FRAMES = 15;
 
+/**
+ * People sink in their chair over 3 minutes. Each neutral hold sets the head
+ * position again, but no further than this many times the allowed drift from the
+ * first one, because the neutral frames of all holds are compared together.
+ */
+const HOME_SHIFT = 1.5;
+
 /** A hold needs this many good frames to count. Its sampling time is 6 seconds. */
 const MIN_HOLD_FRAMES = 30;
 
 /**
  * @typedef {"neutral" | "raise" | "lower"} HoldKind
  * @typedef {{ kind: HoldKind, raise: number[], lower: number[], seen: number, moved: number }} Hold
- * @typedef {{ holds: Map<number, Hold>, turn: number[], nod: number[], tilt: number[], home: { turn: number, nod: number, tilt: number } | null }} BrowReader
+ * @typedef {{ turn: number, nod: number, tilt: number }} Home
+ * @typedef {{ holds: Map<number, Hold>, turn: number[], nod: number[], tilt: number[], settling: number, first: Home | null, home: Home | null }} BrowReader
  */
 
 /** @returns {BrowReader} */
 export function createBrowReader() {
-  return { holds: new Map(), turn: [], nod: [], tilt: [], home: null };
+  return { holds: new Map(), turn: [], nod: [], tilt: [], settling: -1, first: null, home: null };
+}
+
+/**
+ * The extra round compares its frames only with its own neutral holds, so it
+ * may start from wherever the person sits now.
+ * @param {BrowReader} reader
+ */
+export function forgetHeadPosition(reader) {
+  reader.settling = -1;
+  reader.first = null;
+  reader.home = null;
+}
+
+/** @param {Home} a @param {Home} b @param {number} times */
+function headMoved(a, b, times) {
+  return (
+    Math.abs(a.turn - b.turn) > MAX_TURN * times ||
+    Math.abs(a.nod - b.nod) > MAX_NOD * times ||
+    Math.abs(a.tilt - b.tilt) > MAX_TILT_DEG * times
+  );
 }
 
 /**
@@ -105,24 +133,28 @@ export function addBrowFrame(reader, elapsedMs, kind, points) {
     reader.holds.set(index, hold);
   }
   hold.seen += 1;
-  if (!reader.home) {
-    if (kind === "neutral") {
-      reader.turn.push(pose.shakePos);
-      reader.nod.push(pose.nodPos);
-      reader.tilt.push(tilt);
-      if (reader.turn.length >= NEUTRAL_FRAMES) {
-        reader.home = {
-          turn: /** @type {number} */ (median(reader.turn)),
-          nod: /** @type {number} */ (median(reader.nod)),
-          tilt: /** @type {number} */ (median(reader.tilt)),
-        };
-      }
+  const head = { turn: pose.shakePos, nod: pose.nodPos, tilt };
+  if (kind === "neutral" && reader.settling !== index) {
+    reader.settling = index;
+    reader.turn = [];
+    reader.nod = [];
+    reader.tilt = [];
+  }
+  if (kind === "neutral" && reader.turn.length < NEUTRAL_FRAMES) {
+    reader.turn.push(head.turn);
+    reader.nod.push(head.nod);
+    reader.tilt.push(head.tilt);
+    if (reader.turn.length === NEUTRAL_FRAMES) {
+      const now = {
+        turn: /** @type {number} */ (median(reader.turn)),
+        nod: /** @type {number} */ (median(reader.nod)),
+        tilt: /** @type {number} */ (median(reader.tilt)),
+      };
+      reader.first ??= now;
+      if (!headMoved(now, reader.first, HOME_SHIFT)) reader.home = now;
     }
-  } else if (
-    Math.abs(pose.shakePos - reader.home.turn) > MAX_TURN ||
-    Math.abs(pose.nodPos - reader.home.nod) > MAX_NOD ||
-    Math.abs(tilt - reader.home.tilt) > MAX_TILT_DEG
-  ) {
+  }
+  if (reader.home && headMoved(head, reader.home, 1)) {
     hold.moved += 1;
     return "moved";
   }

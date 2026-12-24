@@ -847,3 +847,64 @@ test("a camera the app closed itself is not called unplugged when the next mode 
   await assert.rejects(session.start({ ...consent, freshCamera: true }), { code: "permission-denied" });
   assert.equal(track.stopped, true);
 });
+
+test("a camera that Windows never opens ends with a message, and is turned off if it opens later", async () => {
+  /** @type {(stream: unknown) => void} */
+  let answer = () => undefined;
+  const track = pluggedTrack();
+  /** @type {unknown[]} */
+  const codes = [];
+  const session = createFaceSession({
+    getUserMedia: () => new Promise((resolve) => (answer = resolve)),
+    createSdk: () => fakeSdk(),
+    openLimitMs: 20,
+    onError: (info) => codes.push(info.code),
+  });
+  await assert.rejects(session.start(consent), { code: "camera-silent" });
+  assert.deepEqual(codes, ["camera-silent"]);
+  answer(fakeStream(track));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(track.stopped, true);
+});
+
+test("leaving while the camera opens does not wait for Windows", async () => {
+  /** @type {unknown[]} */
+  const codes = [];
+  const session = createFaceSession({
+    getUserMedia: () => new Promise(() => undefined),
+    createSdk: () => fakeSdk(),
+    openLimitMs: 60_000,
+    onError: (info) => codes.push(info.code),
+  });
+  const started = session.start(consent);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await session.stop();
+  assert.deepEqual(await started, { ok: false, message: "stopped" });
+  assert.deepEqual(codes, []);
+  assert.equal(session.status(), "idle");
+});
+
+test("a missing camera, a busy one and one that Windows blocks have three different names", async () => {
+  /** @param {string} name @param {string} status */
+  async function read(name, status) {
+    const page = /** @type {any} */ (globalThis);
+    page.kindib = { cameraAccess: async () => ({ ok: true, status }) };
+    try {
+      const session = createFaceSession({
+        getUserMedia: () => Promise.reject(Object.assign(new Error("no"), { name })),
+        createSdk: () => fakeSdk(),
+        wait: async () => undefined,
+      });
+      return await session.start(consent).then(
+        () => "",
+        (error) => error.code,
+      );
+    } finally {
+      delete page.kindib;
+    }
+  }
+  assert.equal(await read("NotFoundError", "granted"), "camera-missing");
+  assert.equal(await read("NotReadableError", "granted"), "camera-busy");
+  assert.equal(await read("NotReadableError", "denied"), "permission-denied");
+  assert.equal(await read("NotFoundError", "denied"), "permission-denied");
+});

@@ -5,7 +5,7 @@
  * Picture brightness is read from a tiny copy of the preview and thrown away.
  */
 import { VALIDATION, validationName } from "../tracking/guard.mjs";
-import { MIN_AVERAGE_FPS, fpsStats } from "./brow-test.mjs";
+import { MIN_AVERAGE_FPS, MIN_BROW_LOWER_PCT, MIN_BROW_RAISE_PCT, fpsStats } from "./brow-test.mjs";
 
 export const CHECK_MS = 15_000;
 
@@ -26,13 +26,18 @@ const SLOT_MS = 500;
 const FACE_SHARE = 0.6;
 
 const FIX = Object.freeze({
-  keyRejected: "The API key was rejected, so go Home, open Settings and paste a new key.",
-  keyMissing: "There is no API key, so go Home, open Settings and save one.",
+  keyRejected: "The API key was rejected, so open Settings and paste a new key.",
+  keySaved: "The key saved in Settings was rejected, so open Settings and save a new one.",
+  keyFile: "The key in the .env file was rejected, so correct it there, save the file and press Check again.",
+  keyMissing: "There is no API key, so open Settings and save one.",
   credits: "The API key has no credit left, so add credit to your Presage account.",
   service: "SmartSpectra did not answer, so check the internet connection and press Check again.",
-  busy: "Another app is using the camera, so close it and press Check again.",
+  busy: "The camera is unplugged or another app has it, so plug it in, or close Teams, Zoom and browser tabs, and press Check again.",
+  missing:
+    "Windows does not list a camera, so open Windows Settings, Bluetooth & devices, Cameras, and check that it is not disabled.",
+  silent: "The camera did not open in 20 seconds, so close other camera apps or restart the laptop.",
   denied:
-    "Windows is blocking the camera, so open Settings, Privacy & security, Camera, and turn on access for desktop apps.",
+    "Windows is blocking the camera, so open Windows Settings, Privacy & security, Camera, and turn on access for desktop apps.",
   camera: "The camera did not start, so plug it in or restart it and press Check again.",
   black: "The picture is black, so slide the privacy shutter open.",
   dim: "The light is dim, so turn on a lamp in front of your face.",
@@ -59,7 +64,7 @@ const FACE_FIX = {
  * A closed shutter or lens cap: nearly black, or one flat colour.
  * @param {{ mean: number, spread: number }} light
  */
-function lensCovered(light) {
+export function lensCovered(light) {
   return light.mean < BLACK_MEAN ? light.spread < 12 : light.spread < FLAT_SPREAD;
 }
 
@@ -136,13 +141,18 @@ function commonCode(codes) {
 /**
  * @param {unknown} failureId id from describeCameraFailure
  * @param {unknown} code
+ * @param {string} [keyFrom] where the refused key came from
  */
-function failedStart(failureId, code) {
+function failedStart(failureId, code, keyFrom) {
   if (failureId === "key-missing") return { id: "key", text: FIX.keyMissing };
   if (Number(code) === 4) return { id: "key", text: FIX.credits };
-  if (failureId === "key-rejected") return { id: "key", text: FIX.keyRejected };
+  if (failureId === "key-rejected") {
+    return { id: "key", text: keyFrom === "env" ? FIX.keyFile : keyFrom === "saved" ? FIX.keySaved : FIX.keyRejected };
+  }
   if (failureId === "offline" || failureId === "server") return { id: "key", text: FIX.service };
   if (failureId === "permission-denied") return { id: "camera", text: FIX.denied };
+  if (failureId === "camera-missing") return { id: "camera", text: FIX.missing };
+  if (failureId === "camera-silent") return { id: "camera", text: FIX.silent };
   if (failureId === "camera-busy") return { id: "camera", text: FIX.busy };
   if (failureId === "error14") return { id: "fps", text: slowText(null) };
   return { id: "camera", text: FIX.camera };
@@ -166,6 +176,8 @@ function slowText(fps) {
  *   answered?: boolean,
  *   failureId?: string,
  *   failureCode?: unknown,
+ *   keyFrom?: string,
+ *   covered?: boolean,
  * }} seen
  * @returns {CheckResult}
  */
@@ -203,7 +215,11 @@ export function judgePrecheck(seen) {
   });
 
   if (seen.failureId) {
-    const failed = failedStart(seen.failureId, seen.failureCode);
+    // A closed shutter makes the camera slow enough for Error 14. The shutter is what to fix.
+    const failed =
+      seen.covered === true && seen.failureId === "error14"
+        ? { id: "picture", text: FIX.black }
+        : failedStart(seen.failureId, seen.failureCode, seen.keyFrom);
     if (failed.id !== "camera" && failed.id !== "key") set("camera", "ok");
     set(failed.id, "fail", failed.text);
     return finish();
@@ -255,6 +271,110 @@ export function judgePrecheck(seen) {
   else if (size != null && size < SMALL_FACE_SHARE) set("face", "warn", FIX.small);
   else set("face", "ok");
   return finish();
+}
+
+/** After the 15 seconds, how long the check waits for a face or an open shutter. */
+export const WAIT_MS = 60_000;
+
+/** The verdict comes from the newest seconds only, so it notices when a problem is gone. */
+const RECENT_MS = 8_000;
+
+/**
+ * @template T
+ * @typedef {{ at: number, value: T }} Timed
+ */
+
+/**
+ * The newest part of the check, in the shape `judgePrecheck` reads.
+ * @param {{
+ *   startMs: number,
+ *   answered: boolean,
+ *   cameraStamps: number[],
+ *   faceTimes: number[],
+ *   faceShares: Timed<number>[],
+ *   lights: Timed<{ mean: number, spread: number }>[],
+ *   codes: Timed<unknown>[],
+ * }} seen
+ * @param {number} nowMs
+ */
+export function latestCheck(seen, nowMs) {
+  const startMs = Math.max(seen.startMs, nowMs - RECENT_MS);
+  /** @template T @param {Timed<T>[]} list */
+  const values = (list) => list.filter((item) => item.at >= startMs && item.at <= nowMs).map((item) => item.value);
+  return {
+    startMs,
+    endMs: nowMs,
+    answered: seen.answered,
+    cameraStamps: seen.cameraStamps.filter((at) => at >= startMs && at <= nowMs),
+    faceTimes: seen.faceTimes,
+    faceShares: values(seen.faceShares),
+    lights: values(seen.lights),
+    codes: values(seen.codes),
+  };
+}
+
+/**
+ * What to do when the 15 seconds are over. A missing face or a closed shutter
+ * is worth waiting for, because the person can fix it without pressing anything.
+ * A camera that was opened in the dark has chosen its settings for the dark, so
+ * it is started again once the shutter is open.
+ * @param {CheckResult} result
+ * @param {{ checkedMs: number, wasCovered: boolean }} so
+ * @returns {"test" | "wait" | "reopen" | "stop"}
+ */
+export function nextAfterCheck(result, so) {
+  const broken = result.items.filter((item) => item.status === "fail").map((item) => item.id);
+  const covered = broken.includes("picture");
+  if (so.wasCovered && !covered) return "reopen";
+  if (result.ready) return "test";
+  const canWait = broken.every((id) => id === "picture" || id === "face");
+  return canWait && so.checkedMs < CHECK_MS + WAIT_MS ? "wait" : "stop";
+}
+
+/** Only a person can change these, and only in Settings. @param {CheckResult | null | undefined} result */
+export function needsSettings(result) {
+  const text = result?.items.find((item) => item.id === "key")?.text;
+  return text === FIX.keyMissing || text === FIX.keyRejected || text === FIX.keySaved || text === FIX.credits;
+}
+
+/** One line under the title while nothing seems to happen. Empty when the wait is still short. */
+const SLOW_START_MS = 6_000;
+
+/**
+ * @param {"opening" | "connect"} step
+ * @param {number} waitedMs
+ */
+export function slowStartLine(step, waitedMs) {
+  if (waitedMs < SLOW_START_MS) return "";
+  return step === "opening"
+    ? "Still opening. In dim light Kindib tries a few camera settings, which can take 20 seconds. Check that the shutter is open and a lamp is on."
+    : "SmartSpectra is still checking the key. On a slow connection this can take 35 seconds.";
+}
+
+/** How much of the 3 minutes the live advice looks back on. */
+export const ADVICE_FPS_MS = 5_000;
+
+/** Two raises and two frowns are over by then, so a weak reading is not just a slow start. */
+const ADVICE_AFTER_MS = 64_000;
+
+/**
+ * One line of help during the 3 minutes, while there is still time to use it.
+ * It never changes a number or a pass mark.
+ * @param {{ elapsedMs: number, kind: string, recentFps: number | null, moved: boolean, raisePct: number | null, lowerPct: number | null }} now
+ */
+export function testAdvice(now) {
+  if (now.recentFps != null && now.recentFps < MIN_AVERAGE_FPS) {
+    return `The camera is slow now: ${Math.floor(now.recentFps)} frames per second, and the test needs ${MIN_AVERAGE_FPS}. Turn on a lamp in front of your face and plug in the charger.`;
+  }
+  if (now.moved) return "Your head has turned or tilted, so these frames do not count. Face the camera as you did at the start.";
+  if (now.elapsedMs < ADVICE_AFTER_MS) return "";
+  if (now.kind === "raise" && now.raisePct != null && now.raisePct <= MIN_BROW_RAISE_PCT) {
+    return `So far your brows rise ${Math.max(0, Math.floor(now.raisePct))}%, and the test needs more than ${MIN_BROW_RAISE_PCT}%. Lift them higher, without lifting your chin.`;
+  }
+  if (now.kind === "lower" && now.lowerPct != null && now.lowerPct <= MIN_BROW_LOWER_PCT) {
+    return `So far your brows close in by ${Math.max(0, Math.floor(now.lowerPct))}%, and the test needs more than ${MIN_BROW_LOWER_PCT}%. Squeeze them together harder.`;
+  }
+  return "";
 }
 
 /** A face reading older than this is not "now". */
@@ -314,7 +434,7 @@ export function preflightRows(input = {}) {
 /** @param {string} text */
 function keyWord(text) {
   if (text === FIX.keyMissing) return "No key";
-  if (text === FIX.keyRejected) return "Key rejected";
+  if (text === FIX.keyRejected || text === FIX.keySaved || text === FIX.keyFile) return "Key rejected";
   return text === FIX.credits ? "No credit left" : "No answer";
 }
 

@@ -49,9 +49,9 @@ export function describeCameraFailure(input = {}) {
       "The camera is running too slowly",
       "The session stopped. It will not start again by itself.",
       [
-        "Close other apps that are using the camera.",
-        "Plug the camera directly into the computer.",
-        "Press Restart Camera for a fresh start.",
+        "Turn on a lamp in front of your face. A webcam slows down in dim light.",
+        "Plug in the charger, and close Teams, Zoom, and browser tabs.",
+        "Then press Restart Camera.",
       ],
       "restart",
       "Restart Camera",
@@ -107,9 +107,33 @@ export function describeCameraFailure(input = {}) {
       "The camera permission was denied.",
       "Nothing is reading the camera.",
       [
-        "In Windows, open Settings, Privacy & security, Camera, and turn on access for desktop apps.",
+        "In Windows, open Settings, Privacy & security, Camera. Turn on camera access, and the switch for desktop apps.",
         "Then press Restart Camera.",
       ],
+      "restart",
+      "Restart Camera",
+    );
+  }
+  if (code === "camera-missing" || name === "NotFoundError") {
+    return failure(
+      "camera-missing",
+      "No camera was found.",
+      "Windows does not list a camera.",
+      [
+        "In Windows, open Settings, Bluetooth & devices, Cameras, and check that the camera is there and not disabled.",
+        "Plug a USB camera in again. For a built-in one, restart the laptop.",
+        "Then press Restart Camera.",
+      ],
+      "restart",
+      "Restart Camera",
+    );
+  }
+  if (code === "camera-silent") {
+    return failure(
+      "camera-silent",
+      "The camera did not open.",
+      "Windows gave no answer about it for 20 seconds.",
+      ["Close Teams, Zoom, the Camera app, and browser tabs. If that does not help, restart the laptop.", "Then press Restart Camera."],
       "restart",
       "Restart Camera",
     );
@@ -117,16 +141,15 @@ export function describeCameraFailure(input = {}) {
   if (
     code === "camera-busy" ||
     numeric === 7 ||
-    name === "NotFoundError" ||
     name === "NotReadableError" ||
-    /kinputunavailable|unplugged|notreadable|notfound|in use|camera is busy/.test(blob)
+    /kinputunavailable|unplugged|notreadable|in use|camera is busy/.test(blob)
   ) {
     return failure(
       "camera-busy",
       "The camera is unplugged or busy.",
       "Nothing is reading the camera.",
       [
-        "Plug the camera back in, or close the other app using it.",
+        "Plug the camera back in, or close the other app using it, such as Teams, Zoom, the Camera app, or a browser tab.",
         "Then press Restart Camera.",
       ],
       "restart",

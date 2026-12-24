@@ -14,6 +14,7 @@ import {
   captureElapsed,
   createBrowReader,
   faceWidthShare,
+  forgetHeadPosition,
   noisyReadings,
   pooledSamples,
   readingNoise,
@@ -207,4 +208,17 @@ test("a saved report gives the Error 14 reason once", () => {
   assert.equal(reasons.filter((line) => line.startsWith("Error 5")).length, 1);
   const noJudgment = failReasons({ ended: "check", problems: [], errors: [{ code: 14 }] });
   assert.equal(noJudgment.length, 1);
+});
+
+test("someone who settles lower in the chair keeps their readings, and a turned head never becomes the new normal", () => {
+  const kept = (/** @type {ReturnType<typeof createBrowReader>} */ reader) =>
+    [...reader.holds.values()].filter((hold) => hold.kind === "raise").map((hold) => hold.moved);
+  // The head tips 0.1 lower after the first round. That is past the limit from the first neutral hold.
+  const settled = record((hold, kind) => ({ ...clear(kind), nod: hold < 4 ? 0 : 0.1 }));
+  assert.deepEqual(kept(settled), [0, 0, 0, 0, 0, 0]);
+  assert.ok(Math.abs((summarizeBrows(pooledSamples(settled)).raisePct ?? 0) - 25) < 0.01);
+  const turned = record((hold, kind) => ({ ...clear(kind), turn: hold < 4 ? 0 : 0.3 }));
+  assert.deepEqual(kept(turned), [0, 60, 60, 60, 60, 60]);
+  forgetHeadPosition(turned);
+  assert.equal(turned.home, null);
 });

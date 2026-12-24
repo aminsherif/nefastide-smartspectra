@@ -62,6 +62,7 @@ export const SDK_RUNNING = 3;
  *   measureRate?: (stream: unknown) => Promise<number | null>,
  *   wait?: (ms: number) => Promise<unknown>,
  *   releaseMs?: number,
+ *   openLimitMs?: number,
  * }} FaceSessionOptions
  * @typedef {{
  *   start: (opts: { apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }) => Promise<{ ok: boolean, message?: string }>,
@@ -397,7 +398,8 @@ function toPublicError(error, apiKey) {
     name === "OverconstrainedError"
   ) {
     if (name === "NotAllowedError") code = "permission-denied";
-    else if (name === "NotFoundError" || name === "NotReadableError" || name === "AbortError" || name === "OverconstrainedError") {
+    else if (name === "NotFoundError") code = "camera-missing";
+    else if (name === "NotReadableError" || name === "AbortError" || name === "OverconstrainedError") {
       code = "camera-busy";
     }
     else code = "camera-unavailable";
@@ -445,6 +447,23 @@ function defaultGetUserMedia(constraints) {
     return Promise.reject(coded("camera-unavailable", publicLine("camera-unavailable")));
   }
   return getUserMedia.call(mediaDevices, /** @type {MediaStreamConstraints} */ (constraints));
+}
+
+/** Windows can leave a camera request open for ever, for example behind a stuck driver. */
+const OPEN_LIMIT_MS = 20_000;
+
+/**
+ * Windows can also block the camera without saying so, and then it looks busy or missing.
+ * Asked only after a failure, so a wrong answer cannot stop a camera that works.
+ */
+async function cameraBlocked() {
+  const bridge = /** @type {any} */ (globalThis).kindib;
+  try {
+    const access = await bridge?.cameraAccess?.();
+    return access?.status === "denied" || access?.status === "restricted";
+  } catch {
+    return false;
+  }
 }
 
 /** Longest wait for the SDK to stop. After that it is destroyed anyway. */
@@ -517,6 +536,9 @@ export function createFaceSession(options = {}) {
   const createSdk = options.createSdk ?? defaultCreateSdk;
   const now = options.now ?? (() => Date.now());
   const releaseMs = options.releaseMs ?? RELEASE_MS;
+  const openLimitMs = options.openLimitMs ?? OPEN_LIMIT_MS;
+  /** Ends the wait for a camera that has not opened yet. @type {(() => void) | null} */
+  let giveUpOpening = null;
   let phase = "idle";
   let generation = 0;
   let pendingStart = false;
@@ -540,6 +562,35 @@ export function createFaceSession(options = {}) {
     const mod = await loadMessages();
     decoder = (buf) => mod.decodeMetrics(buf);
     return decoder;
+  }
+
+  /**
+   * A camera that answers after the wait is over is turned off again.
+   * @param {unknown} constraints
+   */
+  function openWithin(constraints) {
+    return new Promise((resolve, reject) => {
+      let waiting = true;
+      /** @param {unknown} reason */
+      const quit = (reason) => {
+        if (!waiting) return;
+        waiting = false;
+        clearTimeout(timer);
+        giveUpOpening = null;
+        reject(reason);
+      };
+      const timer = setTimeout(() => quit(coded("camera-silent", publicLine("camera-silent"))), openLimitMs);
+      giveUpOpening = () => quit(coded("stopped", publicLine("stopped")));
+      Promise.resolve()
+        .then(() => getUserMedia(constraints))
+        .then((opened) => {
+          if (!waiting) return stopStreamTracks(opened);
+          waiting = false;
+          clearTimeout(timer);
+          giveUpOpening = null;
+          resolve(opened);
+        }, quit);
+    });
   }
 
   /** @param {unknown} code */
@@ -692,7 +743,7 @@ export function createFaceSession(options = {}) {
       const deviceId = typeof opts.deviceId === "string" ? opts.deviceId.trim() : "";
       if (opts.freshCamera === true || workingMode?.deviceId !== deviceId) forgetCameraMode();
       const camera = await openCamera({
-        getUserMedia: (constraints) => getUserMedia(constraints),
+        getUserMedia: openWithin,
         stopStream: stopStreamTracks,
         deviceId,
         measure: options.measureRate,
@@ -768,7 +819,10 @@ export function createFaceSession(options = {}) {
       if (phase === "starting") phase = "idle";
       keyInUse = "";
       // The SDK only says that the track cannot be used. The person needs to know that the camera is gone.
-      const wrapped = unplugged ? coded("camera-busy", publicLine("camera-busy")) : toPublicError(error, apiKey);
+      let wrapped = unplugged ? coded("camera-busy", publicLine("camera-busy")) : toPublicError(error, apiKey);
+      if (!cancelled(seen) && /^camera-/.test(String(wrapped.code)) && (await cameraBlocked())) {
+        wrapped = coded("permission-denied", publicLine("permission-denied"));
+      }
       if (cancelled(seen)) return { ok: false, message: "stopped" };
       options.onError?.({
         code: wrapped.code,
@@ -826,6 +880,7 @@ export function createFaceSession(options = {}) {
 
   function stop() {
     generation += 1;
+    giveUpOpening?.();
     if (phase === "starting" || phase === "running") phase = "stopping";
     stopStreamTracks(stream);
     stream = null;

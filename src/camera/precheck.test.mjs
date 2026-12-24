@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { describeCameraFailure } from "../tracking/failures.mjs";
 import { VALIDATION } from "../tracking/guard.mjs";
-import { CHECK_MS, faceSlots, judgePrecheck, pictureLight, preflightRows } from "./precheck.mjs";
+import { CHECK_MS, WAIT_MS, faceSlots, judgePrecheck, latestCheck, needsSettings, nextAfterCheck, pictureLight, preflightRows, slowStartLine, testAdvice } from "./precheck.mjs";
 
 /** @param {number} fps */
 function stamps(fps) {
@@ -65,6 +65,8 @@ test("each start problem names its own fix", () => {
     read({ code: 4 }),
     read({ code: 5 }),
     read({ code: "camera-busy" }),
+    read({ name: "NotFoundError" }),
+    read({ code: "camera-silent" }),
     read({ code: "permission-denied" }),
     read({ code: 14 }),
     read({ code: 8 }),
@@ -149,4 +151,71 @@ test("live rows say what is true now and never pass or fail anything", () => {
   assert.equal(words(preflightRows({ live: { ...live, nowMs: 6000 } })).face, "live: Not seen now");
   assert.equal(words(preflightRows({ live: { ...live, lights: [{ mean: 3, spread: 2 }] } })).picture, "live: Black picture now");
   assert.ok(preflightRows({ live }).every((row) => !/\d/.test(row.word)));
+});
+
+test("a refused key is corrected where it came from", () => {
+  const read = (/** @type {string} */ keyFrom) => judgePrecheck({ failureId: "key-rejected", failureCode: 2, keyFrom });
+  assert.match(read("env").problems[0], /\.env file/);
+  assert.match(read("saved").problems[0], /saved in Settings/);
+  assert.equal(needsSettings(read("typed")), true);
+  assert.equal(needsSettings(read("saved")), true);
+  // Settings cannot change the file, and a slow server is not a wrong key.
+  assert.equal(needsSettings(read("env")), false);
+  assert.equal(needsSettings(judgePrecheck({ failureId: "offline", failureCode: 5 })), false);
+  for (const from of ["env", "saved", "typed"]) assert.equal(words(preflightRows({ check: read(from) })).key, "fix: Key rejected");
+});
+
+test("Error 14 behind a closed shutter names the shutter, not the light", () => {
+  const read = (/** @type {boolean} */ covered) => judgePrecheck({ failureId: "error14", failureCode: 14, covered }).problems[0];
+  assert.match(read(true), /privacy shutter/);
+  assert.match(read(false), /light in front of your face/);
+});
+
+test("the check waits for a face or an open shutter, and for nothing else", () => {
+  const soon = { checkedMs: CHECK_MS, wasCovered: false };
+  const noFace = judgePrecheck({ ...good(), faceTimes: [] });
+  const shut = judgePrecheck({ ...good(), lights: [{ mean: 3, spread: 2 }] });
+  assert.equal(nextAfterCheck(judgePrecheck(good()), soon), "test");
+  assert.equal(nextAfterCheck(noFace, soon), "wait");
+  assert.equal(nextAfterCheck(shut, soon), "wait");
+  assert.equal(nextAfterCheck(noFace, { ...soon, checkedMs: CHECK_MS + WAIT_MS }), "stop");
+  assert.equal(nextAfterCheck(judgePrecheck({ ...good(), cameraStamps: stamps(15) }), soon), "stop");
+  assert.equal(nextAfterCheck(judgePrecheck({ ...good(), answered: false }), soon), "stop");
+  // The camera chose its settings behind the shutter, so it opens again, whatever the rest says.
+  assert.equal(nextAfterCheck(shut, { ...soon, wasCovered: true }), "wait");
+  assert.equal(nextAfterCheck(judgePrecheck({ ...good(), cameraStamps: stamps(15) }), { ...soon, wasCovered: true }), "reopen");
+});
+
+test("someone who sits down late passes the check from the newest seconds", () => {
+  const timed = (/** @type {number} */ from, /** @type {any} */ value) => stamps(4).map((at) => ({ at: at + from, value }));
+  const seen = {
+    startMs: 0,
+    answered: true,
+    cameraStamps: [...stamps(30), ...stamps(30).map((at) => at + CHECK_MS + 5)],
+    faceTimes: /** @type {number[]} */ ([]),
+    faceShares: timed(CHECK_MS, 0.2),
+    lights: [...timed(0, { mean: 3, spread: 2 }), ...timed(CHECK_MS, { mean: 120, spread: 50 })],
+    codes: [...timed(0, VALIDATION.kNoFaceFound), ...timed(CHECK_MS, VALIDATION.kOk)],
+  };
+  assert.deepEqual(failed(judgePrecheck(latestCheck(seen, CHECK_MS))), ["picture"]);
+  const later = { ...seen, faceTimes: stamps(15).map((at) => at + CHECK_MS) };
+  assert.equal(judgePrecheck(latestCheck(later, 2 * CHECK_MS)).ready, true);
+});
+
+test("a slow start says what it is waiting for, and a quick one says nothing", () => {
+  assert.equal(slowStartLine("opening", 2000), "");
+  assert.match(slowStartLine("opening", 7000), /shutter/);
+  assert.match(slowStartLine("connect", 7000), /key/);
+});
+
+test("the 3 minutes give advice while it still helps, slow camera first", () => {
+  const fine = { elapsedMs: 90_000, kind: "raise", recentFps: 30, moved: false, raisePct: 22, lowerPct: 7 };
+  assert.equal(testAdvice(fine), "");
+  assert.match(testAdvice({ ...fine, recentFps: 14.8, moved: true }), /14 frames per second.*lamp/);
+  assert.match(testAdvice({ ...fine, moved: true }), /head/);
+  assert.match(testAdvice({ ...fine, raisePct: 9 }), /rise 9%/);
+  assert.equal(testAdvice({ ...fine, raisePct: 9, kind: "neutral" }), "");
+  assert.equal(testAdvice({ ...fine, raisePct: 9, elapsedMs: 20_000 }), "");
+  assert.match(testAdvice({ ...fine, kind: "lower", lowerPct: 3 }), /3%/);
+  assert.equal(testAdvice({ ...fine, recentFps: null, raisePct: null }), "");
 });
