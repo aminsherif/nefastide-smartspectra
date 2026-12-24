@@ -130,7 +130,7 @@ export function ThreeCupsPreview({
           <h1 ref={headingRef} tabIndex={-1} className="text-xl text-ink sm:text-2xl">
             Three Cups
           </h1>
-          <p className="whitespace-nowrap text-xs font-semibold uppercase text-accent">
+          <p className="whitespace-nowrap text-sm font-semibold text-accent sm:uppercase">
             {clothSource(true).label}
             <span className="max-sm:hidden"> · you pick the face</span>
           </p>

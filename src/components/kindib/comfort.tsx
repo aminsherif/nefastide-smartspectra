@@ -1,9 +1,8 @@
-import { useId, useState } from "react";
+import { useId, useSyncExternalStore } from "react";
 import { motionIsCalm } from "@/design/comfort.mjs";
-import { applyTheme } from "@/design/themes.mjs";
-import { readThemePref, writeComfort, writeThemePref, type ThemeId } from "./prefs";
+import { onTheme, readThemeChoice, systemWantsContrast, writeComfort, writeThemePref } from "./prefs";
 import { ThemePicker } from "./screen";
-import { useComfort, useSystemCalm } from "./use-comfort";
+import { useComfort, useSystemCalm, useTheme } from "./use-comfort";
 
 function Switch({ label, note, checked, disabled, onChange }: { label: string; note: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
   const noteId = useId();
@@ -54,25 +53,34 @@ export function MotionSwitch() {
   );
 }
 
+const systemColorsOn = () => window.matchMedia("(forced-colors: active)").matches;
+
+/** The four themes, and a line that says when the system had a part in the colors. */
+export function ThemeChoice() {
+  const theme = useTheme();
+  const systemColors = useSyncExternalStore(onTheme, systemColorsOn);
+  const automatic = systemWantsContrast() && !readThemeChoice().themeChosen;
+  return (
+    <div>
+      <ThemePicker value={theme} onChange={writeThemePref} cards />
+      <p role="status" className="text-sm leading-snug text-muted [&:not(:empty)]:mt-2">
+        {systemColors
+          ? "Your system's contrast colors are on, so the page uses those. The theme you pick here shows when they are off."
+          : automatic
+            ? "Your system asks for more contrast, so High contrast is on. Pick any theme to change it."
+            : ""}
+      </p>
+    </div>
+  );
+}
+
 /** For the public page, which has no Settings screen. It stays closed until someone needs it. */
 export function ComfortDetails() {
-  const [theme, setTheme] = useState(readThemePref);
-
-  function chooseTheme(next: ThemeId) {
-    setTheme(next);
-    applyTheme(next, document);
-    try {
-      writeThemePref(next);
-    } catch {
-      /* the colors are already on the page */
-    }
-  }
-
   return (
     <details className="mt-4 text-sm text-ink">
       <summary className="flex min-h-11 w-fit cursor-pointer items-center underline underline-offset-4">Colors, keys, and motion</summary>
       <div className="grid max-w-xl gap-3 pb-2">
-        <ThemePicker value={theme} onChange={chooseTheme} cards />
+        <ThemeChoice />
         <ShortcutSwitch />
         <MotionSwitch />
       </div>

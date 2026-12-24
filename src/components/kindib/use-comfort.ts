@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { onComfort, readComfort } from "./prefs";
+import { onComfort, onTheme, readComfort, readThemePref } from "./prefs";
 
 const SYSTEM_CALM = "(prefers-reduced-motion: reduce)";
 
@@ -20,4 +20,9 @@ export function useComfort() {
 
 export function useSystemCalm() {
   return useSyncExternalStore(onSystem, systemIsCalm);
+}
+
+/** The theme on the page, whoever picked it: a person, or the system's contrast setting. */
+export function useTheme() {
+  return useSyncExternalStore(onTheme, readThemePref);
 }

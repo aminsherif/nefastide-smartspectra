@@ -715,7 +715,7 @@ export function ThreeCupsScreen({
             Three Cups
           </h1>
           {running || mode === "over" ? (
-            <p className="whitespace-nowrap text-xs font-semibold uppercase text-accent">
+            <p className="whitespace-nowrap text-sm font-semibold text-accent sm:uppercase">
               {clothSource(false).label}
               <span className="max-sm:hidden"> · SmartSpectra</span>
             </p>

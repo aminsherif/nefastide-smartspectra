@@ -743,7 +743,7 @@ export function LiveMirrorScreen({
               <SignalMeter label="Brows lowered" value={meters.lowered} mark={MARKS.lowered} />
               <SignalMeter label="Head shake" value={meters.shake} mark={MARKS.shake} />
               <SignalMeter label="Nod" value={meters.nod} mark={MARKS.nod} />
-              <p className="text-xs text-muted">The diamond is your mark.</p>
+              <p className="text-sm text-muted">The diamond is your mark.</p>
             </div>
           ) : null}
         </div>

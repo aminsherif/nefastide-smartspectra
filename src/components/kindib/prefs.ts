@@ -1,5 +1,5 @@
 import { applyMotion, type Comfort } from "@/design/comfort.mjs";
-import { DEFAULT_THEME, prefsWithTheme } from "@/design/themes.mjs";
+import { DEFAULT_THEME, MORE_CONTRAST, applyTheme, prefsWithTheme, themeToShow } from "@/design/themes.mjs";
 
 const PREFS_KEY = "kindib.prefs";
 
@@ -10,6 +10,8 @@ export type Prefs = {
   cameraConsent: boolean;
   cameraId: string;
   theme: ThemeId;
+  /** False until someone picks a theme, so the system may still ask for more contrast. */
+  themeChosen: boolean;
   soundOn: boolean;
 } & Comfort;
 
@@ -18,6 +20,7 @@ const EMPTY: Prefs = {
   cameraConsent: false,
   cameraId: "",
   theme: DEFAULT_THEME,
+  themeChosen: false,
   soundOn: false,
   shortcutsOn: true,
   calmMotion: false,
@@ -40,13 +43,55 @@ export function writePrefs(prefs: Prefs) {
   localStorage.setItem(PREFS_KEY, JSON.stringify(prefsWithTheme(prefs, prefs.theme)));
 }
 
-export function readThemePref(): ThemeId {
-  return readPrefs().theme;
+type ThemeChoice = Pick<Prefs, "theme" | "themeChosen">;
+
+let themeChoice: ThemeChoice | null = null;
+const themeWatchers = new Set<() => void>();
+
+/** What to store. The theme on the page can differ while the system asks for more contrast. */
+export function readThemeChoice(): ThemeChoice {
+  if (!themeChoice) {
+    const { theme, themeChosen } = readPrefs();
+    themeChoice = { theme, themeChosen };
+  }
+  return themeChoice;
 }
 
-/** Update only the theme field. Consent and camera choice stay as stored. */
+export function systemWantsContrast() {
+  return MORE_CONTRAST.some((query) => window.matchMedia(query).matches);
+}
+
+/** The theme on the page. */
+export function readThemePref(): ThemeId {
+  return themeToShow(readThemeChoice(), systemWantsContrast());
+}
+
+/** Update only the theme fields. When storage is blocked the choice lasts until reload. */
 export function writeThemePref(theme: ThemeId) {
-  writePrefs(prefsWithTheme(readPrefs(), theme));
+  themeChoice = { theme, themeChosen: true };
+  // The page first: a canvas reads its colors from there.
+  applyTheme(theme, document);
+  try {
+    writePrefs(prefsWithTheme({ ...readPrefs(), ...themeChoice }, theme));
+  } catch {
+    /* the colors are already on the page */
+  }
+  themeWatchers.forEach((changed) => changed());
+}
+
+/** Tells when someone picks a theme, and when the system setting changes while the page is open. */
+export function onTheme(changed: () => void) {
+  const onSystem = () => {
+    applyTheme(readThemePref(), document);
+    changed();
+  };
+  const queries = MORE_CONTRAST.map((query) => window.matchMedia(query));
+  themeWatchers.add(changed);
+  queries.forEach((query) => query.addEventListener("change", onSystem));
+  return () => {
+    themeWatchers.delete(changed);
+    queries.forEach((query) => query.removeEventListener("change", onSystem));
+  };
 }
 
 /** Update only the sound field. When storage is blocked the choice lasts until reload. */

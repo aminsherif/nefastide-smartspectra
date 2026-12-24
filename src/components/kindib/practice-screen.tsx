@@ -914,7 +914,7 @@ export function PracticeScreen({
                   <SignalMeter label="Brows lowered" value={liveMeters?.lowered ?? 0} mark={MARKS.lowered} />
                   <SignalMeter label="Head shake" value={liveMeters?.shake ?? 0} mark={MARKS.shake} />
                   <SignalMeter label="Nod" value={liveMeters?.nod ?? 0} mark={MARKS.nod} />
-                  <p className="text-xs text-muted">The diamond is your mark.</p>
+                  <p className="text-sm text-muted">The diamond is your mark.</p>
                 </div>
               ) : null}
               {mode === "result" && result ? (

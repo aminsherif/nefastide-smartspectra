@@ -17,13 +17,13 @@ import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor } from "@/practice/cards.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { DraftMark } from "./face-pair";
 import { ShortcutSwitch } from "./comfort";
-import { useComfort } from "./use-comfort";
+import { useComfort, useTheme } from "./use-comfort";
 import { useFocusHeading } from "./focus-heading";
-import { readThemePref, writeThemePref, type ThemeId } from "./prefs";
+import { writeThemePref } from "./prefs";
 import { SignalMeter, ThemePicker, Wordmark, buttonClass } from "./screen";
 import { SignalChart } from "./signal-chart";
 import { useCalm } from "./use-calm";
-import { applyTheme, readCanvasColors } from "@/design/themes.mjs";
+import { readCanvasColors } from "@/design/themes.mjs";
 
 const MARKS = meterMarks();
 const LOADING_LINE = "Loading the sample.";
@@ -74,7 +74,7 @@ function toolClass(active = false) {
 }
 
 function utilClass(active = false) {
-  const base = "whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium max-sm:min-h-10 max-sm:px-0";
+  const base = "whitespace-nowrap rounded-md border px-2.5 py-1 text-sm font-medium max-sm:min-h-10 max-sm:px-0";
   return active
     ? `${base} border-accent bg-accent text-accent-ink`
     : `${base} border-transparent text-ink underline underline-offset-4 hover:bg-raised`;
@@ -221,15 +221,35 @@ function drawFace(canvas: HTMLCanvasElement, points: View["points"], showNumbers
     ctx.fill();
   }
   if (!showNumbers) return;
-  ctx.font = "12px sans-serif";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "bottom";
-  ctx.fillStyle = colors.ink;
-  for (const index of USED) {
+  // The points around the eyes are too close for readable numbers, so the numbers stand at the sides, each with a line to its point.
+  const size = (14 * width) / (canvas.clientWidth || width);
+  const row = size * 1.25;
+  ctx.font = `${size}px sans-serif`;
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 1.5;
+  const marks = [...USED].flatMap((index) => {
     const point = points[index];
-    if (!point) continue;
+    if (!point) return [];
     const [x, y] = map(point);
-    ctx.fillText(String(index), x + 5, y - 4);
+    return [{ index, x, y }];
+  });
+  for (const side of ["left", "right"] as const) {
+    const column = marks.filter((mark) => mark.x < cx === (side === "left")).sort((a, b) => a.y - b.y);
+    const edge = side === "left" ? size * 2.2 : width - size * 2.2;
+    ctx.textAlign = side === "left" ? "right" : "left";
+    let next = row / 2;
+    column.forEach((mark, at) => {
+      const last = height - row * (column.length - at - 0.5);
+      const y = Math.min(last, Math.max(next, mark.y - (row * (column.length - 1)) / 4));
+      next = y + row;
+      ctx.fillStyle = colors.ink;
+      ctx.fillText(String(mark.index), edge, y);
+      ctx.strokeStyle = colors.muted;
+      ctx.beginPath();
+      ctx.moveTo(edge + (side === "left" ? 6 : -6), y);
+      ctx.lineTo(mark.x, mark.y);
+      ctx.stroke();
+    });
   }
 }
 
@@ -239,7 +259,7 @@ function Meters({ meters }: { meters: Meters }) {
       {METER_ROWS.map(([key, label]) => (
         <SignalMeter key={key} label={label} value={meters[key]} mark={MARKS[key]} />
       ))}
-      <p className="text-xs text-muted">The diamond is your mark.</p>
+      <p className="text-sm text-muted">The diamond is your mark.</p>
     </div>
   );
 }
@@ -250,8 +270,8 @@ function GrammarContrast({ sentence }: { sentence: string }) {
   const eth = cardsFor("EthSL");
   const rowClass = (current: boolean) =>
     current
-      ? "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 bg-raised px-2 py-1 text-xs leading-snug"
-      : "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 px-2 py-1 text-xs leading-snug";
+      ? "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 bg-raised px-2 py-1 text-sm leading-snug"
+      : "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 px-2 py-1 text-sm leading-snug";
   return (
     <section className="mt-3 min-w-0" aria-labelledby="grammar-contrast-title">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
@@ -272,8 +292,8 @@ function GrammarContrast({ sentence }: { sentence: string }) {
               aria-pressed={language === name}
               className={
                 language === name
-                  ? "max-sm:min-h-10 whitespace-nowrap rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-ink"
-                  : "max-sm:min-h-10 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium text-ink hover:bg-raised"
+                  ? "max-sm:min-h-10 whitespace-nowrap rounded-md bg-accent px-2.5 py-1 text-sm font-medium text-accent-ink"
+                  : "max-sm:min-h-10 whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium text-ink hover:bg-raised"
               }
               onClick={() => setLanguage(name)}
             >
@@ -315,7 +335,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
             })}
           </ul>
       )}
-      <p className="mt-1 text-xs leading-snug text-muted">{language === "ASL" ? ASL_NOTE : FACE_ONLY_NOTE}</p>
+      <p className="mt-1 text-sm leading-snug text-muted">{language === "ASL" ? ASL_NOTE : FACE_ONLY_NOTE}</p>
     </section>
   );
 }
@@ -323,24 +343,11 @@ function GrammarContrast({ sentence }: { sentence: string }) {
 export function JudgeScreen({
   onBack,
   onThreeCups,
-  theme,
-  onTheme,
 }: {
   onBack?: () => void;
   onThreeCups?: () => void;
-  theme?: ThemeId;
-  onTheme?: (theme: ThemeId) => void;
 }) {
-  const [ownTheme, setOwnTheme] = useState<ThemeId>(() => theme ?? readThemePref());
-  const shownTheme = theme ?? ownTheme;
-  function chooseTheme(next: ThemeId) {
-    applyTheme(next, document);
-    if (onTheme) onTheme(next);
-    else {
-      writeThemePref(next);
-      setOwnTheme(next);
-    }
-  }
+  const shownTheme = useTheme();
   const [sample, setSample] = useState<unknown>(null);
   const [builtin, setBuiltin] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -697,12 +704,12 @@ export function JudgeScreen({
       : "text-2xl leading-tight text-ink lg:text-3xl";
 
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col px-5 py-2.5">
+    <main className="mx-auto flex w-full max-w-[1200px] flex-col px-5 py-1.5">
       <div inert={helpOpen} className="flex flex-col">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto">
           <Wordmark />
-          <span className="whitespace-nowrap text-xs font-semibold text-accent">
+          <span className="whitespace-nowrap text-sm font-semibold text-accent">
             {label}
           </span>
           {onBack ? (
@@ -711,18 +718,18 @@ export function JudgeScreen({
             </button>
           ) : null}
         </div>
-        <div className="flex w-full min-w-0 items-center justify-between gap-5 sm:ml-auto sm:w-auto">
+        <div className="flex w-full min-w-0 items-center justify-between gap-x-5 gap-y-2 max-sm:flex-wrap sm:ml-auto sm:w-auto">
           {onBack ? (
             <button type="button" className={`${buttonClass("secondary")} hidden sm:inline-flex`} onClick={onBack}>
               Back
             </button>
           ) : null}
           {onThreeCups ? (
-            <button type="button" className={`${buttonClass("secondary")} whitespace-nowrap`} onClick={onThreeCups}>
+            <button type="button" className={`${buttonClass("secondary")} min-h-11`} onClick={onThreeCups}>
               Three Cups
             </button>
           ) : null}
-          <ThemePicker value={shownTheme} onChange={chooseTheme} />
+          <ThemePicker value={shownTheme} onChange={writeThemePref} />
         </div>
       </header>
       <h1 ref={headingRef} tabIndex={-1} className={`mt-3 ${heroClass}`}>
@@ -786,7 +793,7 @@ export function JudgeScreen({
         <div className="flex items-baseline justify-between gap-3 text-sm text-ink">
           <p>
             {section ? `${sectionIndex + 1}. ${section.title}` : "Judge mode"}
-            <span className="ml-3 text-xs text-muted max-sm:ml-0 max-sm:block">
+            <span className="ml-3 text-sm text-muted max-sm:ml-0 max-sm:block">
               {sample ? `${sampleOrigin((sample as { source?: unknown }).source, builtin)} · ` : null}
               {frameCount} frames · {profileNote}
             </span>
@@ -796,7 +803,7 @@ export function JudgeScreen({
           </p>
         </div>
         <div
-          className="relative mt-1 h-1.5 w-full overflow-hidden bg-track"
+          className="own-colors relative mt-1 h-1.5 w-full overflow-hidden bg-track"
           aria-hidden="true"
         >
           {sections.map((item, number) => {
@@ -869,7 +876,7 @@ export function JudgeScreen({
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-between">
+        <div className="flex items-center gap-1 max-sm:grid max-sm:w-full max-sm:grid-cols-2">
           <button
             type="button"
             className={utilClass(showNumbers)}
@@ -955,7 +962,7 @@ export function JudgeScreen({
         })}
         </div>
       </nav>
-      <p className="mt-2 text-xs text-muted">
+      <p className="mt-2 text-sm text-muted">
         {shortcutsOn ? "Space plays or pauses. Comma or period changes speed. ? lists shortcuts. " : "Single-key shortcuts are off. "}
         {onBack ? "Esc goes home. " : ""}
         <a className="inline-flex min-h-6 items-center underline" href={REPO_URL} rel="noreferrer">

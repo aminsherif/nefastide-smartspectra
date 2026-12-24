@@ -454,7 +454,7 @@ export function CupHeading({ story }: { story: Story }) {
           {cup.amharic}
         </span>
       </h2>
-      <p className="mt-2 text-lg font-semibold leading-snug text-ink">{cup.goal}</p>
+      <p className="cup-goal mt-2 text-lg font-semibold leading-snug text-ink">{cup.goal}</p>
       <p className="cup-line">
         <span className="sr-only">Sign: </span>
         {cup.line}
@@ -485,7 +485,7 @@ export function SameSigns({ story }: { story: Story }) {
   return (
     <div className="cup-pair">
       <p>
-        Same line, <strong>{pair.line}</strong>, two faces:
+        Same line, <strong>{pair.line}</strong><span className="pair-faces">, two faces</span>:
       </p>
       <dl>
         {pair.rows.map((row) => (

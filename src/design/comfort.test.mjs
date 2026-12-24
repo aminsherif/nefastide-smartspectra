@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { CUPS } from "../cups/story.mjs";
 import { applyMotion, comfortFrom, mayShortcut, motionIsCalm } from "./comfort.mjs";
-import { prefsWithTheme } from "./themes.mjs";
+import { MORE_CONTRAST, THEME_IDS, prefsWithTheme, themeToShow } from "./themes.mjs";
 
 const folder = new URL("../components/kindib/", import.meta.url);
 const screen = (/** @type {string} */ name) => readFileSync(new URL(name, folder), "utf8");
@@ -15,7 +15,7 @@ test("shortcuts start on and motion follows the system, and a choice is kept", (
   const kept = prefsWithTheme({ shortcutsOn: false, calmMotion: true }, "forest");
   assert.equal(kept.shortcutsOn, false);
   assert.equal(kept.calmMotion, true);
-  assert.match(screen("kindib-app.tsx"), /writePrefs\(\{ \.\.\.next, soundOn: readPrefs\(\)\.soundOn, \.\.\.readComfort\(\) \}\)/);
+  assert.match(screen("kindib-app.tsx"), /writePrefs\(\{ \.\.\.next, soundOn: readPrefs\(\)\.soundOn, \.\.\.readComfort\(\), \.\.\.readThemeChoice\(\) \}\)/);
 });
 
 test("a single key works only with the switch on and no Ctrl, Alt, or Cmd", () => {
@@ -72,10 +72,47 @@ test("both switches are in Settings and on the public page, which has no Setting
   }
 });
 
-test("the public page offers the four themes, and keeps the choice", () => {
-  const details = screen("comfort.tsx").split("export function ComfortDetails")[1];
-  assert.match(details, /<ThemePicker value=\{theme\} onChange=\{chooseTheme\} cards \/>/);
-  assert.match(details, /applyTheme\(next, document\);[\s\S]*writeThemePref\(next\)/);
+test("the public page and Settings offer the four themes, and keep the choice", () => {
+  const comfort = screen("comfort.tsx");
+  assert.match(comfort.split("export function ComfortDetails")[1], /<ThemeChoice \/>/);
+  assert.match(screen("settings-panel.tsx"), /<ThemeChoice \/>/);
+  assert.match(comfort, /<ThemePicker value=\{theme\} onChange=\{writeThemePref\} cards \/>/);
+  assert.match(screen("prefs.ts"), /themeChosen: true \};[\s\S]*applyTheme\(theme, document\);[\s\S]*writePrefs\(prefsWithTheme/);
+});
+
+test("High contrast is the default when the system asks for more contrast, and a picked theme stays", () => {
+  const untouched = prefsWithTheme({}, undefined);
+  assert.equal(untouched.themeChosen, false);
+  assert.equal(themeToShow(untouched, false), "paper");
+  assert.equal(themeToShow(untouched, true), "contrast");
+  for (const theme of THEME_IDS) {
+    const picked = prefsWithTheme({ themeChosen: true }, theme);
+    for (const systemContrast of [true, false]) assert.equal(themeToShow(picked, systemContrast), theme);
+  }
+  // The setting can change on any screen, so the app itself has to watch it.
+  for (const name of ["kindib-app.tsx", "replay-app.tsx"]) assert.match(screen(name), /^ {2}useTheme\(\);$/m, name);
+  assert.deepEqual(MORE_CONTRAST, ["(prefers-contrast: more)", "(forced-colors: active)"]);
+});
+
+test("a stored theme counts as picked only when a person must have picked it", () => {
+  // Files from before the field hold Paper for everyone, so Paper alone says nothing.
+  assert.equal(prefsWithTheme({ theme: "paper" }, "paper").themeChosen, false);
+  assert.equal(prefsWithTheme({ theme: "forest" }, "forest").themeChosen, true);
+  assert.equal(prefsWithTheme({ themeChosen: "yes" }, "paper").themeChosen, false);
+  // Other choices write everything again, and must not turn the automatic theme into a picked one.
+  const later = prefsWithTheme({ ...prefsWithTheme({}, "paper"), soundOn: true, calmMotion: true }, "paper");
+  assert.equal(themeToShow(later, true), "contrast");
+  assert.equal(prefsWithTheme(JSON.parse(JSON.stringify(prefsWithTheme({ themeChosen: true }, "paper"))), "paper").themeChosen, true);
+});
+
+test("with the system's own colors, every page color is a system color and filled buttons keep their words", () => {
+  const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const block = styles.slice(styles.indexOf("@media (forced-colors: active)")).split("@media (prefers-reduced-motion")[0];
+  const page = block.slice(block.indexOf(":root[data-theme] {")).split("}")[0];
+  const names = [...styles.slice(styles.indexOf('[data-theme="contrast"] {')).split("}")[0].matchAll(/^ {2}--(?!color-)([a-z-]+):/gm)].map((match) => match[1]);
+  assert.equal(names.length, 17);
+  for (const name of names) assert.match(page, new RegExp(`--${name}: (Canvas|CanvasText|Highlight|HighlightText);`), name);
+  assert.match(block, /\.bg-accent,\s*\.face-choice\[aria-pressed="true"\],[\s\S]*forced-color-adjust: none/);
 });
 
 test("the notes under each screen are not small print", () => {
@@ -84,7 +121,14 @@ test("the notes under each screen are not small print", () => {
     assert.match(screen(name), /<p className="mt-6 [^"]*\btext-sm\b[^"]*text-muted">/, name);
     assert.doesNotMatch(screen(name), /<p className="mt-6 [^"]*\btext-xs\b/, name);
   }
-  for (const name of readdirSync(folder).filter((file) => file.endsWith(".tsx"))) assert.doesNotMatch(screen(name), /text-\[(?:\d|1[01])px\]/, name);
+  for (const name of readdirSync(folder).filter((file) => file.endsWith(".tsx"))) assert.doesNotMatch(screen(name), /text-\[(?:\d|1[0-3])px\]|\btext-xs\b|fontSize="1[0-3]"/, name);
+});
+
+test("no rule in the stylesheet sets words smaller than 14 px", () => {
+  const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const sizes = [...styles.matchAll(/font-size: (?:clamp\()?([\d.]+)rem/g)].map((match) => Number(match[1]) * 16);
+  assert.ok(sizes.length > 30);
+  assert.ok(Math.min(...sizes) >= 14);
 });
 
 test("the first cup asks for the wrong face first, in the room the longest answer keeps", () => {

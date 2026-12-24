@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
-import type { Prefs, ThemeId } from "./prefs";
-import { MotionSwitch, ShortcutSwitch } from "./comfort";
+import type { Prefs } from "./prefs";
+import { MotionSwitch, ShortcutSwitch, ThemeChoice } from "./comfort";
 import { useFocusHeading } from "./focus-heading";
-import { Screen, StatusLine, ThemePicker, Wordmark, buttonClass } from "./screen";
+import { Screen, StatusLine, Wordmark, buttonClass } from "./screen";
 
 type CameraChoice = { id: string; name: string };
 
@@ -12,16 +12,12 @@ export function SettingsPanel({
   onDraftKey,
   onChange,
   onBack,
-  theme,
-  onTheme,
 }: {
   prefs: Prefs;
   draftKey: string;
   onDraftKey: (value: string) => void;
   onChange: (next: Prefs) => void;
   onBack: () => void;
-  theme: ThemeId;
-  onTheme: (theme: ThemeId) => void;
 }) {
   const headingRef = useFocusHeading();
   const desktop = Boolean(window.kindib?.isDesktop);
@@ -137,7 +133,7 @@ export function SettingsPanel({
             <h2 className="text-base font-semibold text-ink">Color theme</h2>
             <p className="mt-1 text-sm text-muted">The choice stays on this device with your other settings.</p>
             <div className="mt-3">
-              <ThemePicker value={theme} onChange={onTheme} cards />
+              <ThemeChoice />
             </div>
           </section>
           <section className="border-t border-line-subtle py-4">

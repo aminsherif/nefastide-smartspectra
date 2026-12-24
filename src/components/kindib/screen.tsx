@@ -55,7 +55,7 @@ export function StatusLine({ text, className = "text-sm font-semibold text-ink" 
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="border-b border-current px-0.5 font-sans text-xs font-medium text-muted">
+    <kbd className="border-b border-current px-0.5 font-sans text-sm font-medium text-muted">
       {children}
     </kbd>
   );
@@ -107,13 +107,13 @@ export function ThemePicker({
             >
               <span className="flex items-center justify-between gap-3">
                 <span className="text-sm font-semibold text-ink">{theme.label}</span>
-                <span className="flex gap-1" aria-hidden="true">
+                <span className="own-colors flex gap-1" aria-hidden="true">
                   <span className="h-3 w-3 rounded-full border border-line ring-1 ring-ink/35" style={{ background: theme.paper }} />
                   <span className="h-3 w-3 rounded-full border border-line ring-1 ring-ink/35" style={{ background: theme.panel }} />
                   <span className="h-3 w-3 rounded-full border border-line ring-1 ring-ink/35" style={{ background: theme.accent }} />
                 </span>
               </span>
-              <span className="mt-1 block text-xs text-muted">{blurbs[id]}</span>
+              <span className="mt-1 block text-sm text-muted">{blurbs[id]}</span>
             </button>
           );
         })}
@@ -130,7 +130,7 @@ export function ThemePicker({
             type="button"
             aria-pressed={selected}
             title={THEMES[id].note}
-            className={`border-b-2 py-1 text-xs max-sm:min-h-10 ${
+            className={`border-b-2 px-1 py-1 text-sm max-sm:min-h-10 ${
               selected ? "border-accent font-semibold text-ink" : "border-line text-muted hover:text-ink"
             }`}
             onClick={() => onChange(id)}
@@ -168,7 +168,7 @@ export function SignalMeter({
         <span>{label}</span>
         <span className="text-muted">{words}</span>
       </div>
-      <div className="relative mt-1 h-2 rounded-md bg-track" aria-hidden="true">
+      <div className="own-colors relative mt-1 h-2 rounded-md bg-track" aria-hidden="true">
         <div className="h-2 rounded-md bg-accent" style={{ width: `${level * 100}%` }} />
         <span
           className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 border border-paper bg-ink"

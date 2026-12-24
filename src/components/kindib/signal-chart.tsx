@@ -59,7 +59,7 @@ export function SignalChart({ chart, compact = false, quiet = false }: { chart: 
   const startX = start == null ? 0 : startAnchor === "start" ? start + 8 : startAnchor === "end" ? start - 8 : start;
   return (
     <div className="w-full">
-      <p className={quiet ? "sr-only" : compact ? "text-xs leading-tight text-ink" : "text-sm text-ink"}>{chart.text}</p>
+      <p className={quiet ? "sr-only" : compact ? "text-sm leading-tight text-ink" : "text-sm text-ink"}>{chart.text}</p>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}
@@ -81,7 +81,7 @@ export function SignalChart({ chart, compact = false, quiet = false }: { chart: 
           return (
             <g key={second}>
               <line x1={x} y1={top + plotH} x2={x} y2={top + plotH + 5} stroke="var(--line)" />
-              <text x={x} y={height - 8} textAnchor="middle" fill="var(--canvas-muted)" fontSize="13">
+              <text x={x} y={height - 8} textAnchor="middle" fill="var(--canvas-muted)" fontSize="14">
                 {second === seconds ? `${second} s` : second}
               </text>
             </g>
@@ -96,7 +96,7 @@ export function SignalChart({ chart, compact = false, quiet = false }: { chart: 
           strokeWidth="2"
           strokeDasharray="8 5"
         />
-        <text x={left + plotW - 4} y={threshLabelY} textAnchor="end" fill="var(--canvas-accent)" fontSize="13">
+        <text x={left + plotW - 4} y={threshLabelY} textAnchor="end" fill="var(--canvas-accent)" fontSize="14">
           your mark
         </text>
         {line ? <path d={line} fill="none" stroke="var(--canvas-ink)" strokeWidth="2.5" /> : null}
@@ -117,7 +117,7 @@ export function SignalChart({ chart, compact = false, quiet = false }: { chart: 
               y={16}
               textAnchor={startAnchor}
               fill="var(--canvas-ink)"
-              fontSize="13"
+              fontSize="14"
               stroke="var(--canvas-bg)"
               strokeWidth="4"
               paintOrder="stroke"
@@ -141,7 +141,7 @@ export function SignalChart({ chart, compact = false, quiet = false }: { chart: 
               points={`${drop},${top + 3} ${drop + 5},${top + 8} ${drop},${top + 13} ${drop - 5},${top + 8}`}
               fill="var(--canvas-accent)"
             />
-            <text x={drop - left > 56 ? drop - 12 : drop + 10} y={top + plotH - 6} textAnchor={drop - left > 56 ? "end" : "start"} fill="var(--canvas-accent)" fontSize="13">
+            <text x={drop - left > 56 ? drop - 12 : drop + 10} y={top + plotH - 6} textAnchor={drop - left > 56 ? "end" : "start"} fill="var(--canvas-accent)" fontSize="14">
               drop
             </text>
           </g>
@@ -150,7 +150,7 @@ export function SignalChart({ chart, compact = false, quiet = false }: { chart: 
           <g>
             <line x1={end} y1={top} x2={end} y2={top + plotH} stroke="var(--canvas-muted)" strokeWidth="2" />
             <rect x={end - 4} y={top + 4} width="8" height="8" fill="var(--canvas-muted)" />
-            <text x={end} y={top - 4} textAnchor="middle" fill="var(--canvas-muted)" fontSize="13">
+            <text x={end} y={top - 4} textAnchor="middle" fill="var(--canvas-muted)" fontSize="14">
               end
             </text>
           </g>

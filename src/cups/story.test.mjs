@@ -218,7 +218,7 @@ test("every sound has words that say the same thing", () => {
   assert.equal(cupCue(wrong), "No coffee poured. The cup stays empty.");
   const poured = speak(wrong, "up").story;
   assert.equal(cupCue(poured), "Coffee poured. Abol is served.");
-  assert.equal(cupCue(speak(poured, "nod").story), "No new coffee. Abol is already served.");
+  assert.equal(cupCue(speak(poured, "nod").story), "No new coffee. Abol was served.");
 });
 
 test("the ending keeps each cup's faces and the guest's answer, with nothing made up", () => {

@@ -131,6 +131,19 @@ export const THEMES = {
   },
 };
 
+/** The system asks for more contrast in one of these two ways. A Windows contrast theme can match only the second. */
+export const MORE_CONTRAST = Object.freeze(["(prefers-contrast: more)", "(forced-colors: active)"]);
+
+/**
+ * High contrast is the default when the system asks for more contrast. A theme that a person picked always stays.
+ * @param {{ theme: ThemeId, themeChosen: boolean }} saved
+ * @param {boolean} systemContrast
+ * @returns {ThemeId}
+ */
+export function themeToShow(saved, systemContrast) {
+  return systemContrast && !saved.themeChosen ? "contrast" : saved.theme;
+}
+
 /**
  * Keep consent, camera, sound, and comfort choices. Only the theme field is normalized. Sound is off until someone turns it on: the captions tell the whole story.
  * @param {unknown} current
@@ -143,6 +156,8 @@ export function prefsWithTheme(current, theme) {
     cameraConsent: record.cameraConsent === true,
     cameraId: typeof record.cameraId === "string" ? record.cameraId : "",
     theme: normalizeTheme(theme),
+    // Older files have no such field, and store Paper for everyone. Any other theme was picked by hand.
+    themeChosen: record.themeChosen === true || normalizeTheme(theme) !== DEFAULT_THEME,
     soundOn: record.soundOn === true,
     ...comfortFrom(record),
   };
