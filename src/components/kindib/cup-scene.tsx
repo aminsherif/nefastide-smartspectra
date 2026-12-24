@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { Panel } from "@/cups/weave.mjs";
 import { ClothPanel, Tibeb, TibebRing } from "./cloth";
 import { CUPS, CUPS_NOTE, FACE_NAME, endingLine, twoMeanings, cupCue, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
@@ -279,11 +279,10 @@ function Cup({ x, full, now, pouring }: { x: number; full: boolean; now: boolean
   return (
     <g aria-hidden="true" transform={`translate(${x} 0)`}>
       {full ? (
-        <path
-          className={pouring ? "cup-steam cup-steam-poured" : "cup-steam"}
-          d="M-3 290 C-14 274 8 262 -4 240 C12 260 -2 274 4 290 Z M9 288 C4 278 16 270 9 256 C20 270 10 278 13 288 Z"
-          fill="var(--s-steam)"
-        />
+        <g className={pouring ? "cup-steam-poured" : undefined} fill="var(--s-steam)">
+          <path className="cup-steam" d="M-3 290 C-14 274 8 262 -4 240 C12 260 -2 274 4 290 Z" />
+          <path className="cup-steam cup-steam-late" d="M9 288 C4 278 16 270 9 256 C20 270 10 278 13 288 Z" />
+        </g>
       ) : null}
       <Inked>
         {now ? <ellipse cy="337" rx="34" ry="7" fill="var(--s-basket)" /> : null}
@@ -317,7 +316,8 @@ const LIGHT = [
  * The guest, the pot, and three cups. `cup-time-…` on the section around it
  * sets the hour, and the theme sets the room.
  * `lift` is how far the face is toward the one this cup needs, from 0 to 1.
- * The pot rises with it. `pouring` plays the pour for the current cup.
+ * The pot rises with it. `pouring` starts the pour for the current cup. A pour
+ * that has started runs to its end, even when the story has already gone on.
  * `shows` makes the guest act out a face to copy. `cloth` is what has been woven.
  */
 export function CupScene({
@@ -336,7 +336,15 @@ export function CupScene({
   cloth?: Panel[];
 }) {
   const rise = Math.min(1, Math.max(0, lift));
-  const pourX = cupX(story.index);
+  const [asked, setAsked] = useState(false);
+  const [pour, setPour] = useState({ at: -1, id: 0 });
+  if (pouring !== asked) {
+    setAsked(pouring);
+    if (pouring) setPour({ at: story.index, id: pour.id + 1 });
+  }
+  // Starting over empties the cups, and that ends the pour too.
+  const pourAt = story.served[pour.at] ? pour.at : -1;
+  const pourX = cupX(pourAt < 0 ? story.index : pourAt);
   const served = story.served.filter(Boolean).length;
   const label = `Drawing. Your guest ${shows ? `shows a ${FACE_NAME[shows]}` : MOOD_WORDS[mood]}. ${served} of 3 cups served.`;
   const potStyle = {
@@ -344,7 +352,7 @@ export function CupScene({
     transform: `translate(280px, ${248 - rise * 30}px) rotate(${-rise * 12}deg) scale(1)`,
   } as CSSProperties;
   return (
-    <svg viewBox={story.over ? "-500 0 2000 400" : "0 0 1000 400"} preserveAspectRatio="xMidYMax slice" role="img" aria-label={label} className="cup-scene">
+    <svg viewBox={story.over ? "-500 0 2000 400" : "0 0 1000 400"} preserveAspectRatio="xMidYMax slice" role="img" aria-label={label} className={pourAt < 0 ? "cup-scene" : "cup-scene cup-scene-pours"}>
       <defs>
         <radialGradient id="cup-fire">
           <stop offset="0" stopColor="var(--s-fire)" stopOpacity="0.55" />
@@ -385,17 +393,24 @@ export function CupScene({
       ) : null}
       {CUPS.map((cup, at) => {
         const now = !story.over && at === story.index;
-        return <Cup key={cup.id} x={cupX(at)} full={story.served[at]} now={now} pouring={pouring && now} />;
+        return <Cup key={cup.id} x={cupX(at)} full={story.served[at]} now={now} pouring={at === pourAt} />;
       })}
-      {pouring ? (
+      {pourAt >= 0 ? (
         <path
+          key={`stream-${pour.id}`}
           className="cup-stream"
           aria-hidden="true"
           d={`M${pourX - 3.5} 238 Q${pourX + 1} 268 ${pourX - 2} 299 H${pourX + 2} Q${pourX + 4} 268 ${pourX + 3.5} 238 Z`}
           fill="var(--s-coffee)"
         />
       ) : null}
-      <g aria-hidden="true" className={pouring ? "cup-pot cup-pot-pours" : "cup-pot"} style={potStyle}>
+      <g
+        key={`pot-${pourAt < 0 ? 0 : pour.id}`}
+        aria-hidden="true"
+        className={pourAt < 0 ? "cup-pot" : "cup-pot cup-pot-pours"}
+        style={potStyle}
+        onAnimationEnd={() => setPour({ at: -1, id: pour.id })}
+      >
         <Pot />
       </g>
     </svg>
@@ -430,7 +445,7 @@ export function FaceIcon({ face }: { face: FaceSaid }) {
 export function CupHeading({ story }: { story: Story }) {
   const cup = CUPS[story.index];
   return (
-    <div>
+    <div key={cup.id} className="cup-news">
       <h2 className="text-base text-accent">
         {cup.order}: {cup.name}{" "}
         <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
@@ -449,7 +464,7 @@ export function CupHeading({ story }: { story: Story }) {
 /** The last line says in words what the pour, the clink and the two low notes say in sound. */
 export function GuestReply({ story, reaction }: { story: Story; reaction: Reaction }) {
   return (
-    <div>
+    <div key={reaction.guest} className="cup-news">
       <p className="cup-quote">“{reaction.guest}”</p>
       {twoMeanings(story) ? null : (
         <p className="mt-2 text-sm leading-snug text-muted">

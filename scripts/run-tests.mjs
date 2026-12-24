@@ -23,6 +23,7 @@ const files = [
   "src/cups/weave.test.mjs",
   "src/cups/sound.test.mjs",
   "src/cups/run-report.test.mjs",
+  "src/cups/flow.test.mjs",
   "src/tracking/guard.test.mjs",
   "src/tracking/watchdog.test.mjs",
   "src/self-test/score.test.mjs",

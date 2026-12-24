@@ -96,6 +96,7 @@ export function SelfTestScreen({
   cameraConsent,
   source = "camera",
   onBack,
+  onSettings,
   calibration,
   onCalibration,
 }: {
@@ -105,6 +106,7 @@ export function SelfTestScreen({
   cameraConsent: boolean;
   source?: "camera" | "simulated";
   onBack: () => void;
+  onSettings: () => void;
   calibration: SavedProfile;
   onCalibration: (profile: SavedProfile) => void;
 }) {
@@ -489,14 +491,14 @@ export function SelfTestScreen({
     return () => window.cancelAnimationFrame(frameId);
   }, [running]);
 
-  async function leave() {
+  async function leave(next = onBack) {
     runningRef.current = false;
     try {
       await sessionRef.current?.stop();
     } catch {
       /* already stopped */
     }
-    onBack();
+    next();
   }
   leaveRef.current = leave;
 
@@ -549,11 +551,8 @@ export function SelfTestScreen({
           cameraConsent: true,
         });
         if (!loaded?.ok) {
-          setNote(
-            loaded?.message === "consent-required"
-              ? "Confirm the age and camera agreements first."
-              : "The saved key could not be read.",
-          );
+          if (loaded?.message === "consent-required") setNote("Confirm the age and camera agreements first.");
+          else setFailure(describeCameraFailure({ code: "key-unreadable" }));
           return;
         }
         apiKey = loaded.apiKey?.trim() ?? "";
@@ -611,7 +610,7 @@ export function SelfTestScreen({
         cameraConsent: true,
       });
       if (!opened.ok) {
-        setNote("The camera did not start.");
+        // The error, or leaving the screen, has already been shown.
         setPhase("idle");
         return;
       }
@@ -902,7 +901,7 @@ export function SelfTestScreen({
             ) : null}
           </div>
           {failure ? (
-            <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
+            <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
           ) : null}
           {note && mode !== "retry" ? <p className="mt-2 text-sm font-semibold text-ink">{note}</p> : null}
         </div>

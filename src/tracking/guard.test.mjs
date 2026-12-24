@@ -140,3 +140,13 @@ test("each camera failure has its own words and does not reconnect", () => {
     assert.equal(item.autoReconnect, false);
   }
 });
+
+test("every way the SDK can refuse a start names one next step", () => {
+  const read = (/** @type {unknown} */ code) => describeCameraFailure({ code });
+  // The key can only be changed in Settings, so the button goes there. Everything else is a fresh start.
+  for (const code of ["key-missing", "key-unreadable", 2, 4]) assert.equal(read(code).action, "settings", String(code));
+  for (const code of [3, 5, 6, 7, 8, 14, "permission-denied", "camera-busy", "SMARTSPECTRA_IPC_TIMEOUT", undefined]) {
+    assert.equal(read(code).action, "restart", String(code));
+  }
+  assert.equal(new Set([2, 4, 5, 6, 7, 14, "key-unreadable"].map((code) => read(code).title)).size, 7);
+});

@@ -385,10 +385,11 @@ function toPublicError(error, apiKey) {
     name === "NotAllowedError" ||
     name === "NotFoundError" ||
     name === "NotReadableError" ||
-    name === "AbortError"
+    name === "AbortError" ||
+    name === "OverconstrainedError"
   ) {
     if (name === "NotAllowedError") code = "permission-denied";
-    else if (name === "NotFoundError" || name === "NotReadableError" || name === "AbortError") {
+    else if (name === "NotFoundError" || name === "NotReadableError" || name === "AbortError" || name === "OverconstrainedError") {
       code = "camera-busy";
     }
     else code = "camera-unavailable";

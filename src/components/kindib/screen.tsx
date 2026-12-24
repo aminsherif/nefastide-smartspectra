@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { THEMES, THEME_IDS, type ThemeId } from "@/design/themes.mjs";
 
 export function Screen({ children, width = "max-w-2xl" }: { children: ReactNode; width?: string }) {
@@ -27,6 +27,12 @@ function Mark() {
       <circle cx="22.3" cy="18.2" r="1.6" fill="var(--accent-ink)" />
     </svg>
   );
+}
+
+/** The second press of a double-click would select a word near the button that has just changed. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function noStraySelection(event: MouseEvent) {
+  if (event.detail > 1) event.preventDefault();
 }
 
 export function Wordmark() {

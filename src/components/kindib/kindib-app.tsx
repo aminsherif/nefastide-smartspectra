@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CameraTestScreen } from "./camera-test";
 import { ConsentGate } from "./consent-gate";
 import { HomeScreen } from "./home-screen";
@@ -9,7 +9,7 @@ import { readPrefs, writePrefs, type Prefs } from "./prefs";
 import { applyTheme } from "@/design/themes.mjs";
 import { SelfTestScreen } from "./self-test-screen";
 import { SettingsPanel } from "./settings-panel";
-import { ThreeCupsScreen } from "./three-cups";
+import { ThreeCupsScreen, type CupsRun } from "./three-cups";
 import { ThreeCupsPreview } from "./three-cups-preview";
 import { createFaceEngine } from "@/face-engine/engine.mjs";
 
@@ -22,6 +22,8 @@ export function KindibApp() {
   >("home");
   const [draftKey, setDraftKey] = useState("");
   const [calibration, setCalibration] = useState<SavedProfile>(null);
+  /** The unfinished or unsaved ceremony. It is in memory only, so closing the app forgets it. */
+  const cupsRun = useRef<CupsRun | null>(null);
   const consented = prefs.adultConfirmed === true && prefs.cameraConsent === true;
 
   useEffect(() => {
@@ -78,6 +80,7 @@ export function KindibApp() {
         adultConfirmed={prefs.adultConfirmed}
         cameraConsent={prefs.cameraConsent}
         onBack={() => setScreen("home")}
+        onSettings={() => setScreen("settings")}
         calibration={calibration}
         onCalibration={setCalibration}
       />
@@ -96,6 +99,8 @@ export function KindibApp() {
         adultConfirmed={prefs.adultConfirmed}
         cameraConsent={prefs.cameraConsent}
         onBack={() => setScreen("home")}
+        onSettings={() => setScreen("settings")}
+        keep={cupsRun}
         onPreview={() => setScreen("cups-preview")}
         calibration={calibration}
         onCalibration={setCalibration}
@@ -111,6 +116,7 @@ export function KindibApp() {
         adultConfirmed={prefs.adultConfirmed}
         cameraConsent={prefs.cameraConsent}
         onBack={() => setScreen("home")}
+        onSettings={() => setScreen("settings")}
         calibration={calibration}
         onCalibration={setCalibration}
       />
@@ -125,6 +131,7 @@ export function KindibApp() {
         adultConfirmed={prefs.adultConfirmed}
         cameraConsent={prefs.cameraConsent}
         onBack={() => setScreen("home")}
+        onSettings={() => setScreen("settings")}
         calibration={calibration}
         onCalibration={setCalibration}
       />
@@ -139,6 +146,7 @@ export function KindibApp() {
         adultConfirmed={prefs.adultConfirmed}
         cameraConsent={prefs.cameraConsent}
         onBack={() => setScreen("home")}
+        onSettings={() => setScreen("settings")}
       />
     );
   }

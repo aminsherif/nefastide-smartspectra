@@ -104,7 +104,7 @@ export function HomeScreen({
           <h1 ref={headingRef} tabIndex={-1}>
             In sign language, your eyebrows ask the question.
           </h1>
-          <p>Host coffee for a guest who answers your face.</p>
+          <p>Host coffee for a guest who answers your eyebrows and head. For people learning American Sign Language.</p>
           <button type="button" onClick={onThreeCups}>
             Play Three Cups <Kbd>3</Kbd>
           </button>
@@ -129,7 +129,7 @@ export function HomeScreen({
           <button type="button" className="home-link" onClick={onJudge}>
             Judge mode (no camera) <Kbd>J</Kbd>
           </button>
-          <span className="sm:ml-auto">For learning American Sign Language. Presage SmartSpectra reads your face, never your hands. No video is saved.</span>
+          <span className="sm:ml-auto">Presage SmartSpectra reads your eyebrows and head, never hands, emotions, or health. No video is saved.</span>
         </p>
       </nav>
     </main>

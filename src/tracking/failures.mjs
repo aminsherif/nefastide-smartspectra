@@ -9,7 +9,7 @@
  *   title: string,
  *   detail: string,
  *   fixes: string[],
- *   action: "restart" | "home",
+ *   action: "restart" | "settings",
  *   actionLabel: string,
  *   autoReconnect: false,
  * }} CameraFailure
@@ -20,7 +20,7 @@
  * @param {string} title
  * @param {string} detail
  * @param {string[]} fixes
- * @param {"restart" | "home"} action
+ * @param {"restart" | "settings"} action
  * @param {string} actionLabel
  * @returns {CameraFailure}
  */
@@ -62,9 +62,19 @@ export function describeCameraFailure(input = {}) {
       "key-missing",
       "Add an API key before starting the camera.",
       "The camera stays off until a key is saved.",
-      ["Go Home and open Settings.", "Save a key, then start the camera."],
-      "home",
-      "Home",
+      ["Open Settings and save a key.", "Then start the camera."],
+      "settings",
+      "Open Settings",
+    );
+  }
+  if (code === "key-unreadable") {
+    return failure(
+      "key-unreadable",
+      "The saved API key could not be read.",
+      "The camera stays off until a key is saved again.",
+      ["Open Settings and save the key again.", "Then start the camera."],
+      "settings",
+      "Open Settings",
     );
   }
   if (numeric === 2 || code === "key-rejected" || /kauthenticationfailed|api key was rejected|unauthor/.test(blob)) {
@@ -72,9 +82,19 @@ export function describeCameraFailure(input = {}) {
       "key-rejected",
       "The API key was rejected.",
       "The camera stays off until the key is replaced.",
-      ["Go Home and open Settings.", "Replace the key, then start the camera."],
-      "home",
-      "Home",
+      ["Open Settings and replace the key.", "Then start the camera."],
+      "settings",
+      "Open Settings",
+    );
+  }
+  if (numeric === 4 || code === "credits") {
+    return failure(
+      "credits",
+      "The API key has no credit left.",
+      "The camera stays off until the key has credit.",
+      ["Add credit to your Presage account, or open Settings and use another key."],
+      "settings",
+      "Open Settings",
     );
   }
   if (
@@ -116,9 +136,19 @@ export function describeCameraFailure(input = {}) {
   if (numeric === 5 || code === "reconnecting" || /network|enotfound|etimedout|econnrefused|offline|no internet/.test(blob)) {
     return failure(
       "offline",
-      "There is no internet connection.",
+      "There is no internet connection, or it blocks SmartSpectra.",
       "The key could not be checked.",
-      ["Reconnect to the internet.", "Then press Restart Camera."],
+      ["Reconnect, or try another network.", "Then press Restart Camera."],
+      "restart",
+      "Restart Camera",
+    );
+  }
+  if (numeric === 6) {
+    return failure(
+      "server",
+      "The SmartSpectra server did not answer.",
+      "The key could not be checked.",
+      ["Wait a minute.", "Then press Restart Camera."],
       "restart",
       "Restart Camera",
     );

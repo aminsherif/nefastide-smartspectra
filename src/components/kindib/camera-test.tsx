@@ -192,12 +192,14 @@ export function CameraTestScreen({
   adultConfirmed,
   cameraConsent,
   onBack,
+  onSettings,
 }: {
   cameraId: string;
   draftKey: string;
   adultConfirmed: boolean;
   cameraConsent: boolean;
   onBack: () => void;
+  onSettings: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -678,11 +680,8 @@ export function CameraTestScreen({
           cameraConsent: true,
         });
         if (!loaded?.ok) {
-          setNote(
-            loaded?.message === "consent-required"
-              ? "Confirm the age and camera agreements first."
-              : "The saved key could not be read.",
-          );
+          if (loaded?.message === "consent-required") setNote("Confirm the age and camera agreements first.");
+          else setFailure(describeCameraFailure({ code: "key-unreadable" }));
           return;
         }
         apiKey = loaded.apiKey?.trim() ?? "";
@@ -892,10 +891,10 @@ export function CameraTestScreen({
     setNote(saved?.message === "cancelled" ? "Not saved." : "The sample was not saved.");
   }
 
-  async function back() {
+  async function back(next = onBack) {
     if (runningRef.current) await finishRef.current("stopped");
     else await sessionRef.current?.stop();
-    onBack();
+    next();
   }
 
   backRef.current = back;
@@ -1027,7 +1026,7 @@ export function CameraTestScreen({
             </p>
           ) : null}
           {failure ? (
-            <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void back()} />
+            <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void back(onSettings)} />
           ) : null}
           <label className="mt-3 flex min-h-10 items-center gap-2 text-sm text-ink">
             <input

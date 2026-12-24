@@ -6,11 +6,11 @@ export type CameraFailure = ReturnType<typeof describeCameraFailure>;
 export function CameraProblem({
   failure,
   onRestart,
-  onHome,
+  onSettings,
 }: {
   failure: CameraFailure | null;
   onRestart: () => void;
-  onHome: () => void;
+  onSettings: () => void;
 }) {
   if (!failure) return null;
   return (
@@ -25,7 +25,7 @@ export function CameraProblem({
       <button
         type="button"
         className={`${buttonClass("primary")} mt-4`}
-        onClick={failure.action === "home" ? onHome : onRestart}
+        onClick={failure.action === "settings" ? onSettings : onRestart}
       >
         {failure.actionLabel}
       </button>

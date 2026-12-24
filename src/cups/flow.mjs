@@ -1,0 +1,81 @@
+// @ts-check
+/**
+ * How Three Cups gets from one step to the next, and back after a problem.
+ * Time comes from the caller.
+ */
+import { CUPS, currentCup } from "./story.mjs";
+
+/** A double-click takes one step. The next button often stands where the last one was. */
+export const STEP_GAP_MS = 500;
+
+/** With no usable face for this long, the wall says what to do. */
+export const AWAY_MS = 5000;
+
+/** The first reading takes longer, because the key is checked first. */
+export const FIRST_READING_MS = 8000;
+
+/**
+ * @param {number} [gapMs]
+ * @returns {(now: number) => boolean} true when this step may be taken
+ */
+export function createStepGate(gapMs = STEP_GAP_MS) {
+  let last = -Infinity;
+  return (now) => {
+    if (now - last < gapMs) return false;
+    last = now;
+    return true;
+  };
+}
+
+/**
+ * Where the ceremony goes on once the camera is back. A served cup stays served,
+ * so nobody has to sign that line again.
+ * @param {import("./story.mjs").Story} story
+ * @returns {{ mode: "over" | "reply" | "ready", reaction: import("./story.mjs").Reaction | null }}
+ */
+export function resumeAt(story) {
+  if (story.over) return { mode: "over", reaction: null };
+  if (!story.served[story.index]) return { mode: "ready", reaction: null };
+  const cup = currentCup(story);
+  return { mode: "reply", reaction: cup.reactions[story.said[story.index].at(-1) ?? cup.wants] };
+}
+
+/**
+ * What the wall says while no line can be signed. Null means it is too early to
+ * say anything. It clears by itself when the face is back.
+ * @param {{ heard: boolean, silentMs: number, blockedMs: number, reason: string, codeName: string }} seen
+ * `heard` is false until the first reading of this camera start, and `silentMs`
+ * is the time since the last reading of any kind, with or without a face.
+ * @returns {{ id: "no-answer" | "no-picture" | "no-face", title: string, detail: string } | null}
+ */
+export function awayNotice(seen) {
+  if (!seen.heard) {
+    if (seen.silentMs < FIRST_READING_MS) return null;
+    return {
+      id: "no-answer",
+      title: "SmartSpectra has not answered yet.",
+      detail: "Check the internet connection, then press Restart Camera.",
+    };
+  }
+  if (seen.silentMs >= AWAY_MS) {
+    return {
+      id: "no-picture",
+      title: "The camera picture stopped.",
+      detail: "Check that the camera is plugged in and no other app is using it, then press Restart Camera.",
+    };
+  }
+  if (seen.blockedMs < AWAY_MS) return null;
+  const dark = seen.codeName === "kNoFaceFound" || seen.codeName === "kTooDark";
+  return {
+    id: "no-face",
+    title: "Your guest can't see your face.",
+    detail: `${dark ? "Open the camera's privacy shutter, add light, and look at the camera." : seen.reason} The ceremony goes on when your face is back.`,
+  };
+}
+
+/** The wall before the camera is on. A run that was left keeps its place. @param {import("./story.mjs").Story} story */
+export function waitingLine(story) {
+  if (!story.said.some((list) => list.length > 0)) return null;
+  const cup = CUPS[story.index];
+  return { title: "Your guest is still here.", detail: `Press Start to go on with ${cup.name}, the ${cup.order.toLowerCase()}.` };
+}

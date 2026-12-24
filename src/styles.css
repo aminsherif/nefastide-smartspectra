@@ -1480,6 +1480,7 @@ input[type="checkbox"] {
 }
 
 .cup-look {
+  transition: transform 400ms ease-out;
   animation: cup-look 9s ease-in-out infinite;
 }
 
@@ -1497,8 +1498,16 @@ input[type="checkbox"] {
   transform: scaleY(0.42);
 }
 
-.cup-stage:has(.cup-camera) .cup-pot {
-  --pour-scale: 0.68;
+/* On the camera screen the pour is lower and smaller, so the pot stays under the picture at the third cup. */
+.cup-stage-live .cup-pot {
+  --pour-scale: 0.56;
+  --pour-drop: 15px;
+}
+
+.cup-stage-live .cup-stream {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transform: scaleY(0.76);
 }
 
 .cup-stage:has(.cup-camera) .cup-guest-leaving {
@@ -1529,17 +1538,32 @@ input[type="checkbox"] {
   transition-delay: 800ms;
 }
 
+/* Each wisp leaves the coffee, rises, and thins out. The two never leave together. */
 .cup-steam {
-  opacity: 0.92;
+  opacity: 0.85;
   transform-box: fill-box;
   transform-origin: bottom;
-  animation: cup-steam 2600ms ease-in-out infinite alternate;
+  animation: cup-rise 4200ms ease-in-out infinite;
 }
 
+.cup-steam-late {
+  animation-delay: -2100ms;
+}
+
+/* The steam comes with the last of the pour. */
 .cup-steam-poured {
-  animation:
-    cup-appear 900ms ease-out 2000ms backwards,
-    cup-steam 2600ms ease-in-out infinite alternate;
+  animation: cup-appear 800ms ease-out 1900ms backwards;
+}
+
+/* The guest watches the coffee go in. */
+.cup-scene-pours .cup-look {
+  animation: none;
+  transform: translate(4px, 2.5px);
+}
+
+/* Words on the wall come in softly when they change. They are there from the first frame. */
+.cup-news {
+  animation: cup-settle 320ms ease-out;
 }
 
 /* The pot is drawn around the tip of its spout, so the tip stays over the cup. */
@@ -1563,22 +1587,22 @@ input[type="checkbox"] {
   }
 
   20% {
-    transform: translate(var(--pour-x), 226px) rotate(-4deg) scale(var(--pour-scale, 0.82));
+    transform: translate(var(--pour-x), calc(226px + var(--pour-drop, 0px))) rotate(-4deg) scale(var(--pour-scale, 0.82));
     animation-timing-function: ease-in-out;
   }
 
   29% {
-    transform: translate(var(--pour-x), 236px) rotate(-31deg) scale(var(--pour-scale, 0.82));
+    transform: translate(var(--pour-x), calc(236px + var(--pour-drop, 0px))) rotate(-31deg) scale(var(--pour-scale, 0.82));
     animation-timing-function: linear;
   }
 
   67% {
-    transform: translate(var(--pour-x), 236px) rotate(-38deg) scale(var(--pour-scale, 0.82));
+    transform: translate(var(--pour-x), calc(236px + var(--pour-drop, 0px))) rotate(-38deg) scale(var(--pour-scale, 0.82));
     animation-timing-function: ease-out;
   }
 
   76% {
-    transform: translate(var(--pour-x), 224px) rotate(5deg) scale(var(--pour-scale, 0.82));
+    transform: translate(var(--pour-x), calc(224px + var(--pour-drop, 0px))) rotate(5deg) scale(var(--pour-scale, 0.82));
     animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
   }
 }
@@ -1655,6 +1679,33 @@ input[type="checkbox"] {
 @keyframes cup-appear {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes cup-settle {
+  from {
+    opacity: 0.35;
+    transform: translateY(5px);
+  }
+}
+
+@keyframes cup-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(5px) scaleY(0.55) skewX(-5deg);
+  }
+
+  30% {
+    opacity: 0.92;
+  }
+
+  65% {
+    opacity: 0.75;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-9px) scaleY(1.12) skewX(7deg);
   }
 }
 

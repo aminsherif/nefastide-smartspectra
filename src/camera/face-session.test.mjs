@@ -653,6 +653,19 @@ test("a camera another app still holds is opened once it is free", async () => {
   await session.stop();
 });
 
+test("a chosen camera that is gone is named as unplugged", async () => {
+  /** @type {unknown[]} */
+  const codes = [];
+  const session = createFaceSession({
+    getUserMedia: () => Promise.reject(Object.assign(new Error("deviceId"), { name: "OverconstrainedError" })),
+    createSdk: () => fakeSdk(),
+    wait: () => Promise.resolve(),
+    onError: (info) => codes.push(info.code),
+  });
+  await assert.rejects(session.start({ ...consent, deviceId: "gone" }));
+  assert.deepEqual(codes, ["camera-busy"]);
+});
+
 test("an SDK that never stops cannot block Restart Camera", async () => {
   const stuck = fakeSdk();
   stuck.stop = () => new Promise(() => undefined);

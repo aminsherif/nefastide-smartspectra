@@ -55,6 +55,7 @@ export function LiveMirrorScreen({
   adultConfirmed,
   cameraConsent,
   onBack,
+  onSettings,
   calibration,
   onCalibration,
 }: {
@@ -63,6 +64,7 @@ export function LiveMirrorScreen({
   adultConfirmed: boolean;
   cameraConsent: boolean;
   onBack: () => void;
+  onSettings: () => void;
   calibration: SavedProfile;
   onCalibration: (profile: SavedProfile) => void;
 }) {
@@ -409,7 +411,7 @@ export function LiveMirrorScreen({
     return () => window.cancelAnimationFrame(frameId);
   }, [running]);
 
-  async function leave() {
+  async function leave(next = onBack) {
     recordingRef.current = false;
     framesRef.current = [];
     recordOriginRef.current = null;
@@ -419,7 +421,7 @@ export function LiveMirrorScreen({
     } catch {
       /* already stopped */
     }
-    onBack();
+    next();
   }
   leaveRef.current = leave;
 
@@ -444,11 +446,8 @@ export function LiveMirrorScreen({
           cameraConsent: true,
         });
         if (!loaded?.ok) {
-          setNote(
-            loaded?.message === "consent-required"
-              ? "Confirm the age and camera agreements first."
-              : "The saved key could not be read.",
-          );
+          if (loaded?.message === "consent-required") setNote("Confirm the age and camera agreements first.");
+          else setFailure(describeCameraFailure({ code: "key-unreadable" }));
           return;
         }
         apiKey = loaded.apiKey?.trim() ?? "";
@@ -499,7 +498,7 @@ export function LiveMirrorScreen({
         cameraConsent: true,
       });
       if (!opened.ok) {
-        setNote("The camera did not start.");
+        // The error, or leaving the screen, has already been shown.
         return;
       }
       watchRef.current = armWatch(performance.now());
@@ -714,7 +713,7 @@ export function LiveMirrorScreen({
             </div>
           ) : null}
           {failure ? (
-            <CameraProblem failure={failure} onRestart={() => void start()} onHome={() => void leave()} />
+            <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
           ) : null}
         </div>
         <div className={failure ? "hidden" : "min-w-0"}>

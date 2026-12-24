@@ -141,7 +141,7 @@ function failedStart(failureId, code) {
   if (failureId === "key-missing") return { id: "key", text: FIX.keyMissing };
   if (Number(code) === 4) return { id: "key", text: FIX.credits };
   if (failureId === "key-rejected") return { id: "key", text: FIX.keyRejected };
-  if (failureId === "offline") return { id: "key", text: FIX.service };
+  if (failureId === "offline" || failureId === "server") return { id: "key", text: FIX.service };
   if (failureId === "permission-denied") return { id: "camera", text: FIX.denied };
   if (failureId === "camera-busy") return { id: "camera", text: FIX.busy };
   if (failureId === "error14") return { id: "fps", text: slowText(null) };

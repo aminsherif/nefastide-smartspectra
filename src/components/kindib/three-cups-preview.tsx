@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PANEL_COLUMNS, SAMPLE_CLOTH, clothSource, pickedMeters, pickedPanel, type Panel } from "@/cups/weave.mjs";
+import { createStepGate } from "@/cups/flow.mjs";
 import { CeremonyRecord } from "./cloth";
 import { FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
 import { CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
@@ -8,7 +9,7 @@ import { NextButton } from "./next-button";
 import { SoundCaption, SoundSwitch } from "./sound-switch";
 import { TableMeter } from "./table-meter";
 import { useTableSound } from "./use-table-sound";
-import { Wordmark, buttonClass } from "./screen";
+import { Wordmark, buttonClass, noStraySelection } from "./screen";
 
 const NO_CLOTH: Panel[] = [[], [], []];
 
@@ -30,6 +31,7 @@ export function ThreeCupsPreview({
   /** How far the last picked face has been woven, for the table edge. */
   const [woven, setWoven] = useState(0);
   const weaveRef = useRef(0);
+  const [step] = useState(() => createStepGate());
   const cup = currentCup(story);
   const reaction = said ? cup.reactions[said] : null;
   const served = !story.over && story.served[story.index];
@@ -73,6 +75,8 @@ export function ThreeCupsPreview({
   }
 
   function choose(face: FaceSaid) {
+    // The guest has already answered this face.
+    if (face === said) return;
     setExample(false);
     weave(face);
     play(face === cup.wants ? "pour" : "wrong");
@@ -97,6 +101,7 @@ export function ThreeCupsPreview({
   }, [story.over]);
 
   function goOn() {
+    if (!step(performance.now())) return;
     setExample(false);
     if (cloth[story.index].length > 0 && said) {
       window.clearInterval(weaveRef.current);
@@ -108,14 +113,17 @@ export function ThreeCupsPreview({
   }
 
   return (
-    <main className="cup-page">
+    <main className="cup-page" onMouseDown={noStraySelection}>
       <header className="cup-bar">
         <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
           <Wordmark />
           <h1 ref={headingRef} tabIndex={-1} className="text-xl text-ink sm:text-2xl">
             Three Cups
           </h1>
-          <p className="whitespace-nowrap text-xs font-semibold uppercase text-accent">{clothSource(true).label}</p>
+          <p className="whitespace-nowrap text-xs font-semibold uppercase text-accent">
+            {clothSource(true).label}
+            <span className="max-sm:hidden"> · you pick the face</span>
+          </p>
         </div>
         <div className="action-row">
           <SoundSwitch soundOn={soundOn} onToggle={toggle} />
@@ -143,6 +151,7 @@ export function ThreeCupsPreview({
             type="button"
             className={`${buttonClass("primary")} mt-4`}
             onClick={() => {
+              if (!step(performance.now())) return;
               setCloth(NO_CLOTH);
               setStory(startStory());
               setSaid(null);

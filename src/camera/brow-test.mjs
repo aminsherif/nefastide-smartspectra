@@ -224,6 +224,7 @@ export function errorMeaning(code) {
     described.id === "key-rejected" ||
     described.id === "camera-busy" ||
     described.id === "offline" ||
+    described.id === "server" ||
     described.id === "permission-denied" ||
     described.id === "key-missing"
   ) {

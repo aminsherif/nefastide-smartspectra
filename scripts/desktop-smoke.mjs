@@ -169,6 +169,14 @@ async function run() {
   await shoot("three-cups");
   console.log("ok - Three Cups opened the camera");
 
+  // Whatever stopped it, the wall says so once, in plain words, with one main button and a way on without a camera.
+  const wall = String(await until("the message on the wall", () => js(`document.querySelector("#cup-wall") && /^(Restart Camera|Open Settings)$/.test(document.querySelector("main button.bg-accent")?.textContent) ? document.querySelector("#cup-wall").innerText : ""`), 60_000));
+  console.log(`the wall says: ${wall.replace(/\s+/g, " ")}`);
+  assert.doesNotMatch(wall, /undefined|\bat \S+:\d+|smoke-test|exception/i);
+  assert.equal(await js(`[...document.querySelectorAll("main button.bg-accent")].filter((item) => item.offsetParent).length`), 1);
+  assert.match(String(await js(`document.querySelector("main button.bg-accent").textContent`)), /^(Restart Camera|Open Settings)$/);
+  console.log("ok - the failure is one plain message with one main button");
+
   // The made-up key is refused, so this run has an error to report. It has no lines and must not claim any.
   await click("Save run report");
   await until("the saved run", async () => /Saved:/.test(await text()), 10_000);
