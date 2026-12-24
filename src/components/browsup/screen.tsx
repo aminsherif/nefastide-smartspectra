@@ -139,8 +139,8 @@ export function ThemePicker({
             title={theme.note}
             className={
               selected
-                ? "inline-flex items-center gap-1.5 rounded-md border border-line bg-raised px-2 py-1 text-xs font-medium text-ink"
-                : "inline-flex items-center gap-1.5 rounded-md border border-line-subtle bg-panel px-2 py-1 text-xs text-muted hover:bg-raised hover:text-ink"
+                ? "inline-flex items-center gap-1.5 rounded-md border border-line bg-raised px-2 py-1 text-xs font-medium text-ink max-sm:gap-1 max-sm:px-1.5"
+                : "inline-flex items-center gap-1.5 rounded-md border border-line-subtle bg-panel px-2 py-1 text-xs text-muted hover:bg-raised hover:text-ink max-sm:gap-1 max-sm:px-1.5"
             }
             onClick={() => onChange(id)}
           >
@@ -168,13 +168,15 @@ export function AppHeader({
 }) {
   return (
     <header
-      className={`flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle pb-3 ${wide ? "max-w-4xl" : ""}`}
+      className={`flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line-subtle pb-3 ${wide ? "max-w-4xl" : ""}`}
     >
       <div className="min-w-0">
         <Wordmark />
         {subtitle ? <p className="mt-1 text-sm text-muted">{subtitle}</p> : null}
       </div>
-      {right ? <div className="shrink-0">{right}</div> : null}
+      {right ? (
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto sm:justify-end">{right}</div>
+      ) : null}
     </header>
   );
 }

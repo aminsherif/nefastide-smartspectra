@@ -245,14 +245,19 @@ function GrammarContrast({ sentence }: { sentence: string }) {
   const eth = cardsFor("EthSL");
   const rowClass = (current: boolean) =>
     current
-      ? "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 border-l-2 border-accent bg-raised px-2.5 py-1 text-xs leading-snug"
-      : "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 px-2.5 py-1 text-xs leading-snug";
+      ? "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 border-l-2 border-accent bg-raised px-2.5 py-0.5 text-xs leading-snug"
+      : "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 px-2.5 py-0.5 text-xs leading-snug";
   return (
     <section className="mt-1 min-w-0" aria-labelledby="grammar-contrast-title">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="grammar-contrast-title" className="text-sm font-semibold text-ink">
-          How the face changes the sentence
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <h2 id="grammar-contrast-title" className="text-sm font-semibold text-ink">
+            How the face changes the sentence
+          </h2>
+          {language === "EthSL" ? (
+            <p className="text-xs font-semibold text-accent">{DRAFT_BADGE}</p>
+          ) : null}
+        </div>
         <div
           className="inline-flex gap-0.5 rounded-lg border border-line-subtle bg-panel p-0.5"
           role="group"
@@ -291,9 +296,7 @@ function GrammarContrast({ sentence }: { sentence: string }) {
           })}
         </ul>
       ) : (
-        <div className="mt-1">
-          <p className="text-xs font-semibold text-accent">{DRAFT_BADGE}</p>
-          <ul className="mt-1 divide-y divide-line-subtle overflow-hidden rounded-lg border border-line-subtle bg-panel">
+        <ul className="mt-1 divide-y divide-line-subtle overflow-hidden rounded-lg border border-line-subtle bg-panel">
             {eth.map((card) => {
               const current = card.signal === active;
               const face = SIGNAL_FACE[card.signal] ?? card.signal;
@@ -308,7 +311,6 @@ function GrammarContrast({ sentence }: { sentence: string }) {
               );
             })}
           </ul>
-        </div>
       )}
       <p className="mt-1 text-xs leading-snug text-muted">{ASL_NOTE}</p>
     </section>
@@ -644,20 +646,20 @@ export function JudgeScreen({
 
   return (
     <main className="mx-auto flex w-full max-w-[1280px] flex-col px-3 py-1.5 sm:px-4">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle bg-panel px-3 py-1.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <header className="flex flex-wrap items-center gap-2 border-b border-line-subtle bg-panel px-3 py-1.5">
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <Wordmark />
           <span className="rounded-md border border-line-subtle bg-raised px-2 py-1 text-xs font-semibold tracking-wide text-ink">
             {label}
           </span>
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <ThemePicker value={shownTheme} onChange={chooseTheme} compact />
           {onBack ? (
-            <button type="button" className={buttonClass("secondary")} onClick={onBack}>
+            <button type="button" className={`${buttonClass("secondary")} ml-auto sm:ml-2`} onClick={onBack}>
               Back
             </button>
           ) : null}
+        </div>
+        <div className="min-w-0 sm:ml-auto">
+          <ThemePicker value={shownTheme} onChange={chooseTheme} compact />
         </div>
       </header>
       <p className="mt-1 max-w-4xl text-xs leading-snug text-muted">{INTRO}</p>
@@ -676,7 +678,7 @@ export function JudgeScreen({
             ref={canvasRef}
             width={640}
             height={480}
-            className="mx-auto aspect-[4/3] w-full max-w-[360px] rounded-xl border border-line-subtle bg-panel lg:h-[176px] lg:w-auto"
+            className="mx-auto aspect-[4/3] w-full max-w-[360px] rounded-xl border border-line-subtle bg-panel lg:h-[164px] lg:w-auto"
             aria-label={
               faceOn
                 ? showNumbers

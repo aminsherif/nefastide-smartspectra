@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 
 type Chart = ReturnType<typeof shapeSignalChart>;
@@ -7,14 +8,34 @@ function markX(signMs: number, width: number, left: number, plotW: number, value
   return left + Math.max(0, Math.min(1, value / signMs)) * plotW;
 }
 
+function labelAnchor(x: number, left: number, right: number) {
+  if (x < left + 56) return "start" as const;
+  if (x > right - 56) return "end" as const;
+  return "middle" as const;
+}
+
 export function SignalChart({ chart, compact = false }: { chart: Chart; compact?: boolean }) {
-  const width = 640;
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [ratio, setRatio] = useState(640 / 176);
+  useEffect(() => {
+    const node = svgRef.current;
+    if (!node) return undefined;
+    const measure = () => {
+      const box = node.getBoundingClientRect();
+      if (box.width > 0 && box.height > 0) setRatio(box.width / box.height);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const height = 220;
-  const left = 28;
-  const right = 16;
-  const top = 22;
+  const width = Math.max(640, Math.round(height * ratio));
+  const left = 36;
+  const rightPad = 16;
+  const top = 28;
   const bottom = 28;
-  const plotW = width - left - right;
+  const plotW = width - left - rightPad;
   const plotH = height - top - bottom;
   const xOf = (tMs: number) => left + (chart.signMs > 0 ? (tMs / chart.signMs) * plotW : 0);
   const yOf = (value: number) => top + (1 - value) * plotH;
@@ -28,10 +49,13 @@ export function SignalChart({ chart, compact = false }: { chart: Chart; compact?
   const end = markX(chart.signMs, width, left, plotW, chart.marks.endMs);
   const seconds = Math.max(1, Math.round(chart.signMs / 1000));
   const threshLabelY = thresholdY < top + 16 ? thresholdY + 14 : thresholdY - 6;
+  const startAnchor = start == null ? "middle" : labelAnchor(start, left, left + plotW);
+  const startX = start == null ? 0 : startAnchor === "start" ? start + 8 : startAnchor === "end" ? start - 8 : start;
   return (
     <div className="w-full">
       <p className={compact ? "text-xs leading-tight text-ink" : "text-sm text-ink"}>{chart.text}</p>
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${width} ${height}`}
         className={compact ? "mt-1 h-24 w-full" : "mt-2 h-40 w-full sm:h-44"}
         role="img"
@@ -82,7 +106,7 @@ export function SignalChart({ chart, compact = false }: { chart: Chart; compact?
               strokeDasharray="1 4"
             />
             <circle cx={start} cy={top + 8} r="4" fill="var(--canvas-ink)" />
-            <text x={start} y={top - 4} textAnchor="middle" fill="var(--canvas-ink)" fontSize="13">
+            <text x={startX} y={top - 6} textAnchor={startAnchor} fill="var(--canvas-ink)" fontSize="13">
               start
             </text>
           </g>

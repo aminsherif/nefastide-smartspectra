@@ -703,7 +703,7 @@ export function PracticeScreen({
                   onClick={() => chooseDeck("EthSL")}
                 >
                   <span className="block text-base font-semibold text-ink">Ethiopian Sign Language</span>
-                  <span className="mt-1 block text-sm text-muted">Draft cards a signer still has to check.</span>
+                  <span className="mt-1 block text-sm text-muted">Draft cards for a signer to check.</span>
                   <span className="mt-2 block text-xs text-muted">{cardsFor("EthSL").length} cards</span>
                 </button>
                 <button
@@ -717,7 +717,7 @@ export function PracticeScreen({
                   <span className="mt-2 block text-xs text-muted">{contrastDrill("ASL").length} rounds</span>
                 </button>
               </div>
-              <p className="mt-2 max-w-xl text-sm text-muted">{ASL_NOTE}</p>
+              <p className="mt-1 max-w-xl text-sm text-muted">{ASL_NOTE}</p>
               {deck === "contrast-ASL" || deck === "contrast-EthSL" ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="text-sm text-muted">Language:</span>
@@ -732,10 +732,10 @@ export function PracticeScreen({
                 </div>
               ) : null}
               {deck === "EthSL" || deck === "contrast-EthSL" ? (
-                <p className="mt-3 max-w-xl text-sm text-accent">{ETHSL_DISCLAIMER}</p>
+                <p className="mt-1 max-w-xl text-sm text-accent">{ETHSL_DISCLAIMER}</p>
               ) : null}
               {deck ? (
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                   <p className="flex flex-wrap gap-1.5 text-xs text-muted">
                     <span className="rounded-md border border-line-subtle bg-panel px-2 py-1">
                       Tried {sessionCounts(results[deck]).tried}
@@ -891,7 +891,7 @@ export function PracticeScreen({
               </p>
             )}
           </div>
-          {mode === "pick" || mode === "summary" || mode === "idle" ? (
+          {!deck && (mode === "pick" || mode === "idle") ? (
             <section className="rounded-xl border border-line-subtle bg-panel p-3">
               <h2 className="text-sm font-semibold text-ink">How a round works</h2>
               <p className="mt-1 text-sm leading-snug text-muted">

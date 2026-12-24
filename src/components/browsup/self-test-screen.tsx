@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession, fpsFromStamps } from "@/camera/face-session.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
-import { calibrationCue, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
+import { calibrationCue, meterMarks, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
 import {
   INCOMPLETE_TEXT,
   PROMPT_SIGNALS,
@@ -36,7 +36,9 @@ import {
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
 import { useFocusHeading } from "./focus-heading";
-import { Wordmark, buttonClass } from "./screen";
+import { Wordmark, SignalMeter, buttonClass } from "./screen";
+
+const MARKS = meterMarks();
 
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
 const REUSED_NOTE = "Using your calibration from earlier in this session.";
@@ -140,6 +142,7 @@ export function SelfTestScreen({
   const [instruction, setInstruction] = useState("");
   const [cue, setCue] = useState("Get ready");
   const [promptNo, setPromptNo] = useState(1);
+  const [liveMeters, setLiveMeters] = useState<{ up: number; lowered: number; shake: number; nod: number } | null>(null);
   const [promptTotal, setPromptTotal] = useState(24);
   const [leftMs, setLeftMs] = useState(CALIBRATION_MS);
   const [paused, setPaused] = useState(false);
@@ -373,6 +376,7 @@ export function SelfTestScreen({
       stable: frame.stable === true,
       reset: frame.reset === true,
     });
+    setLiveMeters(output.meters);
     const origin = originRef.current ?? frame.tMs;
     if (!answerRef.current && isHeldSignal(output.state)) {
       const state = output.state;
@@ -787,7 +791,7 @@ export function SelfTestScreen({
               <p className="text-sm text-muted">
                 Prompt {promptNo} of {promptTotal}
               </p>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-track" aria-hidden="true">
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-track" aria-hidden="true">
                 <div
                   className="h-full bg-accent"
                   style={{ width: `${Math.max(0, Math.min(100, (promptNo / Math.max(promptTotal, 1)) * 100))}%` }}
@@ -804,6 +808,26 @@ export function SelfTestScreen({
               <p className="mt-2 text-2xl text-accent" aria-live="polite">
                 {paused ? "Paused" : cue}
               </p>
+              <div className="mt-3 grid w-full max-w-md gap-1.5">
+                <SignalMeter label="Brows up" value={liveMeters?.up ?? 0} mark={MARKS.up} />
+                <SignalMeter label="Brows lowered" value={liveMeters?.lowered ?? 0} mark={MARKS.lowered} />
+                <SignalMeter label="Head shake" value={liveMeters?.shake ?? 0} mark={MARKS.shake} />
+                <SignalMeter label="Nod" value={liveMeters?.nod ?? 0} mark={MARKS.nod} />
+                <p className="text-xs text-muted">The diamond is your mark.</p>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" className={buttonClass("primary")} onClick={togglePause}>
+                  {paused ? "Resume" : "Pause"}
+                </button>
+                <button
+                  type="button"
+                  className={`${buttonClass("secondary")} disabled:opacity-50`}
+                  onClick={recalibrate}
+                  disabled={busy}
+                >
+                  Recalibrate
+                </button>
+              </div>
               {blockText ? <p className="mt-3 text-lg text-ink">{blockText}</p> : null}
               <p className="sr-only" aria-live="polite">
                 {spoken}
@@ -906,11 +930,6 @@ export function SelfTestScreen({
       ) : null}
       {note && mode !== "retry" ? <p className="mt-2 text-sm text-accent">{note}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
-        {mode === "run" ? (
-          <button type="button" className={buttonClass("primary")} onClick={togglePause}>
-            {paused ? "Resume" : "Pause"}
-          </button>
-        ) : null}
         {mode === "repeat" ? (
           <>
             <button type="button" className={buttonClass("primary")} onClick={beginRepeat}>
@@ -941,7 +960,7 @@ export function SelfTestScreen({
             Start
           </button>
         ) : null}
-        {mode !== "intro" ? (
+        {mode !== "intro" && mode !== "run" ? (
           <button
             type="button"
             className={`${buttonClass("secondary")} disabled:opacity-50`}

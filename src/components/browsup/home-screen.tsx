@@ -84,7 +84,7 @@ export function HomeScreen({
         right={
           <div className="flex flex-wrap items-center justify-end gap-2">
             <ThemePicker value={theme} onChange={onTheme} compact />
-            <button type="button" className={buttonClass("secondary")} onClick={onSettings}>
+            <button type="button" className={`${buttonClass("secondary")} max-sm:px-2.5 max-sm:py-1.5`} onClick={onSettings}>
               Settings
             </button>
           </div>
