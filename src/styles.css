@@ -240,8 +240,10 @@ input[type="range"] {
 }
 
 input[type="checkbox"] {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

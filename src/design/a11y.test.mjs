@@ -158,10 +158,13 @@ test("headings take focus and shortcuts open as a dialog", () => {
   assert.match(judge, /aria-expanded=\{helpOpen\}/);
   assert.match(judge, /inert=\{helpOpen\}/);
   assert.match(judge, /event\.key === "Tab"/);
+  assert.match(judge, /wasHelpOpenRef\.current && !helpOpen/);
+  assert.equal((judge.match(/helpButtonRef\.current\?\.focus/g) ?? []).length, 1);
   const practice = readFileSync(join(root, "src/components/browsup/practice-screen.tsx"), "utf8");
   assert.match(practice, /deck-choice/);
   const styles = readFileSync(join(root, "src/styles.css"), "utf8");
   assert.match(styles, /\.deck-choice:focus-visible/);
+  assert.match(styles, /input\[type="checkbox"\][\s\S]{0,120}1\.5rem/);
   const settings = readFileSync(join(root, "src/components/browsup/settings-panel.tsx"), "utf8");
   const back = settings.indexOf("onClick={onBack}");
   const camera = settings.indexOf('htmlFor="camera"');

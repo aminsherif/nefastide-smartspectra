@@ -737,7 +737,7 @@ export function SelfTestScreen({
       </header>
       <div
         className={
-          mode === "result" ? "mt-3" : running ? "mt-3 grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-2" : "mt-3 min-h-0 flex-1"
+          mode === "result" ? "mt-3" : running ? "mt-2 grid min-h-0 grid-cols-1 items-start gap-3 lg:grid-cols-2" : "mt-3 min-h-0 flex-1"
         }
       >
         <div className={mode === "result" ? "" : "min-h-0 overflow-y-auto"}>
@@ -808,14 +808,14 @@ export function SelfTestScreen({
               <p className="mt-2 text-2xl text-accent" aria-live="polite">
                 {paused ? "Paused" : cue}
               </p>
-              <div className="mt-3 grid w-full max-w-md gap-1.5">
+              <div className="mt-2 grid w-full max-w-md gap-1.5">
                 <SignalMeter label="Brows up" value={liveMeters?.up ?? 0} mark={MARKS.up} />
                 <SignalMeter label="Brows lowered" value={liveMeters?.lowered ?? 0} mark={MARKS.lowered} />
                 <SignalMeter label="Head shake" value={liveMeters?.shake ?? 0} mark={MARKS.shake} />
                 <SignalMeter label="Nod" value={liveMeters?.nod ?? 0} mark={MARKS.nod} />
                 <p className="text-xs text-muted">The diamond is your mark.</p>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" className={buttonClass("primary")} onClick={togglePause}>
                   {paused ? "Resume" : "Pause"}
                 </button>
@@ -828,7 +828,7 @@ export function SelfTestScreen({
                   Recalibrate
                 </button>
               </div>
-              <p className="mt-3 max-w-md text-xs leading-snug text-muted">{SELF_TEST_DISCLAIMER}</p>
+              <p className="mt-2 max-w-md text-xs leading-snug text-muted">{SELF_TEST_DISCLAIMER}</p>
               {blockText ? <p className="mt-3 text-lg text-ink">{blockText}</p> : null}
               <p className="sr-only" aria-live="polite">
                 {spoken}

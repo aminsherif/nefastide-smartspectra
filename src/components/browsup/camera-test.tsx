@@ -746,9 +746,10 @@ export function CameraTestScreen({
           ) : null}
           {savedPath ? <p className="text-xs text-muted">Saved: {savedPath}</p> : null}
           {note ? <p className="text-sm text-accent">{note}</p> : null}
-          <label className="mt-2 flex items-start gap-2 text-xs text-ink">
+          <label className="mt-2 flex min-h-10 items-center gap-2 text-xs text-ink">
             <input
               type="checkbox"
+              className="shrink-0"
               checked={recordSample}
               onChange={(event) => setRecordSample(event.target.checked)}
             />

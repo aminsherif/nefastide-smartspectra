@@ -376,6 +376,7 @@ export function JudgeScreen({
   const [helpOpen, setHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
   const helpCloseRef = useRef<HTMLButtonElement>(null);
+  const wasHelpOpenRef = useRef(false);
   const [seekGen, setSeekGen] = useState(0);
   const seekingRef = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -452,6 +453,11 @@ export function JudgeScreen({
   }, [helpOpen]);
 
   useEffect(() => {
+    if (wasHelpOpenRef.current && !helpOpen) helpButtonRef.current?.focus();
+    wasHelpOpenRef.current = helpOpen;
+  }, [helpOpen]);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !view) return;
     drawFace(canvas, view.points, showNumbers);
@@ -463,7 +469,6 @@ export function JudgeScreen({
         if (event.key === "Escape" || event.key === "?") {
           event.preventDefault();
           setHelpOpen(false);
-          helpButtonRef.current?.focus();
           return;
         }
         const dialog = document.getElementById("keyboard-shortcuts-dialog");
@@ -940,10 +945,7 @@ export function JudgeScreen({
       {helpOpen ? (
         <div
           className="fixed inset-0 z-40 flex items-center justify-center bg-ink/40 p-3"
-          onClick={() => {
-            setHelpOpen(false);
-            helpButtonRef.current?.focus();
-          }}
+          onClick={() => setHelpOpen(false)}
         >
           <section
             id="keyboard-shortcuts-dialog"
@@ -957,10 +959,7 @@ export function JudgeScreen({
               <h2 id="keyboard-shortcuts-title" className="font-semibold">
                 Keyboard shortcuts
               </h2>
-              <button ref={helpCloseRef} type="button" className={buttonClass("secondary")} onClick={() => {
-                setHelpOpen(false);
-                helpButtonRef.current?.focus();
-              }}>
+              <button ref={helpCloseRef} type="button" className={buttonClass("secondary")} onClick={() => setHelpOpen(false)}>
                 Close
               </button>
             </div>

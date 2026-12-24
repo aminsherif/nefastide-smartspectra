@@ -643,7 +643,11 @@ export function PracticeScreen({
 
   const tallDeck = deck == null;
   const deckChoice = (selected: boolean) =>
-    `${tallDeck ? "flex min-h-36 flex-col p-4" : "px-3 py-2"} deck-choice rounded-xl border text-left hover:border-line hover:bg-raised ${selected ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`;
+    `${
+      tallDeck
+        ? "flex min-h-36 flex-col p-4"
+        : "inline-flex min-h-10 items-center px-3 py-1 sm:flex sm:flex-col sm:items-stretch sm:px-3 sm:py-2"
+    } deck-choice rounded-xl border text-left hover:border-line hover:bg-raised ${selected ? "border-accent bg-raised" : "border-line-subtle bg-panel"}`;
   const showPreview = running && mode !== "idle";
   const activePrompt = card?.prompt ?? "";
 
@@ -691,16 +695,24 @@ export function PracticeScreen({
           {mode === "pick" || mode === "summary" ? (
             <div>
               {reused ? <p className="mb-2 text-sm text-muted">{REUSED_NOTE}</p> : null}
-              <div className="grid items-stretch gap-2 sm:grid-cols-3" role="group" aria-label="Practice deck">
+              <div
+                className={
+                  tallDeck
+                    ? "grid items-stretch gap-2 sm:grid-cols-3"
+                    : "flex flex-wrap gap-1.5 sm:grid sm:grid-cols-3 sm:gap-2"
+                }
+                role="group"
+                aria-label="Practice deck"
+              >
                 <button
                   type="button"
                   aria-pressed={deck === "ASL"}
                   className={deckChoice(deck === "ASL")}
                   onClick={() => chooseDeck("ASL")}
                 >
-                  <span className="block text-base font-semibold text-ink">ASL</span>
+                  <span className="text-sm font-semibold text-ink sm:text-base">ASL</span>
                   {tallDeck ? <span className="mt-1 block text-sm text-muted">Coffee sentences, one signal each.</span> : null}
-                  <span className={tallDeck ? "mt-auto block pt-3 text-xs text-muted" : "mt-1 block text-xs text-muted"}>{cardsFor("ASL").length} cards</span>
+                  <span className={tallDeck ? "mt-auto block pt-3 text-xs text-muted" : "mt-1 hidden text-xs text-muted sm:block"}>{cardsFor("ASL").length} cards</span>
                 </button>
                 <button
                   type="button"
@@ -708,9 +720,18 @@ export function PracticeScreen({
                   className={deckChoice(deck === "EthSL")}
                   onClick={() => chooseDeck("EthSL")}
                 >
-                  <span className="block text-base font-semibold text-ink">Ethiopian Sign Language</span>
+                  <span className="text-sm font-semibold text-ink sm:text-base">
+                    {tallDeck ? (
+                      "Ethiopian Sign Language"
+                    ) : (
+                      <>
+                        <span className="sm:hidden">EthSL</span>
+                        <span className="hidden sm:inline">Ethiopian Sign Language</span>
+                      </>
+                    )}
+                  </span>
                   {tallDeck ? <span className="mt-1 block text-sm text-muted">Draft cards for a signer to check.</span> : null}
-                  <span className={tallDeck ? "mt-auto block pt-3 text-xs text-muted" : "mt-1 block text-xs text-muted"}>{cardsFor("EthSL").length} cards</span>
+                  <span className={tallDeck ? "mt-auto block pt-3 text-xs text-muted" : "mt-1 hidden text-xs text-muted sm:block"}>{cardsFor("EthSL").length} cards</span>
                 </button>
                 <button
                   type="button"
@@ -718,9 +739,18 @@ export function PracticeScreen({
                   className={deckChoice(deck === "contrast-ASL" || deck === "contrast-EthSL")}
                   onClick={() => chooseDeck(deck === "EthSL" || deck === "contrast-EthSL" ? "contrast-EthSL" : "contrast-ASL")}
                 >
-                  <span className="block text-base font-semibold text-ink">Grammar contrast</span>
+                  <span className="text-sm font-semibold text-ink sm:text-base">
+                    {tallDeck ? (
+                      "Grammar contrast"
+                    ) : (
+                      <>
+                        <span className="sm:hidden">Contrast</span>
+                        <span className="hidden sm:inline">Grammar contrast</span>
+                      </>
+                    )}
+                  </span>
                   {tallDeck ? <span className="mt-1 block text-sm text-muted">One idea through each face signal.</span> : null}
-                  <span className={tallDeck ? "mt-auto block pt-3 text-xs text-muted" : "mt-1 block text-xs text-muted"}>{contrastDrill("ASL").length} rounds</span>
+                  <span className={tallDeck ? "mt-auto block pt-3 text-xs text-muted" : "mt-1 hidden text-xs text-muted sm:block"}>{contrastDrill("ASL").length} rounds</span>
                 </button>
               </div>
               <div className="mt-3 flex flex-wrap items-start justify-between gap-3">

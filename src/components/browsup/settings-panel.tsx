@@ -177,10 +177,10 @@ export function SettingsPanel({
               onChange={(event) => onDraftKey(event.target.value)}
               className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-ink"
             />
-            <label className="mt-3 flex items-start gap-3 text-sm text-ink">
+            <label className="mt-3 flex min-h-10 items-center gap-3 text-sm text-ink">
               <input
                 type="checkbox"
-                className="mt-1"
+                className="shrink-0"
                 checked={remember}
                 onChange={(event) => setRemember(event.target.checked)}
               />
