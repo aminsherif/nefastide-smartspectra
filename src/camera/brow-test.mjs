@@ -443,7 +443,10 @@ export function failReasons(input) {
   } else if (input?.ended === "stopped") {
     reasons.push("The test was stopped before the 3 minutes ended.");
   }
+  const judged = input?.ended !== "check" && input?.ended !== "stopped" && Boolean(input?.judgment);
   for (const error of input?.errors ?? []) {
+    // The judgment below already has a line for Error 14.
+    if (judged && Number(error.code) === 14) continue;
     reasons.push(`Error ${String(error.code)}: ${errorMeaning(error.code)}`);
   }
   if (input?.ended !== "check" && input?.ended !== "stopped") {

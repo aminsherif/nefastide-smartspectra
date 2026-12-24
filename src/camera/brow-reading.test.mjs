@@ -196,3 +196,15 @@ test("the saved report keeps the camera mode, the check, the retry and every fai
   });
   assert.deepEqual(failReasons({ judgment: passed, ended: "finished", errors: [] }), []);
 });
+
+test("a saved report gives the Error 14 reason once", () => {
+  const judgment = /** @type {any} */ ({
+    overall: "fail",
+    items: [{ label: "Error 14", status: "fail", detail: "Error 14 happened.", fix: "Add light." }],
+  });
+  const reasons = failReasons({ judgment, ended: "error", errors: [{ code: 14 }, { code: 5 }] });
+  assert.equal(reasons.filter((line) => line.includes("Error 14")).length, 1);
+  assert.equal(reasons.filter((line) => line.startsWith("Error 5")).length, 1);
+  const noJudgment = failReasons({ ended: "check", problems: [], errors: [{ code: 14 }] });
+  assert.equal(noJudgment.length, 1);
+});
