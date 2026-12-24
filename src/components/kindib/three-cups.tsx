@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { FACE_NAME, currentCup, faceSaid, guestMood, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
-import { createTableSound } from "@/cups/sound.mjs";
 import { weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
@@ -15,6 +14,8 @@ import { CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSig
 import { fitCanvas } from "./fit-canvas";
 import { FinishedCloth } from "./cloth";
 import { useFocusHeading } from "./focus-heading";
+import { SoundSwitch } from "./sound-switch";
+import { useTableSound } from "./use-table-sound";
 import { SignalMeter, Wordmark, buttonClass } from "./screen";
 import { useSilenceWatch } from "./silence-watch";
 
@@ -67,9 +68,8 @@ export function ThreeCupsScreen({
   const calibrationRef = useRef(calibration);
   const storyRef = useRef(startStory());
   const readingsRef = useRef<Reading[]>([]);
-  const soundRef = useRef(createTableSound());
   const [cloth, setCloth] = useState(NO_CLOTH);
-  const [soundOn, setSoundOn] = useState(true);
+  const { sound, soundOn, toggle } = useTableSound();
   const [shows, setShows] = useState<FaceSaid | null>(null);
   const [pose, setPose] = useState<FaceSaid>("neutral");
   const headingRef = useFocusHeading();
@@ -191,8 +191,8 @@ export function ThreeCupsScreen({
     const next = speak(storyRef.current, said);
     keepStory(next.story);
     setReaction(next.reaction);
-    if (next.served) soundRef.current.pour();
-    else if (said != null) soundRef.current.wrong();
+    if (next.served) sound.pour();
+    else if (said != null) sound.wrong();
     setUnseen(said == null ? scoreRef.current.reason || "There were too few face readings." : "");
     clearBlockNow();
     setPhase("reply");
@@ -317,9 +317,7 @@ export function ThreeCupsScreen({
   });
 
   useEffect(() => {
-    const sound = soundRef.current;
     return () => {
-      sound.close();
       unbindRef.current?.();
       unbindRef.current = null;
       void sessionRef.current?.stop();
@@ -489,17 +487,7 @@ export function ThreeCupsScreen({
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={buttonClass("ghost")}
-            aria-pressed={soundOn}
-            onClick={() => {
-              soundRef.current.setOn(!soundOn);
-              setSoundOn(!soundOn);
-            }}
-          >
-            {soundOn ? "Sound on" : "Sound off"}
-          </button>
+          <SoundSwitch soundOn={soundOn} onToggle={toggle} />
           {running ? (
             <button type="button" className={buttonClass("ghost")} onClick={recalibrate} disabled={busy || inLine}>
               Recalibrate
@@ -537,7 +525,7 @@ export function ThreeCupsScreen({
             </p>
           ) : null}
           <div aria-live="polite">
-            {mode === "reply" && reaction ? <GuestReply reaction={reaction} /> : null}
+            {mode === "reply" && reaction ? <GuestReply story={story} reaction={reaction} /> : null}
             {mode === "reply" && reaction ? <SameSigns story={story} /> : null}
             {mode === "reply" && !reaction ? (
               <>

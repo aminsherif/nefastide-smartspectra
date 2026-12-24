@@ -131,7 +131,7 @@ export const THEMES = {
 };
 
 /**
- * Keep consent and camera choice. Only the theme field is normalized.
+ * Keep consent, camera and sound choice. Only the theme field is normalized. Sound is on until turned off.
  * @param {unknown} current
  * @param {unknown} theme
  */
@@ -142,6 +142,7 @@ export function prefsWithTheme(current, theme) {
     cameraConsent: record.cameraConsent === true,
     cameraId: typeof record.cameraId === "string" ? record.cameraId : "",
     theme: normalizeTheme(theme),
+    soundOn: record.soundOn !== false,
   };
 }
 

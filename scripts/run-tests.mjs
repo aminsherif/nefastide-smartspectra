@@ -20,6 +20,7 @@ const files = [
   "src/practice/contrast.test.mjs",
   "src/cups/story.test.mjs",
   "src/cups/weave.test.mjs",
+  "src/cups/sound.test.mjs",
   "src/tracking/guard.test.mjs",
   "src/tracking/watchdog.test.mjs",
   "src/self-test/score.test.mjs",

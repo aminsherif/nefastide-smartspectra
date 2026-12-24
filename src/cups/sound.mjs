@@ -4,14 +4,36 @@
  * no sound file. Nothing is recorded and the microphone is never used.
  */
 
-/** @returns {{ pour: () => void, wrong: () => void, setOn: (on: boolean) => void, close: () => void }} */
-export function createTableSound() {
+/**
+ * @param {boolean} [startOn]
+ * @returns {{ pour: () => void, wrong: () => void, setOn: (on: boolean) => void, close: () => void }}
+ */
+export function createTableSound(startOn = true) {
   /** @type {AudioContext | null} */
   let ctx = null;
-  let on = true;
+  let on = startOn;
+  /** Everything playing or waiting to play. @type {Set<AudioScheduledSourceNode>} */
+  const live = new Set();
 
+  /** Stop at once, and drop what is still queued so it cannot play later. */
+  function silence() {
+    for (const source of live) {
+      source.stop();
+      source.disconnect();
+    }
+    live.clear();
+  }
+
+  /** @param {AudioScheduledSourceNode} source */
+  function track(source) {
+    live.add(source);
+    source.onended = () => live.delete(source);
+  }
+
+  /** Each new sound replaces the last one, as the picture does. */
   function open() {
     if (!on || typeof AudioContext === "undefined") return null;
+    silence();
     ctx ??= new AudioContext();
     if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
     return ctx;
@@ -26,6 +48,7 @@ export function createTableSound() {
     level.gain.exponentialRampToValueAtTime(loud, at + 0.008);
     level.gain.exponentialRampToValueAtTime(0.0001, at + length);
     tone.connect(level).connect(audio.destination);
+    track(tone);
     tone.start(at);
     tone.stop(at + length);
   }
@@ -54,6 +77,7 @@ export function createTableSound() {
       level.gain.setValueAtTime(0.22, start + length - 0.2);
       level.gain.exponentialRampToValueAtTime(0.0001, start + length);
       source.connect(cup).connect(level).connect(audio.destination);
+      track(source);
       source.start(start);
       note(audio, 1870, start + 1.45, 0.5, 0.07);
       note(audio, 2790, start + 1.45, 0.3, 0.035);
@@ -67,8 +91,10 @@ export function createTableSound() {
     },
     setOn(next) {
       on = next;
+      if (!on) silence();
     },
     close() {
+      silence();
       void ctx?.close().catch(() => undefined);
       ctx = null;
     },

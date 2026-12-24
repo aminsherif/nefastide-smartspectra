@@ -238,3 +238,10 @@ test("the mark is a diamond and labels do not fade", () => {
     assert.ok(contrast(theme.line, theme.panel) >= 3, id);
   }
 });
+
+test("the sound choice is kept, and is on until someone turns it off", () => {
+  assert.equal(prefsWithTheme({}, "paper").soundOn, true);
+  assert.equal(prefsWithTheme({ soundOn: "no" }, "paper").soundOn, true);
+  const off = JSON.parse(JSON.stringify(prefsWithTheme({ soundOn: false }, "paper")));
+  assert.equal(prefsWithTheme(off, "forest").soundOn, false);
+});

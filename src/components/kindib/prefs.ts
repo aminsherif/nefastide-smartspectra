@@ -9,6 +9,7 @@ export type Prefs = {
   cameraConsent: boolean;
   cameraId: string;
   theme: ThemeId;
+  soundOn: boolean;
 };
 
 const EMPTY: Prefs = {
@@ -16,6 +17,7 @@ const EMPTY: Prefs = {
   cameraConsent: false,
   cameraId: "",
   theme: DEFAULT_THEME,
+  soundOn: true,
 };
 
 export function readPrefs(): Prefs {
@@ -42,4 +44,13 @@ export function readThemePref(): ThemeId {
 /** Update only the theme field. Consent and camera choice stay as stored. */
 export function writeThemePref(theme: ThemeId) {
   writePrefs(prefsWithTheme(readPrefs(), theme));
+}
+
+/** Update only the sound field. When storage is blocked the choice lasts until reload. */
+export function writeSoundPref(soundOn: boolean) {
+  try {
+    writePrefs({ ...readPrefs(), soundOn });
+  } catch {
+    /* the sound itself is already switched */
+  }
 }

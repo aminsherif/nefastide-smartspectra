@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { FACES } from "./story.mjs";
-import { CLOTH_ROWS, PANEL_COLUMNS, clothCells, pickedPanel, weavePanel } from "./weave.mjs";
+import {
+  CLOTH_ROWS,
+  PANEL_COLUMNS,
+  SAMPLE_CLOTH,
+  TONE_COLORS,
+  TONE_MARKS,
+  clothCells,
+  clothFaces,
+  clothSummary,
+  describeCloth,
+  markPath,
+  pickedPanel,
+  weavePanel,
+} from "./weave.mjs";
 
 /** @param {number} ms @param {(at: number) => object} read @param {number} [every] */
 function readings(ms, read, every = 40) {
@@ -54,4 +67,41 @@ test("each face has its own pattern and every stitch stays on the cloth", () => 
     }
   }
   assert.equal(seen.size, FACES.length);
+});
+
+test("the cloth is described from its own stitches", () => {
+  assert.equal(
+    describeCloth(SAMPLE_CLOTH),
+    "Woven cloth, 3 of 3 cups woven. Abol: raised brows. Tona: lowered brows. Baraka: head shake.",
+  );
+  assert.equal(
+    describeCloth([pickedPanel("neutral"), [], [null, null]]),
+    "Woven cloth, 1 of 3 cups woven. Abol: neutral face. Tona: not woven. Baraka: not woven.",
+  );
+  assert.equal(describeCloth([]), "Woven cloth, 0 of 3 cups woven. Abol: not woven. Tona: not woven. Baraka: not woven.");
+});
+
+test("the description keeps the order of the faces and admits a lost face", () => {
+  const panel = weavePanel(
+    readings(4000, (at) => (at < 1200 ? { up: 1, face: "up" } : { lowered: 1, face: "lowered" })).filter(
+      (item) => item.tMs < 2000 || item.tMs > 3000,
+    ),
+    4000,
+  );
+  const [cup] = clothSummary([panel]);
+  assert.deepEqual(cup, { name: "Abol", woven: true, faces: ["up", "lowered"], gaps: true });
+  assert.match(describeCloth([panel]), /Abol: raised brows, then lowered brows, with bare thread where no face was read\./);
+  assert.deepEqual(clothFaces([panel]), ["up", "lowered"]);
+});
+
+test("every tone has its own stitch, so none depends on color", () => {
+  const tones = /** @type {(keyof typeof TONE_MARKS)[]} */ (Object.keys(TONE_MARKS));
+  assert.deepEqual([...tones].sort(), Object.keys(TONE_COLORS).sort());
+  assert.equal(new Set(tones.map((tone) => markPath(tone, 0, 0))).size, tones.length);
+  assert.equal(TONE_COLORS.rim, TONE_COLORS.lowered);
+  assert.notDeepEqual(TONE_MARKS.rim, TONE_MARKS.lowered);
+  for (const tone of tones) {
+    for (const [x, y] of TONE_MARKS[tone]) assert.ok(x >= -0.1 && x <= 1.1 && y >= -0.1 && y <= 1.1, tone);
+  }
+  assert.equal(markPath("neutral", 2, 3), "M2.2 3.2L2.72 3.2L2.72 3.72L2.2 3.72z");
 });

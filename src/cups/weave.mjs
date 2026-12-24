@@ -1,4 +1,6 @@
 // @ts-check
+import { CUPS, FACE_NAME } from "./story.mjs";
+
 /**
  * The cloth. One line of signing is woven into one panel, column by column,
  * from the same brow and head readings the guest answers. It is a pattern of
@@ -60,6 +62,76 @@ export function pickedPanel(face) {
 
 /** A cloth to look at before anyone has signed. @type {Panel[]} */
 export const SAMPLE_CLOTH = [pickedPanel("up"), pickedPanel("lowered"), pickedPanel("shake")];
+
+/** The scene color each tone borrows. Red is used twice, so color is never the only sign. @type {Record<Tone, string>} */
+export const TONE_COLORS = {
+  rim: "--s-berry",
+  gold: "--s-straw",
+  neutral: "--s-hair",
+  up: "--s-leaf",
+  lowered: "--s-berry",
+  shake: "--s-indigo",
+  nod: "--s-straw-dark",
+};
+
+/**
+ * The stitch each tone is made of, as corners inside a cell one unit wide.
+ * Every tone has its own, so the cloth reads in gray and without red and green.
+ * @type {Record<Tone, [number, number][]>}
+ */
+export const TONE_MARKS = {
+  rim: [[0, 0], [0.92, 0], [0.92, 0.92], [0, 0.92]],
+  gold: [[0.3, 0], [0.62, 0], [0.62, 0.3], [0.92, 0.3], [0.92, 0.62], [0.62, 0.62], [0.62, 0.92], [0.3, 0.92], [0.3, 0.62], [0, 0.62], [0, 0.3], [0.3, 0.3]],
+  neutral: [[0.2, 0.2], [0.72, 0.2], [0.72, 0.72], [0.2, 0.72]],
+  up: [[0.46, 0], [0.98, 0.96], [-0.06, 0.96]],
+  lowered: [[0, 0.24], [1, 0.24], [1, 0.68], [0, 0.68]],
+  shake: [[0.46, -0.08], [1, 0.46], [0.46, 1], [-0.08, 0.46]],
+  nod: [[0.22, -0.02], [0.7, -0.02], [0.7, 0.98], [0.22, 0.98]],
+};
+
+/** @param {Tone} tone @param {number} x @param {number} y @returns {string} one stitch as SVG path data */
+export function markPath(tone, x, y) {
+  /** @param {number} value */
+  const short = (value) => Number(value.toFixed(2));
+  return `M${TONE_MARKS[tone].map(([dx, dy]) => `${short(x + dx)} ${short(y + dy)}`).join("L")}z`;
+}
+
+/**
+ * What the woven panels hold, cup by cup. Everything here is read from the stitches.
+ * @param {Panel[]} panels
+ * @returns {{ name: string, woven: boolean, faces: FaceSaid[], gaps: boolean }[]}
+ */
+export function clothSummary(panels) {
+  return CUPS.map((cup, at) => {
+    const panel = panels[at] ?? [];
+    const faces = [...new Set(panel.flatMap((stitch) => (stitch ? [stitch.face] : [])))];
+    const moved = faces.filter((face) => face !== "neutral");
+    return {
+      name: cup.name,
+      woven: faces.length > 0,
+      // A neutral face sits between the movements, so it is only named when it is all there is.
+      faces: moved.length > 0 ? moved : faces,
+      gaps: faces.length > 0 && (panel.includes(null) || panel.length < PANEL_COLUMNS * 0.9),
+    };
+  });
+}
+
+/** @param {Panel[]} panels @returns {string} the finished cloth in words */
+export function describeCloth(panels) {
+  const cups = clothSummary(panels);
+  const count = cups.filter((cup) => cup.woven).length;
+  const parts = cups.map((cup) => {
+    if (!cup.woven) return `${cup.name}: not woven.`;
+    const names = cup.faces.map((face) => FACE_NAME[face]).join(", then ");
+    return `${cup.name}: ${names}${cup.gaps ? ", with bare thread where no face was read" : ""}.`;
+  });
+  return `Woven cloth, ${count} of ${cups.length} cups woven. ${parts.join(" ")}`;
+}
+
+/** @param {Panel[]} panels @returns {FaceSaid[]} every face stitched into the cloth, in order of first appearance */
+export function clothFaces(panels) {
+  return [...new Set(panels.flatMap((panel) => panel.flatMap((stitch) => (stitch ? [stitch.face] : []))))];
+}
 
 const SHAKE = [1, 2, 3, 4, 5, 4, 3, 2];
 const NOD = [1, 1, 1, 5, 5, 5];

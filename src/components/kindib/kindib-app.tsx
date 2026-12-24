@@ -34,7 +34,8 @@ export function KindibApp() {
 
   function update(next: Prefs) {
     setPrefs(next);
-    writePrefs(next);
+    // Three Cups saves the sound choice itself, so the stored one is the newer.
+    writePrefs({ ...next, soundOn: readPrefs().soundOn });
   }
 
   const themeProps = {

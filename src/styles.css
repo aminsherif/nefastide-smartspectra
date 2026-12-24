@@ -310,7 +310,7 @@ input[type="checkbox"] {
 /* At the end the finished cloth gets the room. */
 @media (min-width: 861px) {
   .cup-stage-end {
-    aspect-ratio: 3.8 / 1;
+    aspect-ratio: 4.2 / 1;
   }
 
   .cup-stage-end .cup-bubble {
@@ -556,6 +556,30 @@ input[type="checkbox"] {
   width: 100%;
   margin-top: 0.75rem;
   border-radius: 6px;
+  background: var(--s-cloth);
+}
+
+.cloth-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin-top: 0.5rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.cloth-caption span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.45rem;
+}
+
+.cloth-stitch {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 4px;
   background: var(--s-cloth);
 }
 

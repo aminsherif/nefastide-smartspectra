@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Panel } from "@/cups/weave.mjs";
 import { ClothPanel } from "./cloth";
-import { CUPS, CUPS_NOTE, FACE_NAME, endingLine, sameSigns, storyRecord, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
+import { CUPS, CUPS_NOTE, FACE_NAME, endingLine, sameSigns, cupCue, storyRecord, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
 
 const ETHIOPIC_FONT =
   '"Noto Sans Ethiopic", "Ebrima", "Nyala", "Abyssinica SIL", "Kefa", sans-serif';
@@ -231,7 +231,7 @@ export function CupScene({
     transform: `translate(262px, ${248 - rise * 30}px) rotate(${-rise * 12}deg) scale(1)`,
   } as CSSProperties;
   return (
-    <svg viewBox={story.over ? "-260 0 1520 400" : "0 0 1000 400"} preserveAspectRatio="xMidYMax slice" role="img" aria-label={label} className={`cup-scene cup-time-${story.index}`}>
+    <svg viewBox={story.over ? "-340 0 1680 400" : "0 0 1000 400"} preserveAspectRatio="xMidYMax slice" role="img" aria-label={label} className={`cup-scene cup-time-${story.index}`}>
       <rect x="-400" y="-300" width="1800" height="700" fill="var(--s-wall)" />
       <path d="M-400 -300 L330 -300 L700 400 L-400 400 Z" fill="var(--s-wall-light)" />
       <circle className="cup-glow" cx="500" cy="190" r="230" fill="var(--s-glow)" />
@@ -325,13 +325,15 @@ export function CupHeading({ story, brief = false }: { story: Story; brief?: boo
   );
 }
 
-export function GuestReply({ reaction }: { reaction: Reaction }) {
+/** The last line says in words what the pour, the clink and the two low notes say in sound. */
+export function GuestReply({ story, reaction }: { story: Story; reaction: Reaction }) {
   return (
     <div>
       <p className="cup-quote">“{reaction.guest}”</p>
       <p className="mt-2 text-sm leading-snug text-muted">
         Your guest understood: <span className="font-semibold text-ink">{reaction.heard}</span>
       </p>
+      <p className="mt-1 text-sm font-semibold text-accent">{cupCue(story)}</p>
     </div>
   );
 }

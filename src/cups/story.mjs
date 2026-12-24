@@ -246,6 +246,17 @@ export function currentCup(story) {
 }
 
 /**
+ * What just happened to the cup, in words.
+ * @param {Story} story
+ * @returns {string}
+ */
+export function cupCue(story) {
+  const cup = CUPS[story.index];
+  if (story.said[story.index].at(-1) === cup.wants) return `Coffee poured. ${cup.name} is served.`;
+  return story.served[story.index] ? `No new coffee. ${cup.name} is already served.` : "No coffee poured. The cup stays empty.";
+}
+
+/**
  * The guest reacts to one line. A cup that was served stays served.
  * An unseen face changes nothing except the record.
  * @param {Story} story

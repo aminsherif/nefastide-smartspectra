@@ -4,6 +4,7 @@ import {
   CUPS,
   FACES,
   MIN_LINE_FRAMES,
+  cupCue,
   currentCup,
   endingLine,
   faceSaid,
@@ -190,4 +191,12 @@ test("the drawing shows the same face the calibration asks for", () => {
     assert.ok(cue);
     assert.equal(poseForPrompt(cue.text), cue.phase);
   }
+});
+
+test("every sound has words that say the same thing", () => {
+  const wrong = speak(startStory(), "neutral").story;
+  assert.equal(cupCue(wrong), "No coffee poured. The cup stays empty.");
+  const poured = speak(wrong, "up").story;
+  assert.equal(cupCue(poured), "Coffee poured. Abol is served.");
+  assert.equal(cupCue(speak(poured, "nod").story), "No new coffee. Abol is already served.");
 });

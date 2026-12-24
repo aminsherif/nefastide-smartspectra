@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { createTableSound } from "@/cups/sound.mjs";
 import { PANEL_COLUMNS, pickedPanel, type Panel } from "@/cups/weave.mjs";
 import { FinishedCloth } from "./cloth";
 import { FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
 import { CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
+import { SoundSwitch } from "./sound-switch";
+import { useTableSound } from "./use-table-sound";
 import { Wordmark, buttonClass } from "./screen";
 
 const NO_CLOTH: Panel[] = [[], [], []];
@@ -21,8 +22,7 @@ export function ThreeCupsPreview({
   const [story, setStory] = useState(startStory);
   const [said, setSaid] = useState<FaceSaid | null>(null);
   const [cloth, setCloth] = useState(NO_CLOTH);
-  const [soundOn, setSoundOn] = useState(true);
-  const soundRef = useRef(createTableSound());
+  const { sound, soundOn, toggle } = useTableSound();
   const weaveRef = useRef(0);
   const cup = currentCup(story);
   const reaction = said ? cup.reactions[said] : null;
@@ -40,10 +40,8 @@ export function ThreeCupsPreview({
   }, [onBack]);
 
   useEffect(() => {
-    const sound = soundRef.current;
     return () => {
       window.clearInterval(weaveRef.current);
-      sound.close();
     };
   }, []);
 
@@ -67,8 +65,8 @@ export function ThreeCupsPreview({
 
   function choose(face: FaceSaid) {
     weave(face);
-    if (face === cup.wants) soundRef.current.pour();
-    else soundRef.current.wrong();
+    if (face === cup.wants) sound.pour();
+    else sound.wrong();
     setStory(speak(story, face).story);
     setSaid(face);
   }
@@ -93,17 +91,7 @@ export function ThreeCupsPreview({
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={buttonClass("ghost")}
-            aria-pressed={soundOn}
-            onClick={() => {
-              soundRef.current.setOn(!soundOn);
-              setSoundOn(!soundOn);
-            }}
-          >
-            {soundOn ? "Sound on" : "Sound off"}
-          </button>
+          <SoundSwitch soundOn={soundOn} onToggle={toggle} />
           <button type="button" className={buttonClass("secondary")} onClick={onBack}>
             {backLabel}
           </button>
@@ -114,7 +102,7 @@ export function ThreeCupsPreview({
         <div className={reaction ? "cup-bubble cup-bubble-says" : "cup-bubble"} aria-live="polite">
           {story.over ? <CupEnding story={story} /> : null}
           {!story.over && !reaction ? <CupHeading story={story} /> : null}
-          {!story.over && reaction ? <GuestReply reaction={reaction} /> : null}
+          {!story.over && reaction ? <GuestReply story={story} reaction={reaction} /> : null}
           {!story.over && reaction ? <SameSigns story={story} /> : null}
         </div>
       </section>
