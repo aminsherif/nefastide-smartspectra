@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { cueFromValidation } from "@/quality-cues.mjs";
 import { buttonClass } from "./screen";
+import { fitCanvas } from "./fit-canvas";
 
 const CUE_TEXT: Record<string, string> = {
   ready: "The face is in view.",
@@ -65,6 +66,7 @@ export function CameraMirror({
       if (video.readyState < 2) return;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
+      fitCanvas(canvas, video);
       const width = canvas.width;
       const height = canvas.height;
       ctx.setTransform(-1, 0, 0, 1, width, 0);
@@ -263,7 +265,7 @@ export function CameraMirror({
           ref={canvasRef}
           width={640}
           height={480}
-          className="block aspect-[4/3] w-full"
+          className="block aspect-[4/3] w-full object-contain"
           aria-label="Mirrored camera preview"
         />
       </div>

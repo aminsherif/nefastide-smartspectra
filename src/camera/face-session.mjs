@@ -2,9 +2,21 @@
 import { clearSessionStop, registerSessionStop } from "./active-session.mjs";
 import { classifySdkError, faceMetricIds } from "../stability-gate.mjs";
 import { describeCameraFailure } from "../tracking/failures.mjs";
+import {
+  GOOD_RATE,
+  applyToCamera,
+  modeConstraints,
+  openCamera,
+  readTrackMode,
+  shortExposureConstraints,
+  videoTrack,
+} from "./camera-mode.mjs";
 
 /**
- * Landmark scale. check on a real face.
+ * Landmark scale. The SDK's own coordinates still need a check on a real face.
+ *
+ * The SDK package ships MediaPipe's face mesh model. The 15 indexes this app
+ * uses were checked against that file on a still photo, outside the SDK.
  *
  * SDK docs describe a face as 478 landmark points in pixel locations.
  * The installed types (`js/messages/generated.d.ts`) still say
@@ -18,6 +30,9 @@ import { describeCameraFailure } from "../tracking/failures.mjs";
  * A missing point stays null so later indexes do not move.
  */
 export const NORMALIZED_ABS_LIMIT = 1.5;
+
+/** ProcessingStatus.kRunning. The key was accepted and frames are being read. */
+export const SDK_RUNNING = 3;
 
 /**
  * @typedef {{ x: number, y: number }} LandmarkPoint
@@ -41,11 +56,18 @@ export const NORMALIZED_ABS_LIMIT = 1.5;
  *   onFps?: (fps: number) => void,
  *   onStatus?: (status: string) => void,
  *   onStream?: (stream: unknown) => void,
+ *   onCamera?: (report: import("./camera-mode.mjs").CameraReport) => void,
+ *   onProcessing?: (status: number) => void,
+ *   onSent?: (tMs: number) => void,
+ *   measureRate?: (stream: unknown) => Promise<number | null>,
+ *   wait?: (ms: number) => Promise<unknown>,
+ *   releaseMs?: number,
  * }} FaceSessionOptions
  * @typedef {{
- *   start: (opts: { apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean }) => Promise<{ ok: boolean, message?: string }>,
+ *   start: (opts: { apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }) => Promise<{ ok: boolean, message?: string }>,
  *   stop: () => Promise<void>,
  *   status: () => string,
+ *   cameraNow?: () => import("./camera-mode.mjs").TrackMode | null,
  * }} FaceSession
  */
 
@@ -270,16 +292,7 @@ export function decodeFaceFrame(metrics, fallbackTimestampUs, width, height) {
  * @param {unknown} deviceId
  */
 export function captureConstraints(deviceId) {
-  /** @type {Record<string, unknown>} */
-  const video = {
-    width: { ideal: 640 },
-    height: { ideal: 480 },
-    frameRate: { ideal: 30 },
-  };
-  if (typeof deviceId === "string" && deviceId.trim()) {
-    video.deviceId = { exact: deviceId.trim() };
-  }
-  return { audio: false, video };
+  return modeConstraints(deviceId);
 }
 
 /**
@@ -371,10 +384,13 @@ function toPublicError(error, apiKey) {
     code === "" ||
     name === "NotAllowedError" ||
     name === "NotFoundError" ||
-    name === "NotReadableError"
+    name === "NotReadableError" ||
+    name === "AbortError"
   ) {
     if (name === "NotAllowedError") code = "permission-denied";
-    else if (name === "NotFoundError" || name === "NotReadableError") code = "camera-busy";
+    else if (name === "NotFoundError" || name === "NotReadableError" || name === "AbortError") {
+      code = "camera-busy";
+    }
     else code = "camera-unavailable";
   }
   let message = publicLine(code);
@@ -410,17 +426,54 @@ function defaultGetUserMedia(constraints) {
   return getUserMedia.call(mediaDevices, /** @type {MediaStreamConstraints} */ (constraints));
 }
 
+/** Longest wait for the SDK to stop. After that it is destroyed anyway. */
+export const RELEASE_MS = 4_000;
+
+/**
+ * Camera settings that worked, kept while the app is open so later starts are
+ * quick. Error 14 clears them.
+ * @type {{ deviceId: string, mode: string, shortExposure: boolean } | null}
+ */
+let workingMode = null;
+
+export function forgetCameraMode() {
+  workingMode = null;
+}
+
+/**
+ * Keeps the screen awake during a session. Only the desktop app has this.
+ * @param {boolean} on
+ */
+function keepAwake(on) {
+  const bridge = /** @type {any} */ (globalThis).browsup;
+  try {
+    void bridge?.cameraActive?.(on)?.catch?.(() => undefined);
+  } catch {
+    /* the web page has no bridge */
+  }
+}
+
 /**
  * @param {unknown} instance
+ * @param {number} limitMs
  */
-async function releaseSdk(instance) {
+async function releaseSdk(instance, limitMs = RELEASE_MS) {
   const record = asRecord(instance);
   if (!record) return;
   if (typeof record.stop === "function") {
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer;
     try {
-      await record.stop.call(record);
+      await Promise.race([
+        record.stop.call(record),
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, limitMs);
+        }),
+      ]);
     } catch {
       /* still destroy */
+    } finally {
+      clearTimeout(timer);
     }
   }
   if (typeof record.destroy === "function") {
@@ -442,6 +495,7 @@ export function createFaceSession(options = {}) {
   const getUserMedia = options.getUserMedia ?? defaultGetUserMedia;
   const createSdk = options.createSdk ?? defaultCreateSdk;
   const now = options.now ?? (() => Date.now());
+  const releaseMs = options.releaseMs ?? RELEASE_MS;
   let phase = "idle";
   let generation = 0;
   let pendingStart = false;
@@ -498,8 +552,9 @@ export function createFaceSession(options = {}) {
   /**
    * @param {unknown} instance
    * @param {{ width: number, height: number }} size
+   * @param {boolean} [shortExposure]
    */
-  function wire(instance, size) {
+  function wire(instance, size, shortExposure = false) {
     const record = asRecord(instance);
     if (!record || typeof record.on !== "function") return;
     const listen = record.on;
@@ -536,12 +591,42 @@ export function createFaceSession(options = {}) {
       const tMs = micros == null || !Number.isFinite(micros) ? null : micros / 1000;
       options.onQuality?.(code, tMs);
     });
+    onEvent("processingStatus", (/** @type {unknown} */ status) => {
+      if (phase !== "running" && phase !== "starting") return;
+      // The SDK has just switched exposure to manual. Put the shutter time
+      // that kept the frame rate back, or it can fall to 15 for the session.
+      if (status === SDK_RUNNING && shortExposure) {
+        void applyToCamera(stream, shortExposureConstraints(stream));
+      }
+      options.onProcessing?.(Number(status));
+    });
+    onEvent("frameSentThrough", (/** @type {unknown} */ sent, /** @type {unknown} */ timestampUs) => {
+      const tMs = microsToMs(timestampUs);
+      if (sent === true && tMs != null) options.onSent?.(tMs);
+    });
     onEvent("error", (/** @type {unknown} */ code, /** @type {unknown} */ message) => {
       if (phase === "stopping" || phase === "idle") return;
       if (typeof message === "string" && keyInUse && message.includes(keyInUse)) {
         /* The SDK text can echo the key. The public line does not. */
       }
+      if (Number(code) === 14) forgetCameraMode();
       emitError(code);
+      void stop();
+    });
+  }
+
+  /**
+   * Unplugging the camera ends its track. Without this the picture freezes
+   * and nothing is reported. Our own stop does not fire this event.
+   * @param {unknown} media
+   */
+  function watchTrack(media) {
+    const track = videoTrack(media);
+    if (!track || typeof track.addEventListener !== "function") return;
+    track.addEventListener("ended", () => {
+      if (stream !== media || (phase !== "running" && phase !== "starting")) return;
+      forgetCameraMode();
+      emitError("camera-busy");
       void stop();
     });
   }
@@ -554,7 +639,7 @@ export function createFaceSession(options = {}) {
   }
 
   /**
-   * @param {{ apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean }} opts
+   * @param {{ apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }} opts
    * @param {number} seen
    */
   async function startBody(opts, seen) {
@@ -580,12 +665,34 @@ export function createFaceSession(options = {}) {
     try {
       await ensureDecoder();
       if (cancelled(seen) || phase !== "starting") return { ok: false, message: "stopped" };
-      localStream = await getUserMedia(captureConstraints(opts.deviceId));
+      keepAwake(true);
+      const deviceId = typeof opts.deviceId === "string" ? opts.deviceId.trim() : "";
+      if (opts.freshCamera === true || workingMode?.deviceId !== deviceId) forgetCameraMode();
+      const camera = await openCamera({
+        getUserMedia: (constraints) => getUserMedia(constraints),
+        stopStream: stopStreamTracks,
+        deviceId,
+        measure: options.measureRate,
+        wait: options.wait,
+        cancelled: () => cancelled(seen) || phase !== "starting",
+        onOpen(opened) {
+          localStream = opened;
+          stream = opened;
+        },
+        remembered: workingMode,
+      });
+      localStream = camera.stream;
       if (cancelled(seen) || phase !== "starting") {
         stopStreamTracks(localStream);
         return { ok: false, message: "stopped" };
       }
       stream = localStream;
+      const { report } = camera;
+      if (report.measuredFps != null && report.measuredFps >= GOOD_RATE) {
+        workingMode = { deviceId, mode: report.mode, shortExposure: report.shortExposure };
+      }
+      watchTrack(localStream);
+      options.onCamera?.(report);
       options.onStream?.(localStream);
       const size = streamSize(localStream);
       localSdk = await createSdk({
@@ -594,7 +701,7 @@ export function createFaceSession(options = {}) {
         enableTelemetry: false,
       });
       if (cancelled(seen) || phase !== "starting") {
-        await releaseSdk(localSdk);
+        await releaseSdk(localSdk, releaseMs);
         stopStreamTracks(localStream);
         if (stream === localStream) stream = null;
         options.onStream?.(null);
@@ -609,11 +716,11 @@ export function createFaceSession(options = {}) {
         throw coded("configuration", publicLine("configuration"));
       }
       sdk = localSdk;
-      wire(localSdk, size);
+      wire(localSdk, size, report.shortExposure);
       opened.useMediaStream(localStream);
       await opened.start();
       if (cancelled(seen) || phase !== "starting") {
-        await releaseSdk(localSdk);
+        await releaseSdk(localSdk, releaseMs);
         stopStreamTracks(localStream);
         sdk = null;
         if (stream === localStream) stream = null;
@@ -624,10 +731,11 @@ export function createFaceSession(options = {}) {
       options.onStatus?.("running");
       return { ok: true };
     } catch (error) {
-      await releaseSdk(localSdk ?? sdk);
+      await releaseSdk(localSdk ?? sdk, releaseMs);
       stopStreamTracks(localStream ?? stream);
       if (stream === localStream) stream = null;
       if (sdk === localSdk) sdk = null;
+      keepAwake(false);
       options.onStream?.(null);
       if (phase === "starting") phase = "idle";
       keyInUse = "";
@@ -654,17 +762,18 @@ export function createFaceSession(options = {}) {
     stream = null;
     phase = "stopping";
     stopStreamTracks(localStream);
-    await releaseSdk(localSdk);
+    await releaseSdk(localSdk, releaseMs);
     phase = "idle";
     keyInUse = "";
     arrivals.length = 0;
+    keepAwake(false);
     clearSessionStop(stop);
     options.onStream?.(null);
     options.onStatus?.("idle");
   }
 
   /**
-   * @param {{ apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean }} opts
+   * @param {{ apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }} opts
    */
   function start(opts) {
     if (phase !== "idle" || pendingStart) {
@@ -705,6 +814,9 @@ export function createFaceSession(options = {}) {
     stop,
     status() {
       return phase;
+    },
+    cameraNow() {
+      return stream ? readTrackMode(stream) : null;
     },
   };
 }

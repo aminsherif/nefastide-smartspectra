@@ -416,6 +416,114 @@ function savedNumber(value) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+/** @param {unknown} value */
+function sentence(value) {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, 240) : "";
+}
+
+/**
+ * @param {unknown} value
+ * @returns {Record<string, unknown>}
+ */
+function recordOf(value) {
+  return value && typeof value === "object" ? /** @type {Record<string, unknown>} */ (value) : {};
+}
+
+/**
+ * Every reason the test did not pass, in plain sentences. Empty after a pass.
+ * @param {{ judgment?: Judgment | null, problems?: string[], errors?: { code: unknown }[], ended?: unknown }} input
+ * @returns {string[]}
+ */
+export function failReasons(input) {
+  if (input?.judgment?.overall === "pass") return [];
+  /** @type {string[]} */
+  const reasons = [];
+  if (input?.ended === "check") {
+    reasons.push(...(input.problems ?? []));
+  } else if (input?.ended === "stopped") {
+    reasons.push("The test was stopped before the 3 minutes ended.");
+  }
+  for (const error of input?.errors ?? []) {
+    reasons.push(`Error ${String(error.code)}: ${errorMeaning(error.code)}`);
+  }
+  if (input?.ended !== "check" && input?.ended !== "stopped") {
+    for (const item of input?.judgment?.items ?? []) {
+      if (item.status !== "pass") reasons.push(`${item.label}: ${item.detail} ${item.fix}`.trim());
+    }
+  }
+  return [...new Set(reasons)];
+}
+
+/** @param {unknown} value */
+function savedMode(value) {
+  const mode = recordOf(value);
+  return {
+    width: savedNumber(mode.width),
+    height: savedNumber(mode.height),
+    frameRate: savedNumber(mode.frameRate),
+    exposureMode: shortText(mode.exposureMode),
+    exposureTime: savedNumber(mode.exposureTime),
+  };
+}
+
+/** @param {unknown} value */
+function savedCamera(value) {
+  if (!value || typeof value !== "object") return null;
+  const camera = recordOf(value);
+  const requested = recordOf(camera.requested);
+  return {
+    requested: {
+      width: savedNumber(requested.width),
+      height: savedNumber(requested.height),
+      frameRate: savedNumber(requested.frameRate),
+    },
+    mode: shortText(camera.mode),
+    given: savedMode(camera.given),
+    atEnd: camera.atEnd ? savedMode(camera.atEnd) : null,
+    measuredFps: savedNumber(camera.measuredFps),
+    shortExposure: camera.shortExposure === true,
+    usedDefaultCamera: camera.usedDefaultCamera === true,
+    busyRetries: savedNumber(camera.busyRetries),
+    attempts: (Array.isArray(camera.attempts) ? camera.attempts : []).slice(0, 8).map((item) => {
+      const attempt = recordOf(item);
+      return {
+        mode: shortText(attempt.mode),
+        shortExposure: attempt.shortExposure === true,
+        fps: savedNumber(attempt.fps),
+        given: savedMode(attempt.given),
+      };
+    }),
+  };
+}
+
+/** @param {unknown} value */
+function savedCheck(value) {
+  if (!value || typeof value !== "object") return null;
+  const check = recordOf(value);
+  return {
+    ready: check.ready === true,
+    fps: savedNumber(check.fps),
+    items: (Array.isArray(check.items) ? check.items : []).slice(0, 8).map((entry) => {
+      const item = recordOf(entry);
+      return { id: shortText(item.id), status: shortText(item.status), text: sentence(item.text) };
+    }),
+  };
+}
+
+/** @param {unknown} value */
+function savedRetry(value) {
+  return (Array.isArray(value) ? value : []).slice(0, 2).map((entry) => {
+    const item = recordOf(entry);
+    return {
+      reading: shortText(item.reading),
+      reason: sentence(item.reason),
+      firstPct: savedNumber(item.firstPct),
+      retryPct: savedNumber(item.retryPct),
+      stillNoisy: item.stillNoisy === true,
+    };
+  });
+}
+
 /**
  * JSON saved after a test. Drops landmarks, pictures, and keys even if they were passed in.
  * @param {unknown} input
@@ -443,16 +551,27 @@ export function toSavedResult(input) {
     appVersion: shortText(src.appVersion),
     sdkVersion: shortText(src.sdkVersion),
     date: shortText(src.date),
-    ended: src.ended === "finished" || src.ended === "error" ? src.ended : "stopped",
+    ended:
+      src.ended === "finished" || src.ended === "error" || src.ended === "check"
+        ? src.ended
+        : "stopped",
+    failReasons: (Array.isArray(src.failReasons) ? src.failReasons : [])
+      .slice(0, 12)
+      .map(sentence)
+      .filter(Boolean),
     durationMs: savedNumber(src.durationMs),
     thresholds: {
       minAverageFps: MIN_AVERAGE_FPS,
       minBrowRaisePct: MIN_BROW_RAISE_PCT,
       minBrowLowerPct: MIN_BROW_LOWER_PCT,
     },
+    camera: savedCamera(src.camera),
+    check: savedCheck(src.check),
+    restarts: savedNumber(src.restarts),
     fps: {
       average: savedNumber(fps.average),
       lowest: savedNumber(fps.lowest),
+      sdkPerSecond: savedNumber(fps.sdkPerSecond),
       warmupMs: FPS_WARMUP_MS,
       windowMs: FPS_WINDOW_MS,
       definition: FPS_DEFINITION,
@@ -463,12 +582,17 @@ export function toSavedResult(input) {
       return {
         code: typeof record.code === "number" || typeof record.code === "string" ? record.code : "",
         meaning: errorMeaning(record.code),
+        during: record.during === "check" ? "check" : "test",
       };
     }),
     brows: {
       raisePct: savedNumber(brows.raisePct),
       lowerPct: savedNumber(brows.lowerPct),
       eyelidDropPct: savedNumber(brows.eyelidDropPct),
+      raiseSpreadPct: savedNumber(brows.raiseSpreadPct),
+      lowerSpreadPct: savedNumber(brows.lowerSpreadPct),
+      framesLeftOut: savedNumber(brows.framesLeftOut),
+      retry: savedRetry(brows.retry),
     },
     faceShare: savedNumber(src.faceShare),
     steadyShare: savedNumber(src.steadyShare),

@@ -1,0 +1,57 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm.cmd ci
+      - name: Typecheck, lint and tests
+        run: npm.cmd run check
+      - name: Load the SmartSpectra SDK
+        run: node -e "const { SmartSpectraSDK } = require('@smartspectra/node-sdk'); console.log(SmartSpectraSDK.version, process.platform, process.arch, SmartSpectraSDK.availableCameras());"
+      - name: Open the desktop app with a fake webcam
+        run: npx.cmd electron scripts/desktop-smoke.mjs
+        timeout-minutes: 7
+        env:
+          BROWSUP_SMOKE_SHOTS: smoke-shots
+      - name: Open the desktop app the way a person does
+        shell: pwsh
+        run: |
+          $log = "start.log"
+          $app = Start-Process npm.cmd -ArgumentList "start" -PassThru -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError "start.err.log"
+          $window = $null
+          foreach ($try in 1..60) {
+            Start-Sleep -Seconds 1
+            $window = Get-Process electron -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -eq "BrowsUp" }
+            if ($window) { break }
+          }
+          Get-Content $log, "start.err.log"
+          if (-not $window) { throw "npm start did not open the BrowsUp window" }
+          "npm start opened the window: $($window.MainWindowTitle)"
+          taskkill /PID $app.Id /T /F
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-screens
+          path: smoke-shots
+          if-no-files-found: ignore

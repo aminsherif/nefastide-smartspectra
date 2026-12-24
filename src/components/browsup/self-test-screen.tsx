@@ -37,6 +37,7 @@ import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
 import { useFocusHeading } from "./focus-heading";
 import { Wordmark, SignalMeter, buttonClass } from "./screen";
+import { fitCanvas } from "./fit-canvas";
 
 const MARKS = meterMarks();
 
@@ -471,6 +472,7 @@ export function SelfTestScreen({
       last = time;
       const ctx = canvas.getContext("2d");
       if (!ctx || video.readyState < 2) return;
+      fitCanvas(canvas, video);
       const width = canvas.width;
       const height = canvas.height;
       ctx.setTransform(-1, 0, 0, 1, width, 0);
@@ -914,7 +916,7 @@ export function SelfTestScreen({
                   ref={canvasRef}
                   width={640}
                   height={480}
-                  className="absolute inset-0 h-full w-full"
+                  className="absolute inset-0 h-full w-full object-contain"
                   aria-label="Mirrored camera preview. Not a saved photo."
                 />
               </div>

@@ -86,7 +86,10 @@ export function describeCameraFailure(input = {}) {
       "permission-denied",
       "The camera permission was denied.",
       "Nothing is reading the camera.",
-      ["Allow the camera for this app in system settings.", "Then press Restart Camera."],
+      [
+        "In Windows, open Settings, Privacy & security, Camera, and turn on access for desktop apps.",
+        "Then press Restart Camera.",
+      ],
       "restart",
       "Restart Camera",
     );

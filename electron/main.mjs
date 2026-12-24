@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, session, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, powerSaveBlocker, session, shell } from "electron";
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -24,7 +24,13 @@ const desktopDir = path.join(root, "desktop-dist");
 
 loadEnvFile(path.join(root, ".env"));
 
+// Windows slows a covered window down, which would count as a slow camera.
+app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
+app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
+
 let quitting = false;
+/** @type {number | null} */
+let awakeId = null;
 let mainWindow = null;
 let staticServer = null;
 let serverOrigin = "";
@@ -190,6 +196,15 @@ function sessionKeyPayload(opts) {
   return { ok: true, apiKey: envKey };
 }
 
+/** The test lasts 3 minutes without a key press, so the screen must not sleep. */
+function setAwake(on) {
+  if (on && awakeId == null) awakeId = powerSaveBlocker.start("prevent-display-sleep");
+  if (!on && awakeId != null) {
+    powerSaveBlocker.stop(awakeId);
+    awakeId = null;
+  }
+}
+
 function createWindow(origin) {
   const win = new BrowserWindow({
     width: 1100,
@@ -208,6 +223,7 @@ function createWindow(origin) {
       allowRunningInsecureContent: false,
       webviewTag: false,
       navigateOnDragDrop: false,
+      backgroundThrottling: false,
     },
   });
   mainWindow = win;
@@ -237,6 +253,7 @@ function createWindow(origin) {
   }
 
   win.on("closed", () => {
+    setAwake(false);
     mainWindow = null;
     void stopManagedServer();
   });
@@ -267,6 +284,11 @@ app.whenReady().then(async () => {
   ipcMain.handle("browsup:session-key", (event, opts) => {
     if (!trustedSender(event)) return { ok: false, apiKey: "", message: "rejected" };
     return sessionKeyPayload(opts);
+  });
+  ipcMain.handle("browsup:camera-active", (event, on) => {
+    if (!trustedSender(event)) return { ok: false, message: "rejected" };
+    setAwake(on === true);
+    return { ok: true };
   });
   ipcMain.handle("browsup:versions", (event) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };

@@ -17,6 +17,7 @@ import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { useSilenceWatch } from "./silence-watch";
 import { useFocusHeading } from "./focus-heading";
 import { SignalMeter, Wordmark, buttonClass } from "./screen";
+import { fitCanvas } from "./fit-canvas";
 
 const USED = new Set<number>(USED_LANDMARKS);
 const MARKS = meterMarks();
@@ -72,6 +73,7 @@ export function LiveMirrorScreen({
   const blockRef = useRef("");
   const blockSpokenRef = useRef("");
   const pointsRef = useRef<Point[]>([]);
+  const frameSizeRef = useRef({ width: 640, height: 480 });
   const runningRef = useRef(false);
   const [watchGen, setWatchGen] = useState(0);
   const [running, setRunning] = useState(false);
@@ -364,6 +366,7 @@ export function LiveMirrorScreen({
       last = time;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
+      fitCanvas(canvas, video);
       const width = canvas.width;
       const height = canvas.height;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -383,8 +386,8 @@ export function LiveMirrorScreen({
         if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
         const colors = readCanvasColors(canvas);
         const used = USED.has(index);
-        const x = width - point.x;
-        const y = point.y;
+        const x = width - (point.x * width) / frameSizeRef.current.width;
+        const y = (point.y * height) / frameSizeRef.current.height;
         ctx.beginPath();
         ctx.fillStyle = used ? colors.accent : colors.muted;
         ctx.arc(x, y, used ? 3.5 : 1.5, 0, Math.PI * 2);
@@ -461,6 +464,7 @@ export function LiveMirrorScreen({
           setTalking(frame.talking === true);
           const points = Array.isArray(frame.points) ? frame.points : [];
           pointsRef.current = points;
+          frameSizeRef.current = { width: frame.width || 640, height: frame.height || 480 };
           applyRef.current(
             performance.now(),
             { usable: landmarksUsable(points, frame.reset), code: qualityRef.current },
@@ -741,7 +745,7 @@ export function LiveMirrorScreen({
                 ref={canvasRef}
                 width={640}
                 height={480}
-                className="absolute inset-0 h-full w-full"
+                className="absolute inset-0 h-full w-full object-contain"
                 aria-label={
                   showDots
                     ? showNumbers

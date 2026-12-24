@@ -1,0 +1,129 @@
+/**
+ * Opens the real desktop app with Chromium's fake webcam and a made-up key.
+ *
+ *   npx electron scripts/desktop-smoke.mjs
+ *
+ * BROWSUP_SMOKE_SHOTS is the folder for the screenshot.
+ *
+ * It proves that the native SmartSpectra library loads, that the window, both
+ * preloads and the camera path work, and that a failed check is saved as a
+ * report. The fake webcam has no face and the key is not real, so it cannot
+ * pass the camera test and says nothing about a real camera or face.
+ */
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { app, BrowserWindow, dialog } from "electron";
+
+const require = createRequire(import.meta.url);
+const shots = path.resolve(process.env.BROWSUP_SMOKE_SHOTS || "smoke-shots");
+const folder = mkdtempSync(path.join(tmpdir(), "browsup-smoke-"));
+const reportFile = path.join(folder, "report.json");
+
+app.setPath("userData", path.join(folder, "profile"));
+app.commandLine.appendSwitch("use-fake-device-for-media-stream", "device-count=1,fps=30");
+process.env.SMARTSPECTRA_API_KEY = "smoke-test-not-a-real-key";
+dialog.showSaveDialog = async () => ({ canceled: false, filePath: reportFile });
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** @param {string} what @param {() => Promise<unknown>} read */
+async function until(what, read, limitMs) {
+  const end = Date.now() + limitMs;
+  for (;;) {
+    const value = await read().catch(() => false);
+    if (value) return value;
+    if (Date.now() > end) throw new Error(`Timed out: ${what}`);
+    await wait(250);
+  }
+}
+
+async function run() {
+  const { SmartSpectraSDK } = require("@smartspectra/node-sdk");
+  const cameras = SmartSpectraSDK.availableCameras();
+  assert.ok(Array.isArray(cameras));
+  console.log(`ok - SmartSpectra ${SmartSpectraSDK.version} native library loaded on ${process.platform}-${process.arch}`);
+
+  await import("../electron/main.mjs");
+  const win = await until("the window", async () => BrowserWindow.getAllWindows()[0], 60_000);
+  const js = (code) => win.webContents.executeJavaScript(code, true);
+  const text = () => js("document.body.innerText");
+  const click = (label) =>
+    until(
+      `the ${label} button`,
+      () =>
+        js(`(() => {
+          const button = [...document.querySelectorAll("button")].find(
+            (item) => item.textContent.trim().startsWith(${JSON.stringify(label)}) && !item.disabled);
+          button?.click();
+          return Boolean(button);
+        })()`),
+      20_000,
+    );
+  const shoot = async (name) => {
+    mkdirSync(shots, { recursive: true });
+    writeFileSync(path.join(shots, `${name}.png`), (await win.webContents.capturePage()).toPNG());
+  };
+
+  await until("the first screen", async () => (await text()).length > 40, 30_000);
+  assert.equal(await js("Boolean(window.browsup?.isDesktop && window.__smartspectraBridge)"), true);
+  const versions = await js("window.browsup.versions()");
+  assert.equal(versions.ok, true);
+  assert.equal(versions.sdk, SmartSpectraSDK.version);
+  console.log("ok - the window opened with both preloads");
+
+  await js(`document.querySelectorAll('input[type="checkbox"]').forEach((box) => box.checked || box.click())`);
+  await click("Continue");
+  await until("Home", async () => /Key ready/.test(await text()), 20_000);
+  await js(`window.dispatchEvent(new KeyboardEvent("keydown", { key: "c", bubbles: true }))`);
+  await click("Start camera test");
+  await until("the preview", () => js("document.querySelector('video')?.videoWidth > 0"), 40_000);
+  console.log("ok - the fake webcam opened through the app");
+  await until("a plain result", async () => /The test did not start/.test(await text()), 120_000);
+  await until("the camera released", () => js("!document.querySelector('video')?.srcObject"), 15_000);
+  await shoot("camera-check");
+  await click("Save results");
+  await until("the saved line", async () => /Saved:/.test(await text()), 10_000);
+
+  const report = JSON.parse(readFileSync(reportFile, "utf8"));
+  console.log(JSON.stringify(report, null, 2));
+  assert.equal(report.judgment.overall === "pass", false);
+  assert.ok(report.failReasons.length > 0);
+  assert.ok(report.check.items.some((item) => item.status === "fail" && item.text));
+  assert.ok(report.camera.given.width > 0);
+  assert.ok(report.camera.measuredFps > 0);
+  assert.equal(JSON.stringify(report).includes("smoke-test"), false);
+  console.log("ok - the failed check was explained and saved");
+
+  // The same window has to be able to open the camera again.
+  await click("Check again");
+  await until("the second preview", () => js("document.querySelector('video')?.videoWidth > 0"), 40_000);
+  console.log("ok - the camera started again without closing the app");
+}
+
+const guard = setTimeout(() => {
+  console.error("not ok - the desktop smoke test hung");
+  app.exit(1);
+}, 280_000);
+
+app.whenReady().then(run).then(
+  () => {
+    clearTimeout(guard);
+    app.exit(0);
+  },
+  async (error) => {
+    console.error("not ok -", error);
+    try {
+      const win = BrowserWindow.getAllWindows()[0];
+      console.error(await win?.webContents.executeJavaScript("document.body.innerText"));
+      const image = await win?.webContents.capturePage();
+      mkdirSync(shots, { recursive: true });
+      if (image) writeFileSync(path.join(shots, "failed.png"), image.toPNG());
+    } catch (reason) {
+      console.error("no page to show:", reason);
+    }
+    app.exit(1);
+  },
+);

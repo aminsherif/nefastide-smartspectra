@@ -608,3 +608,109 @@ function fakeTarget() {
     },
   };
 }
+
+test("unplugging the camera ends the session, and it starts again in the same app", async () => {
+  /** @type {(() => void)[]} */
+  const ended = [];
+  const watched = () =>
+    Object.assign(fakeTrack(), {
+      /** @param {string} type @param {() => void} fn */
+      addEventListener(type, fn) {
+        if (type === "ended") ended.push(fn);
+      },
+    });
+  /** @type {unknown[]} */
+  const codes = [];
+  const { session } = harness({
+    streamFactory: () => fakeStream(watched()),
+    onError: (info) => codes.push(info.code),
+  });
+  await session.start(consent);
+  ended[0]();
+  await session.stop();
+  assert.deepEqual(codes, ["camera-busy"]);
+  assert.equal(session.status(), "idle");
+  assert.equal((await session.start(consent)).ok, true);
+  ended[0]();
+  assert.equal(session.status(), "running");
+  await session.stop();
+});
+
+test("a camera another app still holds is opened once it is free", async () => {
+  let calls = 0;
+  const session = createFaceSession({
+    getUserMedia() {
+      calls += 1;
+      return calls === 1
+        ? Promise.reject(Object.assign(new Error("in use"), { name: "NotReadableError" }))
+        : Promise.resolve(fakeStream());
+    },
+    createSdk: () => fakeSdk(),
+    wait: () => Promise.resolve(),
+  });
+  assert.equal((await session.start(consent)).ok, true);
+  assert.equal(calls, 2);
+  await session.stop();
+});
+
+test("an SDK that never stops cannot block Restart Camera", async () => {
+  const stuck = fakeSdk();
+  stuck.stop = () => new Promise(() => undefined);
+  const session = createFaceSession({
+    getUserMedia: () => Promise.resolve(fakeStream()),
+    createSdk: () => stuck,
+    releaseMs: 20,
+  });
+  await session.start(consent);
+  stuck.handlers.error(14, "", true);
+  await session.stop();
+  assert.equal(stuck.calls.includes("destroy"), true);
+  assert.equal((await session.start(consent)).ok, true);
+  await session.stop();
+});
+
+test("a short shutter is set again after the SDK locks the exposure, and Error 14 forgets it", async () => {
+  /** @type {any[]} */
+  const applied = [];
+  let exposureTime = 666;
+  let measured = 0;
+  const track = Object.assign(fakeTrack(), {
+    getCapabilities: () => ({
+      exposureMode: ["continuous", "manual"],
+      exposureTime: { min: 2, max: 2500, step: 1 },
+    }),
+    /** @param {any} constraints */
+    applyConstraints(constraints) {
+      applied.push(constraints);
+      exposureTime = constraints.advanced[0].exposureTime;
+      return Promise.resolve();
+    },
+  });
+  const sdk = fakeSdk();
+  /** @type {number[]} */
+  const statuses = [];
+  const session = createFaceSession({
+    getUserMedia: () => Promise.resolve(fakeStream(track)),
+    createSdk: () => sdk,
+    measureRate: () => {
+      measured += 1;
+      return Promise.resolve(exposureTime > 333 ? 15 : 30);
+    },
+    onProcessing: (status) => statuses.push(status),
+  });
+  await session.start(consent);
+  assert.equal(measured, 2);
+  assert.equal(applied.length, 1);
+  sdk.handlers.processingStatus(3);
+  assert.equal(applied.length, 2);
+  assert.equal(applied[1].advanced[0].exposureTime, 312);
+  assert.deepEqual(statuses, [3]);
+  await session.stop();
+  await session.start(consent);
+  assert.equal(measured, 2, "a mode that worked is reused");
+  sdk.handlers.error(14, "", true);
+  await session.stop();
+  await session.start(consent);
+  assert.equal(measured, 3, "after Error 14 the camera is measured again");
+  await session.stop();
+});
