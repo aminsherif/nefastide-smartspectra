@@ -1136,10 +1136,10 @@ export function CameraTestScreen({
           ) : null}
         </div>
       </div>
-      <p className="mt-6 text-xs leading-snug text-muted">
+      <p className="mt-6 max-w-4xl text-sm leading-snug text-muted">
         {PASS_MARKS} This tests the camera, not your signing. Esc stops the test. Press it again to go home.
       </p>
-      {tested ? <p className="mt-1 text-xs leading-snug text-muted">{FPS_DEFINITION}</p> : null}
+      {tested ? <p className="mt-1 max-w-4xl text-sm leading-snug text-muted">{FPS_DEFINITION}</p> : null}
     </main>
   );
 }

@@ -1,6 +1,8 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { motionIsCalm } from "@/design/comfort.mjs";
-import { writeComfort } from "./prefs";
+import { applyTheme } from "@/design/themes.mjs";
+import { readThemePref, writeComfort, writeThemePref, type ThemeId } from "./prefs";
+import { ThemePicker } from "./screen";
 import { useComfort, useSystemCalm } from "./use-comfort";
 
 function Switch({ label, note, checked, disabled, onChange }: { label: string; note: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
@@ -54,10 +56,23 @@ export function MotionSwitch() {
 
 /** For the public page, which has no Settings screen. It stays closed until someone needs it. */
 export function ComfortDetails() {
+  const [theme, setTheme] = useState(readThemePref);
+
+  function chooseTheme(next: ThemeId) {
+    setTheme(next);
+    applyTheme(next, document);
+    try {
+      writeThemePref(next);
+    } catch {
+      /* the colors are already on the page */
+    }
+  }
+
   return (
     <details className="mt-4 text-sm text-ink">
-      <summary className="flex min-h-11 w-fit cursor-pointer items-center underline underline-offset-4">Keys and motion</summary>
+      <summary className="flex min-h-11 w-fit cursor-pointer items-center underline underline-offset-4">Colors, keys, and motion</summary>
       <div className="grid max-w-xl gap-3 pb-2">
+        <ThemePicker value={theme} onChange={chooseTheme} cards />
         <ShortcutSwitch />
         <MotionSwitch />
       </div>

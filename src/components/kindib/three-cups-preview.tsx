@@ -15,6 +15,8 @@ import { systemIsCalm, useComfort } from "./use-comfort";
 import { useTableSound } from "./use-table-sound";
 import { Wordmark, buttonClass, noStraySelection } from "./screen";
 
+/** The wrong face first shows the whole idea in two presses: the same signs, and another meaning. */
+const FIRST_TRY = "Try a neutral face first, then raised brows.";
 const NO_CLOTH: Panel[] = [[], [], []];
 
 /** The same story and the same guest, with buttons in place of the camera. */
@@ -132,6 +134,9 @@ export function ThreeCupsPreview({
             {clothSource(true).label}
             <span className="max-sm:hidden"> · you pick the face</span>
           </p>
+          {liveUrl ? (
+            <p className="whitespace-nowrap text-sm text-muted max-lg:hidden">In the desktop app, SmartSpectra reads yours.</p>
+          ) : null}
         </div>
         <div className="action-row">
           <SoundSwitch soundOn={soundOn} onToggle={toggle} />
@@ -187,7 +192,7 @@ export function ThreeCupsPreview({
       ) : (
         <div className="mt-3 sm:mt-4">
           <div className="cup-why">
-            <p id="cup-why">{reaction ? reaction.why : "Which face do you make?"}</p>
+            <p id="cup-why">{reaction ? reaction.why : story.index === 0 ? FIRST_TRY : "Which face do you make?"}</p>
             <WhyRoom />
           </div>
           <div className="face-row">
@@ -226,6 +231,7 @@ export function ThreeCupsPreview({
         <strong className="mb-1 block text-sm font-semibold text-ink">
           No camera here: you pick the face{shortcutsOn ? ", or press 1 to 5" : ""}. In the desktop app, Presage SmartSpectra reads your webcam and your own brows and head move the table edge.
         </strong>
+        {liveUrl ? <>Kindib (<span lang="am">ቅንድብ</span>) is Amharic for “eyebrow”. </> : null}
         {SOURCE_NOTE}
       </CupNote>
       {/* The desktop app has these in Settings. */}

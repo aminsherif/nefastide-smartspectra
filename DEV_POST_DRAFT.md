@@ -15,7 +15,7 @@ Every claim outside the brackets was checked against this branch. If the code ch
 
 In American Sign Language, YOU WANT COFFEE can tell someone they want coffee or ask them if they do. The signs are the same. Raised eyebrows make it the question.
 
-You can't see your own eyebrows while you sign. **Kindib** (ቅንድብ, Amharic for "eyebrow") is a practice mirror for that part.
+You can't see your own eyebrows while you sign. **Kindib** (ቅንድብ, Amharic for "eyebrow") is a practice mirror for that part. Presage SmartSpectra reads your brows and head from the webcam, and a drawn guest at a coffee table answers what your face said.
 
 [ACE TO FILL: one or two sentences, in your own words, on why you made this.]
 
@@ -25,7 +25,7 @@ You can't see your own eyebrows while you sign. **Kindib** (ቅንድብ, Amhari
 - **Try it with no camera:** [Three Cups](https://aminsherif.github.io/nefastide-smartspectra/replay.html#three-cups). It is labeled SIMULATED, because you pick the face with a button. [ACE TO FILL: merge the branch first. Until then this link shows an older version.]
 - **Code:** [github.com/aminsherif/nefastide-smartspectra](https://github.com/aminsherif/nefastide-smartspectra)
 
-[ACE TO FILL: real-camera screenshot of Three Cups, with LIVE in the header]
+[ACE TO FILL: real-camera screenshot of Three Cups, with LIVE in the header. If you have none, use media/same-signs-two-faces.png and write under it that it is simulated]
 
 ## What happens
 
@@ -57,9 +57,9 @@ The readings also lift the coffee pot while you sign, so you see your face doing
 
 - **Sound is off until you turn it on.** Every sound has a caption, such as [coffee pours], either way. The app never needs hearing.
 - **Color is never the only sign.** Each movement has its own stitch shape, and the finished cloth is also described in words.
-- **It works from the keyboard.** When a button goes away, focus moves to the next button or the page title.
+- **It works from the keyboard,** and the single-key shortcuts can be turned off. When a button goes away, focus moves to the next button or the page title.
 - **Changes are sent to screen readers as short, polite messages:** the guest's answer, each calibration step, a lost face, and a face that is back.
-- **Reduced motion is respected.** The cup is simply full, with the same words beside it.
+- **Reduced motion is respected,** from the system setting or a switch in the app. The cup is simply full, with the same words beside it.
 - **Four themes,** including high contrast.
 - **One problem, one message, one button.** A closed privacy shutter or an unplugged camera doesn't cost you a cup you already served.
 
@@ -81,7 +81,7 @@ The app doesn't save webcam video. A saved clip holds the 15 points and their ti
 - Self test, 24 prompts: [ACE TO FILL: right, wrong, not scored. This is how well Kindib read one face, not a signing score.]
 - Landmark points on a real face: [ACE TO FILL: did all 15 sit in the right place with Show numbers on?]
 
-The 272 automated tests pass. They use generated face points, so they say nothing about a real camera.
+The 286 automated tests pass. They use generated face points, so they say nothing about a real camera.
 
 ## What it can't do
 

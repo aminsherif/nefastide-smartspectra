@@ -55,7 +55,7 @@ export function StatusLine({ text, className = "text-sm font-semibold text-ink" 
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="border-b border-current px-0.5 font-sans text-[11px] font-medium text-muted">
+    <kbd className="border-b border-current px-0.5 font-sans text-xs font-medium text-muted">
       {children}
     </kbd>
   );

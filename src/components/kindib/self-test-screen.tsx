@@ -983,7 +983,7 @@ export function SelfTestScreen({
           />
         ) : null}
       </div>
-      <p className="mt-6 text-xs leading-snug text-muted">
+      <p className="mt-6 max-w-4xl text-sm leading-snug text-muted">
         {SELF_TEST_DISCLAIMER} Esc stops and turns the camera off.{shortcutsOn ? " Space pauses." : ""}
       </p>
     </main>

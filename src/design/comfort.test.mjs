@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
+import { CUPS } from "../cups/story.mjs";
 import { applyMotion, comfortFrom, mayShortcut, motionIsCalm } from "./comfort.mjs";
 import { prefsWithTheme } from "./themes.mjs";
 
@@ -69,4 +70,29 @@ test("both switches are in Settings and on the public page, which has no Setting
   for (const entry of ["replay-main.tsx", "desktop-main.tsx"]) {
     assert.match(readFileSync(new URL(`../${entry}`, import.meta.url), "utf8"), /applyMotion\(readComfort\(\)\.calmMotion, document\);\s*const root/);
   }
+});
+
+test("the public page offers the four themes, and keeps the choice", () => {
+  const details = screen("comfort.tsx").split("export function ComfortDetails")[1];
+  assert.match(details, /<ThemePicker value=\{theme\} onChange=\{chooseTheme\} cards \/>/);
+  assert.match(details, /applyTheme\(next, document\);[\s\S]*writeThemePref\(next\)/);
+});
+
+test("the notes under each screen are not small print", () => {
+  // They say what Kindib cannot do and which key goes home, so they are 14 px like the other text.
+  for (const name of ["cup-scene.tsx", "camera-test.tsx", "live-mirror.tsx", "practice-screen.tsx", "self-test-screen.tsx"]) {
+    assert.match(screen(name), /<p className="mt-6 [^"]*\btext-sm\b[^"]*text-muted">/, name);
+    assert.doesNotMatch(screen(name), /<p className="mt-6 [^"]*\btext-xs\b/, name);
+  }
+  for (const name of readdirSync(folder).filter((file) => file.endsWith(".tsx"))) assert.doesNotMatch(screen(name), /text-\[(?:\d|1[01])px\]/, name);
+});
+
+test("the first cup asks for the wrong face first, in the room the longest answer keeps", () => {
+  const preview = screen("three-cups-preview.tsx");
+  const line = /const FIRST_TRY = "([^"]+)"/.exec(preview)?.[1] ?? "";
+  assert.match(line, /neutral face first, then raised brows/);
+  const longest = Math.max(...CUPS.flatMap((cup) => Object.values(cup.reactions).map((reaction) => reaction.why.length)));
+  assert.ok(line.length <= longest);
+  assert.match(preview, /story\.index === 0 \? FIRST_TRY/);
+  assert.equal(CUPS[0].wants, "up");
 });

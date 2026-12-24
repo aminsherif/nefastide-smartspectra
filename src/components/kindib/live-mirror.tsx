@@ -865,7 +865,7 @@ export function LiveMirrorScreen({
       {mode === "live" && running && (reused || calLine) ? (
         <p className="mt-2 text-sm text-muted">{reused ? REUSED_NOTE : calLine}</p>
       ) : null}
-      <p className="mt-6 text-xs leading-snug text-muted">
+      <p className="mt-6 max-w-4xl text-sm leading-snug text-muted">
         The face changes the sentence. This does not judge hands, emotion, or health. Esc goes home and turns the camera off.
       </p>
     </main>

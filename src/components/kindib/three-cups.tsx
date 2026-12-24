@@ -749,7 +749,7 @@ export function ThreeCupsScreen({
             <>
               <p className="cup-quote">Host a coffee ceremony in sign language.</p>
               <p className="mt-2 text-sm leading-snug text-muted">
-                Sign one short line for each cup. SmartSpectra reads your brows and head from the webcam, and your guest answers. {SOURCE_NOTE}
+                Sign one short line for each cup. SmartSpectra reads your brows and head from the webcam, and your guest answers what your face said. First it takes 7.5 seconds to learn your own brows.
               </p>
             </>
           ) : null}
@@ -900,7 +900,7 @@ export function ThreeCupsScreen({
       </div>
       <StatusLine text={mode === "retry" ? "" : note} className="text-sm text-accent" />
 
-      <CupNote>Esc goes home and turns the camera off.</CupNote>
+      <CupNote>Esc goes home and turns the camera off. {SOURCE_NOTE}</CupNote>
     </main>
   );
 }

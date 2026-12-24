@@ -539,7 +539,7 @@ export function CupEnding({ story }: { story: Story }) {
 /** Everything the scene has to say about its limits, once. `children` is what only this version needs. */
 export function CupNote({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-6 text-xs leading-snug text-muted">
+    <p className="mt-6 max-w-4xl text-sm leading-snug text-muted">
       {children} {CUPS_NOTE}
     </p>
   );

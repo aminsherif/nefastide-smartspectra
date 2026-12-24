@@ -114,7 +114,7 @@ export function HomeScreen({
         </div>
       </section>
       <nav aria-label="Screens" className="mt-5">
-        <h2 className="cup-quote">Practise the same faces</h2>
+        <h2 className="cup-quote">Practice the same faces</h2>
         <div className="mt-2 grid gap-x-8 sm:grid-cols-3">
           {practise.map((item) => (
             <button key={item.name} type="button" className="home-row" onClick={item.go}>

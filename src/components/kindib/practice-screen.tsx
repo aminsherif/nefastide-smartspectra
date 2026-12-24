@@ -989,7 +989,7 @@ export function PracticeScreen({
           </div>
         ) : null}
       </div>
-      <p className="mt-6 text-xs leading-snug text-muted">
+      <p className="mt-6 max-w-4xl text-sm leading-snug text-muted">
         {language === "ASL" ? ASL_NOTE : FACE_ONLY_NOTE} Esc goes home and turns the camera off.
       </p>
     </main>
