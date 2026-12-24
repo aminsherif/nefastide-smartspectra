@@ -1,3 +1,5 @@
+import { createSaver } from "@/camera/start-key.mjs";
+
 type DesktopBridge = {
   isDesktop: true;
   openDoc: (url: string) => Promise<{ ok: boolean; message?: string }>;
@@ -29,4 +31,5 @@ declare global {
   }
 }
 
-export {};
+/** Null while another save window is open. */
+export const saveOnDesktop = createSaver((payload) => window.kindib?.saveResult?.(payload));

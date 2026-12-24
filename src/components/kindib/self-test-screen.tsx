@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession, fpsFromStamps } from "@/camera/face-session.mjs";
+import { readStartKey } from "@/camera/start-key.mjs";
 import { kindibWords } from "@/cups/flow.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, meterMarks, mirrorAfterCalibration, poseForPrompt } from "@/mirror/sentence.mjs";
@@ -46,6 +47,8 @@ import { useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
 import { StatusLine, Wordmark, SignalMeter, buttonClass } from "./screen";
 import { fitCanvas } from "./fit-canvas";
+import { saveOnDesktop } from "./bridge";
+import { useScreenOpen } from "./use-screen-open";
 
 const MARKS = meterMarks();
 
@@ -122,6 +125,7 @@ export function SelfTestScreen({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const sessionRef = useRef<ReturnType<typeof createFaceSession> | null>(null);
+  const isOpen = useScreenOpen();
   const unbindRef = useRef<(() => void) | null>(null);
   const engineRef = useRef(createFaceEngine());
   const modeRef = useRef<Mode>("idle");
@@ -586,25 +590,23 @@ export function SelfTestScreen({
     setSavedPath("");
     setFailure(null);
     try {
-      let apiKey = draftKey.trim();
-      if (!apiKey) {
-        const loaded = await window.kindib?.sessionKey?.({
-          adultConfirmed: true,
-          cameraConsent: true,
-        });
-        if (!loaded?.ok) {
-          if (loaded?.message === "consent-required") setNote("Confirm the age and camera agreements first.");
-          else setFailure(describeCameraFailure({ code: "key-unreadable" }));
-          return;
-        }
-        apiKey = loaded.apiKey?.trim() ?? "";
+      const { apiKey, problem } = await readStartKey({
+        typed: draftKey,
+        load: () => window.kindib?.sessionKey?.({ adultConfirmed: true, cameraConsent: true }),
+        isOpen,
+      });
+      if (problem === "closed") return;
+      if (problem === "consent-required") {
+        setNote("Confirm the age and camera agreements first.");
+        return;
       }
-      if (!apiKey) {
-        setFailure(describeCameraFailure({ code: "key-missing" }));
+      if (problem) {
+        setFailure(describeCameraFailure({ code: problem }));
         return;
       }
       await sessionRef.current?.stop();
       unbindRef.current?.();
+      if (!isOpen()) return;
       // The time without a camera is not part of the frame rate.
       stampsRef.current = [];
       if (!unfinished) {
@@ -747,13 +749,14 @@ export function SelfTestScreen({
       date: new Date().toISOString(),
     });
     if (window.kindib?.saveResult) {
-      const saved = await window.kindib.saveResult(body);
-      if (saved?.ok && saved.path) {
+      const saved = await saveOnDesktop(body);
+      if (!saved) return;
+      if (saved.ok && saved.path) {
         setSavedPath(saved.path);
         setNote("");
         return;
       }
-      setNote(saved?.message === "cancelled" ? "Not saved." : "The result was not saved.");
+      setNote(saved.message === "cancelled" ? "Not saved." : "The result was not saved.");
       return;
     }
     const blob = new Blob([JSON.stringify(body, null, 2)], { type: "application/json" });

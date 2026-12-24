@@ -27,6 +27,18 @@ export function applySaveKey(body, vault) {
 }
 
 /**
+ * The key for one camera start. The saved key goes first, then the one from
+ * `.env`. A saved key that this computer cannot decrypt is not "no key".
+ * @param {{ saved: string, hasSavedKey: boolean, envKey: string }} from
+ * @returns {{ ok: boolean, apiKey: string, message?: string }}
+ */
+export function pickSessionKey({ saved, hasSavedKey, envKey }) {
+  const apiKey = saved || envKey;
+  if (!apiKey && hasSavedKey) return { ok: false, apiKey: "", message: "key-unreadable" };
+  return { ok: true, apiKey };
+}
+
+/**
  * A key file that is already absent counts as removed. Any other error means
  * the key may still be on the disk, so it is never reported as removed.
  * @param {() => void} unlink

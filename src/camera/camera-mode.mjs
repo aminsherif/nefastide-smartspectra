@@ -285,6 +285,8 @@ export async function openCamera(options) {
         const busy = name === "NotReadableError" || name === "AbortError";
         if (!busy || tries >= BUSY_WAITS_MS.length) throw error;
         await wait(BUSY_WAITS_MS[tries]);
+        // The person left while the app waited. Do not open the camera for nobody.
+        if (cancelled()) throw error;
         tries += 1;
         busyRetries += 1;
       }

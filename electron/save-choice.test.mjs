@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { SELF_TEST_FORMAT } from "../src/self-test/score.mjs";
-import { applySaveKey, removeKeyFile, saveDialogTitle } from "./save-choice.mjs";
+import { applySaveKey, pickSessionKey, removeKeyFile, saveDialogTitle } from "./save-choice.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -66,4 +66,11 @@ test("a key is reported as removed only when its file is gone", () => {
   for (const code of ["EPERM", "EBUSY", "EACCES"]) {
     assert.deepEqual(removeKeyFile(failWith(code)), { ok: false, hasSavedKey: true, message: "key-not-removed" }, code);
   }
+});
+
+test("a saved key that cannot be decrypted is named, unless .env has a key", () => {
+  assert.deepEqual(pickSessionKey({ saved: "", hasSavedKey: true, envKey: "" }), { ok: false, apiKey: "", message: "key-unreadable" });
+  assert.deepEqual(pickSessionKey({ saved: "", hasSavedKey: true, envKey: "env" }), { ok: true, apiKey: "env" });
+  assert.deepEqual(pickSessionKey({ saved: "saved", hasSavedKey: true, envKey: "env" }), { ok: true, apiKey: "saved" });
+  assert.deepEqual(pickSessionKey({ saved: "", hasSavedKey: false, envKey: "" }), { ok: true, apiKey: "" });
 });

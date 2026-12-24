@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
+import { readStartKey } from "@/camera/start-key.mjs";
 import { kindibWords } from "@/cups/flow.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { readCanvasColors } from "@/design/themes.mjs";
@@ -27,6 +28,7 @@ import { NextButton } from "./next-button";
 import { SignalMeter, StatusLine, Wordmark, buttonClass } from "./screen";
 import { useCalm } from "./use-calm";
 import { fitCanvas } from "./fit-canvas";
+import { useScreenOpen } from "./use-screen-open";
 
 const USED = new Set<number>(USED_LANDMARKS);
 const MARKS = meterMarks();
@@ -79,6 +81,7 @@ export function LiveMirrorScreen({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const sessionRef = useRef<ReturnType<typeof createFaceSession> | null>(null);
+  const isOpen = useScreenOpen();
   const unbindRef = useRef<(() => void) | null>(null);
   const engineRef = useRef(createFaceEngine());
   const modeRef = useRef<Mode>("idle");
@@ -456,26 +459,23 @@ export function LiveMirrorScreen({
     setNote("");
     setFailure(null);
     try {
-      const typed = draftKey.trim();
-      let apiKey = typed;
-      if (!apiKey) {
-        const loaded = await window.kindib?.sessionKey?.({
-          adultConfirmed: true,
-          cameraConsent: true,
-        });
-        if (!loaded?.ok) {
-          if (loaded?.message === "consent-required") setNote("Confirm the age and camera agreements first.");
-          else setFailure(describeCameraFailure({ code: "key-unreadable" }));
-          return;
-        }
-        apiKey = loaded.apiKey?.trim() ?? "";
+      const { apiKey, problem } = await readStartKey({
+        typed: draftKey,
+        load: () => window.kindib?.sessionKey?.({ adultConfirmed: true, cameraConsent: true }),
+        isOpen,
+      });
+      if (problem === "closed") return;
+      if (problem === "consent-required") {
+        setNote("Confirm the age and camera agreements first.");
+        return;
       }
-      if (!apiKey) {
-        setFailure(describeCameraFailure({ code: "key-missing" }));
+      if (problem) {
+        setFailure(describeCameraFailure({ code: problem }));
         return;
       }
       await sessionRef.current?.stop();
       unbindRef.current?.();
+      if (!isOpen()) return;
       if (forceNew) {
         calibrationRef.current = null;
         onCalibration(null);

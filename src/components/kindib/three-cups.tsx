@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession, preloadSdk } from "@/camera/face-session.mjs";
+import { readStartKey } from "@/camera/start-key.mjs";
 import { LINE_COUNTDOWN_MS, awayNotice, createStepGate, resumeAt, waitingLine } from "@/cups/flow.mjs";
 import { FACE_NAME, currentCup, faceSaid, guestMood, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
 import { RUN_REPORT_FORMAT, createFrameMeter, type ErrorLog, type LineLog } from "@/cups/run-report.mjs";
@@ -603,26 +604,22 @@ export function ThreeCupsScreen({
     setFailure(null);
     const errorsBefore = errorsRef.current.length;
     try {
-      let apiKey = draftKey.trim();
-      if (!apiKey) {
-        const loaded = await window.kindib?.sessionKey?.({ adultConfirmed: true, cameraConsent: true });
-        if (!loaded?.ok) {
-          if (loaded?.message === "consent-required") setNote("Confirm the age and camera agreements first.");
-          else {
-            logError("key-unreadable");
-            setFailure(describeCameraFailure({ code: "key-unreadable" }));
-          }
-          return;
-        }
-        apiKey = loaded.apiKey?.trim() ?? "";
-      }
-      // Esc can close this screen while the key is read. The camera must stay off then.
-      if (!openRef.current) return;
-      if (!apiKey) {
-        logError("key-missing");
-        setFailure(describeCameraFailure({ code: "key-missing" }));
+      const read = await readStartKey({
+        typed: draftKey,
+        load: () => window.kindib?.sessionKey?.({ adultConfirmed: true, cameraConsent: true }),
+        isOpen: () => openRef.current,
+      });
+      if (read.problem === "closed") return;
+      if (read.problem === "consent-required") {
+        setNote("Confirm the age and camera agreements first.");
         return;
       }
+      if (read.problem) {
+        logError(read.problem);
+        setFailure(describeCameraFailure({ code: read.problem }));
+        return;
+      }
+      const { apiKey } = read;
       await sessionRef.current?.stop();
       unbindRef.current?.();
       if (!openRef.current) return;

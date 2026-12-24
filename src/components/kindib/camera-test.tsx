@@ -17,6 +17,7 @@ import {
   toSavedResult,
 } from "@/camera/brow-test.mjs";
 import { SDK_RUNNING, bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
+import { readStartKey } from "@/camera/start-key.mjs";
 import {
   RETRY_MS,
   addBrowFrame,
@@ -46,6 +47,8 @@ import { useAway } from "./use-away";
 import { useFocusHeading } from "./focus-heading";
 import { FacePortrait } from "./cup-scene";
 import { StatusLine, Wordmark, buttonClass } from "./screen";
+import { saveOnDesktop } from "./bridge";
+import { useScreenOpen } from "./use-screen-open";
 
 const USED = new Set<number>(USED_LANDMARKS);
 
@@ -210,6 +213,7 @@ export function CameraTestScreen({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const sessionRef = useRef<ReturnType<typeof createFaceSession> | null>(null);
+  const isOpen = useScreenOpen();
   const unbindRef = useRef<(() => void) | null>(null);
   const samplesRef = useRef<Samples>(emptySamples());
   const pointsRef = useRef<Point[]>([]);
@@ -682,26 +686,23 @@ export function CameraTestScreen({
     setLiveFace("not measured");
     setLiveSteady("not measured");
     try {
-      const typed = draftKey.trim();
-      let apiKey = typed;
-      if (!apiKey) {
-        const loaded = await window.kindib?.sessionKey?.({
-          adultConfirmed: true,
-          cameraConsent: true,
-        });
-        if (!loaded?.ok) {
-          if (loaded?.message === "consent-required") setNote("Confirm the age and camera agreements first.");
-          else setFailure(describeCameraFailure({ code: "key-unreadable" }));
-          return;
-        }
-        apiKey = loaded.apiKey?.trim() ?? "";
+      const { apiKey, problem } = await readStartKey({
+        typed: draftKey,
+        load: () => window.kindib?.sessionKey?.({ adultConfirmed: true, cameraConsent: true }),
+        isOpen,
+      });
+      if (problem === "closed") return;
+      if (problem === "consent-required") {
+        setNote("Confirm the age and camera agreements first.");
+        return;
       }
-      if (!apiKey) {
-        setFailure(describeCameraFailure({ code: "key-missing" }));
+      if (problem) {
+        setFailure(describeCameraFailure({ code: problem }));
         return;
       }
       await sessionRef.current?.stop();
       unbindRef.current?.();
+      if (!isOpen()) return;
       const earlier = automatic ? samplesRef.current.errors : [];
       samplesRef.current = { ...emptySamples(), errors: earlier };
       checkRef.current = emptyCheck(performance.now());
@@ -888,24 +889,26 @@ export function CameraTestScreen({
 
   async function save() {
     if (!result) return;
-    const saved = await window.kindib?.saveResult?.(result);
-    if (saved?.ok && saved.path) {
+    const saved = await saveOnDesktop(result);
+    if (!saved) return;
+    if (saved.ok && saved.path) {
       setSavedPath(saved.path);
       setNote("");
       return;
     }
-    setNote(saved?.message === "cancelled" ? "Not saved." : "The result was not saved.");
+    setNote(saved.message === "cancelled" ? "Not saved." : "The result was not saved.");
   }
 
   async function saveSample() {
     const body = buildRecordedSample({ frames: recordedRef.current, title: "Camera test" });
-    const saved = await window.kindib?.saveResult?.(body);
-    if (saved?.ok && saved.path) {
+    const saved = await saveOnDesktop(body);
+    if (!saved) return;
+    if (saved.ok && saved.path) {
       setSavedPath(saved.path);
       setNote("");
       return;
     }
-    setNote(saved?.message === "cancelled" ? "Not saved." : "The sample was not saved.");
+    setNote(saved.message === "cancelled" ? "Not saved." : "The sample was not saved.");
   }
 
   async function back(next = onBack) {

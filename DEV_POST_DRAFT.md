@@ -79,7 +79,7 @@ It is designed Deaf-first, so nothing depends on hearing:
 - **Color is never the only sign.** Each movement has its own stitch shape, and the finished cloth is also described in words.
 - **It works from the keyboard,** and the single-key shortcuts can be turned off. When a button goes away, focus moves to the next button or the page title.
 - **Changes are sent to screen readers as short, polite messages:** the guest's answer, each calibration step, a lost face, and a face that is back.
-- **Reduced motion is respected,** from the system setting or a switch in the app. The cup is simply full, with the same words beside it.
+- **Reduced motion is respected,** from the system setting or a switch in the app, which is already on the first screen. The cup is simply full, with the same words beside it.
 - **Four themes,** including high contrast, which comes on by itself if your system asks for more contrast.
 - **Large enough to read and press.** Words are at least 14 px, and the buttons in the game and the replay are at least 44×44 px, down to a 320 px wide screen.
 - **One problem, one message, one button.** A closed privacy shutter or an unplugged camera doesn't cost you a cup you already served.
@@ -142,7 +142,7 @@ The SDK also makes its own folder, `SmartSpectraSDK`, in the app's cache folder.
 - Self test, 24 prompts: [ACE TO FILL: right, wrong, not scored. This is how well Kindib read one face, not a signing score.]
 - Landmark points on a real face: [ACE TO FILL: did all 15 sit in the right place with Show numbers on?]
 
-The 299 automated tests pass. They use generated face points, so they say nothing about a real camera.
+The 305 automated tests pass. They use generated face points, so they say nothing about a real camera.
 
 ## What it can't do
 

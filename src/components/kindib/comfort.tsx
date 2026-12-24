@@ -1,7 +1,7 @@
 import { useId, useSyncExternalStore } from "react";
 import { motionIsCalm } from "@/design/comfort.mjs";
 import { onTheme, systemWantsContrast, writeComfort, writeThemePref } from "./prefs";
-import { ThemePicker } from "./screen";
+import { ThemePicker, buttonClass } from "./screen";
 import { useComfort, useSystemCalm, useThemePick } from "./use-comfort";
 
 function Switch({ label, note, checked, disabled, onChange }: { label: string; note: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
@@ -50,6 +50,19 @@ export function MotionSwitch() {
       disabled={systemCalm}
       onChange={(on) => writeComfort({ calmMotion: on })}
     />
+  );
+}
+
+/** The same choice as one button, for the agreement screen. Not needed when the system already asks for less motion. */
+export function QuickMotionSwitch() {
+  const { calmMotion } = useComfort();
+  if (useSystemCalm()) return null;
+  return (
+    <button type="button" role="switch" aria-checked={calmMotion} className={buttonClass("secondary")} onClick={() => writeComfort({ calmMotion: !calmMotion })}>
+      Reduce motion
+      {/* A screen reader says the state of a switch itself. */}
+      <span aria-hidden="true">: {calmMotion ? "on" : "off"}</span>
+    </button>
   );
 }
 

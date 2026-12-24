@@ -164,6 +164,24 @@ test("a busy camera is tried again, and a camera that stays busy still fails", a
   assert.equal(denied, 1);
 });
 
+test("leaving while a busy camera is waited for does not ask for it again", async () => {
+  let calls = 0;
+  let left = false;
+  await assert.rejects(
+    openCamera({
+      getUserMedia: async () => {
+        calls += 1;
+        throw named("NotReadableError");
+      },
+      stopStream,
+      wait: async () => void (left = true),
+      cancelled: () => left,
+    }),
+    { name: "NotReadableError" },
+  );
+  assert.equal(calls, 1);
+});
+
 test("a saved camera that is gone falls back to the one the computer has", async () => {
   const camera = webcam({ width: 640, height: 480 });
   const { report } = await openCamera({

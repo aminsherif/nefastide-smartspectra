@@ -3,6 +3,7 @@ import { PRIVACY_DOC_URL } from "@/consent-gate.mjs";
 import { startStory } from "@/cups/story.mjs";
 import { SAMPLE_CLOTH } from "@/cups/weave.mjs";
 import { CupScene } from "./cup-scene";
+import { QuickMotionSwitch } from "./comfort";
 import { useFocusHeading } from "./focus-heading";
 import { Wordmark, buttonClass } from "./screen";
 
@@ -33,11 +34,15 @@ export function ConsentGate({
     <main className="cup-page">
       <header className="cup-bar">
         <Wordmark />
-        {onJudge ? (
-          <button type="button" className={buttonClass("secondary")} onClick={onJudge}>
-            Judge mode (no camera)
-          </button>
-        ) : null}
+        {/* Beside the picture that moves, and away from the two boxes, so it cannot pass for an agreement. */}
+        <div className="flex flex-wrap gap-2">
+          <QuickMotionSwitch />
+          {onJudge ? (
+            <button type="button" className={buttonClass("secondary")} onClick={onJudge}>
+              Judge mode (no camera)
+            </button>
+          ) : null}
+        </div>
       </header>
       <section className="cup-stage">
         <CupScene story={STORY} mood="waiting" cloth={SAMPLE_CLOTH} />
@@ -75,18 +80,20 @@ export function ConsentGate({
             <li>This app does not save webcam video, and it adds no upload of its own.</li>
             <li>Kindib reads your face only. It does not judge hands, emotions, or health.</li>
           </ul>
-          <details className="text-sm text-muted">
-            <summary className="cursor-pointer py-1 max-sm:py-3 font-semibold text-ink">What the SmartSpectra SDK sends</summary>
-            <p className="mt-2">
-              Kindib turns SDK telemetry off, so the SDK starts no telemetry session. Your API key is still checked by the SmartSpectra
-              server. In the SDK, telemetry is on by default. When it is on, it sends session summaries and device-readiness reports to
-              Presage over the same authenticated TLS channel. Those reports do not include raw video frames or measured physiological
-              values.
-            </p>
-          </details>
-          <button type="button" className="py-1 text-sm text-ink underline underline-offset-[3px] max-sm:py-3" onClick={openPrivacy}>
-            SDK privacy note
-          </button>
+          <div className="flex flex-wrap items-start gap-x-6">
+            <details className="text-sm text-muted open:w-full">
+              <summary className="cursor-pointer py-3 font-semibold text-ink">What the SmartSpectra SDK sends</summary>
+              <p className="mt-2">
+                Kindib turns SDK telemetry off, so the SDK starts no telemetry session. Your API key is still checked by the SmartSpectra
+                server. In the SDK, telemetry is on by default. When it is on, it sends session summaries and device-readiness reports to
+                Presage over the same authenticated TLS channel. Those reports do not include raw video frames or measured physiological
+                values.
+              </p>
+            </details>
+            <button type="button" className="min-h-11 text-sm text-ink underline underline-offset-[3px]" onClick={openPrivacy}>
+              SDK privacy note
+            </button>
+          </div>
         </div>
       </div>
     </main>

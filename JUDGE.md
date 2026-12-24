@@ -68,10 +68,12 @@ The wiring was checked in Chromium with generated landmarks and an automated che
 Closed since the last check, by code and automated tests, not yet by a screen reader user:
 
 - **Single-key shortcuts** can be turned off, in Settings, in the replay's Shortcuts window, and under "Colors, keys, and motion" on the public page. They start on. Off, no letter, number, comma, period, arrow, or page-wide Space does anything, and the hints for them go away. Tab, Esc, and Enter or Space on a button still work.
-- **Reduce motion** stops the blink, the steam, and every other movement in the pictures at once. It is in Settings and on the public page. The system's reduced motion setting always counts, also if nobody touches the switch, and the switch cannot turn it off.
+- **Reduce motion** stops the blink, the steam, and every other movement in the pictures at once. It is on the agreement screen, in Settings, and on the public page. The system's reduced motion setting always counts, also if nobody touches the switch, and the switch cannot turn it off.
 - **Save the cloth** says what happened, on the page and to a screen reader. The desktop app says "Cloth picture saved." only after the file is written, and "Not saved." if the save window is closed. A browser does not tell the page how a download ended, so there it says "Your browser is saving the cloth picture."
 - **Keyboard focus** was walked with Tab through Three Cups on the public page, the replay, Home, and Settings, in Chromium, in all four themes and with emulated system contrast colors. Every control was reached in order, and its ring was measured on all four sides. Tab now also leaves room for the ring at the edge of the window, and the arrow keys move the replay timeline, which they did not before.
 - **Buttons** in Three Cups and the replay, the replay timeline, and its nine sections are at least 44×44 px, down to a 320 px wide page.
+
+- **The agreement screen** of the desktop app was checked in Chromium at four sizes, in all four themes, with emulated system contrast, forced colors, and reduced motion: no axe-core violations, every control in order, at least 44×44 px, with an uncut ring. **Reduce motion** is there now, above the picture that moves and apart from the two agreement boxes, so it cannot be taken for a third question. It goes away when the system already asks for less motion. That screen has no single-key shortcuts.
 
 Decided, not a gap: the sound captions stay hidden from screen readers. They are written for people who see the page and do not hear the sound. A screen reader already reads the guest's answer, and it holds the same news: "Coffee poured" for [coffee pours] and [cup clinks], and "No coffee poured" for [two low notes]. Reading the captions too would add up to two more lines after every face, on top of that answer. This does not depend on the sound being on. The sound button is a switch, so a screen reader says on or off when it is reached and when it is pressed. If a tester misses the captions, this is the decision to change.
 
@@ -81,4 +83,3 @@ Still open:
 - Nobody has heard the Amharic read aloud.
 - No signer has reviewed the lines, the faces, or the EthSL cards.
 - A real face, a real webcam, and a real Presage key have not been tried together.
-- In the desktop app, **Reduce motion** cannot be reached before the age and camera agreement. The system's reduced motion setting works there. That screen has no shortcuts, and Judge mode, which opens from it, has the shortcut switch in its Shortcuts window.

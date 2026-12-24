@@ -12,7 +12,7 @@ import { readSavedKey, clearKey, hasSavedKey, saveKey } from "./key-vault.mjs";
 import { loadEnvFile } from "./load-env.mjs";
 import { CLOSE_QUESTION, createCloseGuard } from "./close-guard.mjs";
 import { CAMERA_PERMISSIONS_POLICY, allowPagePermission } from "./page-guard.mjs";
-import { applySaveKey, saveDialogTitle } from "./save-choice.mjs";
+import { applySaveKey, pickSessionKey, saveDialogTitle } from "./save-choice.mjs";
 import { allowedDocUrl, consentAccepted } from "./session-policy.mjs";
 import { startStaticServer } from "./static-server.mjs";
 import { quitAfter, trackSessions } from "./sdk-exit.mjs";
@@ -89,11 +89,16 @@ async function ensureBuilt() {
   return existsSync(marker);
 }
 
+/** Empty when the page cannot be served. The window then says so, instead of never opening. */
 async function startManagedServer() {
   if (staticServer && serverOrigin) return serverOrigin;
-  const built = await ensureBuilt();
-  if (!built) return "";
-  staticServer = await startStaticServer(desktopDir);
+  try {
+    if (!(await ensureBuilt())) return "";
+    staticServer = await startStaticServer(desktopDir);
+  } catch (error) {
+    console.error("The page server did not start.", error);
+    return "";
+  }
   serverOrigin = staticServer.origin;
   return serverOrigin;
 }
@@ -217,10 +222,11 @@ function trustedSender(event) {
 
 function sessionKeyPayload(opts) {
   if (!consentAccepted(opts)) return { ok: false, apiKey: "", message: "consent-required" };
-  const saved = readSavedKey();
-  if (saved) return { ok: true, apiKey: saved };
-  const envKey = String(process.env.SMARTSPECTRA_API_KEY ?? "").trim();
-  return { ok: true, apiKey: envKey };
+  return pickSessionKey({
+    saved: readSavedKey(),
+    hasSavedKey: hasSavedKey(),
+    envKey: String(process.env.SMARTSPECTRA_API_KEY ?? "").trim(),
+  });
 }
 
 /** The test lasts 3 minutes without a key press, so the screen must not sleep. */
@@ -286,9 +292,13 @@ function createWindow(origin) {
   });
   // Windows is shutting down or signing out. A question would hold it up.
   win.on("session-end", () => closeGuard.letGo());
-  // A page that crashed or was loaded again has no run left to save.
-  win.webContents.on("render-process-gone", () => closeGuard.setUnsaved(false));
-  win.webContents.on("did-finish-load", () => closeGuard.setUnsaved(false));
+  // A page that crashed or was loaded again has no run left to save, and no camera on.
+  const pageGone = () => {
+    closeGuard.setUnsaved(false);
+    setAwake(false);
+  };
+  win.webContents.on("render-process-gone", pageGone);
+  win.webContents.on("did-finish-load", pageGone);
 
   win.on("closed", () => {
     closeGuard.reset();

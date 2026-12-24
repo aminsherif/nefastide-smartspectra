@@ -10,6 +10,7 @@ const files = [
   "src/stability-gate.test.mjs",
   "src/signal-rate.test.mjs",
   "src/camera/face-session.test.mjs",
+  "src/camera/start-key.test.mjs",
   "src/camera/brow-test.test.mjs",
   "src/camera/camera-mode.test.mjs",
   "src/camera/precheck.test.mjs",
