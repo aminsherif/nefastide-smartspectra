@@ -7,7 +7,15 @@ export function useTableSound() {
   const [soundOn, setSoundOn] = useState(() => readPrefs().soundOn);
   const [sound] = useState(() => createTableSound(soundOn));
 
-  useEffect(() => () => sound.close(), [sound]);
+  useEffect(() => {
+    const close = () => sound.close();
+    // Closing the window does not unmount the page, so let go of the sound device here too.
+    window.addEventListener("pagehide", close);
+    return () => {
+      window.removeEventListener("pagehide", close);
+      close();
+    };
+  }, [sound]);
 
   function toggle() {
     sound.setOn(!soundOn);

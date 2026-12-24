@@ -1,0 +1,162 @@
+// @ts-check
+/**
+ * The report a person can save after Three Cups. It holds what the app measured
+ * and nothing else: no photo, no key, no landmarks and no raw frames. A number
+ * that was not measured is null.
+ */
+import { errorMeaning } from "../camera/brow-test.mjs";
+import { SIGN_MS } from "../practice/round.mjs";
+import { CUPS, FACES, FACE_NAME } from "./story.mjs";
+
+/** @typedef {import("./story.mjs").FaceSaid} FaceSaid */
+/** @typedef {{ cup: number, said: FaceSaid | null, lost: boolean, reason: string, readings: number }} LineLog */
+/** @typedef {{ code: unknown, during: string }} ErrorLog */
+
+export const RUN_REPORT_FORMAT = "kindib-three-cups-v1";
+export const RUN_REPORT_NOTE = "face movements only — no photo, no key, no raw frames";
+export const SAMPLE_LABEL = "Sample made with buttons";
+export const FPS_WARMUP_MS = 2000;
+
+const FPS_DEFINITION =
+  "Average camera frame rate is (camera frames − 1) ÷ seconds, over the time the camera was on, without the first 2 seconds after each start.";
+const DURING = ["start", "calibration", "line", "between lines"];
+
+/** Counts camera frames without keeping them. Every camera start warms up on its own. */
+export function createFrameMeter() {
+  /** @type {number | null} */
+  let opened = null;
+  /** @type {number | null} */
+  let last = null;
+  let steps = 0;
+  let ms = 0;
+  return {
+    restart() {
+      opened = null;
+      last = null;
+    },
+    /** Forget the numbers of the last run. The camera may still be on. */
+    clear() {
+      steps = 0;
+      ms = 0;
+    },
+    /** @param {number} tMs */
+    add(tMs) {
+      if (!Number.isFinite(tMs)) return;
+      opened ??= tMs;
+      if (tMs - opened < FPS_WARMUP_MS) return;
+      if (last != null && tMs > last) {
+        steps += 1;
+        ms += tMs - last;
+      }
+      if (last == null || tMs > last) last = tMs;
+    },
+    /** @returns {number | null} null until a full second was counted */
+    average() {
+      return ms >= 1000 ? Math.round((steps / ms) * 10_000) / 10 : null;
+    },
+  };
+}
+
+/** @param {unknown} value @returns {Record<string, unknown>} */
+function recordOf(value) {
+  return value && typeof value === "object" ? /** @type {Record<string, unknown>} */ (value) : {};
+}
+
+/** @param {unknown} value @param {number} [limit] */
+function text(value, limit = 80) {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, limit) : "";
+}
+
+/** @param {unknown} value */
+function number(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+/** @param {unknown} value */
+function listOf(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+/** An error code is a number or a short word. Anything longer could be a message, so it is dropped. @param {unknown} value */
+function errorCode(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  return typeof value === "string" && /^[a-z0-9-]{1,24}$/i.test(value) ? value : "";
+}
+
+/** @param {unknown} camera */
+function cameraPart(camera) {
+  if (!camera || typeof camera !== "object") return null;
+  const report = recordOf(camera);
+  const given = recordOf(report.given);
+  return {
+    mode: text(report.mode),
+    width: number(given.width),
+    height: number(given.height),
+    frameRate: number(given.frameRate),
+    fpsAtStart: number(report.measuredFps),
+  };
+}
+
+/** @param {LineLog} line */
+function tryPart(line) {
+  const seen = FACES.includes(/** @type {FaceSaid} */ (line.said));
+  return {
+    detected: seen ? FACE_NAME[/** @type {FaceSaid} */ (line.said)] : null,
+    lostFace: !seen && line.lost === true,
+    reason: seen ? "" : text(line.reason, 160),
+    faceReadings: number(line.readings),
+  };
+}
+
+/**
+ * Builds the report on the desktop side, just before the file is written.
+ * Only the fields named here can get into the file.
+ * @param {unknown} input
+ */
+export function toRunReport(input) {
+  const src = recordOf(input);
+  const lines = /** @type {LineLog[]} */ (listOf(src.lines).map(recordOf));
+  const finished = src.finished === true;
+  const reached = number(src.reached) ?? 0;
+  const cups = CUPS.map((cup, at) => {
+    const own = lines.filter((line) => line.cup === at).slice(0, 50);
+    const tries = own.map(tryPart);
+    const served = own.some((line) => line.said === cup.wants);
+    const left = finished || at < reached;
+    return {
+      name: cup.name,
+      line: cup.line,
+      targetFace: FACE_NAME[cup.wants],
+      result: served ? "served" : left ? "skipped" : tries.length > 0 ? "not served" : "not reached",
+      served,
+      retried: tries.length > 1,
+      lostFace: tries.some((item) => item.lostFace),
+      tries,
+    };
+  });
+  return {
+    format: RUN_REPORT_FORMAT,
+    note: RUN_REPORT_NOTE,
+    source: src.source === "camera" ? "camera" : SAMPLE_LABEL,
+    app: { name: "kindib", version: text(src.appVersion) },
+    sdkVersion: text(src.sdkVersion),
+    savedAt: text(src.savedAt),
+    finished,
+    soundOn: src.soundOn === true,
+    camera: cameraPart(src.camera),
+    fps: { average: number(src.averageFps), definition: FPS_DEFINITION },
+    secondsPerLine: SIGN_MS / 1000,
+    cups,
+    errors: listOf(src.errors)
+      .slice(0, 20)
+      .map((entry) => {
+        const error = recordOf(entry);
+        const code = errorCode(error.code);
+        return {
+          code,
+          meaning: errorMeaning(code),
+          during: DURING.includes(/** @type {string} */ (error.during)) ? error.during : "",
+        };
+      }),
+  };
+}

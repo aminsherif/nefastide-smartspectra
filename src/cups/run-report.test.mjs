@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { RUN_REPORT_FORMAT, RUN_REPORT_NOTE, SAMPLE_LABEL, createFrameMeter, toRunReport } from "./run-report.mjs";
+
+/** @param {number} cup @param {string | null} said @param {object} [more] */
+const line = (cup, said, more = {}) => ({ cup, said, lost: false, reason: "", readings: 110, ...more });
+
+const RUN = {
+  source: "camera",
+  appVersion: "1.0.0",
+  sdkVersion: "3.5.0",
+  savedAt: "2026-12-25T12:00:00.000Z",
+  finished: true,
+  reached: 2,
+  soundOn: true,
+  camera: { mode: "vga-30", measuredFps: 29.8, given: { width: 640, height: 480, frameRate: 30 } },
+  averageFps: 29.4,
+  lines: [
+    line(0, "neutral"),
+    line(0, "up"),
+    line(1, null, { lost: true, reason: "I lost the face. Look at the camera.", readings: 31 }),
+    line(1, "up"),
+    line(2, "shake"),
+  ],
+  errors: [{ code: 14, during: "line" }],
+};
+
+test("a finished run is reported cup by cup, as it happened", () => {
+  const report = toRunReport(RUN);
+  assert.equal(report.format, RUN_REPORT_FORMAT);
+  assert.equal(report.note, "face movements only — no photo, no key, no raw frames");
+  assert.equal(report.note, RUN_REPORT_NOTE);
+  assert.deepEqual(report.app, { name: "kindib", version: "1.0.0" });
+  assert.equal(report.source, "camera");
+  assert.equal(report.soundOn, true);
+  assert.deepEqual(report.camera, { mode: "vga-30", width: 640, height: 480, frameRate: 30, fpsAtStart: 29.8 });
+  assert.equal(report.fps.average, 29.4);
+  const [abol, tona, baraka] = report.cups;
+  assert.equal(abol.targetFace, "raised brows");
+  assert.deepEqual([abol.result, abol.served, abol.retried, abol.lostFace], ["served", true, true, false]);
+  assert.deepEqual(abol.tries.map((item) => item.detected), ["neutral face", "raised brows"]);
+  assert.deepEqual([tona.result, tona.served, tona.retried, tona.lostFace], ["skipped", false, true, true]);
+  assert.deepEqual([baraka.result, baraka.retried], ["served", false]);
+});
+
+test("a lost face is not a detected face, and too few readings is not a lost face", () => {
+  const report = toRunReport({ ...RUN, lines: [RUN.lines[2], line(0, null, { reason: "There were too few face readings.", readings: 4 })] });
+  assert.deepEqual(report.cups[1].tries, [
+    { detected: null, lostFace: true, reason: "I lost the face. Look at the camera.", faceReadings: 31 },
+  ]);
+  assert.deepEqual(report.cups[0].tries, [
+    { detected: null, lostFace: false, reason: "There were too few face readings.", faceReadings: 4 },
+  ]);
+});
+
+test("a run that stopped early claims nothing it did not measure", () => {
+  const report = toRunReport({ source: "camera", finished: false, reached: 1, lines: [line(1, "up")], errors: [{ code: 14, during: "line" }] });
+  assert.deepEqual(report.cups.map((cup) => cup.result), ["skipped", "not served", "not reached"]);
+  assert.equal(report.camera, null);
+  assert.equal(report.fps.average, null);
+  assert.equal(report.errors[0].code, 14);
+  assert.ok(report.errors[0].meaning.length > 0);
+  assert.equal(report.errors[0].during, "line");
+  const empty = toRunReport(null);
+  assert.ok(empty.cups.every((cup) => cup.result === "not reached" && cup.tries.length === 0));
+});
+
+test("no photo, key, landmark or frame can get into the file", () => {
+  const secret = "sk-not-a-real-key-0123456789";
+  const text = JSON.stringify(
+    toRunReport({
+      ...RUN,
+      apiKey: secret,
+      photo: "data:image/png;base64,AAAA",
+      frames: [[1, 2, 3]],
+      points: [{ x: 1, y: 2 }],
+      camera: { ...RUN.camera, deviceId: secret, label: "My webcam", frames: [1] },
+      lines: [{ ...RUN.lines[0], points: [{ x: 1, y: 2 }], frames: [1, 2, 3], said: secret }],
+      errors: [{ code: `failed for key ${secret}`, message: secret, during: secret }],
+    }),
+  );
+  for (const word of [secret, "base64", "points", "deviceId", "My webcam", '"frames"', '"x"', "message"]) {
+    assert.equal(text.includes(word), false, word);
+  }
+});
+
+test("a run made with buttons can never pass for a camera run", () => {
+  assert.equal(toRunReport({ ...RUN, source: "buttons" }).source, SAMPLE_LABEL);
+  assert.equal(SAMPLE_LABEL, "Sample made with buttons");
+});
+
+test("the frame rate is measured after a warm-up, on every camera start", () => {
+  const meter = createFrameMeter();
+  assert.equal(meter.average(), null);
+  for (let at = 0; at < 2000; at += 100) meter.add(at);
+  assert.equal(meter.average(), null);
+  for (let at = 2000; at <= 6000; at += 40) meter.add(at);
+  assert.equal(meter.average(), 25);
+  // The minute the camera was off does not count as slow frames.
+  meter.restart();
+  for (let at = 66_000; at <= 72_000; at += 40) meter.add(at);
+  assert.equal(meter.average(), 25);
+  meter.clear();
+  assert.equal(meter.average(), null);
+});

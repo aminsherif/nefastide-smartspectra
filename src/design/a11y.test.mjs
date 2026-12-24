@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { FACE_FOUND, trackingLiveLine } from "./a11y.mjs";
+import { FACE_FOUND, focusIsFree, trackingLiveLine } from "./a11y.mjs";
 import { contrast } from "./contrast.mjs";
 import { applyTheme, normalizeTheme, prefsWithTheme, THEME_IDS, THEMES } from "./themes.mjs";
 import { TOKENS } from "./tokens.mjs";
@@ -244,4 +244,13 @@ test("the sound choice is kept, and is on until someone turns it off", () => {
   assert.equal(prefsWithTheme({ soundOn: "no" }, "paper").soundOn, true);
   const off = JSON.parse(JSON.stringify(prefsWithTheme({ soundOn: false }, "paper")));
   assert.equal(prefsWithTheme(off, "forest").soundOn, false);
+});
+
+test("the next step never takes the focus from a control someone is using", () => {
+  assert.equal(focusIsFree({ activeElement: null }), true);
+  assert.equal(focusIsFree({ activeElement: { tagName: "BODY" } }), true);
+  assert.equal(focusIsFree({ activeElement: { tagName: "H1" } }), true);
+  assert.equal(focusIsFree({ activeElement: { tagName: "BUTTON" } }), false);
+  const live = readFileSync(join(root, "src/components/kindib/three-cups.tsx"), "utf8");
+  assert.equal(live.includes("autoFocus"), false);
 });

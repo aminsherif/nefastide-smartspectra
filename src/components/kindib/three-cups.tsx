@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession } from "@/camera/face-session.mjs";
 import { FACE_NAME, currentCup, faceSaid, guestMood, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
+import { RUN_REPORT_FORMAT, createFrameMeter, type ErrorLog, type LineLog } from "@/cups/run-report.mjs";
 import { weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
@@ -16,6 +17,7 @@ import { FinishedCloth } from "./cloth";
 import { useFocusHeading } from "./focus-heading";
 import { SoundSwitch } from "./sound-switch";
 import { useTableSound } from "./use-table-sound";
+import { NextButton } from "./next-button";
 import { SignalMeter, Wordmark, buttonClass } from "./screen";
 import { useSilenceWatch } from "./silence-watch";
 
@@ -68,6 +70,12 @@ export function ThreeCupsScreen({
   const calibrationRef = useRef(calibration);
   const storyRef = useRef(startStory());
   const readingsRef = useRef<Reading[]>([]);
+  const linesRef = useRef<LineLog[]>([]);
+  const errorsRef = useRef<ErrorLog[]>([]);
+  const meterRef = useRef(createFrameMeter());
+  const cameraRef = useRef<unknown>(null);
+  const openRef = useRef(true);
+  const [savedLine, setSavedLine] = useState("");
   const [cloth, setCloth] = useState(NO_CLOTH);
   const { sound, soundOn, toggle } = useTableSound();
   const [shows, setShows] = useState<FaceSaid | null>(null);
@@ -188,6 +196,13 @@ export function ThreeCupsScreen({
       lineMs: SIGN_MS,
       lost: scoreRef.current.notScored,
     });
+    linesRef.current.push({
+      cup: storyRef.current.index,
+      said,
+      lost: scoreRef.current.notScored,
+      reason: said == null ? scoreRef.current.reason || "There were too few face readings." : "",
+      readings: framesRef.current,
+    });
     const next = speak(storyRef.current, said);
     keepStory(next.story);
     setReaction(next.reaction);
@@ -207,7 +222,28 @@ export function ThreeCupsScreen({
     setPhase(storyRef.current.over ? "over" : "ready");
   }
 
+  async function saveReport() {
+    const run = {
+      source: "camera",
+      finished: storyRef.current.over,
+      reached: storyRef.current.index,
+      soundOn,
+      camera: cameraRef.current,
+      averageFps: meterRef.current.average(),
+      lines: linesRef.current,
+      errors: errorsRef.current,
+    };
+    // The desktop side picks the fields that go into the file, and adds the versions and the time.
+    const saved = await window.kindib?.saveResult?.({ format: RUN_REPORT_FORMAT, run }).catch(() => null);
+    if (saved?.ok && saved.path) setSavedLine(`Saved: ${saved.path}`);
+    else setSavedLine(saved?.message === "cancelled" ? "Not saved." : "The report was not saved.");
+  }
+
   function startOver() {
+    linesRef.current = [];
+    errorsRef.current = [];
+    meterRef.current.clear();
+    setSavedLine("");
     keepStory(startStory());
     setCloth(NO_CLOTH);
     clearReply();
@@ -317,7 +353,9 @@ export function ThreeCupsScreen({
   });
 
   useEffect(() => {
+    openRef.current = true;
     return () => {
+      openRef.current = false;
       unbindRef.current?.();
       unbindRef.current = null;
       void sessionRef.current?.stop();
@@ -386,6 +424,19 @@ export function ThreeCupsScreen({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  /** Remember the code and the moment for the report. The message is not kept. */
+  function logError(code: unknown) {
+    const phase = modeRef.current;
+    const during = !runningRef.current
+      ? "start"
+      : phase === "calibrate"
+        ? "calibration"
+        : phase === "count" || phase === "sign"
+          ? "line"
+          : "between lines";
+    errorsRef.current.push({ code, during });
+  }
+
   function stopped(info: Parameters<typeof describeCameraFailure>[0]) {
     setFailure(describeCameraFailure(info));
     setNote("");
@@ -405,7 +456,9 @@ export function ThreeCupsScreen({
     }
     setBusy(true);
     setNote("");
+    setSavedLine("");
     setFailure(null);
+    const errorsBefore = errorsRef.current.length;
     try {
       let apiKey = draftKey.trim();
       if (!apiKey) {
@@ -420,22 +473,36 @@ export function ThreeCupsScreen({
         }
         apiKey = loaded.apiKey?.trim() ?? "";
       }
+      // Esc can close this screen while the key is read. The camera must stay off then.
+      if (!openRef.current) return;
       if (!apiKey) {
+        logError("key-missing");
         setFailure(describeCameraFailure({ code: "key-missing" }));
         return;
       }
       await sessionRef.current?.stop();
       unbindRef.current?.();
+      if (!openRef.current) return;
       qualityRef.current = null;
+      meterRef.current.restart();
       const session = createFaceSession({
         onStream: attachStream,
+        onCamera(report) {
+          cameraRef.current = report;
+        },
+        onSent(tMs) {
+          meterRef.current.add(tMs);
+        },
         onFrame(frame) {
           if (runningRef.current) onFrameRef.current(frame);
         },
         onQuality(code) {
           qualityRef.current = code;
         },
-        onError: stopped,
+        onError(info) {
+          logError(info.code);
+          stopped(info);
+        },
       });
       sessionRef.current = session;
       unbindRef.current = bindPageRelease(session, window);
@@ -452,6 +519,8 @@ export function ThreeCupsScreen({
       headingRef.current?.focus({ preventScroll: true });
     } catch (error) {
       const record = error && typeof error === "object" ? (error as { code?: unknown; message?: unknown; name?: unknown }) : {};
+      // The session has usually reported this already.
+      if (errorsRef.current.length === errorsBefore) logError(record.code);
       stopped({
         code: record.code,
         message: typeof record.message === "string" ? record.message : "",
@@ -518,7 +587,7 @@ export function ThreeCupsScreen({
             </>
           ) : null}
           {mode === "retry" ? <p className="text-lg font-semibold leading-snug text-ink">{note}</p> : null}
-          {mode === "ready" || inLine ? <CupHeading story={story} brief={inLine} /> : null}
+          <div id="cup-line">{mode === "ready" || inLine ? <CupHeading story={story} brief={inLine} /> : null}</div>
           {inLine ? (
             <p className="cup-cue" aria-live="polite">
               {cueText}
@@ -533,8 +602,8 @@ export function ThreeCupsScreen({
                 <p className="mt-2 text-sm text-muted">{unseen}</p>
               </>
             ) : null}
+            {mode === "over" ? <CupEnding story={story} /> : null}
           </div>
-          {mode === "over" ? <CupEnding story={story} /> : null}
         </div>
         <div className={running && mode !== "over" ? "cup-camera" : "hidden"}>
           <canvas ref={canvasRef} width={640} height={480} aria-label="Mirrored camera preview. Not a saved photo." />
@@ -582,9 +651,9 @@ export function ThreeCupsScreen({
           </button>
         ) : null}
         {mode === "ready" ? (
-          <button key={`ready-${story.index}`} type="button" autoFocus className={buttonClass("primary")} onClick={beginLine}>
+          <NextButton key={`ready-${story.index}`} describedBy="cup-line" onClick={beginLine}>
             Sign the line
-          </button>
+          </NextButton>
         ) : null}
         {mode === "ready" || (mode === "reply" && !served) ? (
           <button
@@ -597,14 +666,14 @@ export function ThreeCupsScreen({
           </button>
         ) : null}
         {mode === "reply" && !served ? (
-          <button type="button" autoFocus className={buttonClass("primary")} onClick={beginLine}>
+          <NextButton onClick={beginLine}>
             {reaction ? cup.retry : "Try the line again"}
-          </button>
+          </NextButton>
         ) : null}
         {mode === "reply" && served ? (
-          <button type="button" autoFocus className={buttonClass("primary")} onClick={goOn}>
+          <NextButton onClick={goOn}>
             {story.index === 2 ? "Finish" : "Next cup"}
-          </button>
+          </NextButton>
         ) : null}
         {mode === "reply" && served ? (
           <button type="button" className={buttonClass("secondary")} onClick={beginLine}>
@@ -617,11 +686,19 @@ export function ThreeCupsScreen({
           </button>
         ) : null}
         {mode === "over" ? (
-          <button type="button" autoFocus className={buttonClass("primary")} onClick={startOver}>
+          <NextButton onClick={startOver}>
             Start over
+          </NextButton>
+        ) : null}
+        {mode === "over" || failure ? (
+          <button type="button" className={buttonClass("secondary")} onClick={() => void saveReport()}>
+            Save run report
           </button>
         ) : null}
       </div>
+          <p className="mt-2 break-all text-sm text-muted" role="status">
+            {savedLine}
+          </p>
         </div>
         {running && !story.over && mode !== "calibrate" && mode !== "retry" ? (
           <section className="grid gap-2" aria-label="What your guest sees">

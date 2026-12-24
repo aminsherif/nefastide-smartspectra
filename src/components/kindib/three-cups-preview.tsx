@@ -116,6 +116,7 @@ export function ThreeCupsPreview({
               setCloth(NO_CLOTH);
               setStory(startStory());
               setSaid(null);
+              headingRef.current?.focus({ preventScroll: true });
             }}
           >
             Start over

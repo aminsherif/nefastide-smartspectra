@@ -5,6 +5,7 @@
  */
 
 import { SELF_TEST_FORMAT } from "../src/self-test/score.mjs";
+import { RUN_REPORT_FORMAT } from "../src/cups/run-report.mjs";
 import { SAMPLE_FORMAT } from "../src/judge/sample.mjs";
 
 /**
@@ -35,5 +36,6 @@ export function saveDialogTitle(payload) {
       : "";
   if (format === SAMPLE_FORMAT) return "Save sample";
   if (format === SELF_TEST_FORMAT) return "Save self test";
+  if (format === RUN_REPORT_FORMAT) return "Save run report";
   return "Save camera test";
 }

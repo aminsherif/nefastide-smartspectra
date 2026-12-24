@@ -98,6 +98,8 @@ export function startStaticServer(rootDir) {
         close: () =>
           new Promise((done) => {
             server.close(() => done());
+            // A connection the page left open must not hold up the exit.
+            server.closeAllConnections();
           }),
       });
     });

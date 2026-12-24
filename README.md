@@ -154,6 +154,8 @@ A recorded mirror sample (`kindib-sample-v1`) stores only the 15 rounded landmar
 
 A saved cloth (`kindib-cloth.png`) is a pattern made from brow and head movement. It has no photo and no landmarks.
 
+**Save run report** on Three Cups writes a small JSON file: the app version, the camera mode, the average camera frame rate, and for each cup the target face, the face the guest saw, and whether the face was lost. It also lists camera error codes. It has no photo, no key, and no raw frames, and a number that was not measured is `null`.
+
 To delete them, delete the JSON files you saved. Use Remove saved key for the encrypted key. Withdraw agreement clears the two consent flags in `kindib.prefs`. There is no video file to delete.
 
 ## 9. Development
@@ -168,7 +170,7 @@ npm.cmd run pages
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the tests (203 tests on this checkout). `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx electron scripts/desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key. The Windows workflow runs the check, loads the SDK, runs that script, and runs `npm start`.
+`npm run check` is the typecheck, then lint, then the tests (213 tests on this checkout). `npm run dev` serves the web app at `http://127.0.0.1:8080`. `npm run build` is the production web build. `npm run pages` writes the public sample into `docs/`. `npm start` is the desktop app. `npx electron scripts/desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key. The Windows workflow runs the check, loads the SDK, runs that script, and runs `npm start`.
 
 Layout:
 

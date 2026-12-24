@@ -17,3 +17,12 @@ export function trackingLiveLine(previous, blocked, problem) {
   if (!prior || prior === FACE_FOUND) return { text: prior, speak: false };
   return { text: FACE_FOUND, speak: true };
 }
+
+/**
+ * True when no control has the focus: it is on the page itself or on its heading.
+ * @param {{ activeElement: { tagName: string } | null }} page
+ */
+export function focusIsFree(page) {
+  const at = page.activeElement?.tagName.toUpperCase();
+  return at == null || at === "BODY" || at === "H1";
+}

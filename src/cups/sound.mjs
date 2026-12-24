@@ -39,6 +39,15 @@ export function createTableSound(startOn = true) {
     return ctx;
   }
 
+  /** A computer with no working sound device must not stop the story. @param {() => void} play */
+  const safely = (play) => () => {
+    try {
+      play();
+    } catch {
+      /* the picture and the words carry the same news */
+    }
+  };
+
   /** @param {AudioContext} audio @param {number} pitch @param {number} at @param {number} length @param {number} loud */
   function note(audio, pitch, at, length, loud) {
     const tone = audio.createOscillator();
@@ -55,7 +64,7 @@ export function createTableSound(startOn = true) {
 
   return {
     /** Runs with the picture: the stream starts at 0.8 s and stops at 1.9 s. */
-    pour() {
+    pour: safely(() => {
       const audio = open();
       if (!audio) return;
       const start = audio.currentTime + 0.8;
@@ -81,14 +90,14 @@ export function createTableSound(startOn = true) {
       source.start(start);
       note(audio, 1870, start + 1.45, 0.5, 0.07);
       note(audio, 2790, start + 1.45, 0.3, 0.035);
-    },
+    }),
     /** Two soft low notes. It is a question from the guest, not a buzzer. */
-    wrong() {
+    wrong: safely(() => {
       const audio = open();
       if (!audio) return;
       note(audio, 262, audio.currentTime + 0.05, 0.28, 0.08);
       note(audio, 311, audio.currentTime + 0.27, 0.42, 0.08);
-    },
+    }),
     setOn(next) {
       on = next;
       if (!on) silence();

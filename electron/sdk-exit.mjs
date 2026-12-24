@@ -57,3 +57,26 @@ export function trackSessions(Sdk) {
     },
   };
 }
+
+/**
+ * A before-quit handler that lets the app leave only after `cleanup` is done.
+ * Closing the window while that runs asks to quit again, and that has to wait too.
+ * @param {() => Promise<unknown>} cleanup
+ * @param {() => void} quit
+ */
+export function quitAfter(cleanup, quit) {
+  /** @type {"open" | "closing" | "closed"} */
+  let state = "open";
+  /** @param {{ preventDefault: () => void }} event */
+  return (event) => {
+    if (state === "closed") return;
+    event.preventDefault();
+    if (state === "closing") return;
+    state = "closing";
+    const leave = () => {
+      state = "closed";
+      quit();
+    };
+    void cleanup().then(leave, leave);
+  };
+}

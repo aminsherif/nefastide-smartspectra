@@ -44,6 +44,7 @@ test("the save dialog title follows the export format", () => {
   assert.equal(saveDialogTitle({ format: "kindib-sample-v1" }), "Save sample");
   assert.equal(saveDialogTitle({ format: SELF_TEST_FORMAT }), "Save self test");
   assert.equal(saveDialogTitle({ format: "kindib-camera-test-v1" }), "Save camera test");
+  assert.equal(saveDialogTitle({ format: "kindib-three-cups-v1" }), "Save run report");
   assert.equal(saveDialogTitle(null), "Save camera test");
   const main = readFileSync(join(root, "electron/main.mjs"), "utf8");
   const settings = readFileSync(join(root, "src/components/kindib/settings-panel.tsx"), "utf8");

@@ -106,3 +106,20 @@ test("a new sound replaces the last one, and closing stops everything", () => {
   sound.close();
   assert.equal(playing(), 0);
 });
+
+test("a computer with no sound device does not stop the story", () => {
+  globalThis.AudioContext = /** @type {any} */ (
+    class {
+      constructor() {
+        throw new Error("no device");
+      }
+    }
+  );
+  const sound = createTableSound();
+  assert.doesNotThrow(() => {
+    sound.pour();
+    sound.wrong();
+    sound.setOn(false);
+    sound.close();
+  });
+});

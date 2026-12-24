@@ -102,15 +102,60 @@ async function run() {
   await until("the second preview", () => js("document.querySelector('video')?.videoWidth > 0"), 40_000);
   console.log("ok - the camera started again without closing the app");
 
+  // Three Cups makes its own sounds. Every sound device it opened has to be let go when the screen closes.
+  await js(`(() => {
+    window.smokeAudio = [];
+    const Real = window.AudioContext;
+    window.AudioContext = class extends Real { constructor(...args) { super(...args); window.smokeAudio.push(this); } };
+  })()`);
+  const press = (key) => js(`window.dispatchEvent(new KeyboardEvent("keydown", { key: ${JSON.stringify(key)}, bubbles: true }))`);
   // Three Cups starts the camera on its own screen, and is left open for the close below.
   await click("Home");
   await until("Home again", async () => /Three Cups/.test(await text()) && /Judge mode/.test(await text()), 20_000);
   await js(`window.dispatchEvent(new KeyboardEvent("keydown", { key: "3", bubbles: true }))`);
   await until("Three Cups", async () => /Host a coffee ceremony/.test(await text()), 10_000);
+  for (const visit of [1, 2]) {
+    await click("Try it without a camera");
+    await click("Raised brows");
+    await until("the served cup", async () => /Coffee poured/.test(await text()), 10_000);
+    assert.equal(await js("window.smokeAudio.length"), visit);
+    await press("Escape");
+    await until("the sound to close", () => js("window.smokeAudio.every((item) => item.state === 'closed')"), 10_000);
+    await until("Three Cups again", async () => /Host a coffee ceremony/.test(await text()), 10_000);
+  }
+  console.log("ok - Three Cups closed its sound each time");
   await click("Start");
   await until("the Three Cups preview", () => js("document.querySelector('video')?.videoWidth > 0"), 40_000);
   await shoot("three-cups");
   console.log("ok - Three Cups opened the camera");
+
+  // The made-up key is refused, so this run has an error to report. It has no lines and must not claim any.
+  await click("Save run report");
+  await until("the saved run", async () => /Saved:/.test(await text()), 10_000);
+  const run = JSON.parse(readFileSync(reportFile, "utf8"));
+  console.log(JSON.stringify(run, null, 2));
+  assert.equal(run.format, "kindib-three-cups-v1");
+  assert.equal(run.app.version, require("../package.json").version);
+  assert.equal(run.finished, false);
+  assert.ok(run.errors.length > 0);
+  assert.ok(run.cups.every((cup) => cup.result === "not reached" && cup.tries.length === 0));
+  assert.equal(JSON.stringify(run).includes("smoke-test"), false);
+  console.log("ok - the run report was saved without inventing a result");
+
+  // Close with the camera starting and a sound playing, the busiest moment there is.
+  // A refused key ends the camera within a second, so the page notes the first picture itself.
+  await js(`document.addEventListener("loadedmetadata", () => { window.smokePicture = true; }, true)`);
+  await press("Escape");
+  await until("Home once more", async () => /Judge mode/.test(await text()), 20_000);
+  await press("3");
+  await click("Start");
+  await until("the camera once more", () => js("window.smokePicture === true"), 40_000);
+  await js(`(() => {
+    const audio = new AudioContext();
+    const tone = audio.createOscillator();
+    tone.connect(audio.destination);
+    tone.start();
+  })()`);
 }
 
 const guard = setTimeout(() => {
@@ -126,7 +171,7 @@ app.whenReady().then(run).then(
       console.error("not ok - the app did not close");
       app.exit(1);
     }, 20_000).unref();
-    app.once("will-quit", () => console.log("ok - the app closed with the camera on"));
+    app.once("will-quit", () => console.log("ok - the app closed with the camera and a sound on"));
     BrowserWindow.getAllWindows()[0]?.close();
   },
   async (error) => {

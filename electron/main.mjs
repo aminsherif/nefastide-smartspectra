@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { toSavedResult } from "../src/camera/brow-test.mjs";
+import { RUN_REPORT_FORMAT, toRunReport } from "../src/cups/run-report.mjs";
 import { toSavedSample } from "../src/judge/sample.mjs";
 import { SELF_TEST_FORMAT, toSelfTestExport } from "../src/self-test/score.mjs";
 import { readSavedKey, clearKey, hasSavedKey, saveKey } from "./key-vault.mjs";
@@ -13,11 +14,13 @@ import { CAMERA_PERMISSIONS_POLICY, allowPagePermission } from "./page-guard.mjs
 import { applySaveKey, saveDialogTitle } from "./save-choice.mjs";
 import { allowedDocUrl, consentAccepted } from "./session-policy.mjs";
 import { startStaticServer } from "./static-server.mjs";
-import { trackSessions } from "./sdk-exit.mjs";
+import { quitAfter, trackSessions } from "./sdk-exit.mjs";
 
 const require = createRequire(import.meta.url);
 const { SmartSpectraSDK } = require("@smartspectra/node-sdk");
 const { bindSmartSpectraIpc } = require("@smartspectra/node-sdk/main");
+// app.getVersion() is the Electron version when a script opens the app.
+const appVersion = String(require("../package.json").version || "");
 const sdkVersion = String(require("@smartspectra/node-sdk/package.json").version || "");
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -296,7 +299,7 @@ app.whenReady().then(async () => {
   });
   ipcMain.handle("kindib:versions", (event) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
-    return { ok: true, app: app.getVersion(), sdk: sdkVersion };
+    return { ok: true, app: appVersion, sdk: sdkVersion };
   });
   ipcMain.handle("kindib:save-result", async (event, payload) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
@@ -304,14 +307,19 @@ app.whenReady().then(async () => {
       payload && typeof payload === "object" && payload.format === "kindib-sample-v1";
     const selfTest =
       payload && typeof payload === "object" && payload.format === SELF_TEST_FORMAT;
-    const body = sample
+    const run = payload && typeof payload === "object" && payload.format === RUN_REPORT_FORMAT;
+    const body = run
+      ? toRunReport({ ...payload.run, appVersion, sdkVersion, savedAt: new Date().toISOString() })
+      : sample
       ? toSavedSample(payload)
       : selfTest
         ? toSelfTestExport(payload)
         : toSavedResult(payload);
     const text = JSON.stringify(body, null, 2);
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const filename = sample
+    const filename = run
+      ? `kindib-three-cups-${stamp}.json`
+      : sample
       ? `kindib-sample-${stamp}.json`
       : selfTest
         ? `kindib-self-test-${stamp}.json`
@@ -355,9 +363,11 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 
+const holdQuit = quitAfter(
+  () => Promise.allSettled([sessions.closeAll(), stopManagedServer()]),
+  () => app.quit(),
+);
 app.on("before-quit", (event) => {
-  if (quitting) return;
-  event.preventDefault();
   quitting = true;
-  void Promise.allSettled([sessions.closeAll(), stopManagedServer()]).then(() => app.quit());
+  holdQuit(event);
 });
