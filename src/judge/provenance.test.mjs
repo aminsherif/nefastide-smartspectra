@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { toRunReport } from "../cups/run-report.mjs";
 import { SCOPE_NOTE } from "../practice/cards.mjs";
-import { SOURCE_NOTE, clothSource } from "../cups/weave.mjs";
+import { clothSource } from "../cups/weave.mjs";
 import { toSelfTestExport } from "../self-test/score.mjs";
 import { SIMULATED_NOTE, buildRecordedSample, loadSample, sampleFileName, sampleOrigin, toSavedSample } from "./sample.mjs";
 
@@ -39,13 +39,6 @@ test("the built-in sample says it is generated, in the file and on the screen", 
   assert.match(sampleOrigin("recorded", false), /Loaded file.*recording/);
   assert.match(sampleFileName("simulated"), /simulated/);
   assert.match(sampleFileName("recorded"), /recorded/);
-});
-
-test("live, recorded and simulated are explained in one line outside Judge mode", () => {
-  for (const word of ["Live", "Recorded", "Simulated"]) assert.match(SOURCE_NOTE, new RegExp(`${word} is `));
-  for (const file of ["three-cups.tsx", "three-cups-preview.tsx"]) {
-    assert.match(read(`../components/kindib/${file}`), /\{SOURCE_NOTE\}/, file);
-  }
 });
 
 test("the cloth, the run report and the self test say camera only when a camera run says so", () => {

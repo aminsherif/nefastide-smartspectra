@@ -25,6 +25,7 @@ const files = [
   "src/practice/place.test.mjs",
   "src/cups/story.test.mjs",
   "src/cups/weave.test.mjs",
+  "src/cups/seen.test.mjs",
   "src/cups/sound.test.mjs",
   "src/cups/run-report.test.mjs",
   "src/cups/flow.test.mjs",

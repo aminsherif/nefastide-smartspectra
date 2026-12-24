@@ -4,7 +4,8 @@ import { readStartKey } from "@/camera/start-key.mjs";
 import { LINE_COUNTDOWN_MS, awayNotice, createStepGate, resumeAt, waitingLine } from "@/cups/flow.mjs";
 import { FACE_NAME, currentCup, faceSaid, guestMood, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
 import { RUN_REPORT_FORMAT, createFrameMeter, type ErrorLog, type LineLog } from "@/cups/run-report.mjs";
-import { SOURCE_NOTE, clothSource, weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
+import { SEEN_MS, seenLines } from "@/cups/seen.mjs";
+import { TONE_COLORS, clothSource, weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
 import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
 import { calibrationCue, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
@@ -138,9 +139,13 @@ export function ThreeCupsScreen({
   const [spoken, setSpoken] = useState("");
   const [meters, setMeters] = useState<Meters>(NO_METERS);
   const [seenNow, setSeenNow] = useState<FaceSaid>("neutral");
+  const seenNowRef = useRef(seenNow);
+  seenNowRef.current = seenNow;
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const [unseen, setUnseen] = useState("");
   const seenAtRef = useRef(-Infinity);
+  /** The newest usable reading, for the lines on the camera picture. */
+  const sightRef = useRef({ atMs: -Infinity, points: null as unknown, width: 640, height: 480 });
   const [faceHere, setFaceHere] = useState(false);
   const desktop = Boolean(window.kindib?.isDesktop);
 
@@ -388,7 +393,7 @@ export function ThreeCupsScreen({
     return false;
   }
 
-  function onFrame(frame: { tMs: number; points?: unknown; stable?: boolean; reset?: boolean }) {
+  function onFrame(frame: { tMs: number; points?: unknown; width?: number; height?: number; stable?: boolean; reset?: boolean }) {
     const wall = performance.now();
     lastFrameRef.current = wall;
     if (!heardRef.current) {
@@ -400,6 +405,7 @@ export function ThreeCupsScreen({
     const usable = landmarksUsable(frame.points, frame.reset);
     const result = observeReading(watchRef.current, wall, { usable, code: qualityRef.current });
     watchRef.current = result.watch;
+    if (usable) sightRef.current = { atMs: wall, points: frame.points, width: frame.width || 640, height: frame.height || 480 };
     const blocked = result.stepped ? applyTracking(previous, result.stepped, wall) : false;
     const sample = { tMs: frame.tMs, points: frame.points, stable: frame.stable === true, reset: frame.reset === true };
     if (modeRef.current === "calibrate") {
@@ -523,6 +529,26 @@ export function ThreeCupsScreen({
       ctx.setTransform(-1, 0, 0, 1, canvas.width, 0);
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const sight = sightRef.current;
+      if (awayRef.current || time - sight.atMs > SEEN_MS) return;
+      // The lines take the color of the thread being woven, inside a light edge that shows on any skin.
+      const colors = getComputedStyle(canvas);
+      const face = modeRef.current === "sign" ? seenNowRef.current : "neutral";
+      const edge = colors.getPropertyValue("--s-cloth");
+      const thread = colors.getPropertyValue(TONE_COLORS[face]);
+      const lines = seenLines(sight.points, currentCup(storyRef.current).reads, sight, canvas);
+      const unit = canvas.width / 640;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (const [style, wide] of [[edge, 13], [thread, 7]] as const) {
+        ctx.strokeStyle = style;
+        ctx.lineWidth = wide * unit;
+        for (const line of lines) {
+          ctx.beginPath();
+          for (const point of line) ctx.lineTo(point.x, point.y);
+          ctx.stroke();
+        }
+      }
     };
     frameId = window.requestAnimationFrame(draw);
     return () => window.cancelAnimationFrame(frameId);
@@ -779,7 +805,7 @@ export function ThreeCupsScreen({
         </div>
         <SoundCaption text={caption} />
         <div className={running && mode !== "over" ? "cup-camera" : "hidden"}>
-          <canvas ref={canvasRef} width={640} height={480} role="img" aria-label="Mirrored camera preview. Not a saved photo." />
+          <canvas ref={canvasRef} width={640} height={480} role="img" aria-label="Mirrored camera preview with lines on the brows SmartSpectra reads. Not a saved photo." />
           <p className={mode === "sign" ? "cup-sees cup-sees-live" : "cup-sees"}>
             {(away ? "You" : blockText) ||
               (mode === "sign" ? (
@@ -897,7 +923,7 @@ export function ThreeCupsScreen({
       </div>
       <StatusLine text={mode === "retry" ? "" : note} className="text-sm text-accent" />
 
-      <CupNote>Esc goes home and turns the camera off. {SOURCE_NOTE}</CupNote>
+      <CupNote>Esc goes home and turns the camera off.</CupNote>
     </main>
   );
 }

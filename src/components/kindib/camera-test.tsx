@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  FPS_DEFINITION,
   PASS_MARKS,
   PROMPT_MS,
   TEST_MS,
@@ -1249,7 +1248,6 @@ export function CameraTestScreen({
       <p className="mt-6 max-w-4xl text-sm leading-snug text-muted">
         {PASS_MARKS} This tests the camera, not your signing. Esc stops the test. Press it again to go home.
       </p>
-      {tested ? <p className="mt-1 max-w-4xl text-sm leading-snug text-muted">{FPS_DEFINITION}</p> : null}
     </main>
   );
 }

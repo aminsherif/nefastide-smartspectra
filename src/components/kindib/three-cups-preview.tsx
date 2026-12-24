@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { PANEL_COLUMNS, SAMPLE_CLOTH, SOURCE_NOTE, clothSource, pickedMeters, pickedPanel, type Panel } from "@/cups/weave.mjs";
+import { PANEL_COLUMNS, SAMPLE_CLOTH, clothSource, pickedMeters, pickedPanel, type Panel } from "@/cups/weave.mjs";
 import { createStepGate } from "@/cups/flow.mjs";
 import { mayShortcut, motionIsCalm } from "@/design/comfort.mjs";
 import { SCOPE_NOTE } from "@/practice/cards.mjs";
@@ -232,7 +232,6 @@ export function ThreeCupsPreview({
           No camera here: you pick the face{shortcutsOn ? ", or press 1 to 5" : ""}. In the desktop app, Presage SmartSpectra reads your webcam and your own brows and head move the table edge.
         </strong>
         {liveUrl ? <>Kindib (<span lang="am">ቅንድብ</span>) is Amharic for “eyebrow”. </> : null}
-        {SOURCE_NOTE}
       </CupNote>
       {/* The desktop app has these in Settings. */}
       {liveUrl ? <ComfortDetails /> : null}
