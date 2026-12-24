@@ -157,6 +157,8 @@ body {
 
 html {
   scrollbar-gutter: stable;
+  /* Tab scrolls a little further, so the focus ring is not cut off at the edge of the window. */
+  scroll-padding-block: 12px;
 }
 
 /* Headings are Gabarito in one weight per level. Everything else is the system font. */
@@ -1084,6 +1086,11 @@ input[type="checkbox"] {
     padding-bottom: 0.2rem;
   }
 
+  /* At the end the table starts right under the header, so the focus ring on the sound button needs this. */
+  .cup-page-play .cup-stage-end {
+    margin-top: 0.3rem;
+  }
+
   .cup-page-play .cup-claim {
     gap: 0.1rem;
     padding-bottom: 0.3rem;
@@ -1558,6 +1565,7 @@ input[type="checkbox"] {
 }
 
 .text-link {
+  min-width: 44px;
   min-height: 44px;
   color: var(--ink);
   font-size: 0.875rem;

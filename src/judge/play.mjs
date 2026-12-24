@@ -122,6 +122,19 @@ export function frameIndexAtTime(times, timeMs) {
   return lo;
 }
 
+/**
+ * One arrow key on the timeline: a second, which is what its clock counts.
+ * Where the frames are further apart than that, it is the next frame, so a press always moves.
+ * @param {readonly number[]} times
+ * @param {number} index
+ * @param {-1 | 1} direction
+ */
+export function stepTimeline(times, index, direction) {
+  const next = nearestFrameIndex(times, (times[index] ?? 0) + direction * 1000);
+  if (direction > 0 ? next > index : next < index) return next;
+  return Math.max(0, Math.min(times.length - 1, index + direction));
+}
+
 /** @type {readonly [0.5, 1, 2]} */
 export const PLAYBACK_SPEEDS = [0.5, 1, 2];
 

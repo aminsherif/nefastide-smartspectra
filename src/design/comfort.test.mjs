@@ -158,6 +158,17 @@ test("buttons, links that act as buttons, and the theme pickers are at least 44 
   }
 });
 
+test("short labels, the replay sections, and the timeline are 44 px both ways", () => {
+  const replay = screen("judge-screen.tsx");
+  const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(replay, /const base = "[^"]*min-h-11 min-w-11 max-sm:flex-1"/);
+  assert.match(styles, /^\.text-link \{\s*min-width: 44px;/m);
+  assert.match(replay, /type="range"\s+className="[^"]*\bh-11 w-full\b/);
+  // A 320 px page has 280 px inside: five sections of 44 px and their gaps fit in a row, and nine do not.
+  const columns = Number(/className="grid grid-cols-(\d) gap-1 sm:grid-cols-9"/.exec(replay)?.[1]);
+  assert.ok(columns * 44 + (columns - 1) * 4 <= 280);
+});
+
 test("with the system's own colors, every page color is a system color and filled buttons keep their words", () => {
   const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const block = styles.slice(styles.indexOf("@media (forced-colors: active)")).split("@media (prefers-reduced-motion")[0];

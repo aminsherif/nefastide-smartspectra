@@ -14,9 +14,9 @@ import {
   meterMarks,
 } from "../mirror/sentence.mjs";
 import { shapeSignalChart } from "../practice/signal-chart.mjs";
-import { spaceAction } from "./controls.mjs";
+import { spaceAction, timelineDirection } from "./controls.mjs";
 import { SAMPLE_DT_MS, generateSample } from "./generate.mjs";
-import { frameIndexAtTime, nearestFrameIndex, runSample, scaledPlaybackMs, stepPlaybackSpeed } from "./play.mjs";
+import { frameIndexAtTime, nearestFrameIndex, runSample, scaledPlaybackMs, stepPlaybackSpeed, stepTimeline } from "./play.mjs";
 import {
   MAX_SAMPLE_FRAMES,
   buildRecordedSample,
@@ -677,3 +677,21 @@ function calibrateProfile() {
   return engine.getProfile();
 }
 
+test("an arrow key on the timeline always moves it, by a second or to the next frame", () => {
+  const even = Array.from({ length: 101 }, (_, index) => index * 50);
+  assert.equal(stepTimeline(even, 0, 1), 20);
+  assert.equal(stepTimeline(even, 20, -1), 0);
+  assert.equal(stepTimeline(even, 95, 1), 100);
+  assert.equal(stepTimeline(even, 5, -1), 0);
+  // Frames more than two seconds apart, where the nearest one is the one already shown.
+  const gaps = [0, 5000, 10000];
+  assert.equal(stepTimeline(gaps, 0, 1), 1);
+  assert.equal(stepTimeline(gaps, 2, -1), 1);
+  // It stops at both ends, and an empty sample stays at 0.
+  assert.equal(stepTimeline(even, 100, 1), 100);
+  assert.equal(stepTimeline(even, 0, -1), 0);
+  assert.equal(stepTimeline([], 0, 1), 0);
+  assert.deepEqual(["ArrowRight", "ArrowUp", "ArrowLeft", "ArrowDown"].map(timelineDirection), [1, 1, -1, -1]);
+  // The browser moves by these, and Tab has to leave.
+  for (const key of ["Home", "End", "PageUp", "PageDown", "Tab", " "]) assert.equal(timelineDirection(key), 0, key);
+});

@@ -57,10 +57,10 @@ The readings also lift the coffee pot while you sign, so you see your face doing
 
 - **Sound is off until you turn it on.** Every sound has a caption, such as [coffee pours], either way. The app never needs hearing.
 - **Color is never the only sign.** Each movement has its own stitch shape, and the finished cloth is also described in words.
-- **It works from the keyboard,** and the single-key shortcuts can be turned off. When a button goes away, focus moves to the next button or the page title.
+- **It works from the keyboard,** and the single-key shortcuts can be turned off. When a button goes away, focus moves to the next button or the page title. Focused controls show a clear ring.
 - **Changes are sent to screen readers as short, polite messages:** the guest's answer, each calibration step, a lost face, and a face that is back.
 - **Reduced motion is respected,** from the system setting or a switch in the app. The cup is simply full, with the same words beside it.
-- **Four themes,** including high contrast.
+- **Four themes,** including high contrast. Until you pick one, the app follows your system's setting for more contrast. With a system contrast theme, the page uses its colors.
 - **One problem, one message, one button.** A closed privacy shutter or an unplugged camera doesn't cost you a cup you already served.
 
 These were checked with automated tests, an accessibility checker, and a browser. No screen reader user has tried it, and no Deaf person has tested it. [ACE TO FILL: change this sentence only if one of them has.]
@@ -81,7 +81,7 @@ The app doesn't save webcam video. A saved clip holds the 15 points and their ti
 - Self test, 24 prompts: [ACE TO FILL: right, wrong, not scored. This is how well Kindib read one face, not a signing score.]
 - Landmark points on a real face: [ACE TO FILL: did all 15 sit in the right place with Show numbers on?]
 
-The 286 automated tests pass. They use generated face points, so they say nothing about a real camera.
+The 297 automated tests pass. They use generated face points, so they say nothing about a real camera.
 
 ## What it can't do
 

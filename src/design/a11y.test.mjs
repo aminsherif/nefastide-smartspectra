@@ -275,6 +275,14 @@ test("the focus mark on a title takes no room, so the first click cannot miss it
   }
 });
 
+test("Tab leaves room for the whole focus ring at the edge of the window", () => {
+  const styles = readFileSync(join(root, "src/styles.css"), "utf8");
+  const room = Number(/^html \{[^}]*scroll-padding-block: (\d+)px/m.exec(styles)?.[1]);
+  const rings = [...styles.matchAll(/outline: (\d+)px solid [^;]+;\s*outline-offset: (\d+)px/g)].map((match) => Number(match[1]) + Number(match[2]));
+  assert.ok(rings.length >= 4);
+  assert.ok(room > Math.max(...rings));
+});
+
 test("sound is off until someone turns it on, and either choice is kept", () => {
   assert.equal(prefsWithTheme({}, "paper").soundOn, false);
   assert.equal(prefsWithTheme({ soundOn: "yes" }, "paper").soundOn, false);

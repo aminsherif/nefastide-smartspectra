@@ -16,7 +16,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 2. The line is YOU WANT COFFEE. Pick **Neutral face**. The guest says "Oh, do I?" and the cup stays empty.
 3. Pick **Raised brows**. The signs are the same, but now they ask, so the coffee is poured. Both meanings are shown side by side. The front edge of the table passes its mark. Here that is simulated. In the desktop app, SmartSpectra moves it from your own face.
 4. The sound starts off, and the captions on the wall, such as [coffee pours], tell the same story. Press **Sound off** to turn it on. The captions stay.
-5. Play the other two cups. On the third, try **Nod** first and the guest gets up to leave. Keys 1 to 5 pick a face, and Enter goes on. **Colors, keys, and motion** at the bottom has the four themes, including High contrast.
+5. Play the other two cups. On the third, try **Nod** first and the guest gets up to leave. Keys 1 to 5 pick a face, and Enter goes on. **Colors, keys, and motion** at the bottom has the four themes, including High contrast, and **Follow system**.
 6. At the end, each cup stands under the part of the cloth it wove. A saved cloth says **Simulated**.
 7. Open [the replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay) and press Play. It says **SIMULATED SAMPLE**. The face points come from a script and run through the same signal rules as the camera.
 
@@ -62,6 +62,7 @@ The wiring was checked in Chromium with generated landmarks and an automated che
 
 Closed since the last check, by code and automated tests, not yet by a screen reader user:
 
+- **Keyboard only.** The simulated Three Cups from the first face to **Start over**, Settings, and the replay were walked with Tab in Chromium, in all four themes and with emulated system contrast colors. Every control was reached, none held the focus, and each had a ring of at least 3:1 on all four sides. The arrow keys now move the replay timeline, which they did not before.
 - **Single-key shortcuts** can be turned off, in Settings, in the replay's Shortcuts window, and under "Colors, keys, and motion" on the public page. They start on. Off, no letter, number, comma, period, arrow, or page-wide Space does anything, and the hints for them go away. Tab, Esc, and Enter or Space on a button still work.
 - **Reduce motion** stops the blink, the steam, and every other movement in the pictures at once. It is in Settings and on the public page. The system's reduced motion setting always counts, also if nobody touches the switch, and the switch cannot turn it off.
 - **Save the cloth** says what happened, on the page and to a screen reader. The desktop app says "Cloth picture saved." only after the file is written, and "Not saved." if the save window is closed. A browser does not tell the page how a download ended, so there it says "Your browser is saving the cloth picture."

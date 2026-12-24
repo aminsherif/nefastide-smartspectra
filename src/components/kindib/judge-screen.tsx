@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { mayShortcut } from "@/design/comfort.mjs";
 import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
-import { spaceAction } from "@/judge/controls.mjs";
+import { spaceAction, timelineDirection } from "@/judge/controls.mjs";
 import {
   PLAYBACK_SPEEDS,
   frameIndexAtTime,
@@ -9,6 +9,7 @@ import {
   runSample,
   scaledPlaybackMs,
   stepPlaybackSpeed,
+  stepTimeline,
 } from "@/judge/play.mjs";
 import sampleDataUrl from "@/judge/sample-data.json?url";
 import { MAX_SAMPLE_BYTES, REPO_URL, loadSample, profileSummary, sampleFileName, sampleOrigin, toSavedSample } from "@/judge/sample.mjs";
@@ -67,7 +68,7 @@ const SIGNAL_FACE: Record<string, string> = {
 };
 
 function toolClass(active = false) {
-  const base = "whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium min-h-11 max-sm:flex-1";
+  const base = "whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium min-h-11 min-w-11 max-sm:flex-1";
   return active
     ? `${base} border border-accent bg-accent text-accent-ink`
     : `${base} border border-line text-ink hover:bg-raised`;
@@ -814,7 +815,6 @@ export function JudgeScreen({
             return (
               <div
                 key={item.id}
-                title={`${number + 1}. ${item.title}`}
                 className="absolute top-0 h-full"
                 style={{
                   left: `${left}%`,
@@ -840,9 +840,10 @@ export function JudgeScreen({
               ))
             : null}
         </div>
+        {/* Taller than it looks, and over the colors above, so a finger that lands on either one moves it. */}
         <input
           type="range"
-          className="mt-1 h-6 w-full accent-accent"
+          className="relative -mt-1.5 block h-11 w-full accent-accent"
           min={0}
           max={Math.max(duration, 1)}
           step={1}
@@ -858,6 +859,14 @@ export function JudgeScreen({
           onPointerDown={(event) => {
             seekingRef.current = true;
             event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onKeyDown={(event) => {
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+            const direction = timelineDirection(event.key);
+            if (direction === 0) return;
+            event.preventDefault();
+            setPlaying(false);
+            setIndex((current) => stepTimeline(views.map((item) => item.tMs), current, direction));
           }}
           onPointerUp={endSeek}
           onPointerCancel={endSeek}
@@ -941,7 +950,7 @@ export function JudgeScreen({
       ) : null}
       <nav className="mt-2 sm:mt-1" aria-label="Sample sections">
         <span className="sr-only">Sections</span>
-        <div className="grid grid-cols-9 gap-1">
+        <div className="grid grid-cols-5 gap-1 sm:grid-cols-9">
         {sections.map((item, number) => {
           const current = item.id === view?.sectionId;
           return (
@@ -1000,6 +1009,7 @@ export function JudgeScreen({
               <li>R restarts.</li>
               <li>S or Right steps forward one frame.</li>
               <li>A or Left steps back one frame.</li>
+              <li>On the timeline, Left and Right move one second.</li>
               <li>1 to 9 jump to a section.</li>
               <li>Comma slows down. Period speeds up.</li>
               <li>? opens or closes this list.</li>
