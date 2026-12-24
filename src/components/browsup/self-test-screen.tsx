@@ -708,7 +708,7 @@ export function SelfTestScreen({
       className={
         mode === "result"
           ? "mx-auto flex min-h-screen w-full max-w-[1100px] flex-col px-5 py-4"
-          : "relative mx-auto flex h-[100dvh] max-h-[100dvh] w-full max-w-[1280px] flex-col overflow-hidden px-4 py-3"
+          : "relative mx-auto flex min-h-dvh w-full max-w-[1280px] flex-col overflow-y-auto px-4 py-3 lg:h-dvh lg:max-h-[100dvh] lg:overflow-hidden"
       }
     >
       <video
@@ -737,10 +737,10 @@ export function SelfTestScreen({
       </header>
       <div
         className={
-          mode === "result" ? "mt-3" : running ? "mt-2 grid min-h-0 grid-cols-1 items-start gap-3 lg:grid-cols-2" : "mt-3 min-h-0 flex-1"
+          mode === "result" ? "mt-3" : running ? "mt-2 grid grid-cols-1 items-start gap-3 lg:grid-cols-2" : "mt-3"
         }
       >
-        <div className={mode === "result" ? "" : "min-h-0 overflow-y-auto"}>
+        <div className={mode === "result" ? "" : "lg:min-h-0 lg:overflow-y-auto"}>
           {mode === "calibrate" && running ? (
             <div>
               <p className="text-3xl text-ink">{prompt}</p>
@@ -972,7 +972,7 @@ export function SelfTestScreen({
           </button>
         ) : null}
       </div>
-      <p className="mt-2 text-sm text-muted">Esc stops and turns the camera off. Space pauses.</p>
+      <p className="mt-2 text-sm text-muted lg:mt-auto">Esc stops and turns the camera off. Space pauses.</p>
     </main>
   );
 }

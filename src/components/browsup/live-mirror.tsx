@@ -593,7 +593,7 @@ export function LiveMirrorScreen({
   const showAmharic = mode === "live" && !blockText && Boolean(amharic);
 
   return (
-    <main className="mx-auto flex h-dvh max-h-[100dvh] w-full max-w-[1280px] flex-col overflow-hidden px-4 py-2">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[1280px] flex-col overflow-y-auto px-4 py-2 lg:h-dvh lg:max-h-[100dvh] lg:overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Wordmark />
@@ -658,8 +658,8 @@ export function LiveMirrorScreen({
       <p className="mt-2 text-sm leading-snug text-muted">
         The face changes the sentence. This does not judge hands, emotion, or health.
       </p>
-      <div className="mt-2 grid min-h-0 flex-1 grid-cols-1 items-start gap-3 overflow-hidden lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)]">
-        <div className="min-h-0 overflow-y-auto rounded-xl border border-line-subtle bg-panel p-4">
+      <div className="mt-2 grid grid-cols-1 items-start gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)] lg:overflow-hidden">
+        <div className="rounded-xl border border-line-subtle bg-panel p-4 lg:min-h-0 lg:overflow-y-auto">
           {showAmharic ? (
             <p className="text-3xl font-semibold leading-tight text-ink lg:text-[2.25rem]">
               <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
