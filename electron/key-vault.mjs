@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { app, safeStorage } from "electron";
+import { cleanKey } from "../src/saved-key.mjs";
 import { removeKeyFile, writeKeyFile } from "./save-choice.mjs";
 
 function keyFile() {
@@ -38,7 +39,7 @@ export function hasSavedKey() {
  * @param {string} apiKey
  */
 export function saveKey(apiKey) {
-  const trimmed = typeof apiKey === "string" ? apiKey.trim() : "";
+  const trimmed = cleanKey(apiKey);
   if (!trimmed) return { ok: false, message: "key-missing" };
   if (!encryptionAvailable()) return { ok: false, message: "key-store-unavailable" };
   return writeKeyFile({

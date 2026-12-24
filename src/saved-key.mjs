@@ -4,6 +4,19 @@
  * desktop side says so. A failed call is an answer, not silence.
  */
 
+/**
+ * A pasted key often brings its line with it: the variable name, quotes, a space, or a line break.
+ * None of those can be part of a key.
+ * @param {unknown} text
+ */
+export function cleanKey(text) {
+  if (typeof text !== "string") return "";
+  return text
+    .replace(/[\s\uFEFF\u200B]+/g, "")
+    .replace(/^(?:export)?SMARTSPECTRA_API_KEY=/, "")
+    .replace(/^(["'])(.*)\1$/, "$2");
+}
+
 export const KEY_BLANK = "Type a key first. Nothing was changed.";
 export const KEY_SAVED = "The key is saved on this device.";
 export const KEY_SESSION = "Using this key for this session only. Any saved key is unchanged.";
@@ -17,7 +30,7 @@ export const KEY_NOT_ENCRYPTED = `This computer cannot encrypt a saved key, so t
  * @returns {Promise<{ note: string, stored: boolean, hasSavedKey?: boolean }>} `hasSavedKey` is left out when it is not known to have changed.
  */
 export async function requestSaveKey(opts, send) {
-  if (!opts.apiKey.trim()) return { note: KEY_BLANK, stored: false };
+  if (!cleanKey(opts.apiKey)) return { note: KEY_BLANK, stored: false };
   let result;
   try {
     result = await send(opts);

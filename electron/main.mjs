@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, powerSaveBlocker, session, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, powerSaveBlocker, session, shell, systemPreferences } from "electron";
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -7,9 +7,10 @@ import { fileURLToPath } from "node:url";
 import { toSavedResult } from "../src/camera/brow-test.mjs";
 import { RUN_REPORT_FORMAT, toRunReport } from "../src/cups/run-report.mjs";
 import { sampleFileName, toSavedSample } from "../src/judge/sample.mjs";
+import { cleanKey } from "../src/saved-key.mjs";
 import { SELF_TEST_FORMAT, toSelfTestExport } from "../src/self-test/score.mjs";
 import { readSavedKey, clearKey, hasSavedKey, saveKey } from "./key-vault.mjs";
-import { loadEnvFile } from "./load-env.mjs";
+import { readEnvKey } from "./load-env.mjs";
 import { CLOSE_QUESTION, createCloseGuard } from "./close-guard.mjs";
 import { CAMERA_PERMISSIONS_POLICY, allowPagePermission } from "./page-guard.mjs";
 import { applySaveKey, pickSessionKey, saveDialogTitle } from "./save-choice.mjs";
@@ -28,7 +29,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const desktopDir = path.join(root, "desktop-dist");
 
-loadEnvFile(path.join(root, ".env"));
+/** A variable set in the terminal goes first. The file is read each time, so a corrected key works at once. */
+const envKeyNow = () => cleanKey(process.env.SMARTSPECTRA_API_KEY) || readEnvKey(root);
 
 // Windows slows a covered window down, which would count as a slow camera.
 app.commandLine.appendSwitch("disable-backgrounding-occluded-windows");
@@ -225,7 +227,7 @@ function sessionKeyPayload(opts) {
   return pickSessionKey({
     saved: readSavedKey(),
     hasSavedKey: hasSavedKey(),
-    envKey: String(process.env.SMARTSPECTRA_API_KEY ?? "").trim(),
+    envKey: envKeyNow(),
   });
 }
 
@@ -319,7 +321,7 @@ app.whenReady().then(async () => {
   });
   ipcMain.handle("kindib:key-status", (event) => {
     if (!trustedSender(event)) return { ok: false, hasSavedKey: false, hasEnvKey: false, message: "rejected" };
-    const hasEnvKey = String(process.env.SMARTSPECTRA_API_KEY ?? "").trim().length > 0;
+    const hasEnvKey = envKeyNow().length > 0;
     return { ok: true, hasSavedKey: hasSavedKey(), hasEnvKey };
   });
   ipcMain.handle("kindib:save-key", (event, opts) => {
@@ -338,6 +340,15 @@ app.whenReady().then(async () => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
     setAwake(on === true);
     return { ok: true };
+  });
+  // Asked only after the camera failed to open, to tell a blocked camera from a busy one.
+  ipcMain.handle("kindib:camera-access", (event) => {
+    if (!trustedSender(event)) return { ok: false, message: "rejected" };
+    try {
+      return { ok: true, status: systemPreferences.getMediaAccessStatus("camera") };
+    } catch {
+      return { ok: false, message: "unknown" };
+    }
   });
   ipcMain.handle("kindib:unsaved-run", (event, on) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };

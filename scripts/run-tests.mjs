@@ -42,6 +42,7 @@ const files = [
   "electron/static-server.test.mjs",
   "electron/sdk-surface.test.mjs",
   "electron/save-choice.test.mjs",
+  "electron/load-env.test.mjs",
   "electron/sdk-exit.test.mjs",
   "electron/close-guard.test.mjs",
   "scripts/with-app-env.test.mjs",

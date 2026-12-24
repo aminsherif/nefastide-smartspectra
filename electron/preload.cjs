@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld("kindib", {
   clearKey: () => ipcRenderer.invoke("kindib:clear-key"),
   sessionKey: (opts) => ipcRenderer.invoke("kindib:session-key", opts ?? {}),
   cameraActive: (on) => ipcRenderer.invoke("kindib:camera-active", on === true),
+  cameraAccess: () => ipcRenderer.invoke("kindib:camera-access"),
   unsavedRun: (on) => ipcRenderer.invoke("kindib:unsaved-run", on === true),
   /** Tells the page how each file it saved ended. Returns a way to stop listening. */
   onDownload: (heard) => {

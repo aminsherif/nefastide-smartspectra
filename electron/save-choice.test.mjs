@@ -97,7 +97,7 @@ test("a key that cannot be written is not reported as saved, and the old one sta
 
 test("a saved key that cannot be decrypted is named, unless .env has a key", () => {
   assert.deepEqual(pickSessionKey({ saved: "", hasSavedKey: true, envKey: "" }), { ok: false, apiKey: "", message: "key-unreadable" });
-  assert.deepEqual(pickSessionKey({ saved: "", hasSavedKey: true, envKey: "env" }), { ok: true, apiKey: "env" });
-  assert.deepEqual(pickSessionKey({ saved: "saved", hasSavedKey: true, envKey: "env" }), { ok: true, apiKey: "saved" });
-  assert.deepEqual(pickSessionKey({ saved: "", hasSavedKey: false, envKey: "" }), { ok: true, apiKey: "" });
+  assert.deepEqual(pickSessionKey({ saved: "", hasSavedKey: true, envKey: "env" }), { ok: true, apiKey: "env", from: "env" });
+  assert.deepEqual(pickSessionKey({ saved: "saved", hasSavedKey: true, envKey: "env" }), { ok: true, apiKey: "saved", from: "saved" });
+  assert.deepEqual(pickSessionKey({ saved: "", hasSavedKey: false, envKey: "" }), { ok: true, apiKey: "", from: "" });
 });

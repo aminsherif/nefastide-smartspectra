@@ -14,9 +14,12 @@ type DesktopBridge = {
   sessionKey: (opts: { adultConfirmed?: boolean; cameraConsent?: boolean }) => Promise<{
     ok: boolean;
     apiKey?: string;
+    from?: string;
     message?: string;
   }>;
   cameraActive?: (on: boolean) => Promise<{ ok: boolean; message?: string }>;
+  /** What Windows says about camera access: "granted", "denied", "restricted", or "unknown". */
+  cameraAccess?: () => Promise<{ ok: boolean; status?: string; message?: string }>;
   /** Tells the desktop side if a Three Cups run would be lost by closing. */
   unsavedRun?: (on: boolean) => Promise<{ ok: boolean; message?: string }>;
   /** Hears how each file the page saved ended. Returns a way to stop listening. */

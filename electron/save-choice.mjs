@@ -30,12 +30,12 @@ export function applySaveKey(body, vault) {
  * The key for one camera start. The saved key goes first, then the one from
  * `.env`. A saved key that this computer cannot decrypt is not "no key".
  * @param {{ saved: string, hasSavedKey: boolean, envKey: string }} from
- * @returns {{ ok: boolean, apiKey: string, message?: string }}
+ * @returns {{ ok: boolean, apiKey: string, from?: string, message?: string }} `from` names the place to correct a refused key
  */
 export function pickSessionKey({ saved, hasSavedKey, envKey }) {
   const apiKey = saved || envKey;
   if (!apiKey && hasSavedKey) return { ok: false, apiKey: "", message: "key-unreadable" };
-  return { ok: true, apiKey };
+  return { ok: true, apiKey, from: saved ? "saved" : envKey ? "env" : "" };
 }
 
 /**

@@ -4,7 +4,7 @@ import test from "node:test";
 import { createSaver, readStartKey } from "./start-key.mjs";
 
 const isOpen = () => true;
-/** @param {{ ok: boolean, apiKey?: string, message?: string } | undefined} answer */
+/** @param {{ ok: boolean, apiKey?: string, from?: string, message?: string } | undefined} answer */
 const load = (answer) => async () => answer;
 
 test("a screen that is left while the key is read gets no key, so its camera stays off", async () => {
@@ -14,13 +14,13 @@ test("a screen that is left while the key is read gets no key, so its camera sta
   const read = readStartKey({ typed: "", load: () => new Promise((resolve) => (answer = resolve)), isOpen: () => open });
   open = false;
   answer({ ok: true, apiKey: "key" });
-  assert.deepEqual(await read, { apiKey: "", problem: "closed" });
+  assert.deepEqual(await read, { apiKey: "", problem: "closed", from: "" });
   assert.equal((await readStartKey({ typed: "typed", load: load(undefined), isOpen: () => false })).problem, "closed");
 });
 
 test("every way the key can be missing has its own name, and a failed call is not left unhandled", async () => {
   const from = (/** @type {Parameters<typeof load>[0]} */ answer) => readStartKey({ typed: " ", load: load(answer), isOpen });
-  assert.deepEqual(await from({ ok: true, apiKey: " key " }), { apiKey: "key", problem: "" });
+  assert.deepEqual(await from({ ok: true, apiKey: " key ", from: "env" }), { apiKey: "key", problem: "", from: "env" });
   assert.equal((await from({ ok: true, apiKey: "" })).problem, "key-missing");
   assert.equal((await from({ ok: false, message: "consent-required" })).problem, "consent-required");
   assert.equal((await from({ ok: false, message: "key-unreadable" })).problem, "key-unreadable");

@@ -1,4 +1,6 @@
 // @ts-check
+import { cleanKey } from "../saved-key.mjs";
+
 /**
  * Two calls that every camera screen makes to the desktop side. They wait, and
  * the person can leave the screen in the meantime.
@@ -9,27 +11,29 @@
  * while the key was read: the camera must stay off, and there is nobody to tell.
  * @param {{
  *   typed: string,
- *   load: () => Promise<{ ok: boolean, apiKey?: string, message?: string } | undefined> | undefined,
+ *   load: () => Promise<{ ok: boolean, apiKey?: string, from?: string, message?: string } | undefined> | undefined,
  *   isOpen: () => boolean,
  * }} from
- * @returns {Promise<{ apiKey: string, problem: "" | "closed" | "consent-required" | "key-unreadable" | "key-missing" }>}
+ * @returns {Promise<{ apiKey: string, problem: "" | "closed" | "consent-required" | "key-unreadable" | "key-missing", from: string }>} `from` is "typed", "saved" or "env"
  */
 export async function readStartKey({ typed, load, isOpen }) {
-  let apiKey = typed.trim();
+  let apiKey = cleanKey(typed);
+  let from = apiKey ? "typed" : "";
   /** @type {"" | "consent-required" | "key-unreadable" | "key-missing"} */
   let problem = "";
   if (!apiKey) {
     try {
       const loaded = await load();
-      apiKey = loaded?.apiKey?.trim() ?? "";
+      apiKey = cleanKey(loaded?.apiKey);
+      from = loaded?.from ?? "";
       if (!loaded?.ok) problem = loaded?.message === "consent-required" ? "consent-required" : "key-unreadable";
       else if (!apiKey) problem = "key-missing";
     } catch {
       problem = "key-unreadable";
     }
   }
-  if (!isOpen()) return { apiKey: "", problem: "closed" };
-  return problem ? { apiKey: "", problem } : { apiKey, problem };
+  if (!isOpen()) return { apiKey: "", problem: "closed", from: "" };
+  return problem ? { apiKey: "", problem, from } : { apiKey, problem, from };
 }
 
 /**
