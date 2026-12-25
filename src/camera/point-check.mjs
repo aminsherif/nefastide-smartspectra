@@ -153,6 +153,8 @@ export const POINTS_TITLE = "The face points do not fit a face.";
 export function pointFaultText(found) {
   if (found.verdict !== "wrong") return "";
   const said = FAULTS.filter((fault) => found.faults.includes(fault.id)).map((fault) => fault.text);
+  // More than two is another order altogether. The file still lists every one.
+  if (said.length > 2) return `${POINTS_TITLE} The brows, eyes, nose, and edge are in the wrong places.`;
   return `${POINTS_TITLE} ${said.join(" ")}`;
 }
 

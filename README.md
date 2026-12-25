@@ -87,7 +87,7 @@ Every camera screen shows one plain message and one main button.
 
 **Camera test** first checks the key, camera, shutter, light, face, and frame rate for 15 seconds. If your face is not there yet, it waits up to a minute more. Then it runs for 3 minutes and tells you while it runs if the picture is slow, your head has moved, or your brows need to move more.
 
-It passes only if all 3 minutes finish, the average is at least 25 frames per second, Error 14 did not happen, your brows rise more than 15%, and they lower more than 5%. If the holds disagree with each other, one extra round reads them again. **Save results** writes the numbers to a file, with no picture, no landmarks, and no key.
+It passes only if all 3 minutes finish, the average is at least 25 frames per second, Error 14 did not happen, the face points fit a face, your brows rise more than 15%, and they lower more than 5%. If the holds disagree with each other, one extra round reads them again. **Save results** writes the numbers to a file, with no picture and no key. If the dots were in the wrong place, tick **Add a map of my face points** first. It adds a dot outline of your face to that file, so the right point numbers can be found from it.
 
 ## 4. How each signal is used
 
@@ -98,7 +98,7 @@ The session asks for two SDK metrics only: `FACE_LANDMARKS` (11) and `TALKING` (
 | `FACE_LANDMARKS` (11) | `x` and `y` for the points below, plus `stable`, `reset`, and a timestamp. |
 | `TALKING` (13) | The latest `detected` flag. The live mirror can show "Voice off: try it with your face only." Talking does not choose the sentence. |
 
-The landmark numbers follow a usual face-mesh order. They have not been checked on a real face.
+The numbers follow MediaPipe's face mesh, which Presage's [model card](https://presagetech.com/docs/smartspectra-sdk/model-cards-and-limitations) links as its landmark numbering reference. They have not been checked on a real face yet. Camera test and Three Cups look at where the points sit (brows above the eyes, left and right on their sides, the nose between them, the edge around them) and say so in plain words if they do not fit a face.
 
 | Signal | Points | Rule in the code |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 
 - One face. A second person blocks the round at once.
 - It needs usable light and a face near the centre.
-- The landmark numbers are not yet checked on a real face.
+- The point numbers are not yet checked on a real face.
 - The EthSL cards are drafts, and each one says **Draft — awaiting signer review**. No signer has reviewed the ASL cards either, and the screen says so.
 - The grammar is simplified. The mirror uses five fixed example sentences. Practice checks the named face movement, not the hands.
 
@@ -158,7 +158,7 @@ The screens have been checked with automated tests, generated landmarks, and a G
 
 - No webcam video or photo is ever saved.
 - **The key.** One you type stays in memory. One you choose to remember is encrypted with Electron `safeStorage` in `kindib-key.bin`, and is not saved if the computer cannot encrypt it. **Remove saved key** deletes it. A key in `.env` is plain text.
-- **Files you save yourself:** the cloth picture, the run report, the camera test, the self test, and a recorded clip. Only the clip holds face points: 15 for each frame, with times and your calibration numbers. That is still data about your face, so share it with care.
+- **Files you save yourself:** the cloth picture, the run report, the camera test, the self test, and a recorded clip. Two of them can hold face points, and only when you ask: a recorded clip has 15 points for each frame, with times and your calibration numbers, and a camera test has one map of every point for three faces if you tick its box. That is still data about your face, so share it with care.
 - **Choices** such as the theme are in local storage, and the next launch does not read them.
 - Your calibration and the current run stay in memory until you close the app.
 

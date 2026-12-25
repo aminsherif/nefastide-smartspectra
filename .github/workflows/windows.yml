@@ -43,8 +43,22 @@ jobs:
           # This machine can reach SmartSpectra, so the made-up key has to be refused, and the app has to say so.
           KINDIB_SMOKE_KEY_CHECKED: "1"
       - name: Open the desktop app the way a person does
-        shell: pwsh
+        # A fresh clone in a folder with a space, the newest npm, which can skip Electron's download,
+        # Windows PowerShell 5, and a key file written by it. The key is made up and is not used here.
+        shell: powershell
         run: |
+          $ErrorActionPreference = "Continue"
+          $place = Join-Path $env:RUNNER_TEMP "my projects"
+          New-Item -ItemType Directory -Force $place | Out-Null
+          cd $place
+          cmd /c "git clone --quiet ""$env:GITHUB_WORKSPACE"" kindib 2>&1"
+          cd kindib
+          Copy-Item .env.example .env
+          "SMARTSPECTRA_API_KEY=smoke-test-not-a-real-key" > .env
+          cmd /c "npx.cmd -y npm@12 install 2>&1"
+          if ($LASTEXITCODE -ne 0) { throw "npm install ended with $LASTEXITCODE" }
+          node -e "import('./electron/load-env.mjs').then((m) => { if (m.readEnvKey('.') !== 'smoke-test-not-a-real-key') process.exit(1); })"
+          if ($LASTEXITCODE -ne 0) { throw "the key in .env was not read" }
           $log = "start.log"
           $app = Start-Process npm.cmd -ArgumentList "start" -PassThru -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError "start.err.log"
           $window = $null

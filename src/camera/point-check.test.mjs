@@ -114,6 +114,11 @@ test("each kind of wrong number gets its own plain words", () => {
   }
 });
 
+test("many faults are one sentence, not a list", () => {
+  const text = pointFaultText({ verdict: "wrong", faults: ["brows", "sides", "nose", "edge"] });
+  assert.equal(text, `${POINTS_TITLE} The brows, eyes, nose, and edge are in the wrong places.`);
+});
+
 test("a verdict needs a second of frames, and one good second settles it", () => {
   const check = createPointCheck();
   const wrong = swapped(face(), [[105, 159], [334, 386]]);

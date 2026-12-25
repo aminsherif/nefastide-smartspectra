@@ -80,7 +80,7 @@ export function ConsentGate({
           <ul className="grid list-disc gap-0.5 pl-5">
             <li>The camera is off until you press Start.</li>
             <li>This app does not save webcam video, and it adds no upload of its own.</li>
-            <li>It can save your face points, a dot outline with no picture, only if you tick a box in Camera test or press Save sample.</li>
+            <li>It saves your face points, as dots with no picture, only when you ask.</li>
             <li>Kindib reads your face only. It does not judge hands, emotions, or health.</li>
           </ul>
           <div className="flex flex-wrap items-start gap-x-6">

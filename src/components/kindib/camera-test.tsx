@@ -1123,7 +1123,8 @@ export function CameraTestScreen({
           {blockReason && phase === "test" && !missing.away ? <p className="mt-1 text-base font-semibold text-ink">{blockReason}</p> : null}
 
           {result?.ended === "check" ? <p className="mt-1 text-base text-ink">The test did not start</p> : null}
-          {check && check.problems.length > 0 ? (
+          {/* Advice such as "move closer" comes from the same points, so it waits until they make sense. */}
+          {check && check.problems.length > 0 && (!wrongPoints || result?.ended === "check") ? (
             <ul className="mt-1 grid gap-1 text-base font-semibold leading-snug text-ink">
               {check.problems.map((text) => (
                 <li key={text}>{text}</li>

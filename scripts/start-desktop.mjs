@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(import.meta.url);
-const electronPath = require("electron");
 const viteBin = path.join(root, "node_modules", "vite", "bin", "vite.js");
 
 function fail(message) {
@@ -15,8 +14,30 @@ function fail(message) {
   process.exit(1);
 }
 
+if (Number(process.versions.node.split(".")[0]) < 20) {
+  fail(`This computer has Node.js ${process.versions.node}. Kindib needs 20 or newer, from https://nodejs.org.`);
+}
 if (!existsSync(viteBin)) {
-  fail("The page builder is missing. Run npm install from the project folder.");
+  fail("The page builder is missing. Run npm.cmd install in the project folder first.");
+}
+
+/** npm 12 and newer can skip the step that downloads Electron, and still say that the install went well. */
+function findElectron() {
+  try {
+    return require("electron");
+  } catch {
+    return "";
+  }
+}
+
+let electronPath = findElectron();
+if (!electronPath) {
+  console.log("Electron is not downloaded yet. Downloading it now, about 100 MB.");
+  spawnSync(process.execPath, [path.join(root, "node_modules", "electron", "install.js")], { cwd: root, stdio: "inherit", windowsHide: true });
+  electronPath = findElectron();
+}
+if (!electronPath) {
+  fail("Electron could not be downloaded. Check the internet connection, then run npm.cmd start again.");
 }
 
 const build = spawnSync(

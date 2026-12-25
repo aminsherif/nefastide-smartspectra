@@ -865,7 +865,7 @@ export function ThreeCupsScreen({
               <div className="points-wrong mb-3">
                 <p className="text-lg font-semibold leading-snug">{wrongPoints}</p>
                 <p className="mt-1 text-base leading-snug">
-                  {POINTS_WHY} Your guest cannot read you until that is fixed. Go home, run Camera test, and save its results.
+                  {POINTS_WHY} Your guest may misread you until that is fixed. Go home, run Camera test, and save its results.
                 </p>
               </div>
             ) : null}
