@@ -330,6 +330,8 @@ export function judgeCameraTest(input) {
 
   // Readings from the wrong points mean nothing, however far they move.
   const points = input?.points;
+  const wrongPoints = points?.verdict === "wrong";
+  const notYourBrows = "This number is from the wrong points. Moving more will not help.";
   if (points?.verdict === "ok") {
     items.push(judgeItem("points", "Face points", "pass", "They fit a face.", ""));
   } else if (points?.verdict === "wrong") {
@@ -367,7 +369,7 @@ export function judgeCameraTest(input) {
         "Brow raise",
         "fail",
         `${raise.toFixed(1)}% above neutral. Need above ${MIN_BROW_RAISE_PCT}%.`,
-        "Lift both eyebrows higher and hold still during the raise prompt.",
+        wrongPoints ? notYourBrows : "Lift both eyebrows higher and hold still during the raise prompt.",
       ),
     );
   }
@@ -393,7 +395,7 @@ export function judgeCameraTest(input) {
         "Brow lowering",
         "fail",
         `${lower.toFixed(1)}% closer than neutral. Need above ${MIN_BROW_LOWER_PCT}%.`,
-        "Pull the inner eyebrows down and together, and hold still.",
+        wrongPoints ? notYourBrows : "Pull the inner eyebrows down and together, and hold still.",
       ),
     );
   }

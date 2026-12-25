@@ -217,3 +217,20 @@ test("the pass marks a person reads are the ones that decide the result", () => 
   assert.match(PASS_MARKS, /at least 25 frames per second/);
   assert.match(PASS_MARKS, /more than 15%, and brows lowered by more than 5%/);
 });
+
+test("wrong points fail the test, and nobody is told to move their brows more", () => {
+  const judged = judgeCameraTest({
+    ended: "finished",
+    averageFps: 30,
+    browRaisePct: -9,
+    browLowerPct: -6,
+    points: { verdict: "wrong", faults: ["brows"] },
+  });
+  assert.equal(judged.overall, "fail");
+  const brows = judged.items.filter((item) => item.label.startsWith("Brow"));
+  assert.equal(brows.length, 2);
+  for (const item of brows) {
+    assert.equal(item.status, "fail");
+    assert.match(item.fix, /from the wrong points\. Moving more will not help\./);
+  }
+});
