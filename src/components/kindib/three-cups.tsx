@@ -3,7 +3,7 @@ import { bindPageRelease, createFaceSession, preloadSdk } from "@/camera/face-se
 import { POINTS_WHY, createPointCheck, pointFaultText } from "@/camera/point-check.mjs";
 import { readStartKey } from "@/camera/start-key.mjs";
 import { LINE_COUNTDOWN_MS, awayNotice, createStepGate, resumeAt, waitingLine } from "@/cups/flow.mjs";
-import { FACE_NAME, currentCup, faceSaid, guestMood, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
+import { FACE_NAME, FROWN_CUP_AHEAD, FROWN_CUP_OUT, FROWN_OFFER, FROWN_TRIES, afterCalibration, currentCup, faceSaid, guestMood, leftOut, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
 import { RUN_REPORT_FORMAT, createFrameMeter, type ErrorLog, type LineLog } from "@/cups/run-report.mjs";
 import { SEEN_MS, seenLines } from "@/cups/seen.mjs";
 import { TONE_COLORS, clothSource, weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
@@ -33,6 +33,7 @@ const FIRST_COUNT = String(LINE_COUNTDOWN_MS / 1000);
 /** Read while the camera opens, so the prompts that follow are no surprise. */
 const CALIBRATION_PLAN = `Next, copy your guest for ${CALIBRATION_MS / 1000} seconds: a still face, brows up, brows lowered. Kindib measures your own brows, so the marks fit your face.`;
 
+type Refused = ReturnType<ReturnType<typeof createFaceEngine>["finishCalibration"]>;
 type Mode = "idle" | "calibrate" | "retry" | "ready" | "count" | "sign" | "reply" | "over";
 type Meters = { up: number; lowered: number; shake: number; nod: number };
 type LineEvent = { name: string; phase: string; startMs: number; endMs: number | null };
@@ -43,7 +44,9 @@ export type CupsRun = {
   cloth: Panel[];
   lines: LineLog[];
   errors: ErrorLog[];
-  refused: unknown[];
+  refused: Refused[];
+  /** The calibration of this screen. One without a frown is not shared with the other screens. */
+  calibration: SavedProfile;
   meter: ReturnType<typeof createFrameMeter>;
   camera: unknown;
   points: unknown;
@@ -99,13 +102,13 @@ export function ThreeCupsScreen({
   const blockRef = useRef("");
   const spokenRef = useRef("");
   const qualityRef = useRef<unknown>(null);
-  const calibrationRef = useRef(calibration);
+  const calibrationRef = useRef(calibration ?? kept?.calibration ?? null);
   const storyRef = useRef(kept?.story ?? startStory());
   const readingsRef = useRef<Reading[]>([]);
   const linesRef = useRef<LineLog[]>(kept?.lines ?? []);
   const errorsRef = useRef<ErrorLog[]>(kept?.errors ?? []);
   /** Every calibration that was refused, for the run report. */
-  const refusedRef = useRef<unknown[]>(kept?.refused ?? []);
+  const refusedRef = useRef<Refused[]>(kept?.refused ?? []);
   const meterRef = useRef(kept?.meter ?? createFrameMeter());
   const cameraRef = useRef<unknown>(kept?.camera ?? null);
   /** Do the points SmartSpectra sends fit a face? One check for each camera start. */
@@ -167,7 +170,7 @@ export function ThreeCupsScreen({
   }, [desktop]);
 
   useEffect(() => {
-    calibrationRef.current = calibration;
+    if (calibration) calibrationRef.current = calibration;
   }, [calibration]);
 
   function setPhase(next: Mode) {
@@ -229,8 +232,26 @@ export function ThreeCupsScreen({
     clearReply();
     clearBlockNow();
     setNote("");
+    includeFrown(!saved.noFrown);
     resume();
     return true;
+  }
+
+  /** The cup for the frown is in the ceremony only while the frown can be read. */
+  function includeFrown(read: boolean) {
+    const next = afterCalibration(storyRef.current, read);
+    // What was woven on a cup that is now left out goes too.
+    setCloth((now) => (now.some((panel, at) => panel.length > 0 && leftOut(next, at)) ? now.map((panel, at) => (leftOut(next, at) ? [] : panel)) : now));
+    keepStory(next);
+  }
+
+  function goOnWithoutFrown() {
+    if (!engineRef.current.goOnWithoutFrown()) return;
+    calibrationRef.current = engineRef.current.getProfile();
+    setNote("");
+    includeFrown(false);
+    setSpoken(storyRef.current.index === 0 ? FROWN_CUP_AHEAD : FROWN_CUP_OUT);
+    resume();
   }
 
   function attachStream(stream: unknown) {
@@ -313,6 +334,7 @@ export function ThreeCupsScreen({
       setSavedLine("");
     }
     clearReply();
+    setSpoken(!storyRef.current.over && leftOut(storyRef.current, storyRef.current.index - 1) ? FROWN_CUP_OUT : "");
     setPhase(storyRef.current.over ? "over" : "ready");
     // At the end the focus rests on the title. On a button, a second Enter would clear the run.
     if (storyRef.current.over) headingRef.current?.focus({ preventScroll: true });
@@ -325,6 +347,7 @@ export function ThreeCupsScreen({
     const run = {
       source: "camera",
       finished: storyRef.current.over,
+      noFrown: storyRef.current.noFrown,
       reached: storyRef.current.index,
       soundOn,
       camera: cameraRef.current,
@@ -344,6 +367,12 @@ export function ThreeCupsScreen({
     } else setSavedLine(saved?.message === "cancelled" ? "Not saved." : "The report was not saved. Press Save run report to try again.");
   }
 
+  /** The frown was refused often enough, and nothing else was wrong with the last calibration. */
+  function mayGoOn() {
+    const frowns = refusedRef.current.filter((item) => !item.ok && item.onlyFrown);
+    return frowns.length >= FROWN_TRIES && frowns.at(-1) === refusedRef.current.at(-1);
+  }
+
   function startOver() {
     linesRef.current = [];
     errorsRef.current = [];
@@ -351,7 +380,8 @@ export function ThreeCupsScreen({
     meterRef.current.clear();
     setSavedLine("");
     noteUnsaved(false);
-    keepStory(startStory());
+    keepStory(afterCalibration(startStory(), !calibrationRef.current?.noFrown));
+    setSpoken(storyRef.current.noFrown ? FROWN_CUP_AHEAD : "");
     setCloth(NO_CLOTH);
     clearReply();
     setPhase(runningRef.current ? "ready" : "idle");
@@ -450,12 +480,13 @@ export function ThreeCupsScreen({
       if (!view.calibrated) {
         refusedRef.current.push(result);
         setSavedLine("");
-        setNote(view.message);
+        setNote(mayGoOn() ? `${view.message} ${FROWN_OFFER}` : view.message);
         setPhase("retry");
         return;
       }
       const profile = engineRef.current.getProfile();
       if (profile) onCalibration(profile);
+      includeFrown(true);
       resume();
       return;
     }
@@ -521,12 +552,13 @@ export function ThreeCupsScreen({
     return () => {
       openRef.current = false;
       keep.current =
-        linesRef.current.length > 0
+        linesRef.current.length > 0 || refusedRef.current.length > 0
           ? {
               story: storyRef.current,
               cloth: clothRef.current,
               lines: linesRef.current,
               refused: refusedRef.current,
+              calibration: calibrationRef.current,
               errors: errorsRef.current,
               meter,
               camera: cameraRef.current,
@@ -780,6 +812,7 @@ export function ThreeCupsScreen({
   const served = !story.over && story.served[story.index];
   const tried = !story.over && story.said[story.index].length > 0;
   const mood = mode === "sign" ? liveMood(story, seenNow) : guestMood(story, reaction);
+  const frownNote = leftOut(story, 1) ? `${story.index === 0 ? FROWN_CUP_AHEAD : FROWN_CUP_OUT} ` : "";
   const pouring = mode === "reply" && !resumed && reaction !== null && reaction === cup.reactions[cup.wants];
 
   return (
@@ -900,6 +933,7 @@ export function ThreeCupsScreen({
           {mode === "reply" && reaction ? <p id="cup-why" className="text-lg font-semibold leading-snug text-ink">{reaction.why}</p> : null}
           {(mode === "ready" || inLine) && !wall ? (
             <p className="text-lg font-semibold leading-snug text-ink">
+              {inLine ? "" : frownNote}
               {chinUp && cup.reads === "brows" ? CHIN_UP : inLine ? "Your face weaves the cloth while you sign." : `The table edge follows your ${cup.reads === "brows" ? "brows" : "head"}. The diamonds are your marks.`}
             </p>
           ) : null}
@@ -929,6 +963,11 @@ export function ThreeCupsScreen({
         ) : null}
         {mode === "retry" && !wall ? (
           <NextButton onClick={() => step(performance.now()) && resetCalibration()}>Try again</NextButton>
+        ) : null}
+        {mode === "retry" && !wall && mayGoOn() ? (
+          <button type="button" className={buttonClass("secondary")} onClick={() => step(performance.now()) && goOnWithoutFrown()}>
+            Go on without the frown
+          </button>
         ) : null}
         {mode === "ready" && !wall ? (
           <NextButton key={`ready-${story.index}`} describedBy="cup-line" onClick={() => step(performance.now()) && beginLine()}>

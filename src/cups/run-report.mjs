@@ -145,6 +145,7 @@ export function toRunReport(input) {
   const lines = /** @type {LineLog[]} */ (listOf(src.lines).map(recordOf));
   const finished = src.finished === true;
   const reached = number(src.reached) ?? 0;
+  const noFrown = src.noFrown === true;
   const cups = CUPS.map((cup, at) => {
     const own = lines.filter((line) => line.cup === at).slice(0, 50);
     const tries = own.map(tryPart);
@@ -154,7 +155,7 @@ export function toRunReport(input) {
       name: cup.name,
       line: cup.line,
       targetFace: FACE_NAME[cup.wants],
-      result: served ? "served" : left ? "skipped" : tries.length > 0 ? "not served" : "not reached",
+      result: served ? "served" : noFrown && cup.wants === "lowered" ? "left out, frown not read" : left ? "skipped" : tries.length > 0 ? "not served" : "not reached",
       served,
       retried: tries.length > 1,
       lostFace: tries.some((item) => item.lostFace),
@@ -177,6 +178,8 @@ export function toRunReport(input) {
     fps: { average: number(src.averageFps), definition: FPS_DEFINITION },
     pointCheck: savedPointCheck(src.pointCheck),
     calibration: profileFrom(src.calibration),
+    // True when the person went on after the calibration had refused the frown several times.
+    frownNotRead: noFrown,
     // The last five. A calibration that keeps failing is then in the file too.
     refusedCalibrations: listOf(src.refused).slice(-5).map(refusedPart),
     secondsPerLine: SIGN_MS / 1000,

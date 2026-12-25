@@ -144,7 +144,7 @@ export const METER_SPAN = 0.25;
  *   medians: CalMedians,
  *   noise: { raise: number, inner: number, opening: number },
  *   thresholds: CalThresholds,
- * } | { ok: false, reason: string, measured: CalMeasured }} CalResult
+ * } | { ok: false, reason: string, measured: CalMeasured, onlyFrown?: true }} CalResult
  * @typedef {{
  *   samples: { neutral: number, up: number, lowered: number },
  *   neutralRaise: number | null,
@@ -160,6 +160,7 @@ export const METER_SPAN = 0.25;
  *   medians: CalMedians,
  *   noise: { raise: number, inner: number, opening: number },
  *   thresholds: CalThresholds,
+ *   noFrown?: true,
  * }} FaceProfile
  */
 
@@ -378,6 +379,7 @@ export function profileFrom(saved) {
     medians: /** @type {CalMedians} */ ({ ...medians, ...turn, ...nod }),
     noise: /** @type {FaceProfile["noise"]} */ (noise),
     thresholds: /** @type {CalThresholds} */ (thresholds),
+    ...(body.noFrown === true ? { noFrown: /** @type {const} */ (true) } : {}),
   };
 }
 
@@ -385,6 +387,7 @@ export function profileFrom(saved) {
  * @returns {{
  *   calibrate: (frame: unknown, phase: CalPhase) => boolean,
  *   finishCalibration: () => CalResult,
+ *   goOnWithoutFrown: () => boolean,
  *   getProfile: () => FaceProfile | null,
  *   loadProfile: (saved: unknown) => { ok: true } | { ok: false, reason: string },
  *   push: (frame: unknown) => FaceOutput,
@@ -398,12 +401,10 @@ export function createFaceEngine() {
   /** When each pose began, and the last reading of any pose. @type {Partial<Record<CalPhase, number>>} */
   let poseFrom = {};
   let lastCalMs = -Infinity;
-  /** @type {null | {
-   *   medians: CalMedians,
-   *   noise: { raise: number, inner: number, opening: number },
-   *   thresholds: CalThresholds,
-   * }} */
+  /** @type {FaceProfile | null} */
   let profile = null;
+  /** The last calibration, when only its frown was refused. @type {FaceProfile | null} */
+  let withoutFrown = null;
 
   /** @type {{ tMs: number, shake: number, nod: number }[]} */
   let history = [];
@@ -493,6 +494,7 @@ export function createFaceEngine() {
    * @returns {CalResult}
    */
   function finishCalibration() {
+    withoutFrown = null;
     const neutral = samples.neutral;
     const up = samples.up;
     const lowered = samples.lowered;
@@ -572,10 +574,6 @@ export function createFaceEngine() {
       neutralRaise.mad,
       true,
     );
-    if (!innerOk || !lidOk) {
-      const still = shaky(neutralInner.median - loweredInner.median, MIN_FROWN_GAP) && shaky(neutralRaise.median - loweredRaise.median);
-      return fail(still ? HOLD_STILL : FROWN_MORE);
-    }
     /** @type {CalMedians} */
     const medians = {
       neutralRaise: neutralRaise.median,
@@ -602,10 +600,28 @@ export function createFaceEngine() {
       inner: Math.max(neutralInner.mad, loweredInner.mad),
       opening: neutralOpening.mad,
     };
+    if (!innerOk || !lidOk) {
+      const still = shaky(neutralInner.median - loweredInner.median, MIN_FROWN_GAP) && shaky(neutralRaise.median - loweredRaise.median);
+      const refused = fail(still ? HOLD_STILL : FROWN_MORE);
+      withoutFrown = { medians, noise, thresholds, noFrown: true };
+      return /** @type {CalResult} */ ({ ...refused, onlyFrown: true });
+    }
     profile = { medians, noise, thresholds };
     clearSamples();
     reset();
     return { ok: true, reason: "", medians, noise, thresholds };
+  }
+
+  /**
+   * Use the last calibration although its frown was refused. The brow raise and
+   * the head are read as always. Lowered brows are never reported.
+   * @returns {boolean} false when more than the frown was refused
+   */
+  function goOnWithoutFrown() {
+    if (!withoutFrown) return false;
+    profile = withoutFrown;
+    reset();
+    return true;
   }
 
   /** @returns {FaceProfile | null} */
@@ -644,7 +660,7 @@ export function createFaceEngine() {
       confirmed === "lowered"
         ? raiseRatio <= thresholds.lowRaiseExit
         : raiseRatio <= thresholds.lowRaiseEnter;
-    const lowOn = innerOn && lidOn;
+    const lowOn = innerOn && lidOn && !profile?.noFrown;
     if (upOn && lowOn) return null;
     if (lowOn) return "lowered";
     if (upOn) return "up";
@@ -713,7 +729,7 @@ export function createFaceEngine() {
     const meters = {
       up: upSpan > 0 ? clamp01((ratios.raiseRatio - medians.neutralRaise) / upSpan) : 0,
       lowered:
-        lowRaiseSpan > 0 && lowInnerSpan > 0
+        !profile.noFrown && lowRaiseSpan > 0 && lowInnerSpan > 0
           ? Math.min(
               clamp01((medians.neutralRaise - ratios.raiseRatio) / lowRaiseSpan),
               clamp01((medians.neutralInner - ratios.lowerRatio) / lowInnerSpan),
@@ -816,5 +832,5 @@ export function createFaceEngine() {
     return { state, meters, events, reason: "", steady: read.stable, chinUp };
   }
 
-  return { calibrate, finishCalibration, getProfile, loadProfile, push, reset };
+  return { calibrate, finishCalibration, goOnWithoutFrown, getProfile, loadProfile, push, reset };
 }

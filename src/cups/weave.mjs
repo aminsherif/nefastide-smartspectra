@@ -111,9 +111,10 @@ export function markPath(tone, x, y) {
 /**
  * What the woven panels hold, cup by cup. Everything here is read from the stitches.
  * @param {Panel[]} panels
- * @returns {{ name: string, woven: boolean, faces: FaceSaid[], gaps: boolean }[]}
+ * @param {boolean} [noFrown] the cup for the frown was left out, because no frown was read
+ * @returns {{ name: string, woven: boolean, bare: string, faces: FaceSaid[], gaps: boolean }[]}
  */
-export function clothSummary(panels) {
+export function clothSummary(panels, noFrown = false) {
   return CUPS.map((cup, at) => {
     const panel = panels[at] ?? [];
     const faces = clothFaces([panel]);
@@ -121,6 +122,8 @@ export function clothSummary(panels) {
     return {
       name: cup.name,
       woven: faces.length > 0,
+      /** Why there is nothing on this panel. */
+      bare: faces.length > 0 ? "" : noFrown && cup.wants === "lowered" ? "frown not read" : "not woven",
       // A neutral face sits between the movements, so it is only named when it is all there is.
       faces: moved.length > 0 ? moved : faces,
       gaps: faces.length > 0 && (panel.includes(null) || panel.length < PANEL_COLUMNS * 0.9),
@@ -128,12 +131,12 @@ export function clothSummary(panels) {
   });
 }
 
-/** @param {Panel[]} panels @returns {string} the finished cloth in words */
-export function describeCloth(panels) {
-  const cups = clothSummary(panels);
+/** @param {Panel[]} panels @param {boolean} [noFrown] @returns {string} the finished cloth in words */
+export function describeCloth(panels, noFrown = false) {
+  const cups = clothSummary(panels, noFrown);
   const count = cups.filter((cup) => cup.woven).length;
   const parts = cups.map((cup) => {
-    if (!cup.woven) return `${cup.name}: not woven.`;
+    if (!cup.woven) return `${cup.name}: ${cup.bare}.`;
     const names = cup.faces.map((face) => FACE_NAME[face]).join(", then ");
     return `${cup.name}: ${names}${cup.gaps ? ", with bare thread where no face was read" : ""}.`;
   });

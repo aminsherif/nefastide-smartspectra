@@ -24,13 +24,13 @@ const GAP = CELL * 1.5;
  * Draw the finished cloth as a card, one band for each cup. `from` lends its
  * colors. `picked` marks a cloth made with buttons.
  */
-async function drawCloth(panels: Panel[], from: Element, picked: boolean) {
+async function drawCloth(panels: Panel[], from: Element, picked: boolean, noFrown: boolean) {
   const styles = getComputedStyle(from);
   const read = (name: string) => styles.getPropertyValue(name).trim();
   const family = read("--font-serif") || "sans-serif";
   const ink = read("--s-hair");
   const source = clothSource(picked);
-  const cups = clothSummary(panels);
+  const cups = clothSummary(panels, noFrown);
   await Promise.all([700, 500].map((weight) => document.fonts.load(`${weight} 40px ${family}`))).catch(() => undefined);
 
   const canvas = document.createElement("canvas");
@@ -62,7 +62,7 @@ async function drawCloth(panels: Panel[], from: Element, picked: boolean) {
     const top = MARGIN + HEAD + at * (BAND + GAP);
     for (const cell of clothCells(panels[at] ?? [])) stitch(cell.tone, MARGIN + LABELS + cell.x * CELL, top + cell.y * CELL, CELL);
     write(cup.name, MARGIN, top + 44, 56, 700);
-    if (!cup.woven) write("not woven", MARGIN, top + 104, 36);
+    if (!cup.woven) write(cup.bare, MARGIN, top + 104, 36);
     cup.faces.forEach((face, row) => {
       const y = top + 104 + row * 52;
       stitch(face, MARGIN, y - 29, 32);
@@ -78,9 +78,9 @@ async function drawCloth(panels: Panel[], from: Element, picked: boolean) {
 }
 
 /** Save the finished cloth as a picture, and say what became of it. */
-export function saveCloth(panels: Panel[], from: Element, picked: boolean) {
+export function saveCloth(panels: Panel[], from: Element, picked: boolean, noFrown: boolean) {
   return savePicture({
-    draw: () => drawCloth(panels, from, picked),
+    draw: () => drawCloth(panels, from, picked, noFrown),
     open: (blob) => URL.createObjectURL(blob),
     send(url) {
       const link = document.createElement("a");

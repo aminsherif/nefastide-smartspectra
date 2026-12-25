@@ -127,3 +127,13 @@ test("a refused calibration is in the file with its numbers and nothing else", (
   });
   assert.deepEqual(toRunReport(RUN).refusedCalibrations, []);
 });
+
+test("a run without the frown says so and does not count its cup", () => {
+  const lines = RUN.lines.filter((line) => line.cup !== 1);
+  const report = toRunReport({ ...RUN, lines, noFrown: true, finished: true });
+  assert.equal(report.frownNotRead, true);
+  assert.equal(report.cups[1].served, false);
+  assert.equal(report.cups[1].result, "left out, frown not read");
+  assert.equal(toRunReport({ ...RUN, lines, finished: true }).cups[1].result, "skipped");
+  assert.equal(toRunReport(RUN).frownNotRead, false);
+});

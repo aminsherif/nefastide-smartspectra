@@ -827,3 +827,42 @@ test("loadProfile rejects a partial profile and does not replace the current one
   assert.equal(engine.getProfile()?.medians.neutralOpening, saved.medians.neutralOpening);
 });
 
+
+test("a calibration refused only for the frown can go on, and never reports a frown", () => {
+  const engine = createFaceEngine();
+  const refused = calibrate(engine, { pinch: 0.3 });
+  assert.equal(refused.ok, false);
+  assert.equal(!refused.ok && refused.onlyFrown, true);
+  assert.equal(engine.getProfile(), null, "nothing is used until the person asks for it");
+  assert.equal(engine.goOnWithoutFrown(), true);
+  const saved = engine.getProfile();
+  assert.equal(saved?.noFrown, true);
+
+  const later = createFaceEngine();
+  assert.equal(later.loadProfile(saved).ok, true);
+  for (const live of [engine, later]) {
+    live.push(frame(0, { browLift: 8 }));
+    assert.equal(live.push(frame(251, { browLift: 8 })).state, "up");
+    live.reset();
+    live.push(frame(0, { browLift: -5, pinch: 10 }));
+    const frown = live.push(frame(400, { browLift: -5, pinch: 10 }));
+    assert.equal(frown.state, "neutral", "even a strong frown is not counted now");
+    assert.equal(frown.meters.lowered, 0);
+    live.reset();
+    assert.equal(pushAxis(live, [[0, 0.5], [200, 0.3], [400, 0.7], [600, 0.3]], "shake")?.state, "shake");
+  }
+});
+
+test("only the frown can be left out", () => {
+  const flat = createFaceEngine();
+  const result = calibrate(flat, { upLift: 0, pinch: 0 });
+  assert.equal(!result.ok && result.onlyFrown, undefined);
+  assert.equal(flat.goOnWithoutFrown(), false);
+  assert.equal(flat.getProfile(), null);
+
+  const good = createFaceEngine();
+  calibrate(good, { pinch: 0 });
+  calibrate(good);
+  assert.equal(good.goOnWithoutFrown(), false, "a frown that was read is not thrown away");
+  assert.equal(good.getProfile()?.noFrown, undefined);
+});

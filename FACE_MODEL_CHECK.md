@@ -72,6 +72,10 @@ A minus means that the points moved apart. The girl with the strongest scowl of 
 
 So no way is clearly better and also safe. The measure was not changed. Photos taken on other days with other cameras add their own error, so these numbers are rough.
 
+**Could brow height count beside the inner distance, so that either one is enough?** Checked again on December 25 from the numbers above. It is not clear, so nothing was changed. Looking down 10 to 20 degrees already lowers the brow height by 12 to 26%, so the mark would have to be over 26%. Of the five people the inner distance misses, that adds one, the girl with the strongest scowl, at 28.5%. The two women are at 4.8% and 5.7%, inside what a still face does, and the two clip people have no height number. Height during a blink or a turn was never measured. Leaving out frames with the chin down would allow a mark of about 17%, and it still adds only the same girl.
+
+So a frown can stay unread. After three calibrations refused only for the frown, Three Cups offers **Go on without the frown**: Tona is left out, the screen, the cloth, and the run report say why, and it never counts as served.
+
 **What the marks do.** 5% lets 4 of the 9 through and stays above the still faces. Three Cups asks for more: `MIN_FROWN_GAP` (0.02 in `src/face-engine/engine.mjs`) is about 7% of the inner brow distance (6 to 8% on 147 facing photos), and only 2 of the 9 reach that. "The frown mark" in `HANDOFF.md` says what to do with this.
 
 ## Sources

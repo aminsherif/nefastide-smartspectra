@@ -346,10 +346,10 @@ function cupFindings(cup, calibration) {
   ];
 }
 
-/** Which of the three movements was too small in the last refused calibration. @param {any[]} refused @param {boolean} worked @returns {Finding[]} */
-function refusedFindings(refused, worked) {
+/** Which of the three movements was too small in the last refused calibration. @param {any[]} refused @param {string} then what happened after it @returns {Finding[]} */
+function refusedFindings(refused, then) {
   const last = refused[refused.length - 1];
-  const head = `The calibration was refused ${refused.length === 1 ? "once" : `${refused.length} times`}${worked ? ", but one also worked" : ""}.`;
+  const head = `The calibration was refused ${refused.length === 1 ? "once" : `${refused.length} times`}${then}.`;
   const samples = Object.values(last.samples ?? {}).map(num);
   if (samples.some((count) => count == null || count < MIN_PHASE_SAMPLES)) {
     return [{ what: `${head} The last one had too few face readings. The app said: "${last.reason}"`, act: "Add light, close other camera apps, and keep your face in the picture.", look: at("src/face-engine/engine.mjs", "MIN_PHASE_SAMPLES") }];
@@ -391,7 +391,7 @@ export function explainRunReport(file) {
   }
   if (live && !pointsWrong) {
     const refused = list(file.refusedCalibrations);
-    if (refused.length > 0) findings.push(...refusedFindings(refused, Boolean(file.calibration)));
+    if (refused.length > 0) findings.push(...refusedFindings(refused, file.frownNotRead ? ", and you went on without the frown" : file.calibration ? ", but one also worked" : ""));
     else if (!file.calibration) findings.push({ what: "There is no finished calibration in this file.", act: "Finish the calibration before the first line.", look: at("src/face-engine/engine.mjs", "MIN_SEPARATION") });
     findings.push(...cups.flatMap((cup) => cupFindings(cup, file.calibration)));
   }

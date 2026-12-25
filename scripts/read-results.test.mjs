@@ -230,6 +230,8 @@ test("a calibration that keeps failing says which movement was too small", () =>
   assert.equal(frown.findings.length, 1);
   assert.match(frown.findings[0].what, /refused 2 times\. Your inner brows came closer by 0\.012, and it takes 0\.020\.$/);
   assert.match(frown.findings[0].look, /MIN_FROWN_GAP.*"The frown mark" in HANDOFF\.md/);
+  const without = read(run([], { ...stuck, noFrown: true, refused: [refused, refused, refused] }));
+  assert.match(without.findings[0].what, /refused 3 times, and you went on without the frown\./);
   const shaky = read(run([], { ...stuck, refused: [{ ...refused, measured: { ...measured, loweredInner: 0.25, upNeeds: 0.2 } }] }));
   assert.match(shaky.findings[0].what, /refused once\. Your raised brows went up 0\.150, and it takes 0\.200\. .*jumped/);
   assert.match(shaky.findings[0].act, /^Keep your head still/);

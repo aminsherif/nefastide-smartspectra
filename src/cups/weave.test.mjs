@@ -92,7 +92,7 @@ test("the description keeps the order of the faces and admits a lost face", () =
     4000,
   );
   const [cup] = clothSummary([panel]);
-  assert.deepEqual(cup, { name: "Abol", woven: true, faces: ["up", "lowered"], gaps: true });
+  assert.deepEqual(cup, { name: "Abol", woven: true, bare: "", faces: ["up", "lowered"], gaps: true });
   assert.match(describeCloth([panel]), /Abol: raised brows, then lowered brows, with bare thread where no face was read\./);
   assert.deepEqual(clothFaces([panel]), ["up", "lowered"]);
 });
@@ -128,4 +128,10 @@ test("the simulated table edge passes only the mark of the picked face", () => {
     const done = pickedMeters(face, PANEL_COLUMNS);
     for (const name of names) assert.equal(done[name] >= marks[name], name === face, `${face} ${name}`);
   }
+});
+
+test("a cloth says that the frown was not read", () => {
+  const cloth = [pickedPanel("up"), [], pickedPanel("shake")];
+  assert.match(describeCloth(cloth, true), /2 of 3 cups woven\. .*Tona: frown not read\./);
+  assert.deepEqual(clothSummary([], true).map((cup) => cup.bare), ["not woven", "frown not read", "not woven"]);
 });

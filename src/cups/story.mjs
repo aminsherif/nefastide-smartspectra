@@ -242,8 +242,42 @@ export function faceSaid(input) {
  *   said: (FaceSaid | null)[][],
  *   served: boolean[],
  *   over: boolean,
+ *   noFrown?: boolean,
  * }} Story
  */
+
+/** `noFrown` means that the calibration could not read a frown, so the cup that needs one is left out. */
+const FROWN_CUP = CUPS.findIndex((cup) => cup.wants === "lowered");
+
+/** After this many calibrations refused only for the frown, a person may go on without it. */
+export const FROWN_TRIES = 3;
+
+/** The way on, under the reason of the last refusal. */
+export const FROWN_OFFER = `Or go on without the frown. ${CUPS[FROWN_CUP].name}, the cup that needs it, is then left out and never counts as served.`;
+
+/** Said before the first cup, so nobody waits for that cup. */
+export const FROWN_CUP_AHEAD = `Your frown is not read, so ${CUPS[FROWN_CUP].name} will be left out.`;
+
+/** Said after it, and in the ending. */
+export const FROWN_CUP_OUT = `Kindib could not read your frown, so ${CUPS[FROWN_CUP].name} was left out.`;
+
+/** The cup was left out because the frown was not read. A cup that was served before stays served. @param {Story} story @param {number} at */
+export function leftOut(story, at) {
+  return story.noFrown === true && at === FROWN_CUP && !story.served[at];
+}
+
+/**
+ * A calibration has just been taken. Once the ceremony is past the cup for the
+ * frown, a later calibration does not change what happened to it.
+ * @param {Story} story
+ * @param {boolean} frownRead
+ * @returns {Story}
+ */
+export function afterCalibration(story, frownRead) {
+  if (story.over || story.index > FROWN_CUP) return story;
+  const next = { ...story, noFrown: !frownRead };
+  return next.noFrown && next.index === FROWN_CUP ? nextCup(next) : next;
+}
 
 /** @returns {Story} */
 export function startStory() {
@@ -292,7 +326,8 @@ export function speak(story, said) {
 export function nextCup(story) {
   if (story.over) return story;
   if (story.index >= CUPS.length - 1) return { ...story, over: true };
-  return { ...story, index: story.index + 1 };
+  const next = { ...story, index: story.index + 1 };
+  return leftOut(next, next.index) ? nextCup(next) : next;
 }
 
 /**
@@ -386,6 +421,7 @@ export function twoMeanings(story) {
 /** @param {Story} story */
 export function endingLine(story) {
   const cups = story.served.filter(Boolean).length;
+  if (leftOut(story, FROWN_CUP)) return `${cups === 0 ? "No cup was" : cups === 1 ? "One cup was" : "Two cups were"} served. ${FROWN_CUP_OUT}`;
   if (cups === CUPS.length) return "All three cups were served. Your guest stayed to the end.";
   if (cups === 0) return "No cup was served this time. The pot is still warm.";
   return `${cups === 1 ? "One cup was" : "Two cups were"} served. The pot is still warm.`;
@@ -409,11 +445,13 @@ export function storyRecord(story) {
       line: cup.line,
       wants: cup.wants,
       served: story.served[at],
+      leftOut: leftOut(story, at),
       tries: said.length,
       faces: said.filter((face, index) => index === 0 || face !== said[index - 1]).slice(-3),
       answer: answered ? cup.reactions[answered].guest : "",
-      saw:
-        said.length === 0
+      saw: leftOut(story, at)
+        ? "Left out. Your frown was not read."
+        : said.length === 0
           ? "Skipped."
           : `Your guest saw: ${said.map((face) => (face == null ? "face not seen" : FACE_NAME[face])).join(", then ")}.`,
     };

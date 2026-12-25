@@ -7,7 +7,9 @@ import {
   MIN_LINE_FRAMES,
   cupCue,
   currentCup,
+  afterCalibration,
   endingLine,
+  leftOut,
   everyAnswer,
   faceSaid,
   guestMood,
@@ -265,4 +267,32 @@ test("every cup says which round it is and which face rule it stands for", () =>
   assert.deepEqual(CUPS.map((cup) => cup.round), ["first", "second", "third, the blessing"]);
   const words = { up: /^Raised brows .*yes or no question/, lowered: /^Lowered brows .*WHERE/, shake: /^A head shake .*no\.$/, nod: /never/ };
   for (const cup of CUPS) assert.match(cup.rule, words[cup.wants]);
+});
+
+test("without a frown the second cup is left out and never counts as served", () => {
+  let story = afterCalibration(startStory(), false);
+  assert.equal(story.index, 0);
+  story = nextCup(speak(story, "up").story);
+  assert.equal(story.index, 2, "the ceremony goes from the first cup to the third");
+  story = nextCup(speak(story, "shake").story);
+  assert.equal(story.over, true);
+  assert.deepEqual(story.served, [true, false, true]);
+  assert.equal(endingLine(story), "Two cups were served. Kindib could not read your frown, so Tona was left out.");
+  assert.deepEqual(storyRecord(story).map((cup) => cup.leftOut), [false, true, false]);
+  assert.equal(storyRecord(story)[1].saw, "Left out. Your frown was not read.");
+});
+
+test("a new calibration changes the frown cup only while the ceremony is not past it", () => {
+  const without = afterCalibration(startStory(), false);
+  assert.equal(nextCup(afterCalibration(without, true)).index, 1, "a frown read later brings the cup back");
+  const past = nextCup(without);
+  assert.equal(leftOut(afterCalibration(past, true), 1), true, "it was left out, and that stays true");
+
+  const atCup = nextCup(startStory());
+  assert.equal(afterCalibration(atCup, false).index, 2);
+  const served = afterCalibration(speak(atCup, "lowered").story, false);
+  assert.deepEqual([served.index, leftOut(served, 1), served.served[1]], [2, false, true]);
+
+  const skipped = nextCup(atCup);
+  assert.equal(leftOut(afterCalibration(skipped, false), 1), false, "a cup the person skipped stays skipped");
 });

@@ -32,6 +32,7 @@ export function KindibApp() {
 
   useEffect(() => {
     setCalibration(null);
+    if (cupsRun.current) cupsRun.current.calibration = null;
   }, [prefs.cameraId]);
 
   function openJudge() {
