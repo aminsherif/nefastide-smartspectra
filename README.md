@@ -12,7 +12,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 
 - **What SmartSpectra does here:** `FACE_LANDMARKS` draws your brows on the camera picture, lifts the pot, weaves the cloth, and decides what the guest understood. [How each signal is used](#4-how-each-signal-is-used).
 - **Why not just a webcam?** A webcam alone can show you your face, like a mirror. It cannot tell you what your face said, and you cannot watch a mirror and sign to someone at the same time. SmartSpectra turns the picture into face points, again and again while you sign, and warns when the room is too dark, a second face is there, or you have turned away. Kindib compares those points with your own calibrated face, and the guest answers. Without SmartSpectra there is no live version.
-- **What is not proven yet:** no result from a real webcam and a real face, and no review by a signer. Photos and clips were run through the face model outside SmartSpectra, which is [not a camera result](FACE_MODEL_CHECK.md). [Results](#7-results).
+- **What is not proven yet:** no passed test with a real webcam and a real face, and no review by a signer. Photos and clips were run through the face model outside SmartSpectra, which is [not a camera result](FACE_MODEL_CHECK.md). [Results](#7-results).
 - **Try it with no camera:** [Three Cups](https://aminsherif.github.io/nefastide-smartspectra/replay.html#three-cups), or the [simulated replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay).
 - **Judging?** [JUDGE.md](JUDGE.md) has a 90-second tour. Kindib is entered for Best Accessibility or Wellbeing Use and Best Game or Interactive Experience.
 - **Camera and data:** [Consent and data handling](#8-consent-and-data-handling). It asks first, saves no video, and turns SDK telemetry off.
@@ -167,7 +167,7 @@ The screens have been checked with automated tests, generated landmarks, and a G
 - No webcam video or photo is ever saved.
 - **The key.** One you type stays in memory. One you choose to remember is encrypted with Electron `safeStorage` in `kindib-key.bin`, and is not saved if the computer cannot encrypt it. **Remove saved key** deletes it. A key in `.env` is plain text.
 - **Files you save yourself:** the cloth picture, the run report, the camera test, the self test, and a recorded clip. Two of them can hold face points, and only when you ask: a recorded clip has 15 points for each frame, with times and your calibration numbers, and a camera test has one map of every point for three faces if you tick its box. That is still data about your face, so share it with care.
-- **Choices** such as the theme are in local storage, and the next launch does not read them.
+- **Choices** such as the theme, the sound, and the camera are in local storage, and the next launch uses them. Your agreement is not kept: the app asks again every time.
 - Your calibration and the current run stay in memory until you close the app.
 
 Delete the saved files yourself. Nothing is deleted by a timer. Withdrawing agreement clears the typed key, not saved files or a saved key.

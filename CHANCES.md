@@ -4,7 +4,7 @@ Written December 24, 2026, for Ace, and updated December 25. The percentages are
 
 ## The short version
 
-**Everything depends on a real video.** Nobody has run Kindib with a real key, a real webcam, and a real face yet. If the video shows it reading your brows live, Kindib is a serious entry for Best Accessibility. Without that video it has almost no chance.
+**Everything depends on a real video.** No run with a real webcam and a real face has passed yet. If the video shows it reading your brows live, Kindib is a serious entry for Best Accessibility. Without that video it has almost no chance.
 
 | Prize | If the live video works | If there is no live camera in the video |
 | --- | --- | --- |

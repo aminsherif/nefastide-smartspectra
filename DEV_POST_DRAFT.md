@@ -117,10 +117,10 @@ You play Three Cups with your face. It moves the pot and the guest while you sig
 
 | What | Where | How to delete it |
 | --- | --- | --- |
-| Calibration, the current run, a key you typed | Memory only | Close the app |
+| Your agreement, the calibration, the current run, a key you typed | Only while the app is open | Close the app |
 | Your key, if you save it | Encrypted in the app's data folder, or plain text in `.env` | **Remove saved key** in Settings, or delete it from the file |
 | Cloth picture, reports, test results, a recorded clip | Where you choose, only when you press save | Delete the file |
-| Your agreement and settings | The app's local storage. The next launch does not read them | Delete the app's data folder |
+| Your settings, such as the theme and the camera | The app's local storage | Delete the app's data folder |
 
 Two of those files can hold face points, as dots with no picture, and only if you ask: a recorded clip, and a camera test when you tick its map box. That is still data about your face.
 
