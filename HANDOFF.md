@@ -73,12 +73,21 @@ It finds the newest files in Documents, Downloads, or on the Desktop.
 
 ## 0. Where it stands (December 25, 2026)
 
-**What only Ace can do, in order**
+**What only Ace can do, in order.** The minutes are guesses, about four and a half hours in all without waiting.
 
-1. The camera test above, once more, on this version, with a real frown: brows together and down, eyes open, face large. If it still fails, send the file. Three Cups without the frown is the backup for the video.
-2. Ask one signer about the three coffee lines.
-3. Record the video on Saturday (`RECORDING.md`).
-4. Fill the `[ACE TO FILL]` gaps in `DEV_POST_DRAFT.md`. They are numbered, and the list at its top gives the order. Open the link to the eyebrow study once: this session could not open mavmatrix.uta.edu, so the numbers come from its summary in search results. Then merge this branch into `main` once more, check the public page, and post. `CHANCES.md` says why Saturday or Sunday is better than Monday, and lists what is unclear in the rules.
+| | What | Minutes |
+| --- | --- | --- |
+| 1 | Camera test with a real frown, then Three Cups. Save both files and send them to Claude Code. Steps at the top of this file | 25 |
+| 2 | Look in the `SmartSpectraSDK` folder, for gap 2 of the post | 5 |
+| 3 | Show one signer the three coffee lines. Ask only if the signs, the faces, and the words fit. No signer in time? Post without it, the text already says so | 20 |
+| 4 | Record on Saturday with the one page plan in [RECORDING.md](RECORDING.md). Take the screenshot for gap 6 and the cover at the same time | 45 |
+| 5 | Cut the video, add your voice and the captions, and upload it | 60 |
+| 6 | Write your own sentences in `DEV_POST_DRAFT.md` (gaps 4 and 8) and fill the others. Keep camera paragraph A or B. Read it aloud once and change what does not sound like you | 40 |
+| 7 | Open the link to the eyebrow study, and check that it says what the post says | 5 |
+| 8 | Merge this branch into `main`. Wait for the green check at Pages in [Actions](https://github.com/aminsherif/nefastide-smartspectra/actions) | 15 |
+| 9 | In a private browser window, open the public page and every link in the post. On GitHub, press the gear beside **About** and add one sentence and the link of the public page | 15 |
+| 10 | Check that you can say yes to the five questions under "Only you can confirm" in section 7 | 5 |
+| 11 | Paste the post into DEV with the comment at the top deleted and `published: true`. Press preview, watch the video there, then publish. **Before Monday 10:59 AM, better on Sunday.** Do not publish a test post, because only the first counts | 30 |
 
 **The frown, after the second test on December 25**
 
@@ -267,46 +276,78 @@ It moves only the frown in the calibration. The raise keeps `MIN_SEPARATION`. Th
 - `README.md`
 - `docs/replay.html`
 
-## 5. Next 5 tasks in order (for Claude Code + Ace)
+## 5. Next tasks
 
-1. Run the 3-minute Camera test on Windows with a real Presage key. The steps are at the top of this file. If the points are wrong, fix them from the saved map in `src/face-engine/geometry.mjs` and `src/cups/seen.mjs`.
-2. On Windows, open Live mirror and press **Record sample**, then **Stop & save sample**. That control is already in the app. Load the saved file in Judge mode with **Load sample**. Leave **Built-in sample** as the generated fallback. Keep `SIMULATED SAMPLE` on generated files only, and `RECORDED SAMPLE` on the real clip.
-3. Run the 24-prompt Self test on a real face, save the JSON, change thresholds in `src/face-engine/engine.mjs` only if the real run shows they are wrong, and write the honest camera result in `README.md`. Do not invent a number.
-4. Have an EthSL signer and an ASL signer review the 6 EthSL drafts (Amharic, English, and the face cue) and the 6 ASL cards. Change only the wording they reject.
-5. Do the Friday pre-flight in `RECORDING.md`, then record the script there with the real webcam. Merge this branch into `main` once more, so the fixes in section 2 are there too. Submit on DEV.to before Monday, Dec 28, 2026, 10:59 AM EAT. Say on the video what is simulated and what is live.
+What only Ace can do is the table in section 0. For Claude Code, when a file from the new camera test arrives:
+
+1. Read it with `node scripts/read-results.mjs`. If it passed, put its numbers in paragraph A of the post and in README section 7. If not, in paragraph B.
+2. If the points are wrong, fix them from the saved map in `src/face-engine/geometry.mjs` and `src/cups/seen.mjs`. Never lower a mark to pass.
+3. If a signer rejects a line, change only the wording they reject, and only write that they reviewed it if they did.
 
 ## 6. Notes for the DEV post (not published)
 
 The draft is in `DEV_POST_DRAFT.md`. It follows the official template from the [challenge page](https://dev.to/challenges/presage-2026-12-09), with both prize categories and the required Consent and Data Handling section. It is not published, and every gap is marked `[ACE TO FILL: ...]`.
 
-These are for Ace to rewrite in their own words. Fill in a camera result only from a saved report.
+Fill in a camera result only from a saved report.
 
-**Problem**
+The post was shortened on December 25. The exact signal rules are now in README section 4, the photos and clips in `FACE_MODEL_CHECK.md`, and the camera story in section 0 here. Every sentence was checked against the code or these files. What was corrected or taken out:
 
-- In ASL, part of the grammar is on the face. YOU WANT COFFEE is a statement with a neutral face and a yes or no question with raised brows.
-- You cannot see your own eyebrows while you sign, so a learner can get the signs right and still say the wrong thing.
+- **The study.** The draft and the README said six native Deaf signers, up 21% and down 30%. A new search did not show those numbers. It shows the summary: 270 signed sentences were measured, and ASL courses do not teach the face well enough. Only that is said now. This session cannot open the page itself.
+- **"Warns when the room is too dark"** and other small details were cut for length. They are still true and in the README.
+- **The frown.** The post says that a small face and half shut eyes may be the reason. It does not say that they are.
 
-**How the SmartSpectra face signals drive Three Cups**
+## 7. The contest, requirement by requirement
 
-- The app asks for two metrics only: `FACE_LANDMARKS` and `TALKING`. Three Cups uses the landmarks.
-- A 7.5 second calibration (neutral, brows up, brows lowered) sets the marks for that face.
-- During each 4 second line, the brow and head readings lift the pot, change the guest's look, move the rail on the table edge, and weave the cloth.
-- At the end of the line, a question is read from the brows first and an answer from the head first, and the signal held longest decides. Raised brows pour abol, lowered brows pour tona, a head shake keeps the guest for baraka, and a nod there sends them home.
-- A lost face gets no answer, and the line can be signed again. There is no score.
+Read on December 25, 2026. All three pages opened: the [challenge page](https://dev.to/challenges/presage-2026-12-09), the [contest rules](https://dev.to/page/presage-2026-12-09-contest-rules), and the [general rules](https://dev.to/page/official-hackathon-rules), which win if they disagree. The DEV Terms of Use and Presage's portal were not read.
 
-**Deaf-first choices**
+| Requirement | Met? | Where |
+| --- | --- | --- |
+| Posted on DEV by December 27, 11:59 PM Pacific (Monday 10:59 AM in Addis Ababa) | **Not yet** | Ace publishes |
+| Uses the submission template and the tag `presagechallenge` | Yes, in the draft | `DEV_POST_DRAFT.md`. The seven headings and both tags match the template |
+| In English, to be able to win a prize | Yes | The draft |
+| A working app with the SmartSpectra SDK | Yes, with a limit | `src/camera/face-session.mjs`. SmartSpectra read a real face for 3 minutes in two tests. No Camera test has passed |
+| At least one live signal, "such as pulse, breathing rate, HRV, or expressions" | Yes, as we read it | `FACE_LANDMARKS` in Three Cups. Kindib works out the expression itself from the points. Nobody at Presage or DEV has confirmed that this counts |
+| Public code repository with setup instructions | Yes. **The newest version waits for the merge** | README, section 2 |
+| Demo video that clearly shows the SDK and the live signal | **Not yet** | Plan in `RECORDING.md`. Gap 5 |
+| Consent section: camera consent, storage, sharing, retention, deletion, telemetry, AI services | Yes. One gap | The draft. Gap 2, about the SDK's own folder |
+| Test login or testing help, if a login is needed | Not needed | There is no login. Judges need their own Presage key, and the post says so. The page with buttons needs none |
+| Names the prize category, and answers what the template asks for each | Yes, both | The draft |
+| No diagnosis or treatment claims, no medical decisions | Yes | None in the app, the post, or the README |
+| No covert monitoring, or monitoring without consent | Yes | The two boxes in `src/components/kindib/consent-gate.tsx`, at every start |
+| New project, started inside the entry period (from December 9) | Yes, as Ace confirmed | The repository is from December 11 and its first commit from December 12. The post names the first idea, NefasTide |
+| Not a November entry | Ace must confirm | See below |
+| Original work, and prior work or open source credited | Yes | BrowUp in the post and the README. Packages, the font, and the AI tool under "Credits and license" in the README |
+| Does not infringe anyone's rights | Nothing found | The drawings are made in code, and the font license is in `public/licenses`. This is not legal advice |
+| AI tools are allowed | Yes | The post and the README say that one was used |
+| Agent session | Optional | Gap 8. It must be set to **Make Public** and hold no keys |
+| Hosting the app | Optional | The public page has the version with buttons |
+| One entry per person, no teams | Ace must confirm | See below |
 
-- The sound starts off. Every sound has a caption on the wall, with the sound on or off, and one button turns it on. Nothing depends on hearing.
-- The guest acts out the face to copy, during calibration and on request.
-- Each movement has its own stitch shape, so the cloth reads without color, and the cloth is also described in words.
-- It works by keyboard, with four themes and reduced motion.
-- No Deaf person or signer has tried it yet. Say so, and do not call it Deaf-approved.
+**Only you can confirm.** 18 or older. Working alone. A DEV account in good standing, with an email you read (winners have 7 business days to answer). No entry in this round yet, and this is not a November entry. Not living in an excluded country (Ethiopia is not on the list), and not an employee of the sponsor or in the household of one.
 
-**Honest limits**
+**How it is judged.** Use of the technology, usability, and originality. Judges check the SDK in the repository and the video. A tie goes to the post with the most positive reactions. One entry can win one prize.
 
-- It reads the face only. It cannot tell if the hands were right.
-- It is not a medical device and does not judge emotion or health.
-- The lines are ASL in an Ethiopian setting. The EthSL cards are drafts awaiting signer review.
-- There is no passed result from a real webcam. The checks used generated landmarks and a fake webcam.
-- The public page has no camera. Its movement is simulated and labeled that way.
-- The landmark numbers fit on 146 of 147 facing photos, outside the SDK. They have not been checked through SmartSpectra.
+## 8. A judge's fresh clone, and the links
+
+Done on December 25 in a new folder, from this branch on GitHub, with the lines in the README. On Linux, because this session has no Windows. `npm.cmd` was `npm`, and `Copy-Item` was `cp`.
+
+| Step | Time here |
+| --- | --- |
+| `git clone` | 2 seconds |
+| `npm install` | 19 seconds. A home connection takes longer, the folder ends at about 870 MB |
+| `npm start`, until the page is built | 1 second. The window itself was opened by the smoke script, because this machine runs as root and Electron refuses that |
+| `npm run check` | 18 seconds, all pass |
+| `npm run build`, `npm run pages` | 1 second each. `docs/` did not change |
+| `desktop-smoke.mjs` | 64 seconds, passes |
+
+The same steps on Windows, with `npm.cmd start` opening the window, are the last step of the Windows check.
+
+**Fixed in the README.** It said Node.js 20 or newer, but some tools need 22. It did not say where to get a key, that Git is needed, how much space it takes, that the install may end with warnings, or what to press first. One limit was out of date, and three smoke scripts were missing from the list.
+
+**Not fixed, for after the contest.** `npm audit` names 14 known problems in packages, two of them critical (Vite's development server when it is open to the network, and `cross-spawn`). Kindib's development server listens only on this computer. Changing versions now would change the app you are testing. `scripts/start-desktop.mjs` still lets Node.js 20 through, for the same reason.
+
+**Links.** Every link in the post, the README, and JUDGE.md was tried.
+
+- **Could not be opened from here, so not checked:** the eyebrow study (mavmatrix.uta.edu), the Presage portal (physiology.presagetech.com, the address is from the challenge page), the Gabarito font on GitHub, and git-scm.com. Open these four yourself.
+- **Broken:** none of the others. No link in the post needs the merge to open.
+- **Open today, but show the old version until the merge:** the repository and its README with both section links, `JUDGE.md`, `face-session.mjs`, `FACE_MODEL_CHECK.md`, and the public page with Three Cups and the replay. The README's `git clone` also gets the old app until then. So merge before you publish.
