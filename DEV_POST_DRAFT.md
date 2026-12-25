@@ -119,7 +119,7 @@ An AI coding tool helped write the code, and the commits say so. [ACE TO FILL: o
 - **Face points on a real face:** [ACE TO FILL: did they sit in the right places?]
 - **Three Cups:** [ACE TO FILL: how many tries each cup took]
 
-The 341 automated tests use made-up face points, so they say nothing about a real camera.
+The 342 automated tests use made-up face points, so they say nothing about a real camera.
 
 ## What it can't do
 

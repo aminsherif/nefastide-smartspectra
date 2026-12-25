@@ -188,7 +188,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 341 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. The Windows workflow runs all of it on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 342 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. The Windows workflow runs all of it on a GitHub Windows machine.
 
 Layout:
 
