@@ -372,7 +372,7 @@ export function testAdvice(now) {
     return `So far your brows rise ${Math.max(0, Math.floor(now.raisePct))}%, and the test needs more than ${MIN_BROW_RAISE_PCT}%. Lift them higher, without lifting your chin.`;
   }
   if (now.kind === "lower" && now.lowerPct != null && now.lowerPct <= MIN_BROW_LOWER_PCT) {
-    return `So far your brows close in by ${Math.max(0, Math.floor(now.lowerPct))}%, and the test needs more than ${MIN_BROW_LOWER_PCT}%. Squeeze them together harder.`;
+    return `So far your brows close in by ${Math.max(0, Math.floor(now.lowerPct))}%, and the test needs more than ${MIN_BROW_LOWER_PCT}%. Squeeze them together and down as if you are angry.`;
   }
   return "";
 }

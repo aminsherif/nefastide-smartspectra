@@ -381,7 +381,7 @@ export function judgeCameraTest(input) {
         "Brow lowering",
         "not-measured",
         "Not measured.",
-        "Hold a neutral face, then lower both eyebrows during the prompts.",
+        "Hold a neutral face, then frown during the prompts.",
       ),
     );
   } else if (lower > MIN_BROW_LOWER_PCT) {
@@ -395,7 +395,7 @@ export function judgeCameraTest(input) {
         "Brow lowering",
         "fail",
         `${lower.toFixed(1)}% closer than neutral. Need above ${MIN_BROW_LOWER_PCT}%.`,
-        wrongPoints ? notYourBrows : "Pull the inner eyebrows down and together, and hold still.",
+        wrongPoints ? notYourBrows : "Squeeze your brows together and down as if you are angry, with your eyes open, and hold.",
       ),
     );
   }

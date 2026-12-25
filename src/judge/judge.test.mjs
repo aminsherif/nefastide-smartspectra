@@ -331,7 +331,7 @@ test("the shipped sample matches the generator and the engine", () => {
   assert.equal(run.findings?.lostRight, false);
   assert.equal(run.findings?.lostWrong, false);
   assert.equal(run.findings?.failedCalibration, true);
-  assert.match(run.findings?.failedReason ?? "", /did not separate/);
+  assert.match(run.findings?.failedReason ?? "", /not go up enough|too small to read/);
   assert.doesNotMatch(run.findings?.failedReason ?? "", /shorter than/);
 });
 

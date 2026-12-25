@@ -461,7 +461,7 @@ test("calibration shorter than its full length fails and does not pretend", () =
   assert.equal(result.ok, false);
   if (result.ok) return;
   assert.match(result.reason, /shorter than 7\.5 seconds/);
-  assert.match(result.reason, /Try again/);
+  assert.match(result.reason, /try again/i);
   const later = engine.push(frame(0, { browLift: 8 }));
   assert.equal(later.state, "unknown");
   assert.equal(later.reason, "not-calibrated");
@@ -473,8 +473,8 @@ test("calibration fails when brows up stay inside the noise", () => {
   const result = calibrate(engine, { upLift: 0.2 });
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.match(result.reason, /Brows up/);
-  assert.match(result.reason, /Try again/);
+  assert.match(result.reason, /brows did not go up enough/);
+  assert.match(result.reason, /try again/i);
   assert.equal(engine.push(frame(300, { browLift: 8 })).state, "unknown");
 });
 
@@ -483,8 +483,8 @@ test("calibration fails when brows lowered move only one way", () => {
   const result = calibrate(engine, { lowLift: 0, pinch: 8 });
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.match(result.reason, /both|inner-brow|eyelid/i);
-  assert.match(result.reason, /Try again/);
+  assert.match(result.reason, /frown was too small.*together and down/);
+  assert.match(result.reason, /try again/i);
   const retry = calibrate(engine);
   assert.equal(retry.ok, true);
 });

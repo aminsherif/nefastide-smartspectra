@@ -216,6 +216,16 @@ function separated(pose, neutral, poseMad, neutralMad, expectLower) {
   return gap >= needed(poseMad, neutralMad);
 }
 
+/** Far enough for a still face, so only the jumping readings hid it. @param {number} gap */
+function shaky(gap) {
+  return gap >= MIN_SEPARATION;
+}
+
+/** What to do when a calibration is refused. One thing to change, in words a person can act on. */
+const HOLD_STILL = "The readings jumped. Keep your head still, hold each face, and try again.";
+const RAISE_MORE = "Your brows did not go up enough to read. Lift them as if you are surprised, with your chin level, and try again.";
+const FROWN_MORE = "Your frown was too small to read. Squeeze your brows together and down as if you are angry, with your eyes open, and try again.";
+
 /** How far a pose must be from the still face: more when the readings are noisy. @param {number} poseMad @param {number} neutralMad */
 function needed(poseMad, neutralMad) {
   return Math.max(Math.max(poseMad, neutralMad) * 2, MIN_SEPARATION);
@@ -537,7 +547,7 @@ export function createFaceEngine() {
         false,
       )
     ) {
-      return fail("Brows up did not separate from neutral noise. Try again.");
+      return fail(shaky(upRaise.median - neutralRaise.median) ? HOLD_STILL : RAISE_MORE);
     }
     const innerOk = separated(
       loweredInner.median,
@@ -554,11 +564,8 @@ export function createFaceEngine() {
       true,
     );
     if (!innerOk || !lidOk) {
-      return fail(
-        innerOk !== lidOk
-          ? "Brows lowered needs a smaller inner-brow distance and a smaller brow-to-eyelid distance. Try again."
-          : "Brows lowered did not separate from neutral noise. Try again.",
-      );
+      const still = shaky(neutralInner.median - loweredInner.median) && shaky(neutralRaise.median - loweredRaise.median);
+      return fail(still ? HOLD_STILL : FROWN_MORE);
     }
     /** @type {CalMedians} */
     const medians = {

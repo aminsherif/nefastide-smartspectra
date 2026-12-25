@@ -101,7 +101,7 @@ export function meterMarks() {
  */
 export function poseForPrompt(prompt) {
   if (/^raise/i.test(prompt)) return "up";
-  return /^lower/i.test(prompt) ? "lowered" : "neutral";
+  return /^frown/i.test(prompt) ? "lowered" : "neutral";
 }
 
 /**
@@ -123,7 +123,7 @@ export function calibrationCue(elapsedMs) {
   if (elapsedMs < third * 2) {
     return { phase: "up", text: "Raise your eyebrows and hold.", leftMs };
   }
-  return { phase: "lowered", text: "Lower your eyebrows and hold.", leftMs };
+  return { phase: "lowered", text: "Frown: pull your eyebrows down and together, and hold.", leftMs };
 }
 
 /**

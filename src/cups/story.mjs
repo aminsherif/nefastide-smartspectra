@@ -120,7 +120,7 @@ export const CUPS = [
         heard: "Sugar. Where.",
         guest: "Are you asking me?",
         mood: "puzzled",
-        why: "The sign WHERE is there, but your face is not asking. Lower your brows.",
+        why: "The sign WHERE is there, but your face is not asking. Frown: pull your brows down and together.",
       },
       up: {
         heard: "Where is the sugar? I'll tell you.",

@@ -78,7 +78,7 @@ type Thresholds = {
 
 const INSTRUCTION: Record<PromptSignal, string> = {
   up: "Raise your eyebrows and hold.",
-  lowered: "Lower your eyebrows and hold.",
+  lowered: "Frown: pull your eyebrows down and together, and hold.",
   shake: "Shake your head.",
   nod: "Nod your head.",
   neutral: "Neutral face. Hold still.",
