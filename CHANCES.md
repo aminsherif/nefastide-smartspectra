@@ -1,6 +1,6 @@
 # Chances
 
-Written December 24, 2026, for Ace. The percentages are my judgement, not a calculation. There is no data on how the judges choose.
+Written December 24, 2026, for Ace, and updated December 25. The percentages are my judgement, not a calculation. There is no data on how the judges choose.
 
 ## The short version
 
@@ -24,13 +24,36 @@ One entry can win only one prize. So the most likely result, even with a good vi
 
 ## The biggest risks, worst first
 
-1. **It has never read a real face.** If SmartSpectra numbers the face points in another order than expected, the brows will not work. You will see it at once: the two lines in Three Cups will not sit on your brows.
+1. **It has never read a real face.** This is a smaller risk than yesterday. Presage's own model card links MediaPipe's chart as its numbering reference, and Kindib uses those numbers. It is still not proven on a face. The app now checks the points while the camera runs and tells you if they do not fit, and the saved file can hold what is needed to fix them.
 2. **The camera or the light is too weak.** The laptop has to hold 25 frames per second. Dim light is the usual cause of failure.
 3. **The same idea was entered in November and did not win.** BrowUp also taught ASL eyebrow grammar, and it is not in the winners' post. The coffee guest is what makes yours different, so lead with the guest, not with the grammar lesson.
 4. **No signer or Deaf person has seen it.** For an accessibility prize this is the weakest point. A judge who signs could find a mistake in a line. The project says openly that nobody has reviewed it, which is right, but it is still a gap.
 5. **The field is large.** I counted 128 posts with the tag on December 24, about 110 of them real entries, for 10 prizes. More will come in the last days. The strongest close rival also uses eyebrows, to set the tone of a typed voice. It had 28 reactions.
-6. **"Expressions".** The rules ask for a live signal "such as pulse, breathing rate, HRV, or expressions". Kindib reads face points and works out the expression itself. Presage lists face points with its expression metrics, so I think it counts, but nobody has confirmed it.
+6. **"Expressions".** The rules ask for a live signal "such as pulse, breathing rate, HRV, or expressions". Kindib reads face points and works out the expression itself. Presage's docs list face points in the same group as its expression metrics, so I think it counts, but nobody has confirmed it.
 7. **Judges open `main`.** Until you merge, they see an older app and an older page.
+
+## The rules, checked line by line on December 25
+
+I read the challenge page, the official rules, and the template. The headings in the draft are the template's, in its order.
+
+**Fine**
+
+- The deadline is December 27, 11:59 PM Pacific, which is Monday, December 28, 10:59 AM in Addis Ababa.
+- Ethiopia is not on the list of excluded countries.
+- The post must be in English, with the tag `presagechallenge`. The draft has it.
+- The repository is public, has setup steps, and needs no login.
+- Consent and Data Handling covers storage, sharing, retention, deletion, telemetry, and AI.
+- AI tools are allowed. The Agent Session is optional.
+
+**Still unclear. Decide or ask**
+
+1. **When the work started.** The rules say development must start during the entry period. The repository was made on December 11 and the first commit is December 12, inside the period. But that commit is a different idea, "NefasTide breathing companion", and the repository still has that name. If any NefasTide or Kindib code existed before the period, or was entered in November, the entry may not be allowed. Only you know. I would say in the post that it began as another idea.
+2. **"Expressions".** Risk 6 above.
+3. **How judges run it.** They need their own key and a Windows computer. The rules say they may judge from the video and the repository, so the video has to be enough by itself.
+4. **One entry.** Only the first post you submit counts. Do not publish a test post with the template.
+5. **You.** 18 or older, working alone, and with an active DEV account. Only you can confirm these.
+
+**Gaps that only you can close:** the video, the public link, and the merge into `main`. The GitHub page also has no description and no link. Add them under the gear beside **About**.
 
 ## What a strict judge would say
 
@@ -46,13 +69,15 @@ One entry can win only one prize. So the most likely result, even with a good vi
 | The replay's plain drawn face looks poorer than the coffee scene | **Left.** The public page opens on the coffee scene |
 | The DEV draft is long and careful, and has little of you in it | **For you.** Only you can write why you made this |
 
-I added one feature, the lines on your brows, because it is in view for most of the video. I would add nothing more before Monday.
+I would add no more features before Monday.
+
+**Played again at video size on December 25,** with the stand-in face and the sound off. The first two cups are clear without sound. The third was not: the wall said "Tell your guest no" and never said what the guest had asked. Now it does. The answers stay on the wall long enough to read, if you wait 3 seconds before the next press.
 
 ## What to change in the plan
 
 All times are Addis Ababa time. The deadline is Monday, December 28, 10:59 AM.
 
-1. **Tonight or Friday morning: the camera test.** Before anything else. Lamp in front of you, charger in, Teams, Zoom, and the browser closed. Then open Three Cups and look at the two lines on your brows. If they are wrong, stop and tell me what you see. Friday is early enough to fix it, Sunday is not.
+1. **Friday: the camera test.** Before anything else. Lamp in front of you, charger in, Teams, Zoom, and the browser closed. The commands are at the top of HANDOFF.md. Save the results, also if it fails, and send me the file. Friday is early enough to fix it, Sunday is not.
 2. **Friday: ask one person who signs.** Even ten minutes with one signer helps more than any new feature. Ask only about the three coffee lines. Write down what they said, and name them only if they agree.
 3. **Saturday: record.** Use the script in RECORDING.md, with captions. If a cup goes wrong, record that cup again.
 4. **Saturday evening or Sunday morning: merge, check the public page, and post.** Do not wait for Monday. Ties go to the post with the most positive reactions, so an earlier post helps, and you keep a day for problems.

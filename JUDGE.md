@@ -8,6 +8,8 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 
 **What SmartSpectra does.** In the desktop app it reads your brows and head from the webcam. You see your own brows drawn on your picture, in the color of the thread they are weaving. The same reading lifts the pot and decides what the guest understood. Without it there is no live version.
 
+**How to run it live.** You need Windows, a webcam, and your own Presage API key: [Windows setup](README.md#2-windows-setup). There is no account and no login.
+
 **What is not proven.** No real camera result, accuracy number, or signer review exists yet, so none is given here. It reads the face only, never the hands.
 
 > **Which version is online?** The [public page](https://aminsherif.github.io/nefastide-smartspectra/replay.html) is built from `main`. Until branch `claude/three-cups-live-guest` is merged, it shows an older version, without the cloth, the sound captions, the new look, or the new share picture (`og.jpg`). The tour below describes this branch.
@@ -34,7 +36,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 
 ## Consent and data, in short
 
-The app asks for your age and your agreement before any camera screen, every time it is opened. It saves no video. SDK telemetry is off (`enableTelemetry: false` in `src/camera/face-session.mjs`), and there is no AI service. Files are saved only when you press save. The full list is in the README under [Consent and data handling](README.md#8-consent-and-data-handling).
+The app asks for your age and your agreement before any camera screen, every time it is opened. It saves no video and no photo. SDK telemetry is off (`enableTelemetry: false` in `src/camera/face-session.mjs`), and there is no AI service. Files are saved only when you press save. Two of them can hold face points, as dots with no picture, and only if you ask. The full list is in the README under [Consent and data handling](README.md#8-consent-and-data-handling).
 
 ## Limits
 

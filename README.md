@@ -69,6 +69,8 @@ The `git checkout` line is needed only until that branch is merged into `main`. 
 
 **The key.** Put it in `.env` as `SMARTSPECTRA_API_KEY=your-key`, or paste it in **Settings** in the app. `.env` is read again every time a camera starts, so a corrected key works without a restart. If Notepad saved the file as `.env.txt`, or as Unicode, that works too. Do not commit a real key.
 
+If `npm.cmd start` says Electron is missing, it downloads it by itself, about 100 MB. npm 12 can skip that step during the install.
+
 **First run.** Confirm your age, agree to the webcam, and run **Camera test** (press C) before you play.
 
 ## 3. If the camera does not work
@@ -186,7 +188,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 332 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. The Windows workflow runs all of it on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 341 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. The Windows workflow runs all of it on a GitHub Windows machine.
 
 Layout:
 
@@ -202,4 +204,8 @@ Layout:
 - `src/components/kindib/` is the screens
 - `replay.html` and `docs/` are the public page. It opens on Three Cups, and `#replay` opens the face signal replay
 
-License: [MIT](LICENSE). Copyright (c) 2026 Amin Mohammed.
+## Credits and license
+
+The code is under the [MIT license](LICENSE). Copyright (c) 2026 Amin Mohammed. The guest, the table, and the cloth pattern are drawn in code for this project. An AI coding tool helped write the code, and the commits say so.
+
+Kindib uses the [Presage SmartSpectra Node SDK](https://presagetech.com/docs/smartspectra-sdk), which has its own terms, and open-source packages: Electron, React, Vite, and Tailwind CSS (all in `package.json`). The headings use the [Gabarito](https://github.com/naipefoundry/gabarito) font, under the [SIL Open Font License](public/licenses/gabarito-OFL.txt).
