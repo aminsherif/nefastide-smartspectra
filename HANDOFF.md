@@ -21,9 +21,9 @@ Light, face size, and face points were all good. Kindib said "Move down a little
 
 ## Tonight: rehearse Three Cups (30 minutes)
 
-1. Update Kindib with the commands below. It should open in green (Forest). If you once pressed a theme button, that choice is kept: **Settings, Forest**. Lamp in front, sit closer, face in the middle of the picture. You sat too high.
+1. Update Kindib with the commands below. It should open in green (Forest). If you once pressed a theme button, that choice is kept: **Settings, Forest**. Lamp in front, sit closer, face in the middle of the picture. Phone just above the top right corner of the screen, at eye level, on a stand.
 2. Press **3** and calibrate with a **stronger** frown than in the test: brows together and down, really angry, eyes open, head still. Refused? Read the reason, press **Try again**, and give it ten minutes.
-3. If it takes the frown, play Tona five times. Frown first, then sign, and hold it for all 4 seconds.
+3. If it takes the frown, play Tona five times. Eyes on your own picture. Frown first, then sign, and hold it until the 1 is gone.
 4. **Four or five of five read right: film three cups. Less, or never calibrated: film two cups.** Both scripts are in [RECORDING.md](RECORDING.md).
 5. Play it once while Windows records the screen, to see that the speed holds.
 6. Save the run report of Three Cups. Send it to Claude Code with the file of the Camera test. They show how close your frown came.
@@ -74,7 +74,7 @@ It finds the newest files in Documents, Downloads, or on the Desktop.
 
 1. In Windows **Settings, Bluetooth & devices, Mobile devices, Manage devices**, add the phone and turn on **Use as a connected camera**. Keep the phone unlocked, on a charger, and both on the same Wi-Fi near the router.
 2. In Kindib, the **Camera** list is on Camera test and Three Cups, before Start. The phone shows up there by itself. While the camera is on, the screen names it, and **Change camera** brings the list back.
-3. **Turn the phone sideways, at eye level,** just above the laptop screen, on something that does not move. Upright, the picture has black bars at both sides and your face is smaller. Kindib says so when it sees the bars.
+3. **Turn the phone sideways, at eye level,** just above the top right corner of the laptop screen, on a stand and never in your hand. Upright, the picture has black bars at both sides and your face is smaller. Kindib says so when it sees the bars.
 4. Kindib remembers the choice. If the phone is not connected, it uses the laptop's camera and says so.
 
 **Where to sit.** Face the window or the lamp, never with it behind you. Closer than arm's length, until **Face size and place** is good, with your whole face in the picture and your eyes in its upper half. Lens wiped.
@@ -97,13 +97,22 @@ It finds the newest files in Documents, Downloads, or on the Desktop.
 | 2 | Look in the `SmartSpectraSDK` folder, for gap 2 of the post | 5 |
 | 3 | Show one signer the three coffee lines. Ask only if the signs, the faces, and the words fit. No signer in time? Post without it, the text already says so | 20 |
 | 4 | Record on Saturday with the one page plan in [RECORDING.md](RECORDING.md). Take the screenshot for gap 6 and the cover at the same time | 45 |
-| 5 | Cut the video, add your voice and the captions, and upload it | 60 |
+| 5 | Cut the video, add the AI voice and the captions, and upload it | 60 |
 | 6 | Write your own sentences in `DEV_POST_DRAFT.md` (gaps 4 and 8) and fill the others. Gap 1 is done. Read it aloud once and change what does not sound like you | 40 |
 | 7 | Open the link to the eyebrow study, and check that it says what the post says | 5 |
 | 8 | Merge this branch into `main`. Wait for the green check at Pages in [Actions](https://github.com/aminsherif/nefastide-smartspectra/actions) | 15 |
 | 9 | In a private browser window, open the public page and every link in the post. On GitHub, press the gear beside **About** and add one sentence and the link of the public page | 15 |
 | 10 | Check that you can say yes to the five questions under "Only you can confirm" in section 7 | 5 |
 | 11 | Paste the post into DEV with the comment at the top deleted and `published: true`. Press preview, watch the video there, then publish. **Before Monday 10:59 AM, better on Sunday.** Do not publish a test post, because only the first counts | 30 |
+
+**The words beside your picture, December 25 at night**
+
+- **Why.** In Ace's 17 second clip the instruction was at the far left and the picture at the far right, so the eyes crossed the screen.
+- **What changed.** Your picture is about a fifth larger at 1280 by 720, and about a tenth larger at 1024 by 540. On its corner: **Hold** in the calibration, **Ready** in the countdown, **Sign** while you sign, with the seconds left, and one stitch for each second along the bottom edge. Right under it: the line to sign, the face to make, and what the guest sees. `src/cups/glance.mjs` holds these words. The wall on the left keeps the cup, the task, the advice in full, and the answer.
+- **What moved for it.** The pot pours the third cup from lower, the guest who leaves goes less far, and the captions of the sounds are at the lower left, so nothing is behind your picture or on your words.
+- **Not touched:** the camera, the measure, the marks, the timing, and the scoring. Each calibration face now counts down 3, 2, 1 on the same 7.5 seconds.
+- **If you do not like it:** the whole layout is one commit. `git revert --no-edit 5ce1e38` takes it out, and the video plan still holds, but the words are then at the left again.
+- Checked with a drawn face in the real app at both sizes, in Forest and High contrast, with reduced motion, forced colors, and axe-core. **Not with a person and not with a real screen reader.**
 
 **Colors, December 25 in the evening**
 

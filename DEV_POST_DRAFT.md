@@ -47,6 +47,8 @@ Coffee comes in three rounds, and each one is a rule of the face.
 
 [ACE TO FILL 5: the video, under 90 seconds, with captions. It has to show the live signal.]
 
+The voice in the video is an AI voice. I added it after filming, to fit the real clips.
+
 [ACE TO FILL 6: a real-camera screenshot of Three Cups with LIVE in the header. If you have none, use media/same-signs-two-faces.png and write under it that it is simulated.]
 
 You can [play Three Cups in the browser](https://aminsherif.github.io/nefastide-smartspectra/replay.html#three-cups) with no camera and no key. It says SIMULATED, because there you pick the face with a button. The live version is the desktop app.
