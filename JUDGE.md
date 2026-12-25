@@ -12,7 +12,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 
 **How to run it live.** You need Windows, a webcam, and your own Presage API key: [Windows setup](README.md#2-windows-setup). There is no account and no login.
 
-**What is not proven.** No passed camera test, accuracy number, or signer review exists yet, so none is given here. It reads the face only, never the hands.
+**What is not proven.** One camera test has passed, by one person on one laptop, and the frown only just did. No accuracy number and no signer review exists yet, so none is given here. It reads the face only, never the hands.
 
 ## 90-second tour, no camera and no key
 
@@ -44,6 +44,6 @@ The app asks for your age and your agreement before any camera screen, every tim
 - It does not judge emotion or health, and it is not a medical device.
 - The lines are ASL in an Ethiopian setting. No signer has reviewed them.
 - Every Ethiopian Sign Language card says **Draft — awaiting signer review**.
-- It has not passed its Camera test yet: on December 25 the speed and the brow raise passed, and the frown did not. It has not been tried with a screen reader. Photos and clips of real people were run through the SDK's face model outside SmartSpectra. [That is not a camera result](FACE_MODEL_CHECK.md).
+- One 3 minute Camera test has passed, on December 25: 29.0 face readings a second, brow raise 32.7%, brow lowering 5.8% against a mark of 5%. Four tests before it did not pass. That is one person in one room. Three Cups needs a stronger frown than that test, and goes on without the second cup if it cannot read one. Kindib has not been tried with a screen reader. Photos and clips of real people were run through the SDK's face model outside SmartSpectra. [That is not a camera result](FACE_MODEL_CHECK.md).
 - Some clear frowns may read as too small. In photos and clips, five of nine did ([numbers](FACE_MODEL_CHECK.md)). After three tries Three Cups lets you go on without the frown: Tona is left out, and the screen, the cloth, and the report say so.
 - The automated Windows check runs on GitHub, with a fake webcam. The [screen reader checklist](SCREEN_READER_CHECK.md) is ready for a person.

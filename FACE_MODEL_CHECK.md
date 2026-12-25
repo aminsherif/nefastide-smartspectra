@@ -78,6 +78,31 @@ So a frown can stay unread. After three calibrations refused only for the frown,
 
 **What the marks do.** 5% lets 4 of the 9 through and stays above the still faces. Three Cups asks for more: `MIN_FROWN_GAP` (0.02 in `src/face-engine/engine.mjs`) is about 7% of the inner brow distance (6 to 8% on 147 facing photos), and only 2 of the 9 reach that. "The frown mark" in `HANDOFF.md` says what to do with this.
 
+## Is a frown of 4% to 6% enough for Three Cups?
+
+**Almost never. This is a simulation, not a camera result.** It was asked because one real Camera test passed with a lowering of 5.8%.
+
+**How.** The wobble is real: 3,810 frames of the two signers in ds006239, who keep a still face while they sign. Their brows were set to the resting distances measured on one real laptop test. A frown was added, and the points were rounded to whole pixels with 110 pixels between the eye corners. Then Kindib's own code did the rest: the 7.5 second calibration, and SUGAR WHERE for 4 seconds. In the calibration half of the wobble was used, because nobody signs there. 500 tries for each number. The first number is with calm clips, the second with many short clips joined, which is rougher than a real person.
+
+| Frown | Calibration takes it, brows also come down | The same, brows hardly come down |
+| --- | --- | --- |
+| 4% | 0 and 0 in 100 | 0 and 0 |
+| 5% | 0 and 0 | 0 and 0 |
+| 5.8% | 0 and 1 | 0 and 1 |
+| 6% | 0 and 2 | 0 and 2 |
+| 7% | 53 and 18 | 6 and 10 |
+| 8% | 77 and 35 | 19 and 15 |
+| 9% | 87 and 41 | 34 and 18 |
+
+"Also come down" means that the brow height drops by 4% in a frown of 5.8%, and more in a larger one. "Hardly" means 2%.
+
+- **What fails first** is the inner brow distance. The calibration wants it to shrink by 0.02 of the eye distance, which is about 7% on that face. The Camera test wants 5%. Under 6% the brow height often fails too. From 7% on, the reason is mostly readings that jump, or the brow height.
+- **A frown is not the same each time.** If it varies around 5.8% by 1.5 points, one of three tries is taken in 29 to 52 of 100 cases when the brows come down too, and in 10 to 12 when they hardly do.
+- **On the line** SUGAR WHERE was read right in about 80 to 90 of 100 cases when the frown was as strong as in the calibration and the brows came down too. After a calibration at 8%, a frown of 5.8% on the line was read right in 34 to 55 of 100 cases, and one of 5% in 14 to 33. The mistakes were mostly "neutral", "shake", and "nod": when the frown is not caught, the head movement decides.
+- **What this cannot say.** Two signers, small faces in the clips, and a made-up frown. A real frown moves more than these points, and a person tries harder when asked again.
+
+No fault was found, and no mark was changed.
+
 ## Sources
 
 Nothing from here is in this repository.

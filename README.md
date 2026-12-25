@@ -12,7 +12,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 
 - **What SmartSpectra does here:** `FACE_LANDMARKS` draws your brows on the camera picture, lifts the pot, weaves the cloth, and decides what the guest understood. [How each signal is used](#4-how-each-signal-is-used).
 - **Why not just a webcam?** A webcam alone can show you your face, like a mirror. It cannot tell you what your face said, and you cannot watch a mirror and sign to someone at the same time. SmartSpectra turns the picture into face points, again and again while you sign, and warns when the room is too dark, a second face is there, or you have turned away. Kindib compares those points with your own calibrated face, and the guest answers. Without SmartSpectra there is no live version.
-- **What is not proven yet:** no passed Camera test with a real face, and no review by a signer. Photos and clips were run through the face model outside SmartSpectra, which is [not a camera result](FACE_MODEL_CHECK.md). [Results](#7-results).
+- **What is not proven yet:** no review by a signer, and no accuracy number. One Camera test with a real face has passed, on one laptop, and its frown only just did. Photos and clips were run through the face model outside SmartSpectra, which is [not a camera result](FACE_MODEL_CHECK.md). [Results](#7-results).
 - **Try it with no camera:** [Three Cups](https://aminsherif.github.io/nefastide-smartspectra/replay.html#three-cups), or the [simulated replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay).
 - **Judging?** [JUDGE.md](JUDGE.md) has a 90-second tour. Kindib is entered for Best Accessibility or Wellbeing Use and Best Game or Interactive Experience.
 - **Camera and data:** [Consent and data handling](#8-consent-and-data-handling). It asks first, saves no video, and turns SDK telemetry off.
@@ -157,19 +157,31 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 - One face. A second person blocks the round at once.
 - It needs usable light and a face near the centre.
 - The point numbers were checked through SmartSpectra on one real face only.
-- A frown has to bring the inner brows together. In photos, some clear frowns did not read ([numbers](FACE_MODEL_CHECK.md)). After three tries Three Cups lets you go on without it. The other camera screens still ask for it.
+- A frown has to bring the inner brows together. In photos, some clear frowns did not read ([numbers](FACE_MODEL_CHECK.md)). Three Cups needs a stronger frown than the Camera test, about 7% against 5%, so a person can pass the test and still be refused there. After three tries Three Cups lets you go on without it. The other camera screens still ask for it.
 - The EthSL cards are drafts, and each one says **Draft — awaiting signer review**. No signer has reviewed the ASL cards either, and the screen says so.
 - The grammar is simplified. The mirror uses five fixed example sentences. Practice checks the named face movement, not the hands.
 
 ## 7. Results
 
-Camera results: no passed Camera test yet. On December 25 two full 3 minute tests on one laptop, with a phone as the camera, held their speed and passed the brow raise, but not the frown. In the first of them it was under its mark, and in the second it was not a real try. An earlier one stopped because the computer was too slow.
+**One Camera test has passed**, on December 25 at 4:40 PM. One person, one laptop, one room, with a phone as the camera. The numbers were read from the screen by the person who ran it.
+
+| Measured in that test | Result | Mark |
+| --- | --- | --- |
+| Camera, average and lowest | 29.6 and 28 a second | average of 25 |
+| Face readings from SmartSpectra | 29.0 a second, no Error 14 | |
+| Frames with a face | 100% | |
+| Brow raise | 32.7% | over 15% |
+| Brow lowering | **5.8%, only just over** | over 5% |
+
+Four tests before it did not pass. The first stopped because the computer was too slow. The next two held their speed and passed the raise: in one the lowering was 3.2%, and in the other the frown was not a real try. The fourth, in dim light, reached 4.2%. No mark was changed. What made the last one pass is not known, because the light, the distance, and the version all changed.
+
+**The pass does not show that Three Cups takes that frown.** It asks for a stronger one. In [a simulation](FACE_MODEL_CHECK.md) a steady 5.8% was almost always refused.
 
 Self test accuracy: not tested yet.
 
 **Not a camera result:** openly licensed photos and clips of real people were run through the SDK's model file, outside SmartSpectra. That found four faults in how Kindib read brows, and one in its check of the points. All five are fixed. One weak spot is left: some clear frowns read as too small. [FACE_MODEL_CHECK.md](FACE_MODEL_CHECK.md) has the numbers and the sources.
 
-The screens have been checked with automated tests, generated landmarks, and a GitHub Windows machine that opens the app with a fake webcam. These still need a person: a passed Camera test, a screen reader, and an ASL and an EthSL signer.
+The screens have been checked with automated tests, generated landmarks, and a GitHub Windows machine that opens the app with a fake webcam. These still need a person: a Camera test with other people, a screen reader, and an ASL and an EthSL signer.
 
 ## 8. Consent and data handling
 
@@ -212,7 +224,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 417 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes, `upright-smoke.mjs` a phone held upright, and `two-cups-smoke.mjs` the whole ceremony for a frown that cannot be read. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. Each of them needs the `vite build` line above it first, and takes from half a minute to four. The Windows workflow runs the tests and all the smoke scripts on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 418 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes, `upright-smoke.mjs` a phone held upright, and `two-cups-smoke.mjs` the whole ceremony for a frown that cannot be read. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. Each of them needs the `vite build` line above it first, and takes from half a minute to four. The Windows workflow runs the tests and all the smoke scripts on a GitHub Windows machine.
 
 Layout:
 

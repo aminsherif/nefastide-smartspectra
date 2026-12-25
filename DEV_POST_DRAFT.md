@@ -9,7 +9,7 @@ cover_image: "[ACE TO FILL 7: a real-camera screenshot, or public/og.jpg, which 
 DRAFT. NOT PUBLISHED. Delete this comment before you post.
 
 THE GAPS, IN THE ORDER TO FILL THEM. Search for "ACE TO FILL" to find each one.
- 1. The newest camera test. Keep paragraph A if a full test passed, or B if it did not. Delete the other. Use only numbers from your own saved files.
+ 1. Done: the camera test that passed on December 25, with the numbers Ace read from the screen. Compare them with your saved file once.
  2. What is in the SmartSpectraSDK folder after a real run, or delete that sentence.
  3. If a signer has looked: change the two sentences that say nobody has. If not, just delete the brackets.
  4. Two or three sentences of your own: why you made this, and coffee at your home.
@@ -73,19 +73,13 @@ A plain webcam can show you your face. It can't tell you what your face said.
 
 I tested it on my own laptop with my phone as the camera. The first test stopped because the computer was too slow. SmartSpectra kept up with only 13 of 29 pictures a second. I made the app ask for less and draw less, and set Windows to best performance. The next two tests held 29 for the full 3 minutes. I don't know which change helped.
 
-My raised brows passed in both. My frown did not. It read 3.2%, and the mark is 5%. My face was small in the picture and my eyes were half shut, and that may be why. So now the app asks you to come closer and keep your eyes open. In the last of those tests I wasn't really trying to frown. I did not lower the mark.
+My raised brows passed in both. My frown did not. The first time it read 3.2%, and the mark is 5%. My face was small in the picture and my eyes were half shut, and that may be why. So now the app asks you to come closer and keep your eyes open. The second time I wasn't really trying to frown.
 
-<!-- KEEP A OR B, DELETE THE OTHER. -->
+I tried again in dim light with an older version, and my frown read 4.2%. That was another fail. I did not lower the mark.
 
-**A. If a full test has passed**
+Then I put a lamp in front of me, sat closer, and ran the newest version. That test passed. My brows rose 32.7% and my frown read 5.8%, so it only just cleared the mark. SmartSpectra gave 29 face readings a second for the full 3 minutes. I changed the light, my seat, and the version together, so I can't say which one helped. This is one person in one room, not an accuracy number.
 
-Then I tested again with a real frown, and it passed. My brows rose [ACE TO FILL 1: raise %] and my frown read [ACE TO FILL 1: lowering %]. SmartSpectra kept up with [ACE TO FILL 1: average] pictures a second. That is one person in one room, so it is not an accuracy number.
-
-**B. If no full test has passed**
-
-So the camera test has not passed yet. [ACE TO FILL 1: if you ran it again, one sentence with the newest numbers.] What does work live is [ACE TO FILL 1: only what the video really shows]. That is one person in one room.
-
-<!-- END OF A OR B -->
+The coffee game asks for a stronger frown than this test does. If it can't read yours, it says so, and after three tries you can go on without that cup.
 
 ## Prize Categories
 
