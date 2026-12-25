@@ -1,67 +1,73 @@
-# Recording notes
+# Video plan
 
-For Ace, before and during the demo video. Judges want [JUDGE.md](JUDGE.md).
+For Ace. Your phone is Kindib's camera, and Windows records the laptop screen. The video is 78 seconds, or 70 with two cups.
 
-## Demo video script, 78 seconds
+## 1. Get ready (15 minutes)
 
-Calibrate before you record. Start on the Three Cups screen with the first line up, the camera on, and **LIVE · SMARTSPECTRA** in the header. From the press to the guest's answer takes about 6.5 seconds: a 2 second countdown, 4 seconds of signing, and a short wait. These times were played through on December 25, after the restyle, on the real screens with a drawn stand-in face, not with a person.
+1. Lay the phone **sideways at eye level, just above the laptop screen**, on a stand. Charger in, screen on, a lamp in front of your face. Rename the phone if its name has your name in it, because Kindib shows it.
+2. Laptop: charger in, Power mode on **Best performance**, notifications off, every other app closed.
+3. Windows **Settings, Gaming, Captures**: 30 frames a second, microphone off, background recording off.
+4. Check the six signs (YOU, WANT, COFFEE, SUGAR, WHERE, NO) with a signer or a Deaf teacher's video.
+5. Open Kindib, press **3**, pick the phone, start the camera, and calibrate. To frown, squeeze your brows together and down as if you are angry, with your eyes open and your head still.
+6. Press **F11**. The header must say **LIVE · SMARTSPECTRA**, and the two lines must sit on your brows.
 
-| Time | On screen | Say, and put in the captions |
+**Which script?** If the calibration takes your frown, use **three cups**. If it refuses it three times, press **Go on without the frown** and use **two cups**.
+
+## 2. Record (30 minutes)
+
+- Click the Kindib window. Press **Windows + Alt + R** to start, and again to stop. The files are in **Videos, Captures**. Try one cup first. If it says "This computer is slow now", see the end of this file.
+- **Do not speak while you record.** You add the voice later.
+- After you press **Sign the line** there is a 2 second countdown. **Then hold the face for the whole 4 seconds while you sign.** The answer comes right after.
+- **Wait 3 seconds after each answer**, so that people can read it.
+- A mistake? Do that whole cup again. Never mix in the version with buttons.
+
+### Three cups, 78 seconds
+
+| Time | Do this | Say this later, word for word |
 | --- | --- | --- |
-| 0:00–0:09 | Raise your brows, then lower them. The lines on your brows and the rail on the table edge follow. | "In sign language, your eyebrows ask the question. Presage SmartSpectra reads mine, live, from this webcam." |
-| 0:09–0:20 | **Abol.** Press **Sign the line** at 0:10. Sign YOU WANT COFFEE with a neutral face. "Oh, do I?" The cup stays empty. | "Ethiopian coffee comes in three rounds. Round one: I forget my eyebrows." After the answer: "So I told my guest. I didn't ask." |
-| 0:20–0:32 | Press **Ask again** at 0:21, with raised brows. The lines and the cloth turn green. The pot pours. | "Same signs, eyebrows up. Now it's a question." |
-| 0:32–0:43 | **Tona.** Press **Next cup**, then **Sign the line** at 0:33. SUGAR WHERE, with lowered brows. | "'Where' needs lowered brows." |
-| 0:43–0:55 | **Baraka.** Press **Next cup**, wait 2 seconds so people can read the question, then **Sign the line** at 0:45. Shake your head. The guest stays. | "My guest asks if the coffee is finished. I shake my head: no. So they stay for the last cup." |
-| 0:55–1:05 | **Finish.** The three cups under the cloth. Press **Save the cloth**. | "My face wove this cloth. It holds the movement, never a picture of me." |
-| 1:05–1:18 | Cut to the agreement screen with its two boxes. | "It asks before it uses my camera, and it saves no video. It reads the face, not the hands. No signer has reviewed it yet. That comes next." |
+| 0:00 | Raise your brows, then frown, slowly. | "In sign language, your eyebrows ask the question. Presage SmartSpectra reads mine, live, from my phone's camera." |
+| 0:09 | At 0:10 press **Sign the line**. Sign YOU WANT COFFEE with a **neutral face**. Guest: "Oh, do I?" | "Ethiopian coffee comes in three rounds. Round one: I forget my eyebrows." After the answer: "So I told my guest. I didn't ask." |
+| 0:20 | At 0:21 press **Ask again**. Same signs, **brows up** the whole time. The pot pours. | "Same signs, eyebrows up. Now it's a question." |
+| 0:32 | Press **Next cup**, then **Sign the line** at 0:33. Sign SUGAR WHERE with a **frown** the whole time. | "'Where' needs lowered brows." |
+| 0:43 | Press **Next cup**. Wait 2 seconds. Press **Sign the line** at 0:45. Sign NO and **shake your head** until the answer. | "My guest asks if the coffee is finished. I shake my head: no. So they stay for the last cup." |
+| 0:55 | Press **Finish**, wait 3 seconds, then **Save the cloth**. | "My face wove this cloth. It holds the movement, never a picture of me." |
+| 1:05 | **Film this last.** Close Kindib and open it again. Show the two boxes. | "It asks before it uses my camera, and it saves no video. It reads the face, not the hands. No signer has reviewed it yet. That comes next." |
 
-- **Full screen.** Press F11 before you record. If there are wide empty edges, press Ctrl and + until the table fills the width. On a small video, the size of the words matters most.
-- **Captions in the video.** Put them at the very bottom, over the small print. Do not cover the wall, your picture, or the rail. Most judges may watch with the sound off, and this is an app about sign language.
-- **Voice.** Sign first, and record your voice after. It is hard to talk and hold your brows at the same time.
-- **Wait 3 seconds after each answer** before the next press. A first-time viewer needs that long to read it.
-- Everything here is live, so nothing needs a "simulated" label. The no-camera page is a link in the post, not a scene here.
-- Keep your chin level and face the camera. Brows do not count while the chin is far up.
-- **Sit close.** Run Camera test first until **Face size and place** says "Good for a frown". Three Cups asks for the same before the calibration.
-- For **Tona,** frown as if you are angry: brows together and down, eyes open, head still.
-- Move your brows as large as is natural. Your picture is only a quarter of the screen.
-- **If the calibration refuses your frown three times,** press **Go on without the frown** and use the script for two cups below. Do not film the Tona cup from the no-camera version instead.
-- **Your hands are in the picture.** A judge who signs will look at them first. Check YOU, WANT, COFFEE, SUGAR, WHERE, and NO with a Deaf teacher's video or a signer before you record.
-- If a line goes wrong, record the whole cup again. Cut between cups, never inside a line, and never put button footage in a live shot.
-- Film the agreement screen last: close the app and open it again.
-- Do not say an accuracy number, a frame rate you did not measure, or a quote from a signer.
+### Two cups, 70 seconds (the backup)
 
-## Without the frown: two cups, 70 seconds
+The same table, with three changes:
 
-This is the backup, for when a real frown is still refused. It is a good story too: the app says what it cannot read, and nobody is locked out.
+1. **Opening.** Raise your brows, rest, raise them again. Do not frown. Same words.
+2. **Leave out the SUGAR WHERE row.** After YOU WANT COFFEE with brows up, press **Next cup** at 0:32, wait 2 seconds, press **Sign the line** at 0:34, and shake your head. Same words.
+3. **Finish**, at 0:44. The screen says "Two cups were served." Say this instead: "Kindib couldn't read my frown, so it left that cup out, and says so. It didn't lock me out. My face wove this cloth, and it is never a picture of me." The two boxes come at 0:57.
 
-Before you record: calibrate three times, press **Go on without the frown**, and wait for "Abol, first" on the wall. The left end of the rail then says "frown not read". Everything on screen is live, and everything above about sound, captions, and hands is the same.
+Never say that three cups were served or that the frown works.
 
-| Time | On screen | Say, and put in the captions |
-| --- | --- | --- |
-| 0:00–0:09 | Raise your brows, let them rest, raise them again. The lines on your brows and the right half of the rail follow. Do not frown here. | "In sign language, your eyebrows ask the question. Presage SmartSpectra reads mine, live, from this webcam." |
-| 0:09–0:20 | **Abol.** Press **Sign the line** at 0:10. Sign YOU WANT COFFEE with a neutral face. "Oh, do I?" The cup stays empty. | "Ethiopian coffee comes in three rounds. Round one: I forget my eyebrows." After the answer: "So I told my guest. I didn't ask." |
-| 0:20–0:32 | Press **Ask again** at 0:21, with raised brows. The lines and the cloth turn green. The pot pours. | "Same signs, eyebrows up. Now it's a question." |
-| 0:32–0:44 | **Baraka.** Press **Next cup**, wait 2 seconds so people can read the question, then **Sign the line** at 0:34. Shake your head. The guest stays. | "My guest asks if the coffee is finished. I shake my head: no. So they stay for the last cup." |
-| 0:44–0:57 | **Finish.** "Two cups were served." The cloth has a bare piece in the middle. Press **Save the cloth**. | "Kindib couldn't read my frown, so it left that cup out, and says so. It didn't lock me out. My face wove this cloth, and it is never a picture of me." |
-| 0:57–1:10 | Cut to the agreement screen with its two boxes. | "It asks before it uses my camera, and it saves no video. It reads the face, not the hands. No signer has reviewed it yet. That comes next." |
+## 3. Finish (60 minutes)
 
-Do not say that three cups were served, and do not say that the frown works. These times were played on December 25 on the real screens with drawn points, not with a person.
+1. Open **Clipchamp** (it is in Windows 11). Put the clips in order. Cut the waiting between cups, but leave each answer up for 3 seconds.
+2. Record your voice with the lines above. If a signer has looked at it by then, change the last line to what is true.
+3. Add captions with the same words, at the very bottom. They must not cover the guest's answer, your picture, or the table edge.
+4. Watch it once with the sound off, and once on your phone. Can you read the guest's answers? Is it under 90 seconds? No name, key, or folder path in any shot?
+5. Upload it to YouTube as **Public** or **Unlisted**, not Private. Put `{% embed LINK %}` in the post in place of gap 5.
 
-## With the phone as Kindib's camera, 78 seconds
+Do not say an accuracy number, a frame rate that you did not measure, or a quote from a signer.
 
-The script above stays the same, shot for shot and second for second. Only this changes:
+---
 
-- **Record the screen, not with the phone.** The phone is busy being the camera. Use what Windows has: click the Kindib window, press **Windows + Alt + R** to start and to stop (Xbox Game Bar). In Windows **Settings, Gaming, Captures**, set 30 frames a second, and turn background recording and the microphone off. The file lands in Videos, Captures. It is the lightest way without installing anything, because it normally lets the graphics chip do the encoding. Do not use Teams, Zoom, or a browser recorder.
-- **It can still slow SmartSpectra.** Without a recorder your laptop kept up with 13 pictures a second in one test and 29 in the next. This was not measured with one. So play one whole cup while recording first. If the line under the scene says "This computer is slow now", or the camera stops, use the way below.
-- **The lightest way of all:** use the laptop's own camera in Kindib, and film the laptop screen with the phone on a stand. Nothing extra runs on the laptop. Put the phone level with the screen, turn the screen brightness down a little, and lock the focus.
-- **Say what is true.** With the phone, say "live, from my phone's camera" in the first line instead of "live, from this webcam". It is as long.
-- **The name of the phone** is on the line under the buttons. If it has your name in it, rename the phone in its settings first, or cut that strip off the video.
-- **Place the phone** sideways, at eye level, just above the laptop screen, so that you look at the camera and the scene at once.
+# If something goes wrong
 
-## Friday pre-flight, on the laptop
+- **If the recorder is too heavy.** Stop it. Use the laptop's own camera in Kindib, and film the laptop screen with the phone on a stand, level with the screen, brightness a little down, focus locked. Then say "live, from this webcam" in the first line. Recording and SmartSpectra at the same time was never measured on your laptop.
+- **"Come closer" or "Turn your phone sideways"** on the screen: do that before you calibrate.
+- **Your brows are up but nothing happens.** Keep your chin level. Brows do not count while the chin is far up.
+- **Wide empty edges.** Press Ctrl and + until the table fills the width. The size of the words matters most on a small video.
+- **The lines are not on your brows,** or a red box says that the points are in the wrong places: do not record. Run Camera test and save the results with the map.
 
-The commands are at the top of [HANDOFF.md](HANDOFF.md). The first two checks matter most. The rest can wait until you have a good camera test.
+The times were played on December 25 on the real screens with a drawn stand-in face, not with a person. So yours may be a few seconds longer.
+
+# Checks before you record, on the laptop
+
+The commands are at the top of [HANDOFF.md](HANDOFF.md). About 25 minutes with the camera test. **Only the first two are needed.** The others look for faults that no session could check on a real camera, so do them if you have time.
 
 - [ ] **Real webcam.** Run Camera test for the full 3 minutes and press **Save results**. If it fails, do what the message says and press **Run again**. **Face points** should say they fit a face. Look at the dots yourself too: they should sit on your brows, eyes, nose, and the edge of your face. If not, tick **Add a map of my face points** before you save.
 - [ ] **SmartSpectraSDK folder.** After that real run, look in the `SmartSpectraSDK` folder in the app's cache folder (search `%APPDATA%` and `%LOCALAPPDATA%` for the name). `DEV_POST_DRAFT.md` has a bracket for what is in it. Share no file from it.
