@@ -426,6 +426,26 @@ test("words and outlines can be read in every room at every hour", () => {
   }
 });
 
+test("the button into the game can be read in every theme, at rest and under the pointer", () => {
+  const styles = readFileSync(join(root, "src/styles.css"), "utf8");
+  const from = styles.slice(styles.indexOf("/* The button into the game."));
+  const colors = [...from.matchAll(/--s-go: (#[0-9a-f]{6});\s+--s-go-lit: (#[0-9a-f]{6});\s+--s-go-ink: (#[0-9a-f]{6});/g)].slice(0, 3);
+  assert.equal(colors.length, 3);
+  for (const [, go, lit, ink] of colors) {
+    assert.ok(contrast(ink, go) >= 4.5, go);
+    assert.ok(contrast(ink, lit) >= 4.5, lit);
+  }
+  // It has to stand out from the wall behind it too: Paper, then Forest and Slate, then High contrast.
+  for (const [at, id] of [[0, "paper"], [1, "forest"], [1, "slate"], [2, "contrast"]]) {
+    const wall = /--s-wall: (#[0-9a-f]{6});/.exec(styles.slice(styles.indexOf(`/* ${id}: the first cup`)))?.[1] ?? "";
+    assert.ok(contrast(colors[Number(at)][1], wall) >= 3, `${id} button on the wall`);
+  }
+  const rule = styles.slice(styles.indexOf(".play-tag {"), styles.indexOf(".home-row {"));
+  assert.doesNotMatch(rule, /animation|underline/);
+  const home = readFileSync(join(root, "src/components/kindib/home-screen.tsx"), "utf8");
+  assert.match(home, /className="play-tag" aria-keyshortcuts=\{shortcutsOn \? "3" : undefined\}/);
+});
+
 test("the scene is drawn with one outline and a few line weights", () => {
   const scene = readFileSync(join(root, "src/components/kindib/cup-scene.tsx"), "utf8").split("export function FaceIcon")[0];
   assert.ok((scene.match(/<Inked>/g) ?? []).length >= 8);
