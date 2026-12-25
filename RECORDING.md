@@ -11,7 +11,7 @@ For Ace. Your phone is Kindib's camera, and Windows records the laptop screen. T
 5. Open Kindib, press **3**, pick the phone, start the camera, and calibrate. **Frown harder than in the Camera test**: brows together and down, really angry, eyes open. Keep your head still. Pick a frown you can hold for 4 seconds, because the line needs the same one.
 6. The app should be green. If not: **Settings, Forest**. Press **F11**. The header must say **LIVE · SMARTSPECTRA**, and the two lines must sit on your brows.
 
-**Which script?** If the calibration takes your frown, use **three cups**. If it refuses it, press **Try again**, as often as you like. No luck after ten minutes? Press **Go on without the frown** and use **two cups**.
+**Which script?** Frown taken: **three cups**. Refused: press **Try again**, for up to ten minutes. Still refused: **Go on without the frown**, and use **two cups**.
 
 ## 2. Record (30 minutes)
 
@@ -28,7 +28,7 @@ For Ace. Your phone is Kindib's camera, and Windows records the laptop screen. T
 | 0:00 | Raise your brows, then frown, slowly. | "In sign language, your eyebrows ask the question. Presage SmartSpectra reads mine, live, from my phone's camera." |
 | 0:09 | At 0:10 press **Sign the line**. Sign YOU WANT COFFEE with a **neutral face**. Guest: "Oh, do I?" | "Ethiopian coffee comes in three rounds. Round one: I forget my eyebrows." After the answer: "So I told my guest. I didn't ask." |
 | 0:20 | At 0:21 press **Ask again**. Same signs, **brows up** the whole time. The pot pours. | "Same signs, eyebrows up. Now it's a question." |
-| 0:32 | Press **Next cup**, then **Sign the line** at 0:33. Frown first, **as hard as in the calibration**, then sign SUGAR WHERE and hold it the whole time. | "'Where' needs lowered brows." |
+| 0:32 | Press **Next cup**, then **Sign the line** at 0:33. **Frown hard first**, then sign SUGAR WHERE and hold it. | "'Where' needs lowered brows." |
 | 0:43 | Press **Next cup**. Wait 2 seconds. Press **Sign the line** at 0:45. Sign NO and **shake your head** until the answer. | "My guest asks if the coffee is finished. I shake my head: no. So they stay for the last cup." |
 | 0:55 | Press **Finish**, wait 3 seconds, then **Save the cloth**. | "My face wove this cloth. It holds the movement, never a picture of me." |
 | 1:05 | **Film this last.** Close Kindib and open it again. Show the two boxes. | "It asks before it uses my camera, and it saves no video. It reads the face, not the hands. No signer has reviewed it yet. That comes next." |
