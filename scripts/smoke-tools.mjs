@@ -74,7 +74,14 @@ export function play(name, run, limitMs) {
   app.whenReady().then(run).then(
     () => {
       clearTimeout(guard);
-      app.exit(0);
+      // Leave the way a person does. app.exit() skips the app's own clean-up, and on Windows that
+      // can crash while the camera is on, after every check has passed. A crash here still fails.
+      setTimeout(() => {
+        console.error(`not ok - ${name}: the app did not close`);
+        app.exit(1);
+      }, 20_000).unref();
+      app.once("will-quit", () => console.log("ok - the app closed"));
+      BrowserWindow.getAllWindows()[0]?.close();
     },
     async (error) => {
       console.error("not ok -", error);
