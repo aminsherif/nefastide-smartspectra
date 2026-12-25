@@ -54,6 +54,8 @@ const NO_METERS: Meters = { up: 0, lowered: 0, shake: 0, nod: 0 };
 const NO_CLOTH: Panel[] = [[], [], []];
 /** With no usable face for this long, the rail on the table rests. */
 const REST_MS = 500;
+/** A head tipped back looks like raised brows, so the brows rest until it is level again. */
+const CHIN_UP = "Your chin is up, so your brows do not count now. Look straight at the camera.";
 const FIRST_PROMPT = "Neutral face. Look straight ahead and hold still.";
 
 export function ThreeCupsScreen({
@@ -157,6 +159,7 @@ export function ThreeCupsScreen({
   /** The newest usable reading, for the lines on the camera picture. */
   const sightRef = useRef({ atMs: -Infinity, points: null as unknown, width: 640, height: 480 });
   const [faceHere, setFaceHere] = useState(false);
+  const [chinUp, setChinUp] = useState(false);
   const desktop = Boolean(window.kindib?.isDesktop);
 
   useEffect(() => {
@@ -461,7 +464,11 @@ export function ThreeCupsScreen({
     if (blocked) return;
     if (modeRef.current === "ready" || modeRef.current === "count" || modeRef.current === "reply") {
       // Between lines the readings only move the rail on the table. Each line starts the engine afresh.
-      if (usable) setMeters(engineRef.current.push(sample).meters);
+      if (usable) {
+        const resting = engineRef.current.push(sample);
+        setMeters(resting.meters);
+        setChinUp(resting.chinUp === true);
+      }
       return;
     }
     if (modeRef.current !== "sign") return;
@@ -486,6 +493,7 @@ export function ThreeCupsScreen({
       weave();
     }
     setMeters(output.meters);
+    setChinUp(output.chinUp === true);
     for (const event of output.events) {
       eventsRef.current.push({
         name: event.name,
@@ -892,7 +900,7 @@ export function ThreeCupsScreen({
           {mode === "reply" && reaction ? <p id="cup-why" className="text-lg font-semibold leading-snug text-ink">{reaction.why}</p> : null}
           {(mode === "ready" || inLine) && !wall ? (
             <p className="text-lg font-semibold leading-snug text-ink">
-              {inLine ? "Your face weaves the cloth while you sign." : `The table edge follows your ${cup.reads === "brows" ? "brows" : "head"}. The diamonds are your marks.`}
+              {chinUp && cup.reads === "brows" ? CHIN_UP : inLine ? "Your face weaves the cloth while you sign." : `The table edge follows your ${cup.reads === "brows" ? "brows" : "head"}. The diamonds are your marks.`}
             </p>
           ) : null}
       <div className="action-row mt-3">

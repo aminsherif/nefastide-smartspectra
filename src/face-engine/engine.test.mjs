@@ -630,8 +630,27 @@ test("a head turned far to one side does not raise the brows", () => {
   const saved = engine.getProfile();
   assert.ok(saved && Math.abs((saved.medians.neutralTurn ?? 0) - 0.5) < 0.01);
   const old = createFaceEngine();
-  const { neutralTurn: _turn, ...medians } = saved.medians;
+  const { neutralTurn: _turn, neutralNod: _nod, ...medians } = saved.medians;
   assert.equal(old.loadProfile({ ...saved, medians }).ok, true, "a sample saved before this still loads");
+});
+
+test("a head tipped far back is not raised brows, and a real raise with the chin a little up still is", () => {
+  const { engine } = readyEngine();
+  // Tipped back, the brow number is as large as in a raise.
+  for (let tMs = 0; tMs <= 2_000; tMs += 40) {
+    const out = engine.push(frame(tMs, { browLift: 8, nod: NOD_NEUTRAL - 0.12 }));
+    assert.notEqual(out.state, "up", `at ${tMs}`);
+    assert.equal(out.chinUp, true);
+  }
+  // Up to 0.037 of the line was seen in people who sign and do not move their brows.
+  const raising = readyEngine().engine;
+  for (let tMs = 0; tMs <= HOLD_MS + 40; tMs += 40) raising.push(frame(tMs, { browLift: 8, nod: NOD_NEUTRAL - 0.05 }));
+  const raised = raising.push(frame(400, { browLift: 8, nod: NOD_NEUTRAL - 0.05 }));
+  assert.equal(raised.state, "up");
+  assert.equal(raised.chinUp, false);
+  // Level again, the brows are read again.
+  for (let tMs = 2_040; tMs <= 2_400; tMs += 40) engine.push(frame(tMs, { browLift: 8 }));
+  assert.equal(engine.push(frame(2_440, { browLift: 8 })).state, "up");
 });
 
 test("the closed-eye limit uses the smaller calibrated opening", () => {

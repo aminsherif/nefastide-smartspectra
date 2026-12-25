@@ -71,6 +71,14 @@ export function eyeClosedLimit(neutralOpening, loweredOpening) {
  */
 export const MAX_BROW_TURN = 0.25;
 
+/**
+ * A head tipped back lifts the nose along the forehead to chin line, and the
+ * brows can then look raised. This much of that line is about 20 to 25 degrees.
+ * Moving the head while signing stays under half of it (FACE_MODEL_CHECK.md),
+ * so a real raise with the chin a little up still counts.
+ */
+export const MAX_CHIN_UP = 0.08;
+
 /** Head meter reaches 1 at this much of the face axis. */
 export const METER_SPAN = 0.25;
 
@@ -94,6 +102,7 @@ export const METER_SPAN = 0.25;
  *   events: FaceEvent[],
  *   reason: string,
  *   steady: boolean,
+ *   chinUp?: boolean,
  * }} FaceOutput
  * @typedef {{
  *   tMs: number,
@@ -101,6 +110,7 @@ export const METER_SPAN = 0.25;
  *   lowerRatio: number,
  *   openingRatio: number,
  *   turn: number,
+ *   nod: number,
  * }} CalSample
  * @typedef {{
  *   neutralRaise: number,
@@ -111,6 +121,7 @@ export const METER_SPAN = 0.25;
  *   neutralOpening: number,
  *   loweredOpening: number,
  *   neutralTurn?: number,
+ *   neutralNod?: number,
  * }} CalMedians
  * @typedef {{
  *   upEnter: number,
@@ -344,8 +355,9 @@ export function profileFrom(saved) {
   if (!medians || !noise || !thresholds) return null;
   // Samples saved before the head position was kept do not have it.
   const turn = copyFinite(body.medians, ["neutralTurn"]);
+  const nod = copyFinite(body.medians, ["neutralNod"]);
   return {
-    medians: /** @type {CalMedians} */ ({ ...medians, ...turn }),
+    medians: /** @type {CalMedians} */ ({ ...medians, ...turn, ...nod }),
     noise: /** @type {FaceProfile["noise"]} */ (noise),
     thresholds: /** @type {CalThresholds} */ (thresholds),
   };
@@ -454,6 +466,7 @@ export function createFaceEngine() {
       lowerRatio: pose.lowerRatio,
       openingRatio: pose.openingRatio,
       turn: pose.shakePos,
+      nod: pose.nodPos,
     });
     return true;
   }
@@ -557,6 +570,7 @@ export function createFaceEngine() {
       neutralOpening: neutralOpening.median,
       loweredOpening: loweredOpening.median,
       neutralTurn: center(neutral, (sample) => sample.turn)?.median,
+      neutralNod: center(neutral, (sample) => sample.nod)?.median,
     };
     /** @type {CalThresholds} */
     const thresholds = {
@@ -651,6 +665,8 @@ export function createFaceEngine() {
     const closed = pose.openingRatio < eyeClosedLimit(medians.neutralOpening, medians.loweredOpening);
     const turned =
       medians.neutralTurn != null && Math.abs(pose.shakePos - medians.neutralTurn) > MAX_BROW_TURN;
+    const chinUp = medians.neutralNod != null && medians.neutralNod - pose.nodPos > MAX_CHIN_UP;
+    const away = turned || chinUp;
     const resting = {
       raiseRatio: medians.neutralRaise,
       lowerRatio: medians.neutralInner,
@@ -658,8 +674,8 @@ export function createFaceEngine() {
     };
     /** @type {{ raiseRatio: number, lowerRatio: number, openingRatio: number }} */
     let ratios;
-    // A blink or a quick turn keeps the last good brow reading for a moment.
-    if (!closed && !turned) {
+    // A blink, a quick turn, or a tip of the head keeps the last good brow reading for a moment.
+    if (!closed && !away) {
       heldBrows = live;
       eyeHold = null;
       ratios = live;
@@ -669,7 +685,7 @@ export function createFaceEngine() {
         eyeHold = { ratios: frozen, since: read.tMs };
         ratios = frozen;
       } else {
-        ratios = turned ? resting : live;
+        ratios = away ? resting : live;
       }
     } else {
       ratios = eyeHold.ratios;
@@ -781,7 +797,7 @@ export function createFaceEngine() {
     lastT = read.tMs;
     /** @type {FaceState} */
     const state = head.kind ?? (brow.confirmed && brow.kind ? brow.kind : "neutral");
-    return { state, meters, events, reason: "", steady: read.stable };
+    return { state, meters, events, reason: "", steady: read.stable, chinUp };
   }
 
   return { calibrate, finishCalibration, getProfile, loadProfile, push, reset };
