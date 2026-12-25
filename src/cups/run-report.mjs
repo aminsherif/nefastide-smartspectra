@@ -5,12 +5,14 @@
  * that was not measured is null.
  */
 import { errorMeaning } from "../camera/brow-test.mjs";
+import { savedPointCheck } from "../camera/point-check.mjs";
+import { profileFrom } from "../face-engine/engine.mjs";
 import { SIGN_MS } from "../practice/round.mjs";
 import { clothSource } from "./weave.mjs";
 import { CUPS, FACES, FACE_NAME } from "./story.mjs";
 
 /** @typedef {import("./story.mjs").FaceSaid} FaceSaid */
-/** @typedef {{ cup: number, said: FaceSaid | null, lost: boolean, reason: string, readings: number }} LineLog */
+/** @typedef {{ cup: number, said: FaceSaid | null, lost: boolean, reason: string, readings: number, strongest?: Record<string, number> }} LineLog */
 /** @typedef {{ code: unknown, during: string }} ErrorLog */
 
 export const RUN_REPORT_FORMAT = "kindib-three-cups-v1";
@@ -98,6 +100,14 @@ function cameraPart(camera) {
   };
 }
 
+/** The furthest each movement came in one try. 1 is the person's own full movement. @param {unknown} value */
+function strongestPart(value) {
+  if (!value || typeof value !== "object") return null;
+  const src = recordOf(value);
+  const round = (/** @type {unknown} */ part) => (number(part) == null ? null : Math.round(Number(part) * 100) / 100);
+  return { up: round(src.up), lowered: round(src.lowered), shake: round(src.shake), nod: round(src.nod) };
+}
+
 /** @param {LineLog} line */
 function tryPart(line) {
   const seen = FACES.includes(/** @type {FaceSaid} */ (line.said));
@@ -106,6 +116,7 @@ function tryPart(line) {
     lostFace: !seen && line.lost === true,
     reason: seen ? "" : text(line.reason, 160),
     faceReadings: number(line.readings),
+    strongest: strongestPart(line.strongest),
   };
 }
 
@@ -149,6 +160,8 @@ export function toRunReport(input) {
     soundOn: src.soundOn === true,
     camera: cameraPart(src.camera),
     fps: { average: number(src.averageFps), definition: FPS_DEFINITION },
+    pointCheck: savedPointCheck(src.pointCheck),
+    calibration: profileFrom(src.calibration),
     secondsPerLine: SIGN_MS / 1000,
     cups,
     errors: listOf(src.errors)

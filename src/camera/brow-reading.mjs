@@ -43,7 +43,8 @@ const MIN_HOLD_FRAMES = 30;
 
 /**
  * @typedef {"neutral" | "raise" | "lower"} HoldKind
- * @typedef {{ kind: HoldKind, raise: number[], lower: number[], seen: number, moved: number }} Hold
+ * @typedef {{ browToLid: number, innerBrows: number, eyeOpening: number, headTurn: number, headNod: number, headTilt: number }} BrowFrame
+ * @typedef {{ kind: HoldKind, raise: number[], lower: number[], seen: number, moved: number, frames: BrowFrame[] }} Hold
  * @typedef {{ turn: number, nod: number, tilt: number }} Home
  * @typedef {{ holds: Map<number, Hold>, turn: number[], nod: number[], tilt: number[], settling: number, first: Home | null, home: Home | null }} BrowReader
  */
@@ -129,11 +130,19 @@ export function addBrowFrame(reader, elapsedMs, kind, points) {
   const index = Math.floor(elapsedMs / PROMPT_MS);
   let hold = reader.holds.get(index);
   if (!hold) {
-    hold = { kind, raise: [], lower: [], seen: 0, moved: 0 };
+    hold = { kind, raise: [], lower: [], seen: 0, moved: 0, frames: [] };
     reader.holds.set(index, hold);
   }
   hold.seen += 1;
   const head = { turn: pose.shakePos, nod: pose.nodPos, tilt };
+  hold.frames.push({
+    browToLid: pose.raiseRatio,
+    innerBrows: pose.lowerRatio,
+    eyeOpening: pose.openingRatio,
+    headTurn: head.turn,
+    headNod: head.nod,
+    headTilt: tilt,
+  });
   if (kind === "neutral" && reader.settling !== index) {
     reader.settling = index;
     reader.turn = [];
@@ -185,6 +194,38 @@ export function pooledSamples(reader, range = {}) {
     }
   }
   return out;
+}
+
+/** @param {number[]} values */
+function spread(values) {
+  const sorted = values.slice().sort((a, b) => a - b);
+  const at = (/** @type {number} */ share) => Math.round(sorted[Math.round((sorted.length - 1) * share)] * 10_000) / 10_000;
+  return { low: at(0.1), middle: at(0.5), high: at(0.9) };
+}
+
+/**
+ * Every hold in numbers, for the saved file. Frames that were left out count
+ * here, so the file can show if they were left out for a good reason.
+ * @param {BrowReader} reader
+ */
+export function holdNumbers(reader) {
+  return [...reader.holds]
+    .sort(([a], [b]) => a - b)
+    .map(([index, hold]) => {
+      const of = (/** @type {keyof BrowFrame} */ name) => spread(hold.frames.map((frame) => frame[name]));
+      return {
+        startSecond: (index * PROMPT_MS) / 1000,
+        face: hold.kind,
+        frames: hold.seen,
+        leftOut: hold.moved,
+        browToLid: of("browToLid"),
+        innerBrows: of("innerBrows"),
+        eyeOpening: of("eyeOpening"),
+        headTurn: of("headTurn"),
+        headNod: of("headNod"),
+        headTilt: of("headTilt"),
+      };
+    });
 }
 
 /**

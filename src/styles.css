@@ -1777,6 +1777,13 @@ input[type="checkbox"] {
   }
 }
 
+.points-wrong {
+  margin-top: 0.6rem;
+  border-left: 5px solid var(--danger);
+  padding-left: 0.8rem;
+  color: var(--ink);
+}
+
 .camera-seat {
   display: grid;
   grid-template-columns: minmax(6rem, 13rem) minmax(0, 1fr);

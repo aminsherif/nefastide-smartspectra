@@ -24,6 +24,7 @@ const good = {
   error14: false,
   browRaisePct: 20,
   browLowerPct: 8,
+  points: { verdict: "ok", faults: [] },
 };
 
 test("thresholds pass only above the brow cuts and at the frame-rate floor", () => {
@@ -90,7 +91,8 @@ test("saved JSON keeps numbers and drops landmarks and keys", () => {
   const text = JSON.stringify(saved);
   assert.equal(text.includes("super-secret-key"), false);
   assert.equal(text.includes("landmarks"), false);
-  assert.equal(text.includes("points"), false);
+  assert.equal(text.includes('"points":'), false);
+  assert.equal(text.includes('"pointMap"'), false);
   assert.equal(text.includes("base64"), false);
   assert.equal(saved.appVersion, "1.0.0");
   assert.equal(saved.sdkVersion, "3.5.0");
@@ -205,12 +207,13 @@ test("brow medians compare raise and lowering with neutral", () => {
 });
 
 test("the pass marks a person reads are the ones that decide the result", () => {
-  const input = { ended: "finished", averageFps: MIN_AVERAGE_FPS, browRaisePct: MIN_BROW_RAISE_PCT + 0.1, browLowerPct: MIN_BROW_LOWER_PCT + 0.1 };
+  const input = { ended: "finished", averageFps: MIN_AVERAGE_FPS, browRaisePct: MIN_BROW_RAISE_PCT + 0.1, browLowerPct: MIN_BROW_LOWER_PCT + 0.1, points: { verdict: "ok", faults: [] } };
   assert.equal(judgeCameraTest(input).overall, "pass");
   assert.equal(judgeCameraTest({ ...input, averageFps: MIN_AVERAGE_FPS - 0.1 }).overall, "fail");
   assert.equal(judgeCameraTest({ ...input, browRaisePct: MIN_BROW_RAISE_PCT }).overall, "fail");
   assert.equal(judgeCameraTest({ ...input, browLowerPct: MIN_BROW_LOWER_PCT }).overall, "fail");
   assert.deepEqual([MIN_AVERAGE_FPS, MIN_BROW_RAISE_PCT, MIN_BROW_LOWER_PCT], [25, 15, 5]);
+  assert.match(PASS_MARKS, /face points that fit a face/);
   assert.match(PASS_MARKS, /at least 25 frames per second/);
   assert.match(PASS_MARKS, /more than 15%, and brows lowered by more than 5%/);
 });

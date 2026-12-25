@@ -291,6 +291,7 @@ test("decode keeps the latest talking flag and landmark timestamp", () => {
     talking: true,
     width: 640,
     height: 480,
+    units: "shares",
   });
   const quiet = decodeFaceFrame(
     { face: { landmarks: [{ value: [], stable: false, reset: true }], talking: [] } },

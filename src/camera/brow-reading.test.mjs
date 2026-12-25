@@ -151,6 +151,7 @@ test("the saved report keeps the camera mode, the check, the retry and every fai
     error14: false,
     browRaisePct: 20,
     browLowerPct: 8,
+    points: { verdict: "ok", faults: [] },
   });
   const given = { width: 640, height: 480, frameRate: 30, exposureMode: "manual", exposureTime: 312 };
   const saved = toSavedResult({
@@ -194,6 +195,7 @@ test("the saved report keeps the camera mode, the check, the retry and every fai
     error14: false,
     browRaisePct: 20,
     browLowerPct: 8,
+    points: { verdict: "ok", faults: [] },
   });
   assert.deepEqual(failReasons({ judgment: passed, ended: "finished", errors: [] }), []);
 });

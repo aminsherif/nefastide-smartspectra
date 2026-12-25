@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession, preloadSdk } from "@/camera/face-session.mjs";
+import { POINTS_WHY, createPointCheck, pointFaultText } from "@/camera/point-check.mjs";
 import { readStartKey } from "@/camera/start-key.mjs";
 import { LINE_COUNTDOWN_MS, awayNotice, createStepGate, resumeAt, waitingLine } from "@/cups/flow.mjs";
 import { FACE_NAME, currentCup, faceSaid, guestMood, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
@@ -44,6 +45,7 @@ export type CupsRun = {
   errors: ErrorLog[];
   meter: ReturnType<typeof createFrameMeter>;
   camera: unknown;
+  points: unknown;
   unsaved: boolean;
 };
 
@@ -101,6 +103,11 @@ export function ThreeCupsScreen({
   const errorsRef = useRef<ErrorLog[]>(kept?.errors ?? []);
   const meterRef = useRef(kept?.meter ?? createFrameMeter());
   const cameraRef = useRef<unknown>(kept?.camera ?? null);
+  /** Do the points SmartSpectra sends fit a face? One check for each camera start. */
+  const pointCheckRef = useRef(createPointCheck());
+  const pointReportRef = useRef<unknown>(kept?.points ?? null);
+  const [wrongPoints, setWrongPoints] = useState("");
+  const strongestRef = useRef<Meters>(NO_METERS);
   const [step] = useState(() => createStepGate());
   /** The time of the last reading of this camera start, with or without a face. */
   const lastFrameRef = useRef(0);
@@ -246,6 +253,7 @@ export function ThreeCupsScreen({
     weave();
     eventsRef.current = [];
     framesRef.current = 0;
+    strongestRef.current = NO_METERS;
     originRef.current = null;
     scoreRef.current = freshCardScore();
     watchRef.current = armWatch(performance.now());
@@ -275,6 +283,7 @@ export function ThreeCupsScreen({
       lost: scoreRef.current.notScored,
       reason: said == null ? scoreRef.current.reason || "There were too few face readings." : "",
       readings: framesRef.current,
+      strongest: strongestRef.current,
     });
     noteUnsaved(true);
     setSavedLine("");
@@ -313,6 +322,8 @@ export function ThreeCupsScreen({
       reached: storyRef.current.index,
       soundOn,
       camera: cameraRef.current,
+      pointCheck: pointReportRef.current,
+      calibration: calibrationRef.current,
       averageFps: meterRef.current.average(),
       lines: linesRef.current,
       errors: errorsRef.current,
@@ -405,6 +416,11 @@ export function ThreeCupsScreen({
     const usable = landmarksUsable(frame.points, frame.reset);
     const result = observeReading(watchRef.current, wall, { usable, code: qualityRef.current });
     watchRef.current = result.watch;
+    if (usable) {
+      // A line with the wrong points in it cannot be read, so the screen says so.
+      setWrongPoints(pointFaultText(pointCheckRef.current.add(frame)));
+      pointReportRef.current = pointCheckRef.current.report();
+    }
     if (usable) sightRef.current = { atMs: wall, points: frame.points, width: frame.width || 640, height: frame.height || 480 };
     const blocked = result.stepped ? applyTracking(previous, result.stepped, wall) : false;
     const sample = { tMs: frame.tMs, points: frame.points, stable: frame.stable === true, reset: frame.reset === true };
@@ -450,6 +466,14 @@ export function ThreeCupsScreen({
     if (usable && output.state !== "unknown") {
       framesRef.current += 1;
       setSeenNow(output.state);
+      const best = strongestRef.current;
+      const { up, lowered, shake, nod } = output.meters;
+      strongestRef.current = {
+        up: Math.max(best.up, up),
+        lowered: Math.max(best.lowered, lowered),
+        shake: Math.max(best.shake, shake),
+        nod: Math.max(best.nod, nod),
+      };
       readingsRef.current.push({ tMs: frame.tMs - origin, up: output.meters.up, lowered: output.meters.lowered, face: output.state });
       weave();
     }
@@ -489,6 +513,7 @@ export function ThreeCupsScreen({
               errors: errorsRef.current,
               meter,
               camera: cameraRef.current,
+              points: pointReportRef.current,
               unsaved: unsavedRef.current,
             }
           : null;
@@ -677,6 +702,8 @@ export function ThreeCupsScreen({
       if (!opened.ok) return;
       heardRef.current = false;
       setHeard(false);
+      pointCheckRef.current = createPointCheck();
+      setWrongPoints("");
       lastFrameRef.current = performance.now();
       if (!reuseCalibration()) resetCalibration();
       watchRef.current = armWatch(performance.now());
@@ -833,6 +860,16 @@ export function ThreeCupsScreen({
 
       {mode === "over" ? <CeremonyRecord story={story} panels={cloth} picked={false} /> : null}
       <div className="mt-3">
+          <div role="status">
+            {running && mode !== "over" && !wall && wrongPoints ? (
+              <div className="points-wrong mb-3">
+                <p className="text-lg font-semibold leading-snug">{wrongPoints}</p>
+                <p className="mt-1 text-base leading-snug">
+                  {POINTS_WHY} Your guest cannot read you until that is fixed. Go home, run Camera test, and save its results.
+                </p>
+              </div>
+            ) : null}
+          </div>
           {mode === "reply" && reaction ? <p id="cup-why" className="text-lg font-semibold leading-snug text-ink">{reaction.why}</p> : null}
           {(mode === "ready" || inLine) && !wall ? (
             <p className="text-lg font-semibold leading-snug text-ink">

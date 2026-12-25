@@ -24,6 +24,7 @@ import {
   createBrowReader,
   faceWidthShare,
   forgetHeadPosition,
+  holdNumbers,
   noisyReadings,
   pooledSamples,
   readingNoise,
@@ -42,6 +43,7 @@ import {
   slowStartLine,
   testAdvice,
 } from "@/camera/precheck.mjs";
+import { POINTS_WHY, createPointCheck, createPointMap, pointFaultText, pointRow } from "@/camera/point-check.mjs";
 import { kindibWords } from "@/cups/flow.mjs";
 import { buildRecordedSample, compactFrame } from "@/judge/sample.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
@@ -161,6 +163,7 @@ function browResult(samples: Samples, retry: Reading[]) {
     raiseSpreadPct: readingNoise(reader, "raise", main).spreadPct,
     lowerSpreadPct: readingNoise(reader, "lower", main).spreadPct,
     framesLeftOut,
+    holds: holdNumbers(reader),
     retry: rows,
   };
 }
@@ -258,6 +261,8 @@ export function CameraTestScreen({
   const adviceAtRef = useRef(0);
   const cameraRef = useRef<unknown>(null);
   const frameSizeRef = useRef({ width: 640, height: 480 });
+  const pointCheckRef = useRef(createPointCheck());
+  const pointMapRef = useRef(createPointMap());
   const versionsRef = useRef({ app: "1.0.0", sdk: "" });
   const [running, setRunning] = useState(false);
   const [phase, setPhaseState] = useState<Phase>("idle");
@@ -293,6 +298,9 @@ export function CameraTestScreen({
   const [recordedCount, setRecordedCount] = useState(0);
   const [result, setResult] = useState<Saved | null>(null);
   const [savedPath, setSavedPath] = useState("");
+  const [points, setPoints] = useState(() => pointCheckRef.current.now());
+  const [dots, setDots] = useState<"" | "yes" | "no">("");
+  const [addMap, setAddMap] = useState(false);
   const desktop = Boolean(window.kindib?.isDesktop);
   const headingRef = useFocusHeading();
   const showNumbersRef = useRef(showNumbers);
@@ -397,6 +405,7 @@ export function CameraTestScreen({
       error14: hadError14,
       browRaisePct: brows.raisePct,
       browLowerPct: brows.lowerPct,
+      points: pointCheckRef.current.now(),
     });
     const durationMs = startedAtRef.current > 0 ? performance.now() - startedAtRef.current : 0;
     const checked = checkResultRef.current;
@@ -426,11 +435,13 @@ export function CameraTestScreen({
       faceReadings: { perSecond: face.average },
       errors: samples.errors,
       brows,
+      pointCheck: pointCheckRef.current.report(),
       faceShare: faceShare(samples.faceFrames, samples.totalFrames),
       steadyShare: faceShare(samples.steadyFrames, samples.faceFrames),
       tracking: samples.tracking,
       judgment,
     });
+    setPoints(pointCheckRef.current.now());
     setErrors(samples.errors.slice());
     setLiveRaise(brows.raisePct);
     setLiveLower(brows.lowerPct);
@@ -486,6 +497,7 @@ export function CameraTestScreen({
       void finishRef.current("check");
       return;
     }
+    pointMapRef.current = createPointMap();
     const errorsSoFar = samplesRef.current.errors;
     samplesRef.current = { ...emptySamples(), errors: errorsSoFar };
     recordedRef.current = [];
@@ -530,6 +542,10 @@ export function CameraTestScreen({
       tick += 1;
       const wall = performance.now();
       const seen = checkRef.current;
+      if (tick % 2 === 0) {
+        const found = pointCheckRef.current.now();
+        setPoints((old) => (old.verdict === found.verdict && old.faults.join() === found.faults.join() ? old : found));
+      }
       if (phaseRef.current !== "test" && tick % 2 === 0) {
         setLive({
           nowMs: wall,
@@ -752,6 +768,11 @@ export function CameraTestScreen({
     const slowTimer = window.setInterval(() => setSlowLine(slowStartLine("opening", performance.now() - pressedAt)), 1000);
     setSavedPath("");
     setResult(null);
+    setDots("");
+    setAddMap(false);
+    pointCheckRef.current = createPointCheck();
+    pointMapRef.current = createPointMap();
+    setPoints(pointCheckRef.current.now());
     if (!automatic) {
       setErrors([]);
       restartsRef.current = 0;
@@ -838,7 +859,9 @@ export function CameraTestScreen({
           frameSizeRef.current = { width: frame.width || 640, height: frame.height || 480 };
           pointsRef.current = points;
           if (hasFace) {
+            pointCheckRef.current.add(frame);
             if (phaseRef.current === "check") {
+              pointMapRef.current.add("neutral", points, frameSizeRef.current);
               checkRef.current.faceTimes.push(performance.now());
               const share = faceWidthShare(points, frame.width);
               if (share != null) checkRef.current.faceShares.push({ at: performance.now(), value: share });
@@ -874,6 +897,7 @@ export function CameraTestScreen({
           const at = extra ? elapsed - TEST_MS : elapsed;
           const step = promptAt(at);
           if (!step?.sampling) return;
+          if (hasFace) pointMapRef.current.add(step.kind, points, frameSizeRef.current);
           const kept = addBrowFrame(
             samples.reader,
             extra ? RETRY_HOLD * PROMPT_MS + at : at,
@@ -980,7 +1004,8 @@ export function CameraTestScreen({
 
   async function save() {
     if (!result) return;
-    const saved = await saveOnDesktop(result);
+    // The box and the question come after the run, so they join the file here.
+    const saved = await saveOnDesktop({ ...result, dotsOnFace: dots, pointCheck: pointCheckRef.current.report(), ...(addMap ? { pointMap: pointMapRef.current.read() } : {}) });
     if (!saved) return;
     if (saved.ok && saved.path) {
       setSavedPath(saved.path);
@@ -1033,7 +1058,12 @@ export function CameraTestScreen({
   // The numbers belong to the 3 minutes. Before that there is nothing to show.
   const tested = phase === "test" || (result?.durationMs ?? 0) > 0;
   const showPreview = busy || running;
-  const rows = preflightRows({ check, live: checking ? live : null });
+  const rows = [
+    ...preflightRows({ check, live: checking ? live : null }),
+    pointRow(points, running ? "live" : result ? "done" : "idle"),
+  ];
+  const wrongPoints = (running || result) && !missing.away ? pointFaultText(points) : "";
+  const facesSeen = result != null && !running && points.verdict !== "unsure";
 
   return (
     <main className="cup-page">
@@ -1073,6 +1103,19 @@ export function CameraTestScreen({
           <p role="status" className="max-w-xl text-base font-semibold leading-snug text-ink [&:not(:empty)]:mt-2">
             {missing.away ? "" : advice || slowLine}
           </p>
+          <div role="status">
+            {wrongPoints ? (
+              <div className="points-wrong">
+                <p className="text-lg font-semibold leading-snug">{wrongPoints}</p>
+                <p className="mt-1 text-base leading-snug">
+                  {POINTS_WHY}{" "}
+                  {result
+                    ? "Tick the face map box below, then press Save results. The file shows which numbers to change."
+                    : "Let the test run to the end. It records which points move with your brows."}
+                </p>
+              </div>
+            ) : null}
+          </div>
           {phase === "test" && !missing.away ? (
             <p className="mt-1 text-base text-muted">{settle ? "Settle, then hold." : "Hold. Kindib is measuring."}</p>
           ) : null}
@@ -1113,6 +1156,27 @@ export function CameraTestScreen({
               </div>
             ))}
           </dl>
+
+          {facesSeen ? (
+            <div className="mt-3 grid gap-1 text-base leading-snug text-ink">
+              <fieldset className="flex flex-wrap items-center gap-x-5">
+                <legend className="float-left mr-5 py-2">Did the dots sit on your brows, eyes, nose, and the edge of your face?</legend>
+                {(["yes", "no"] as const).map((answer) => (
+                  <label key={answer} className="flex min-h-11 items-center gap-2">
+                    <input type="radio" name="dots" checked={dots === answer} onChange={() => setDots(answer)} />
+                    {answer === "yes" ? "Yes" : "No"}
+                  </label>
+                ))}
+              </fieldset>
+              <label className="flex min-h-11 items-start gap-2">
+                <input type="checkbox" className="mt-1 shrink-0" checked={addMap} onChange={(event) => setAddMap(event.target.checked)} />
+                <span>
+                  Add a map of my face points to the file. It is a dot outline of my face, with no picture. It is needed only when the dots are in
+                  the wrong place.
+                </span>
+              </label>
+            </div>
+          ) : null}
 
           <div className="action-grid mt-3">
             {result?.ended === "check" && needsSettings(check) ? (

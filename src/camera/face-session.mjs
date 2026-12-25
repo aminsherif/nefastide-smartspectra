@@ -44,6 +44,7 @@ export const SDK_RUNNING = 3;
  *   talking: boolean,
  *   width: number,
  *   height: number,
+ *   units?: "pixels" | "shares",
  * }} FaceFrame
  * @typedef {{
  *   getUserMedia?: (constraints: unknown) => Promise<unknown>,
@@ -106,6 +107,23 @@ function asRecord(value) {
 }
 
 /**
+ * What the SDK sent: camera pixels, or shares of the picture that have to be multiplied.
+ * @param {unknown} points
+ * @returns {"pixels" | "shares"}
+ */
+function landmarkUnits(points) {
+  const list = Array.isArray(points) ? points : [];
+  return list.every((point) => {
+    const record = asRecord(point);
+    const x = record ? finiteNumber(record.x) : null;
+    const y = record ? finiteNumber(record.y) : null;
+    return x == null || y == null || (Math.abs(x) <= NORMALIZED_ABS_LIMIT && Math.abs(y) <= NORMALIZED_ABS_LIMIT);
+  })
+    ? "shares"
+    : "pixels";
+}
+
+/**
  * A missing or non-finite point stays at its index as null. Dropping it would
  * shift every later landmark number. Readers treat null as missing.
  * @param {unknown} points
@@ -125,10 +143,7 @@ export function scaleLandmarkPoints(points, width, height) {
   }
   const finite = slots.filter((point) => point != null);
   if (finite.length === 0) return slots;
-  const normalized = finite.every(
-    (point) =>
-      Math.abs(point.x) <= NORMALIZED_ABS_LIMIT && Math.abs(point.y) <= NORMALIZED_ABS_LIMIT,
-  );
+  const normalized = landmarkUnits(points) === "shares";
   const frameWidth = finiteNumber(width);
   const frameHeight = finiteNumber(height);
   const safeWidth = frameWidth != null && frameWidth > 0 ? frameWidth : 0;
@@ -246,7 +261,7 @@ export function decodeFaceFrames(metrics, fallbackTimestampUs, width, height, cu
     };
   }
 
-  /** @type {{ points: (LandmarkPoint | null)[], stable: boolean, reset: boolean, rawMs: number | null }[]} */
+  /** @type {{ points: (LandmarkPoint | null)[], stable: boolean, reset: boolean, rawMs: number | null, units: "pixels" | "shares" }[]} */
   const entries = landmarks.map((item) => {
     const record = asRecord(item);
     return {
@@ -254,6 +269,7 @@ export function decodeFaceFrames(metrics, fallbackTimestampUs, width, height, cu
       stable: record?.stable === true,
       reset: record?.reset === true,
       rawMs: record ? microsToMs(record.timestamp) : null,
+      units: landmarkUnits(record?.value),
     };
   });
   const times = landmarkEntryTimes(
@@ -270,6 +286,7 @@ export function decodeFaceFrames(metrics, fallbackTimestampUs, width, height, cu
     talking,
     width,
     height,
+    units: entry.units,
   }));
   const lastT = frames[frames.length - 1]?.tMs ?? 0;
   return { frames, lastPacketMs: packetMs ?? lastT, lastEmittedMs: lastT };

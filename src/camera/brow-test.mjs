@@ -1,8 +1,9 @@
 // @ts-check
 import { classifySdkError } from "../stability-gate.mjs";
 import { describeCameraFailure } from "../tracking/failures.mjs";
+import { pointFaultText, savedPointCheck, savedPointMap } from "./point-check.mjs";
 
-export { measureBrows } from "../face-engine/geometry.mjs";
+export { USED_LANDMARKS, measureBrows } from "../face-engine/geometry.mjs";
 
 /** Full camera test length. */
 export const TEST_MS = 180_000;
@@ -28,15 +29,7 @@ export const FPS_DEFINITION =
   "Average camera frame rate is (camera frames − 1) ÷ seconds after the first 2 seconds. Lowest camera frame rate is the smallest number of frames in any full 1 second window after that warm-up. Face readings per second use landmark entries the same way and do not decide pass or fail.";
 
 /** The pass marks in words, from the same numbers that decide the result. */
-export const PASS_MARKS = `To pass: the full 3 minutes, an average of at least ${MIN_AVERAGE_FPS} frames per second, no Error 14, brows raised by more than ${MIN_BROW_RAISE_PCT}%, and brows lowered by more than ${MIN_BROW_LOWER_PCT}%.`;
-
-/**
- * Landmark indexes used by the camera test.
- * These follow the usual face-mesh order. They must be checked on a real face.
- */
-export const USED_LANDMARKS = Object.freeze([
-  1, 10, 33, 55, 105, 133, 152, 159, 234, 263, 285, 334, 362, 386, 454,
-]);
+export const PASS_MARKS = `To pass: the full 3 minutes, an average of at least ${MIN_AVERAGE_FPS} frames per second, no Error 14, face points that fit a face, brows raised by more than ${MIN_BROW_RAISE_PCT}%, and brows lowered by more than ${MIN_BROW_LOWER_PCT}%.`;
 
 const CYCLE = Object.freeze([
   { kind: "neutral", text: "Neutral face" },
@@ -272,6 +265,7 @@ function finiteOrNull(value) {
  *   error14?: unknown,
  *   browRaisePct?: unknown,
  *   browLowerPct?: unknown,
+ *   points?: { verdict: string, faults: readonly string[] } | null,
  * }} input
  * @returns {Judgment}
  */
@@ -332,6 +326,26 @@ export function judgeCameraTest(input) {
     );
   } else {
     items.push(judgeItem("error14", "Error 14", "pass", "Error 14 did not happen.", ""));
+  }
+
+  // Readings from the wrong points mean nothing, however far they move.
+  const points = input?.points;
+  if (points?.verdict === "ok") {
+    items.push(judgeItem("points", "Face points", "pass", "They fit a face.", ""));
+  } else if (points?.verdict === "wrong") {
+    items.push(
+      judgeItem(
+        "points",
+        "Face points",
+        "fail",
+        pointFaultText(points),
+        "Tick the face map box, press Save results, and send the file to the person who fixes Kindib.",
+      ),
+    );
+  } else {
+    items.push(
+      judgeItem("points", "Face points", "not-measured", "Not measured.", "Look straight at the camera."),
+    );
   }
 
   if (raise == null) {
@@ -461,6 +475,9 @@ export function failReasons(input) {
   return [...new Set(reasons)];
 }
 
+const HOLDS_DEFINITION =
+  "One entry for each 8 second prompt, over every frame with a face after the first 2 seconds. low, middle, and high are the 10th, 50th, and 90th percentile. browToLid and eyeOpening are shares of the eye width. innerBrows is a share of the distance between the outer eye corners. headTurn and headNod are the nose along the cheek line and the forehead to chin line, from 0 to 1. headTilt is in degrees. leftOut counts the frames with the head moved away.";
+
 /** @param {unknown} value */
 function savedMode(value) {
   const mode = recordOf(value);
@@ -503,6 +520,33 @@ function savedCamera(value) {
   };
 }
 
+/**
+ * Each hold in numbers, so a threshold can be judged from the file alone.
+ * @param {unknown} value
+ */
+function savedHolds(value) {
+  return (Array.isArray(value) ? value : []).slice(0, 40).map((entry) => {
+    const hold = recordOf(entry);
+    /** @param {unknown} spread */
+    const range = (spread) => {
+      const { low, middle, high } = recordOf(spread);
+      return { low: savedNumber(low), middle: savedNumber(middle), high: savedNumber(high) };
+    };
+    return {
+      startSecond: savedNumber(hold.startSecond),
+      face: shortText(hold.face),
+      frames: savedNumber(hold.frames),
+      leftOut: savedNumber(hold.leftOut),
+      browToLid: range(hold.browToLid),
+      innerBrows: range(hold.innerBrows),
+      eyeOpening: range(hold.eyeOpening),
+      headTurn: range(hold.headTurn),
+      headNod: range(hold.headNod),
+      headTilt: range(hold.headTilt),
+    };
+  });
+}
+
 /** @param {unknown} value */
 function savedCheck(value) {
   if (!value || typeof value !== "object") return null;
@@ -532,7 +576,8 @@ function savedRetry(value) {
 }
 
 /**
- * JSON saved after a test. Drops landmarks, pictures, and keys even if they were passed in.
+ * JSON saved after a test. Drops pictures, keys, and raw frames even if they were passed in.
+ * The face map gets in only when `pointMap` was passed, and the screen passes it only after the person ticked the box.
  * @param {unknown} input
  */
 export function toSavedResult(input) {
@@ -592,6 +637,8 @@ export function toSavedResult(input) {
         during: record.during === "check" ? "check" : "test",
       };
     }),
+    pointCheck: savedPointCheck(src.pointCheck),
+    dotsOnFace: src.dotsOnFace === "yes" || src.dotsOnFace === "no" ? src.dotsOnFace : "not answered",
     brows: {
       raisePct: savedNumber(brows.raisePct),
       lowerPct: savedNumber(brows.lowerPct),
@@ -600,6 +647,8 @@ export function toSavedResult(input) {
       lowerSpreadPct: savedNumber(brows.lowerSpreadPct),
       framesLeftOut: savedNumber(brows.framesLeftOut),
       retry: savedRetry(brows.retry),
+      holdsDefinition: HOLDS_DEFINITION,
+      holds: savedHolds(brows.holds),
     },
     faceShare: savedNumber(src.faceShare),
     steadyShare: savedNumber(src.steadyShare),
@@ -627,12 +676,13 @@ export function toSavedResult(input) {
                   id: shortText(record.id),
                   label: shortText(record.label),
                   status: shortText(record.status),
-                  detail: shortText(record.detail),
-                  fix: shortText(record.fix),
+                  detail: sentence(record.detail),
+                  fix: sentence(record.fix),
                 };
               })
             : [],
         }
       : null,
+    ...(src.pointMap ? { pointMap: savedPointMap(src.pointMap) } : {}),
   };
 }

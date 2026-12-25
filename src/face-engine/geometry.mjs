@@ -10,6 +10,14 @@
  */
 
 /**
+ * Every point number Kindib reads. They follow the usual face-mesh order and
+ * must be checked on a real face (`src/camera/point-check.mjs` looks at that).
+ */
+export const USED_LANDMARKS = Object.freeze([
+  1, 10, 33, 55, 105, 133, 152, 159, 234, 263, 285, 334, 362, 386, 454,
+]);
+
+/**
  * @param {unknown} points
  * @param {number} index
  * @returns {{ x: number, y: number } | null}

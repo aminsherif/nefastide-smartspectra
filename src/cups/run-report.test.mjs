@@ -46,10 +46,10 @@ test("a finished run is reported cup by cup, as it happened", () => {
 test("a lost face is not a detected face, and too few readings is not a lost face", () => {
   const report = toRunReport({ ...RUN, lines: [RUN.lines[2], line(0, null, { reason: "There were too few face readings.", readings: 4 })] });
   assert.deepEqual(report.cups[1].tries, [
-    { detected: null, lostFace: true, reason: "I lost the face. Look at the camera.", faceReadings: 31 },
+    { detected: null, lostFace: true, reason: "I lost the face. Look at the camera.", faceReadings: 31, strongest: null },
   ]);
   assert.deepEqual(report.cups[0].tries, [
-    { detected: null, lostFace: false, reason: "There were too few face readings.", faceReadings: 4 },
+    { detected: null, lostFace: false, reason: "There were too few face readings.", faceReadings: 4, strongest: null },
   ]);
 });
 
