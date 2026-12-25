@@ -164,12 +164,10 @@ test("the replay controls and Clear are at least 44 px wide too, at 320 px as we
   assert.match(judge, /type="range"\s+className="[^"]*\bh-11 w-full/);
   const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(styles, /^\.text-link \{[^}]*min-width: 44px/m);
-  // The nine sections share the row, so their width comes from the columns: 20 px of padding at each side, 4 px between.
-  const [, few, from, many] = (/className="grid grid-cols-(\d) gap-1 min-\[(\d+)px\]:grid-cols-(\d)"/.exec(judge) ?? []).map(Number);
-  const width = (/** @type {number} */ page, /** @type {number} */ columns) => (page - 40 - 4 * (columns - 1)) / columns;
-  // A desktop scrollbar takes 15 px of the page, and the breakpoint does not see that.
-  assert.ok(width(320 - 15, few) >= 44);
-  assert.ok(width(from - 15, many) >= 44);
+  // The nine parts have their names, two in a row on a phone.
+  assert.match(judge, /className="deck-part"/);
+  assert.match(styles, /^\.deck-parts \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/m);
+  assert.match(styles, /^\.deck-part \{[^}]*min-height: 44px/m);
 });
 
 test("with the system's own colors, every page color is a system color and filled buttons keep their words", () => {

@@ -426,6 +426,15 @@ export function FacePortrait({ face, className = "" }: { face: FaceSaid; classNa
   );
 }
 
+/** The guest's head, cropped close and quiet, for a button or a list that already names the face. */
+export function FaceTile({ face }: { face: FaceSaid }) {
+  return (
+    <svg viewBox="388 26 226 240" aria-hidden="true" className="face-tile">
+      <Guest mood="waiting" shows={face} />
+    </svg>
+  );
+}
+
 /** A small face for each choice, so the button shows the brows and not only the word. */
 export function FaceIcon({ face }: { face: FaceSaid }) {
   const brow = face === "up" ? "M5 7Q9 2.5 13 6M19 6Q23 2.5 27 7" : face === "lowered" ? "M5 9L13 13M19 13L27 9" : "M5 10.5Q9 8 13 10M19 10Q23 8 27 10.5";
@@ -458,6 +467,7 @@ function CupName({ cup }: { cup: Cup }) {
  * until a camera picture needs the place. A phone shows it under the buttons.
  */
 export function CupRounds({ at, place }: { at?: number; place: "wall" | "below" }) {
+  if (place === "below") return <RoundPanels at={at} />;
   return (
     <div className={`cup-rounds cup-rounds-${place}`}>
       <p className="cup-ceremony">{CEREMONY_LINE}</p>
@@ -472,6 +482,33 @@ export function CupRounds({ at, place }: { at?: number; place: "wall" | "below" 
               </strong>
               <span>{cup.rule}</span>
             </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** The three rounds as three walls, each in the light of its own hour, with the guest showing the face it needs. */
+function RoundPanels({ at }: { at?: number }) {
+  return (
+    <div className="cup-rounds-below">
+      <p className="cup-ceremony">{CEREMONY_LINE}</p>
+      <p className="cup-quote">{ROUNDS_TITLE}</p>
+      <ol className="round-panels">
+        {CUPS.map((cup, index) => (
+          <li key={cup.id} className={`cup-colors cup-time-${index}`} aria-current={index === at ? "step" : undefined}>
+            <FaceTile face={cup.wants} />
+            <div>
+              <p className="round-name">
+                {cup.name}{" "}
+                <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
+                  {cup.amharic}
+                </span>
+              </p>
+              <p className="round-order">{cup.round[0].toUpperCase() + cup.round.slice(1)}</p>
+              <p className="round-rule">{cup.rule}</p>
+            </div>
           </li>
         ))}
       </ol>

@@ -6,7 +6,7 @@ import { SCOPE_NOTE } from "@/practice/cards.mjs";
 import { CeremonyRecord } from "./cloth";
 import { ComfortDetails } from "./comfort";
 import { CEREMONY_LINE, FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
-import { AnswerRoom, CupEnding, CupHeading, CupNote, CupRounds, CupScene, FaceIcon, GuestReply, SameSigns, WhyRoom } from "./cup-scene";
+import { AnswerRoom, CupEnding, CupHeading, CupNote, CupRounds, CupScene, FaceIcon, FaceTile, GuestReply, SameSigns, WhyRoom } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
 import { SoundCaption, SoundSwitch } from "./sound-switch";
@@ -202,7 +202,7 @@ export function ThreeCupsPreview({
             <WhyRoom />
           </div>
           <div className="face-row">
-            <div className="face-choices" role="group" aria-label="Pick a face">
+            <div className={`cup-colors cup-time-${story.index} face-choices`} role="group" aria-label="Pick a face">
               {FACES.map((face, at) => (
                 <button
                   key={face}
@@ -212,7 +212,7 @@ export function ThreeCupsPreview({
                   className="face-choice"
                   onClick={() => choose(face)}
                 >
-                  <FaceIcon face={face} />
+                  <FaceTile face={face} />
                   {FACE_NAME[face][0].toUpperCase() + FACE_NAME[face].slice(1)}
                 </button>
               ))}
@@ -231,15 +231,27 @@ export function ThreeCupsPreview({
       )}
       {story.over ? null : <CupRounds at={story.index} place="below" />}
       {/* A phone has room for one button beside the title, so this one waits here. */}
-      <button type="button" className={`${buttonClass("secondary")} mt-6 self-start sm:hidden`} onClick={onBack}>
+      <button type="button" className="signals-door sm:hidden" onClick={onBack}>
         {backLabel}
+        <span aria-hidden="true">
+          <FaceIcon face="up" />
+          <FaceIcon face="lowered" />
+          <FaceIcon face="shake" />
+        </span>
       </button>
-      <CupNote>
+      <footer className="cup-colors cup-foot">
+        {liveUrl ? (
+          <p className="foot-word" lang="am" aria-hidden="true">
+            ቅንድብ
+          </p>
+        ) : null}
+        <CupNote>
         <strong className="mb-1 block text-sm font-semibold text-ink">
           No camera here: you pick the face{shortcutsOn ? ", or press 1 to 5" : ""}. In the desktop app, Presage SmartSpectra reads your webcam and your own brows and head move the table edge.
         </strong>
         {liveUrl ? <>Kindib (<span lang="am">ቅንድብ</span>) is Amharic for “eyebrow”. </> : null}
-      </CupNote>
+        </CupNote>
+      </footer>
       {/* The desktop app has these in Settings. */}
       {liveUrl ? <ComfortDetails /> : null}
     </main>
