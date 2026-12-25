@@ -30,6 +30,7 @@ import {
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { AwayNotice } from "./away-notice";
 import { useSilenceWatch } from "./silence-watch";
+import { useSlow } from "./use-slow";
 import { useAway } from "./use-away";
 import { SignalChart } from "./signal-chart";
 import { FaceIcon, FacePortrait } from "./cup-scene";
@@ -37,7 +38,7 @@ import { DraftMark, FacePair } from "./face-pair";
 import { focusTitle, useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
 import { SignalMeter, StatusLine, Wordmark, buttonClass } from "./screen";
-import { fitCanvas } from "./fit-canvas";
+import { PREVIEW_GAP_MS, fitCanvas } from "./fit-canvas";
 import { useScreenOpen } from "./use-screen-open";
 
 const ETHIOPIC_FONT =
@@ -425,6 +426,7 @@ export function PracticeScreen({
   }
 
   useSilenceWatch(running, watchGen, watchRef, onTick);
+  const slowLine = useSlow(running, sessionRef);
 
   useEffect(() => {
     bindVideo();
@@ -473,7 +475,7 @@ export function PracticeScreen({
     let last = 0;
     const draw = (time: number) => {
       frameId = window.requestAnimationFrame(draw);
-      if (time - last < 1000 / 30) return;
+      if (time - last < PREVIEW_GAP_MS) return;
       last = time;
       const ctx = canvas.getContext("2d");
       if (!ctx || video.readyState < 2) return;
@@ -974,6 +976,7 @@ export function PracticeScreen({
             ) : null}
           </div>
           <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
+          <StatusLine text={running && !away ? slowLine : ""} />
           <StatusLine text={mode === "retry" ? "" : note} />
         </div>
         {showPreview ? (

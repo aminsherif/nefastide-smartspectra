@@ -6,6 +6,7 @@
  */
 import { errorMeaning } from "../camera/brow-test.mjs";
 import { savedPointCheck } from "../camera/point-check.mjs";
+import { savedComputer, savedErrorSpeed, savedSpeed } from "../camera/speed.mjs";
 import { profileFrom } from "../face-engine/engine.mjs";
 import { SIGN_MS } from "../practice/round.mjs";
 import { clothSource } from "./weave.mjs";
@@ -13,7 +14,7 @@ import { CUPS, FACES, FACE_NAME } from "./story.mjs";
 
 /** @typedef {import("./story.mjs").FaceSaid} FaceSaid */
 /** @typedef {{ cup: number, said: FaceSaid | null, lost: boolean, reason: string, readings: number, strongest?: Record<string, number> }} LineLog */
-/** @typedef {{ code: unknown, during: string }} ErrorLog */
+/** @typedef {{ code: unknown, during: string, atSecond?: number | null, cameraFps?: unknown, offeredFps?: unknown, takenFps?: unknown }} ErrorLog */
 
 export const RUN_REPORT_FORMAT = "kindib-three-cups-v1";
 export const RUN_REPORT_NOTE = "face movements only — no photo, no key, no raw frames";
@@ -21,10 +22,10 @@ export const SAMPLE_LABEL = "Sample made with buttons";
 export const FPS_WARMUP_MS = 2000;
 
 const FPS_DEFINITION =
-  "Average camera frame rate is (camera frames − 1) ÷ seconds, over the time the camera was on, without the first 2 seconds after each start.";
+  "average is what the camera gave per second in the newest camera start. sdkPerSecond is how many of those frames SmartSpectra took, over the time the camera was on, without the first 2 seconds after each start.";
 const DURING = ["start", "calibration", "line", "between lines"];
 
-/** Counts camera frames without keeping them. Every camera start warms up on its own. */
+/** Counts the frames SmartSpectra took, without keeping them. Every camera start warms up on its own. */
 export function createFrameMeter() {
   /** @type {number | null} */
   let opened = null;
@@ -97,6 +98,7 @@ function cameraPart(camera) {
     height: number(given.height),
     frameRate: number(given.frameRate),
     fpsAtStart: number(report.measuredFps),
+    virtualCamera: report.phone === true,
   };
 }
 
@@ -175,7 +177,9 @@ export function toRunReport(input) {
     finished,
     soundOn: src.soundOn === true,
     camera: cameraPart(src.camera),
-    fps: { average: number(src.averageFps), definition: FPS_DEFINITION },
+    computer: savedComputer(src.computer),
+    fps: { average: number(recordOf(src.speed).cameraFps), sdkPerSecond: number(src.sdkPerSecond), definition: FPS_DEFINITION },
+    speed: savedSpeed(src.speed),
     pointCheck: savedPointCheck(src.pointCheck),
     calibration: profileFrom(src.calibration),
     // True when the person went on after the calibration had refused the frown several times.
@@ -191,8 +195,10 @@ export function toRunReport(input) {
         const code = errorCode(error.code);
         return {
           code,
-          meaning: errorMeaning(code),
+          meaning: errorMeaning(code, error.cameraFps),
           during: DURING.includes(/** @type {string} */ (error.during)) ? error.during : "",
+          atSecond: number(error.atSecond),
+          ...savedErrorSpeed(error),
         };
       }),
   };

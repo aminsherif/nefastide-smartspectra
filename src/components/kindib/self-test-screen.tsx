@@ -38,6 +38,7 @@ import {
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { AwayNotice } from "./away-notice";
 import { useSilenceWatch } from "./silence-watch";
+import { useSlow } from "./use-slow";
 import { useAway } from "./use-away";
 import { FacePortrait } from "./cup-scene";
 import { FaceGuide } from "./face-guide";
@@ -46,7 +47,7 @@ import { useComfort } from "./use-comfort";
 import { focusTitle, useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
 import { StatusLine, Wordmark, SignalMeter, buttonClass } from "./screen";
-import { fitCanvas } from "./fit-canvas";
+import { PREVIEW_GAP_MS, fitCanvas } from "./fit-canvas";
 import { saveOnDesktop } from "./bridge";
 import { useScreenOpen } from "./use-screen-open";
 
@@ -436,6 +437,7 @@ export function SelfTestScreen({
   }
 
   useSilenceWatch(running, watchGen, watchRef, onTick);
+  const slowLine = useSlow(running, sessionRef);
 
   useEffect(() => {
     bindVideo();
@@ -503,7 +505,7 @@ export function SelfTestScreen({
     let last = 0;
     const draw = (time: number) => {
       frameId = window.requestAnimationFrame(draw);
-      if (time - last < 1000 / 30) return;
+      if (time - last < PREVIEW_GAP_MS) return;
       last = time;
       const ctx = canvas.getContext("2d");
       if (!ctx || video.readyState < 2) return;
@@ -973,6 +975,7 @@ export function SelfTestScreen({
             <p className="mt-3 text-base font-semibold text-ink">Your answers are kept. The test goes on where it stopped.</p>
           ) : null}
           <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
+          <StatusLine text={running && !away ? slowLine : ""} />
           <StatusLine text={mode === "retry" ? "" : note} />
         </div>
         {running && mode !== "result" ? (

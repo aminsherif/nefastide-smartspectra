@@ -65,7 +65,7 @@ Kindib began in this repository as another idea, a breathing companion called Ne
 
 **Why not just a webcam?** A webcam alone can show you your face, like a mirror. It can't tell you what your face said. SmartSpectra turns the picture into face points, again and again while you sign, and warns when the room is too dark, a second face is there, or you have turned away. Kindib compares those points with your own face, and the guest answers.
 
-Kindib uses expression signals, not pulse or breathing. It asks SmartSpectra for `FACE_LANDMARKS` and `TALKING`. Talking only shows a hint in a side screen.
+Kindib uses expression signals, not pulse or breathing. It asks SmartSpectra for `FACE_LANDMARKS`. One side screen also asks for `TALKING`, to show a hint.
 
 It is an Electron app on the SmartSpectra Node SDK 3.5.0. The page gives the webcam stream to the SDK with `useMediaStream()`, and the SDK sends back the face points ([`face-session.mjs`](https://github.com/aminsherif/nefastide-smartspectra/blob/main/src/camera/face-session.mjs)). Kindib turns 15 of them into brow and head movement ([`engine.mjs`](https://github.com/aminsherif/nefastide-smartspectra/blob/main/src/face-engine/engine.mjs)):
 

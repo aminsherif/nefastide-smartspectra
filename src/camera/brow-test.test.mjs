@@ -46,6 +46,11 @@ test("thresholds pass only above the brow cuts and at the frame-rate floor", () 
   const errorItem = error14.items.find((item) => item.id === "error14");
   assert.equal(errorItem?.status, "fail");
   assert.match(errorItem?.fix ?? "", /Restart Camera/);
+  // A camera at 30 is not the reason, so nobody is sent to buy a lamp.
+  assert.match(`${errorItem?.detail} ${errorItem?.fix}`, /computer is too slow.*Best performance/);
+  assert.doesNotMatch(errorItem?.fix ?? "", /lamp|light/);
+  const dim = judgeCameraTest({ ...good, averageFps: 14, error14: true, ended: "error" }).items.find((item) => item.id === "error14");
+  assert.match(`${dim?.detail} ${dim?.fix}`, /camera is running too slowly.*lamp/);
 });
 
 test("missing data and an early stop are never a pass", () => {

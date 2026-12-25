@@ -1,7 +1,8 @@
 // @ts-check
 import { classifySdkError } from "../stability-gate.mjs";
-import { describeCameraFailure } from "../tracking/failures.mjs";
+import { describeCameraFailure, fasterCamera } from "../tracking/failures.mjs";
 import { pointFaultText, savedPointCheck, savedPointMap } from "./point-check.mjs";
+import { CAMERA_FPS, savedComputer, savedErrorSpeed, savedSpeed } from "./speed.mjs";
 
 export { USED_LANDMARKS, measureBrows } from "../face-engine/geometry.mjs";
 
@@ -20,7 +21,8 @@ export const FPS_WARMUP_MS = 2_000;
 /** Lowest frame rate uses full windows of this length after the warm-up. */
 const FPS_WINDOW_MS = 1_000;
 
-export const MIN_AVERAGE_FPS = 25;
+/** Presage asks for a camera that does not fall below about 25. */
+export const MIN_AVERAGE_FPS = CAMERA_FPS;
 export const MIN_BROW_RAISE_PCT = 15;
 export const MIN_BROW_LOWER_PCT = 5;
 const MIN_FACE_READINGS = 15;
@@ -209,9 +211,10 @@ export function faceReadingNote(perSecond) {
 
 /**
  * @param {unknown} code
+ * @param {unknown} [cameraFps] what the camera gave just before the error
  */
-export function errorMeaning(code) {
-  const described = describeCameraFailure({ code });
+export function errorMeaning(code, cameraFps) {
+  const described = describeCameraFailure({ code, cameraFps });
   if (Number(code) === 14 || described.id === "error14") return described.title;
   if (
     described.id === "key-rejected" ||
@@ -263,6 +266,7 @@ function finiteOrNull(value) {
  *   ended?: unknown,
  *   averageFps?: unknown,
  *   error14?: unknown,
+ *   phone?: unknown,
  *   browRaisePct?: unknown,
  *   browLowerPct?: unknown,
  *   points?: { verdict: string, faults: readonly string[] } | null,
@@ -299,21 +303,14 @@ export function judgeCameraTest(input) {
         "Average camera frame rate",
         "fail",
         `${fps.toFixed(1)} frames per second. Need at least ${MIN_AVERAGE_FPS}.`,
-        "Close other camera apps and keep the camera near 30 frames per second.",
+        fasterCamera(input?.phone === true),
       ),
     );
   }
 
   if (error14) {
-    items.push(
-      judgeItem(
-        "error14",
-        "Error 14",
-        "fail",
-        "The camera is running too slowly.",
-        "Press Restart Camera and try again.",
-      ),
-    );
+    const slow = describeCameraFailure({ code: 14, cameraFps: fps, phone: input?.phone });
+    items.push(judgeItem("error14", "Error 14", "fail", slow.title, slow.fixes.join(" ")));
   } else if (ended !== "finished") {
     items.push(
       judgeItem(
@@ -451,7 +448,7 @@ function recordOf(value) {
 
 /**
  * Every reason the test did not pass, in plain sentences. Empty after a pass.
- * @param {{ judgment?: Judgment | null, problems?: string[], errors?: { code: unknown }[], ended?: unknown }} input
+ * @param {{ judgment?: Judgment | null, problems?: string[], errors?: { code: unknown, cameraFps?: unknown }[], ended?: unknown }} input
  * @returns {string[]}
  */
 export function failReasons(input) {
@@ -467,7 +464,7 @@ export function failReasons(input) {
   for (const error of input?.errors ?? []) {
     // The judgment below already has a line for Error 14.
     if (judged && Number(error.code) === 14) continue;
-    reasons.push(`Error ${String(error.code)}: ${errorMeaning(error.code)}`);
+    reasons.push(`Error ${String(error.code)}: ${errorMeaning(error.code, error.cameraFps)}`);
   }
   if (input?.ended !== "check" && input?.ended !== "stopped") {
     for (const item of input?.judgment?.items ?? []) {
@@ -509,6 +506,8 @@ function savedCamera(value) {
     measuredFps: savedNumber(camera.measuredFps),
     shortExposure: camera.shortExposure === true,
     usedDefaultCamera: camera.usedDefaultCamera === true,
+    // True when Windows calls it a virtual camera, as it does with a phone. The name is not kept.
+    virtualCamera: camera.phone === true,
     busyRetries: savedNumber(camera.busyRetries),
     attempts: (Array.isArray(camera.attempts) ? camera.attempts : []).slice(0, 8).map((item) => {
       const attempt = recordOf(item);
@@ -619,6 +618,7 @@ export function toSavedResult(input) {
       minBrowRaisePct: MIN_BROW_RAISE_PCT,
       minBrowLowerPct: MIN_BROW_LOWER_PCT,
     },
+    computer: savedComputer(src.computer),
     camera: savedCamera(src.camera),
     check: savedCheck(src.check),
     restarts: savedNumber(src.restarts),
@@ -630,13 +630,17 @@ export function toSavedResult(input) {
       windowMs: FPS_WINDOW_MS,
       definition: FPS_DEFINITION,
     },
+    speed: savedSpeed(src.speed),
     errors: errors.slice(0, 20).map((error) => {
       const record =
         error && typeof error === "object" ? /** @type {Record<string, unknown>} */ (error) : {};
       return {
         code: typeof record.code === "number" || typeof record.code === "string" ? record.code : "",
-        meaning: errorMeaning(record.code),
+        meaning: errorMeaning(record.code, record.cameraFps),
         during: record.during === "check" ? "check" : "test",
+        // Seconds since this camera start.
+        atSecond: savedNumber(record.atSecond),
+        ...savedErrorSpeed(record),
       };
     }),
     pointCheck: savedPointCheck(src.pointCheck),

@@ -16,7 +16,7 @@ import { freshCardScore, landmarksUsable, roundElapsed, startRoundClock } from "
 import { applyRoundTracking, armWatch, nextRoundClock, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import type { CameraFailure } from "./camera-problem";
 import { CupEnding, CupHeading, CupNote, CupRounds, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
-import { fitCanvas } from "./fit-canvas";
+import { PREVIEW_GAP_MS, fitCanvas } from "./fit-canvas";
 import { CeremonyRecord } from "./cloth";
 import { focusTitle, useFocusHeading } from "./focus-heading";
 import { SoundCaption, SoundSwitch } from "./sound-switch";
@@ -24,6 +24,7 @@ import { useTableSound } from "./use-table-sound";
 import { NextButton } from "./next-button";
 import { StatusLine, Wordmark, buttonClass, noStraySelection } from "./screen";
 import { useSilenceWatch } from "./silence-watch";
+import { useSlow } from "./use-slow";
 import { TableMeter } from "./table-meter";
 
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
@@ -49,6 +50,7 @@ export type CupsRun = {
   calibration: SavedProfile;
   meter: ReturnType<typeof createFrameMeter>;
   camera: unknown;
+  speed: unknown;
   points: unknown;
   unsaved: boolean;
 };
@@ -111,6 +113,9 @@ export function ThreeCupsScreen({
   const refusedRef = useRef<Refused[]>(kept?.refused ?? []);
   const meterRef = useRef(kept?.meter ?? createFrameMeter());
   const cameraRef = useRef<unknown>(kept?.camera ?? null);
+  /** Both speeds of the newest camera start. */
+  const speedRef = useRef<unknown>(kept?.speed ?? null);
+  const cameraOnAtRef = useRef(0);
   /** Do the points SmartSpectra sends fit a face? One check for each camera start. */
   const pointCheckRef = useRef(createPointCheck());
   const pointReportRef = useRef<unknown>(kept?.points ?? null);
@@ -353,7 +358,8 @@ export function ThreeCupsScreen({
       camera: cameraRef.current,
       pointCheck: pointReportRef.current,
       calibration: calibrationRef.current,
-      averageFps: meterRef.current.average(),
+      sdkPerSecond: meterRef.current.average(),
+      speed: runningRef.current ? sessionRef.current?.speedReport?.() : speedRef.current,
       refused: refusedRef.current,
       lines: linesRef.current,
       errors: errorsRef.current,
@@ -562,6 +568,7 @@ export function ThreeCupsScreen({
               errors: errorsRef.current,
               meter,
               camera: cameraRef.current,
+              speed: speedRef.current,
               points: pointReportRef.current,
               unsaved: unsavedRef.current,
             }
@@ -571,6 +578,8 @@ export function ThreeCupsScreen({
       void sessionRef.current?.stop();
     };
   }, [keep]);
+
+  const slowLine = useSlow(running, sessionRef);
 
   useEffect(() => {
     if (mode !== "count" && mode !== "sign") return undefined;
@@ -595,7 +604,7 @@ export function ThreeCupsScreen({
     let last = 0;
     const draw = (time: number) => {
       frameId = window.requestAnimationFrame(draw);
-      if (time - last < 1000 / 30) return;
+      if (time - last < PREVIEW_GAP_MS) return;
       last = time;
       const ctx = canvas.getContext("2d");
       if (!ctx || video.readyState < 2) return;
@@ -629,6 +638,7 @@ export function ThreeCupsScreen({
   }, [running]);
 
   async function release() {
+    if (runningRef.current) speedRef.current = sessionRef.current?.speedReport?.();
     runningRef.current = false;
     try {
       await sessionRef.current?.stop();
@@ -658,7 +668,7 @@ export function ThreeCupsScreen({
   }, []);
 
   /** Remember the code and the moment for the report. The message is not kept. */
-  function logError(code: unknown) {
+  function logError(code: unknown, speed: { cameraFps?: unknown; offeredFps?: unknown; takenFps?: unknown } = {}) {
     const phase = modeRef.current;
     const during = !runningRef.current
       ? "start"
@@ -667,7 +677,9 @@ export function ThreeCupsScreen({
         : phase === "count" || phase === "sign"
           ? "line"
           : "between lines";
-    errorsRef.current.push({ code, during });
+    const { cameraFps, offeredFps, takenFps } = speed;
+    const atSecond = cameraOnAtRef.current > 0 ? Math.round((performance.now() - cameraOnAtRef.current) / 1000) : null;
+    errorsRef.current.push({ code, during, atSecond, cameraFps, offeredFps, takenFps });
   }
 
   function stopped(info: Parameters<typeof describeCameraFailure>[0]) {
@@ -725,10 +737,12 @@ export function ThreeCupsScreen({
       if (!openRef.current) return;
       qualityRef.current = null;
       meterRef.current.restart();
+      cameraOnAtRef.current = 0;
       const session = createFaceSession({
         onStream: attachStream,
         onCamera(report) {
           cameraRef.current = report;
+          cameraOnAtRef.current = performance.now();
         },
         onSent(tMs) {
           meterRef.current.add(tMs);
@@ -740,7 +754,8 @@ export function ThreeCupsScreen({
           qualityRef.current = code;
         },
         onError(info) {
-          logError(info.code);
+          logError(info.code, info);
+          speedRef.current = session.speedReport?.();
           stopped(info);
         },
       });
@@ -844,7 +859,7 @@ export function ThreeCupsScreen({
         </div>
       </header>
 
-      <section className={`cup-stage cup-stage-live cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
+      <section className={`cup-stage cup-stage-live${running ? " cup-stage-quiet" : ""} cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
         <CupScene story={story} mood={mood} lift={mode === "sign" ? meters[cup.wants] : 0} pouring={pouring} cloth={cloth} shows={mode === "calibrate" ? pose : shows} />
         <div className="cup-bubble" ref={wordsRef}>
           <div aria-live="polite">
@@ -930,6 +945,9 @@ export function ThreeCupsScreen({
               </div>
             ) : null}
           </div>
+          <p role="status" className="text-base font-semibold leading-snug text-ink [&:not(:empty)]:mb-2">
+            {running && mode !== "over" && !wall ? slowLine : ""}
+          </p>
           {mode === "reply" && reaction ? <p id="cup-why" className="text-lg font-semibold leading-snug text-ink">{reaction.why}</p> : null}
           {(mode === "ready" || inLine) && !wall ? (
             <p className="text-lg font-semibold leading-snug text-ink">

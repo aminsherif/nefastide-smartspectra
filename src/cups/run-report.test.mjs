@@ -14,7 +14,8 @@ const RUN = {
   reached: 2,
   soundOn: true,
   camera: { mode: "vga-30", measuredFps: 29.8, given: { width: 640, height: 480, frameRate: 30 } },
-  averageFps: 29.4,
+  sdkPerSecond: 27.1,
+  speed: { cameraFps: 29.4, offeredFps: 29.3, takenFps: 27.2, droppedShare: 0.07, lines: [] },
   lines: [
     line(0, "neutral"),
     line(0, "up"),
@@ -33,7 +34,7 @@ test("a finished run is reported cup by cup, as it happened", () => {
   assert.deepEqual(report.app, { name: "kindib", version: "1.0.0" });
   assert.equal(report.source, "camera");
   assert.equal(report.soundOn, true);
-  assert.deepEqual(report.camera, { mode: "vga-30", width: 640, height: 480, frameRate: 30, fpsAtStart: 29.8 });
+  assert.deepEqual(report.camera, { mode: "vga-30", width: 640, height: 480, frameRate: 30, fpsAtStart: 29.8, virtualCamera: false });
   assert.equal(report.fps.average, 29.4);
   const [abol, tona, baraka] = report.cups;
   assert.equal(abol.targetFace, "raised brows");

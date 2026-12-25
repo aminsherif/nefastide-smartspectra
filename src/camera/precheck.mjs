@@ -5,6 +5,7 @@
  * Picture brightness is read from a tiny copy of the preview and thrown away.
  */
 import { VALIDATION, validationName } from "../tracking/guard.mjs";
+import { slowSide } from "./speed.mjs";
 import { MIN_AVERAGE_FPS, MIN_BROW_LOWER_PCT, MIN_BROW_RAISE_PCT, fpsStats } from "./brow-test.mjs";
 
 export const CHECK_MS = 15_000;
@@ -39,6 +40,10 @@ const FIX = Object.freeze({
   denied:
     "Windows is blocking the camera, so open Windows Settings, Privacy & security, Camera, and turn on access for desktop apps.",
   camera: "The camera did not start, so plug it in or restart it and press Check again.",
+  computer:
+    "The camera is fast enough, but this computer is too slow for SmartSpectra right now, so set Power mode to Best performance in Windows Settings, System, Power & battery, close other apps, and press Check again.",
+  tooFew:
+    "SmartSpectra stopped because it got too few pictures, so close other apps, turn on a lamp in front of your face, and press Check again.",
   black: "The picture is black, so slide the privacy shutter open.",
   dim: "The light is dim, so turn on a lamp in front of your face.",
   bright: "The light is too bright, so turn away from the window or lamp.",
@@ -142,8 +147,10 @@ function commonCode(codes) {
  * @param {unknown} failureId id from describeCameraFailure
  * @param {unknown} code
  * @param {string} [keyFrom] where the refused key came from
+ * @param {number | null} [cameraFps]
+ * @param {boolean} [phone]
  */
-function failedStart(failureId, code, keyFrom) {
+function failedStart(failureId, code, keyFrom, cameraFps = null, phone = false) {
   if (failureId === "key-missing") return { id: "key", text: FIX.keyMissing };
   if (Number(code) === 4) return { id: "key", text: FIX.credits };
   if (failureId === "key-rejected") {
@@ -154,14 +161,19 @@ function failedStart(failureId, code, keyFrom) {
   if (failureId === "camera-missing") return { id: "camera", text: FIX.missing };
   if (failureId === "camera-silent") return { id: "camera", text: FIX.silent };
   if (failureId === "camera-busy") return { id: "camera", text: FIX.busy };
-  if (failureId === "error14") return { id: "fps", text: slowText(null) };
+  if (failureId === "error14") {
+    const side = slowSide({ cameraFps, stopped: true });
+    return { id: "fps", text: side === "camera" ? slowText(cameraFps, phone) : side === "computer" ? FIX.computer : FIX.tooFew };
+  }
   return { id: "camera", text: FIX.camera };
 }
 
-/** @param {number | null} fps */
-function slowText(fps) {
+/** @param {number | null} fps @param {boolean} [phone] a phone's picture is held up by the Wi-Fi, not by the light */
+function slowText(fps, phone = false) {
   const rate = fps == null ? "The camera is too slow" : `The camera gives ${fps.toFixed(1)} frames per second and needs ${MIN_AVERAGE_FPS}`;
-  return `${rate}, so add light in front of your face, plug in the charger and close other apps.`;
+  return phone
+    ? `${rate}, so if it is a phone over Wi-Fi, put it and the laptop near the router and keep its screen on, or use the laptop's own camera.`
+    : `${rate}, so add light in front of your face, plug in the charger and close other apps.`;
 }
 
 /**
@@ -178,6 +190,9 @@ function slowText(fps) {
  *   failureCode?: unknown,
  *   keyFrom?: string,
  *   covered?: boolean,
+ *   cameraFps?: number | null,
+ *   takenFps?: number | null,
+ *   phone?: boolean,
  * }} seen
  * @returns {CheckResult}
  */
@@ -206,7 +221,7 @@ export function judgePrecheck(seen) {
     const item = items.find((entry) => entry.id === id);
     if (item) Object.assign(item, { status, text });
   };
-  const fps = fpsStats(seen.cameraStamps ?? []).average;
+  const fps = seen.failureId ? (seen.cameraFps ?? null) : fpsStats(seen.cameraStamps ?? []).average;
   const finish = () => ({
     fps,
     ready: items.every((item) => item.status === "ok" || item.status === "warn"),
@@ -219,7 +234,7 @@ export function judgePrecheck(seen) {
     const failed =
       seen.covered === true && seen.failureId === "error14"
         ? { id: "picture", text: FIX.black }
-        : failedStart(seen.failureId, seen.failureCode, seen.keyFrom);
+        : failedStart(seen.failureId, seen.failureCode, seen.keyFrom, seen.cameraFps, seen.phone);
     if (failed.id !== "camera" && failed.id !== "key") set("camera", "ok");
     set(failed.id, "fail", failed.text);
     return finish();
@@ -248,8 +263,10 @@ export function judgePrecheck(seen) {
   // One sentence is enough.
   if (black) return finish();
 
-  if (fps != null && fps >= MIN_AVERAGE_FPS) set("fps", "ok");
-  else set("fps", "fail", slowText(fps));
+  if (fps == null || fps < MIN_AVERAGE_FPS) set("fps", "fail", slowText(fps, seen.phone));
+  // The camera passes. A slow computer is worth a word before 3 minutes are spent, and stops nothing.
+  else if (slowSide({ cameraFps: fps, takenFps: seen.takenFps }) === "computer") set("fps", "warn", FIX.computer);
+  else set("fps", "ok");
 
   const common = commonCode(codes);
   if (common.name === "kTooBright" && common.share > 0.5) set("light", "warn", FIX.bright);
@@ -360,21 +377,25 @@ const ADVICE_AFTER_MS = 64_000;
 /**
  * One line of help during the 3 minutes, while there is still time to use it.
  * It never changes a number or a pass mark.
- * @param {{ elapsedMs: number, kind: string, recentFps: number | null, moved: boolean, raisePct: number | null, lowerPct: number | null }} now
+ * @param {{ elapsedMs: number, kind: string, recentFps: number | null, takenFps?: number | null, phone?: boolean, moved: boolean, raisePct: number | null, lowerPct: number | null }} now
  */
 export function testAdvice(now) {
   if (now.recentFps != null && now.recentFps < MIN_AVERAGE_FPS) {
-    return `The camera is slow now: ${Math.floor(now.recentFps)} frames per second, and the test needs ${MIN_AVERAGE_FPS}. Turn on a lamp in front of your face and plug in the charger.`;
+    return `The camera is slow now: ${Math.floor(now.recentFps)} frames per second, and the test needs ${MIN_AVERAGE_FPS}. ${now.phone === true ? "If it is a phone, bring it and the laptop closer to the router." : "Turn on a lamp in front of your face and plug in the charger."}`;
   }
   if (now.moved) return "Your head has turned or tilted, so these frames do not count. Face the camera as you did at the start.";
-  if (now.elapsedMs < ADVICE_AFTER_MS) return "";
+  const busy =
+    slowSide({ cameraFps: now.recentFps, takenFps: now.takenFps }) === "computer"
+      ? `The camera is fast enough, but SmartSpectra keeps up with only ${Math.floor(now.takenFps ?? 0)} pictures a second on this computer. Close other apps, and set Power mode to Best performance.`
+      : "";
+  if (now.elapsedMs < ADVICE_AFTER_MS) return busy;
   if (now.kind === "raise" && now.raisePct != null && now.raisePct <= MIN_BROW_RAISE_PCT) {
     return `So far your brows rise ${Math.max(0, Math.floor(now.raisePct))}%, and the test needs more than ${MIN_BROW_RAISE_PCT}%. Lift them higher, without lifting your chin.`;
   }
   if (now.kind === "lower" && now.lowerPct != null && now.lowerPct <= MIN_BROW_LOWER_PCT) {
     return `So far your brows close in by ${Math.max(0, Math.floor(now.lowerPct))}%, and the test needs more than ${MIN_BROW_LOWER_PCT}%. Squeeze them together and down as if you are angry.`;
   }
-  return "";
+  return busy;
 }
 
 /** A face reading older than this is not "now". */
@@ -419,16 +440,21 @@ export function preflightRows(input = {}) {
     if (check) {
       const item = check.items.find((entry) => entry.id === part.id);
       if (item?.status === "ok") return { ...row, state: "ok", word: part.good };
-      if (item?.status === "fail") return { ...row, state: "fix", word: part.id === "key" ? keyWord(item.text) : part.bad };
+      if (item?.status === "fail") return { ...row, state: "fix", word: part.id === "key" ? keyWord(item.text) : part.id === "fps" ? fpsWord(item.text) : part.bad };
       // A warning with nothing to say means there was nothing to read.
       if (item?.status === "warn" && item.text) {
-        return { ...row, state: "look", word: part.id === "face" ? "Found, but move" : part.bad };
+        return { ...row, state: "look", word: part.id === "face" ? "Found, but move" : part.id === "fps" ? fpsWord(item.text) : part.bad };
       }
       return { ...row, state: "not-tested", word: "Not tested" };
     }
     if (live) return { ...row, state: "live", word: liveWord(part.id, live) };
     return { ...row, state: "not-tested", word: "Not tested" };
   });
+}
+
+/** @param {string} text */
+function fpsWord(text) {
+  return text === FIX.computer ? "Camera fast, computer slow" : "Too slow";
 }
 
 /** @param {string} text */

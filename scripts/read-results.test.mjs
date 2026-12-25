@@ -41,7 +41,7 @@ const GOOD = { raise: { up: 9 }, lower: { squeeze: 0.1, down: 4 } };
 
 /**
  * A saved Camera test, made by the same code as the real one.
- * @param {{ raise?: object, lower?: object, order?: (points: { x: number, y: number }[]) => { x: number, y: number }[], moved?: number, fps?: number, ended?: string, errors?: object[], map?: boolean }} [run]
+ * @param {{ raise?: object, lower?: object, order?: (points: { x: number, y: number }[]) => { x: number, y: number }[], moved?: number, fps?: number, ended?: string, errors?: object[], map?: boolean, phone?: boolean }} [run]
  */
 function cameraTest(run = {}) {
   const reader = createBrowReader();
@@ -67,7 +67,7 @@ function cameraTest(run = {}) {
   return toSavedResult({
     ended,
     fps: { average: averageFps, lowest: 24 },
-    camera: { mode: "vga-30", given: { width: 640, height: 480 }, measuredFps: 29.9 },
+    camera: { mode: "vga-30", given: { width: 640, height: 480 }, measuredFps: 29.9, phone: run.phone },
     errors,
     pointCheck: points,
     brows: { ...brows, framesLeftOut: [...reader.holds.values()].reduce((sum, hold) => sum + hold.moved, 0), holds: holdNumbers(reader) },
@@ -108,6 +108,28 @@ test("a slow camera is named with its frame rate, and the mark stays", () => {
   const stopped = read(cameraTest({ ended: "error", errors: [{ code: 14 }], fps: 14 }));
   assert.match(stopped.findings[0].what, /Error 14/);
   assert.equal(stopped.title, "Camera test: did not finish.");
+});
+
+test("a fast camera on a slow computer is not called a slow camera", () => {
+  // The numbers of a real failed check on December 25, 2026, in a made-up file. That version saved no more than this.
+  const before = { ...cameraTest(), ended: "check", errors: [{ code: 14, during: "check" }, { code: 14, during: "check" }], fps: { average: 29.46, lowest: 28, sdkPerSecond: 12.96 }, judgment: null };
+  const old = read(before);
+  assert.match(old.findings[0].what, /computer was too slow for SmartSpectra, and SmartSpectra stopped with Error 14\. The camera is not the reason: it gave 29\.5.*kept up with 13\.0/);
+  assert.match(old.findings[0].act, /Best performance.*More light or another camera does not help/);
+  assert.doesNotMatch(old.findings[0].what, /camera is too slow/);
+  const line = { second: 0, camera: 29.5, offered: 29.4, taken: 13, pageLagMs: 12, sdkCpu: 14.2, onBattery: true, speedLimit: 70 };
+  const now = read({ ...before, speed: { cameraFps: 29.5, offeredFps: 29.4, takenFps: 13, lines: [line] } });
+  assert.match(now.findings[0].what, /on its battery\. Windows held the processor back to 70%.*14\.2%/);
+  assert.match(now.findings[0].look, /dropped inside SmartSpectra/);
+  const page = read({ ...before, speed: { cameraFps: 29.5, offeredFps: 13.2, takenFps: 13, lines: [{ ...line, pageLagMs: 480 }] } });
+  assert.match(page.findings[0].what, /handed over only 13\.2.*late by up to 480 ms/);
+  assert.match(page.findings[0].look, /own page was too slow/);
+  // A run report from that version kept the speed of SmartSpectra under the name of the camera.
+  const cups = { ...run([]), errors: [{ code: 14, during: "calibration" }], fps: { average: 13 }, speed: undefined };
+  assert.match(read(cups).findings[0].what, /computer was too slow.*gave 29\.8.*13\.0/);
+  const phone = read(cameraTest({ fps: 17.2, phone: true }));
+  assert.match(phone.findings[0].act, /router/);
+  assert.match(read({ ...before, fps: {} }).findings[0].what, /cannot say if the camera or the computer/);
 });
 
 test("a weak raise and a weak lowering each name their own number", () => {
@@ -172,7 +194,8 @@ function run(lines, more = {}) {
     finished: true,
     reached: 2,
     camera: { mode: "vga-30", measuredFps: 29.8, given: { width: 640, height: 480 } },
-    averageFps: 29.3,
+    sdkPerSecond: 28.8,
+    speed: { cameraFps: 29.3, offeredFps: 29.2, takenFps: 28.9, lines: [] },
     calibration: PROFILE,
     pointCheck: { verdict: "ok", faults: [] },
     lines: lines.map(([cup, said, line]) => ({ cup, said, lost: false, reason: "", readings: 110, ...line })),
@@ -215,7 +238,7 @@ test("a cup is told what helps: a level chin, a frown, or a new calibration", ()
 
 test("a run with a lost face, a slow camera, or wrong points says that first", () => {
   assert.match(read(run([[0, null, { lost: true, reason: "I lost the face. Look at the camera." }]])).findings[0].what, /face was lost in 1 of 1 tries/);
-  assert.match(read(run([[0, "neutral"]], { averageFps: 16 })).findings[0].what, /16\.0 frames per second/);
+  assert.match(read(run([[0, "neutral"]], { speed: { cameraFps: 16, takenFps: 15.8 } })).findings[0].what, /16\.0 frames per second/);
   const wrong = read(run([[0, "neutral"]], { pointCheck: { verdict: "wrong", faults: ["brows", "sides"] } }));
   assert.equal(wrong.findings.length, 1);
   assert.match(wrong.findings[0].what, /wrong places/);

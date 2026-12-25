@@ -49,4 +49,4 @@ The commands are at the top of [HANDOFF.md](HANDOFF.md). The first two checks ma
 - [ ] **Save the cloth.** The page should say "Cloth picture saved." The picture should say **Live**, and the file should be `kindib-cloth-live.png`.
 - [ ] **Save run report.** Open the JSON. It should say `"source": "camera"` and `"label": "Live"`, and match the faces you made.
 - [ ] **Privacy.** Do not open Settings or `.env` while recording. "Saved:" shows the full folder path, so save somewhere without your name in it.
-- [ ] **Light and noise.** Put a light in front of you, close other camera apps, plug in the charger, and turn off notifications.
+- [ ] **Light and noise.** Put a light in front of you, close other apps, plug in the charger, set Power mode to Best performance, and turn off notifications.

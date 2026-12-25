@@ -2605,6 +2605,11 @@ input[type="checkbox"] {
   transform-origin: bottom;
 }
 
+/* While SmartSpectra reads a face it needs the computer, so whatever moves without an end rests. What the guest does stays. */
+.cup-stage-quiet :is(.cup-head:not(.cup-head-shake, .cup-head-nod, .cup-head-glad), .cup-eyes, .cup-look, .cup-smoke, .cup-steam:not(.cup-steam-poured)) {
+  animation: none;
+}
+
 /* With the camera picture on the wall, the window light, the smoke, and the leaving guest keep clear of it. */
 .cup-stage:has(.cup-camera, .cup-rounds) .cup-window {
   display: none;

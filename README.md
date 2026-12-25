@@ -32,7 +32,7 @@ Kindib is a practice mirror for people learning American Sign Language, with dra
 
 ```mermaid
 flowchart LR
-  webcam[Webcam] --> sdk["SmartSpectra SDK FACE_LANDMARKS 11 and TALKING 13"]
+  webcam[Webcam] --> sdk["SmartSpectra SDK FACE_LANDMARKS 11, and TALKING 13 in Live mirror"]
   sdk --> engine["Face engine: calibration, brow and head signals"]
   engine --> mirror[Live mirror]
   engine --> practice[Practice]
@@ -85,20 +85,20 @@ Every camera screen shows one plain message and one main button.
 | Another app has the camera | Tries three times, then names Teams, Zoom, and the browser |
 | The camera never answers | Stops waiting after 20 seconds and says so. Esc works at once |
 | Shutter closed, or no face for 5 seconds | Says it can't see you and names the privacy shutter |
-| Too slow (Error 14) | Says to add a lamp, plug in the charger, and close other camera apps |
+| Too slow (Error 14) | Says which part is slow. The camera: a lamp, or for a phone, better Wi-Fi. The computer: Power mode on Best performance, and other apps closed |
 
-**Camera test** first checks the key, camera, shutter, light, face, and frame rate for 15 seconds. If your face is not there yet, it waits up to a minute more. Then it runs for 3 minutes and tells you while it runs if the picture is slow, your head has moved, or your brows need to move more.
+**Camera test** first checks the key, camera, shutter, light, face, and frame rate for 15 seconds. If your face is not there yet, it waits up to a minute more. Then it runs for 3 minutes and tells you while it runs if the camera or the computer is slow, your head has moved, or your brows need to move more.
 
 It passes only if all 3 minutes finish, the average is at least 25 frames per second, Error 14 did not happen, the face points fit a face, your brows rise more than 15%, and they lower more than 5%. If the holds disagree with each other, one extra round reads them again. **Save results** writes the numbers to a file, with no picture and no key. If the dots were in the wrong place, tick **Add a map of my face points** first. It adds a dot outline of your face to that file, so the right point numbers can be found from it.
 
 ## 4. How each signal is used
 
-The session asks for two SDK metrics only: `FACE_LANDMARKS` (11) and `TALKING` (13). Blinking and expression metrics are not requested.
+The session asks for `FACE_LANDMARKS` (11). Live mirror also asks for `TALKING` (13). Blinking and expression metrics are not requested.
 
 | Metric | What the app does with it |
 | --- | --- |
 | `FACE_LANDMARKS` (11) | `x` and `y` for the points below, plus `stable`, `reset`, and a timestamp. |
-| `TALKING` (13) | The latest `detected` flag. The live mirror can show "Voice off: try it with your face only." Talking does not choose the sentence. |
+| `TALKING` (13) | The latest `detected` flag, in Live mirror only. It can show "Voice off: try it with your face only." Talking does not choose the sentence. |
 
 The numbers follow MediaPipe's face mesh, which Presage's [model card](https://presagetech.com/docs/smartspectra-sdk/model-cards-and-limitations) links as its landmark numbering reference. They have not been checked through SmartSpectra on a real face yet. The model file from the SDK was run outside it on 348 openly licensed photos, and there the numbers fit ([how](FACE_MODEL_CHECK.md)). Camera test and Three Cups look at where the points sit (brows above the eyes, left and right on their sides, the nose between them, the edge around them) and say so in plain words if they do not fit a face.
 
@@ -187,11 +187,12 @@ npm.cmd run build
 npm.cmd run pages
 npx.cmd vite build --config vite.desktop.config.ts
 npx.cmd electron scripts/desktop-smoke.mjs
+npx.cmd electron scripts/slow-smoke.mjs
 npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 370 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 383 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
 
 Layout:
 

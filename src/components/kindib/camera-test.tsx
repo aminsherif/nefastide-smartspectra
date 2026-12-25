@@ -55,7 +55,7 @@ import {
 } from "@/tracking/guard.mjs";
 import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
-import { fitCanvas } from "./fit-canvas";
+import { PREVIEW_GAP_MS, fitCanvas } from "./fit-canvas";
 import { AwayNotice } from "./away-notice";
 import { useSilenceWatch } from "./silence-watch";
 import { useAway } from "./use-away";
@@ -76,8 +76,8 @@ const RETRY_HOLD = 24;
 /** How long one line of advice stays. */
 const ADVICE_HOLD_MS = 4_000;
 
-/** Session errors that a fresh start can clear. Error 14 is one of them. */
-const RESTARTABLE = new Set([5, 6, 7, 8, 9, 10, 11, 14]);
+/** Session errors that a fresh start can clear. After Error 14 the next start would be as slow, so the person is told first. */
+const RESTARTABLE = new Set([5, 6, 7, 8, 9, 10, 11]);
 
 type Ended = "finished" | "stopped" | "error" | "check";
 
@@ -90,7 +90,15 @@ type LiveCheck = NonNullable<NonNullable<Parameters<typeof preflightRows>[0]>["l
 type Reading = "raise" | "lower";
 
 /** `during` keeps an error in the check apart from one in the 3 minutes. */
-type SessionError = { code: unknown; meaning: string; during: "check" | "test" };
+type SessionError = {
+  code: unknown;
+  meaning: string;
+  during: "check" | "test";
+  atSecond: number;
+  cameraFps?: number | null;
+  offeredFps?: number | null;
+  takenFps?: number | null;
+};
 
 type CheckSeen = {
   startMs: number;
@@ -259,7 +267,8 @@ export function CameraTestScreen({
   const keyFromRef = useRef("");
   const lastFrameMovedRef = useRef(0);
   const adviceAtRef = useRef(0);
-  const cameraRef = useRef<unknown>(null);
+  const cameraRef = useRef<{ phone?: boolean } | null>(null);
+  const cameraOnAtRef = useRef(0);
   const frameSizeRef = useRef({ width: 640, height: 480 });
   const pointCheckRef = useRef(createPointCheck());
   const pointMapRef = useRef(createPointMap());
@@ -366,12 +375,14 @@ export function CameraTestScreen({
     noteRef.current(wallMs, null);
   });
 
-  function showFailure(info: { code?: unknown; message?: unknown; name?: unknown }) {
+  function showFailure(info: { code?: unknown; message?: unknown; name?: unknown; cameraFps?: unknown; phone?: unknown }) {
     setFailure(
       describeCameraFailure({
         code: info.code,
         message: typeof info.message === "string" ? info.message : "",
         name: typeof info.name === "string" ? info.name : "",
+        cameraFps: info.cameraFps,
+        phone: info.phone,
       }),
     );
   }
@@ -403,6 +414,7 @@ export function CameraTestScreen({
       ended,
       averageFps: camera.average,
       error14: hadError14,
+      phone: cameraRef.current?.phone,
       browRaisePct: brows.raisePct,
       browLowerPct: brows.lowerPct,
       points: pointCheckRef.current.now(),
@@ -432,6 +444,7 @@ export function CameraTestScreen({
         lowest: camera.lowest,
         sdkPerSecond: fpsStats(samples.sentStamps).average,
       },
+      speed: sessionRef.current?.speedReport?.(),
       faceReadings: { perSecond: face.average },
       errors: samples.errors,
       brows,
@@ -477,7 +490,11 @@ export function CameraTestScreen({
   function concludeCheck() {
     const seen = checkRef.current;
     const now = performance.now();
-    const outcome = judgePrecheck(latestCheck({ ...seen, cameraStamps: cameraTimes(samplesRef.current) }, now));
+    const outcome = judgePrecheck({
+      ...latestCheck({ ...seen, cameraStamps: cameraTimes(samplesRef.current) }, now),
+      takenFps: sessionRef.current?.speedNow?.().takenFps,
+      phone: cameraRef.current?.phone,
+    });
     if (phaseRef.current === "check") {
       const next = nextAfterCheck(outcome, { checkedMs: now - seen.startMs, wasCovered: coveredRef.current });
       if (outcome.items.some((item) => item.id === "picture" && item.status === "fail")) coveredRef.current = true;
@@ -624,6 +641,8 @@ export function CameraTestScreen({
           elapsedMs: elapsed,
           kind: step?.kind ?? "",
           recentFps: elapsed > ADVICE_FPS_MS && spanMs > ADVICE_FPS_MS / 2 ? ((recent.length - 1) * 1000) / spanMs : null,
+          takenFps: sessionRef.current?.speedNow?.().takenFps,
+          phone: cameraRef.current?.phone,
           moved: wall - lastFrameMovedRef.current < 700,
           raisePct: brows.raisePct,
           lowerPct: brows.lowerPct,
@@ -658,7 +677,7 @@ export function CameraTestScreen({
     let last = 0;
     const draw = (time: number) => {
       frame = window.requestAnimationFrame(draw);
-      if (time - last < 1000 / 30) return;
+      if (time - last < PREVIEW_GAP_MS) return;
       last = time;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
@@ -836,6 +855,7 @@ export function CameraTestScreen({
         onStream: attachStream,
         onCamera(report) {
           cameraRef.current = report;
+          cameraOnAtRef.current = performance.now();
         },
         onProcessing(status) {
           if (status === SDK_RUNNING) checkRef.current.answered = true;
@@ -915,8 +935,12 @@ export function CameraTestScreen({
           const samples = samplesRef.current;
           samples.errors.push({
             code: info.code,
-            meaning: errorMeaning(info.code),
+            meaning: errorMeaning(info.code, info.cameraFps),
             during: phaseRef.current === "test" ? "test" : "check",
+            atSecond: cameraOnAtRef.current > 0 ? Math.round((performance.now() - cameraOnAtRef.current) / 1000) : 0,
+            cameraFps: info.cameraFps,
+            offeredFps: info.offeredFps,
+            takenFps: info.takenFps,
           });
           if (samples.errors.length > 20) samples.errors.splice(0, samples.errors.length - 20);
           setErrors(samples.errors.slice());
@@ -927,12 +951,14 @@ export function CameraTestScreen({
             restartAlone("The camera stopped during the check. Starting it again.");
             return;
           }
-          const described = describeCameraFailure({ code: info.code });
+          const described = describeCameraFailure({ code: info.code, cameraFps: info.cameraFps, phone: info.phone });
           if (phaseRef.current !== "test") {
             const outcome = judgePrecheck({
               failureId: described.id,
               failureCode: info.code,
               keyFrom: keyFromRef.current,
+              cameraFps: info.cameraFps,
+              phone: info.phone,
               covered: checkRef.current.lights.slice(-1).some((item) => lensCovered(item.value)),
             });
             checkResultRef.current = outcome;

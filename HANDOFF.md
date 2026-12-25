@@ -2,43 +2,45 @@
 
 ## First: the camera test on Windows
 
-Open PowerShell. This makes a new folder, so an older copy is not touched.
+The test on December 25 failed. The camera was fine at 29 frames a second. SmartSpectra kept up with only 13 of them on the laptop and stopped with Error 14, and Kindib wrongly blamed the camera and the light. The words are fixed, Kindib asks less of the computer, and the saved file now shows which part was slow. **Why SmartSpectra is slow on that laptop is not found yet**, and nobody has run this version there.
+
+**1. Update the folder you have.** Close Kindib, then in PowerShell:
 
 ```powershell
-cd $HOME
-git clone -b claude/three-cups-live-guest https://github.com/aminsherif/nefastide-smartspectra.git kindib-test
-cd kindib-test
+cd $HOME\kindib-test
+git restore package-lock.json
+git pull
 npm.cmd install
 npm.cmd start
 ```
 
-Then, in the app:
+If the folder is somewhere else, change the first line. No folder yet: `git clone -b claude/three-cups-live-guest https://github.com/aminsherif/nefastide-smartspectra.git $HOME\kindib-test` comes first.
 
-1. Tick both boxes and press **Continue**. Open **Settings**, paste the Presage key, tick **Remember the key on this device**, press **Save key**, and go back.
-2. Press **C**, then **Start camera test**. Lamp in front, charger in, Teams, Zoom, and the browser closed. It takes about 4 minutes.
-3. Answer **Did the dots sit on your brows, eyes, nose, and the edge of your face?** If it is No, or if a red box says the points are in the wrong places, tick **Add a map of my face points**.
-4. Press **Save results**, also when it failed. Send that file to Claude Code and say what you saw. It has no picture, no video, and no key. The map, if you tick it, is a dot outline of your face.
-5. Press **3** for Three Cups and play all three cups. At the end press **Save run report** and send that file too. If the calibration keeps refusing, the same button is beside **Try again**, and the file then says which movement was too small. If it refuses only your frown three times, **Go on without the frown** lets you play Abol and Baraka.
+**2. Make the laptop fast.** Before you start Kindib: charger in, then **Settings, System, Power & battery, Power mode, Best performance**. Close the browser, Teams, Zoom, and any screen recorder. Let a hot laptop cool down.
 
-You need Node.js 20 or newer (`node --version`) and Git. The first `npm.cmd install` takes a few minutes, because Electron is about 100 MB.
+**3. Run the camera test.** Tick both boxes, press **Continue**, save the key in **Settings** if it asks for one, press **C**, then **Start camera test**. It takes about 4 minutes. Answer the question about the dots. Tick the map only if the dots are in the wrong place.
 
-**To read the saved files,** in the same folder:
+**4. Press Save results, also when it failed,** and send the file to Claude Code. It has no picture, no video, and no key. To read it yourself, in the same folder:
 
 ```powershell
 node scripts/read-results.mjs
 ```
 
-It finds the newest Camera test and Three Cups files in Documents, Downloads, or on the Desktop, and says what went wrong and which number or file to look at. To read one file, put its path in quotes after the command.
+It finds the newest files in Documents, Downloads, or on the Desktop.
 
-To get a later fix: `git restore package-lock.json`, `git pull`, `npm.cmd install`, `npm.cmd start`.
+**5. Press 3 for Three Cups** and play all three cups, even if the test failed. At the end press **Save run report** and send that file too.
 
 **If it stops, what it means**
 
 | You see | Do this |
 | --- | --- |
-| The face points are in the wrong places | Save the results with the map ticked. The point numbers can be fixed from that file. Do not record yet |
-| Too slow, or Error 14 | More light, charger in, close other camera apps, run again |
-| Brow raise under 15%, or lowering under 5% | Sit closer and keep your head still. Raise as if you are surprised, frown as if you are angry: brows together and down. The file holds every hold, so the reason can be read from it |
+| This computer is too slow for SmartSpectra right now | Step 2 again, then **Restart Camera**. More light does not help. If it stays, run it once with the laptop's own camera and once with the phone, and send both files: a phone picture has to be received and unpacked by the laptop too |
+| The camera is running too slowly, with the laptop's own camera | A lamp in front of your face, charger in |
+| The camera is running too slowly, with a phone | Phone and laptop near the router, phone screen on. Or use the laptop's own camera |
+| "This computer is slow now", in Three Cups | You can go on. With made-up points every face was still read at 12 a second. If SmartSpectra stops, do step 2 |
+| The face points are in the wrong places | Save the results with the map ticked. Do not record yet |
+| Brow raise under 15%, or lowering under 5% | Sit closer and keep your head still. Raise as if you are surprised, frown as if you are angry: brows together and down |
+| The calibration refuses only your frown three times | **Go on without the frown** lets you play Abol and Baraka |
 | The key was refused | **Open Settings** and paste it again |
 
 ---
@@ -54,7 +56,18 @@ To get a later fix: `git restore package-lock.json`, `git pull`, `npm.cmd instal
 3. Record the video on Saturday (`RECORDING.md`).
 4. Fill the `[ACE TO FILL]` gaps in `DEV_POST_DRAFT.md`. They are numbered, and the list at its top gives the order. Open the link to the eyebrow study once: this session could not open mavmatrix.uta.edu, so the numbers come from its summary in search results. Then merge this branch into `main` once more, check the public page, and post. `CHANCES.md` says why Saturday or Sunday is better than Monday, and lists what is unclear in the rules.
 
-**Newest, on December 25, after the restyle (`2332161`)**
+**The slow computer, on December 25**
+
+- **What was measured on the laptop:** camera 29.5 a second, SmartSpectra 13.0, Error 14 twice in the 15 second check. ThinkPad L13 Yoga Gen 2, plugged in, Balanced power mode, phone as the camera. A failed test.
+- **What is known.** SmartSpectra 3.5.0 takes one picture at a time and drops those that come while it is busy. Only a version for the processor is in the package, not one for the graphics chip. Its `docs/device-readiness.md` says Error 14 means the rate stayed too low, and asks to reduce other activity or the metrics asked for. The exact limit is not written down. The 25 a second is Presage's: "don't let the camera fall below roughly 25 fps" ([measurement quality](https://presagetech.com/docs/smartspectra-sdk/measurement-quality.md)). It stays.
+- **What is not known.** Why it is 13 there. On the Linux test machine Kindib hands over all 30 pictures with the page four fifths idle, so Kindib's own load did not explain it here. A lead, not a cause: asked only for face points, SmartSpectra still loads a second model called `expressions-inference`, which it does not load for pulse. Kindib asks for no expressions and found no setting that turns it off. That is a question for Presage's Discord.
+- **Asked for less.** Talking is asked for only in Live mirror, the one screen that shows it. The camera picture is drawn 20 times a second instead of 30 (SmartSpectra still gets every one), the numbers over the points no longer look up their colors 478 times, and steam, blinking and breathing rest while the camera runs. Three Cups went from about 14% to 9% of the test machine's processor, and Live mirror from about 18% to 12%.
+- **Saved now, in both files:** the camera's own rate, the pictures handed to SmartSpectra, those it took, all every 5 seconds, with the processor use of each part, battery, how far Windows holds the processor back, how late the page was, and the second of each error with the speeds at that moment.
+- **Error 14 does not start again by itself any more.** The next start would be as slow, and Presage asks for it to be the person's choice.
+- **Slow does not block a line any more** while face points still arrive. The screen warns instead. Made-up points at 30, 24, 20, 15 and 12 a second with uneven gaps were all read right (`src/cups/slow.test.mjs`). With pauses of up to 0.4 seconds as well, 4 to 6% of the lines were lost at worst, mostly to a refused calibration, and none was read as a wrong face. At 6 a second almost nothing works. This is not a test with a real face, and the camera test's marks are unchanged.
+- `npx electron scripts/slow-smoke.mjs` plays a fast camera on a slow computer, and `--camera=14` a slow camera.
+
+**After the restyle (`2332161`), on December 25**
 
 - **A frown that cannot be read no longer stops Three Cups.** After three calibrations refused only for the frown, **Go on without the frown** stands beside **Try again**. Abol and Baraka are played, Tona is left out and never counts as served. The screen, the live messages, the cloth, the saved cloth picture, the run report, and `scripts/read-results.mjs` say so. A raise that cannot be read still stops it. Live mirror, Practice, and Self test still ask for the frown.
 - **Brow height was not added** beside the inner brows. The numbers do not support it (`FACE_MODEL_CHECK.md`). The 5%, 0.02, and 15% marks are unchanged.

@@ -168,7 +168,33 @@ test("a refused key is corrected where it came from", () => {
 test("Error 14 behind a closed shutter names the shutter, not the light", () => {
   const read = (/** @type {boolean} */ covered) => judgePrecheck({ failureId: "error14", failureCode: 14, covered }).problems[0];
   assert.match(read(true), /privacy shutter/);
-  assert.match(read(false), /light in front of your face/);
+  // Nothing was measured, so neither side is blamed.
+  assert.match(read(false), /too few pictures/);
+});
+
+test("a slow computer is not blamed on the camera or the light", () => {
+  // The numbers of a real failed check: the camera gave 29.5 and SmartSpectra took 13.
+  const stopped = judgePrecheck({ failureId: "error14", failureCode: 14, cameraFps: 29.46 });
+  assert.equal(stopped.ready, false);
+  assert.equal(stopped.fps, 29.46);
+  assert.match(stopped.problems[0], /camera is fast enough.*computer is too slow.*Best performance/);
+  assert.doesNotMatch(stopped.problems[0], /light|lamp/);
+  assert.equal(words(preflightRows({ check: stopped })).fps, "fix: Camera fast, computer slow");
+  // Without Error 14 the check passes as before, and says it.
+  const slow = judgePrecheck({ ...good(), takenFps: 13 });
+  assert.equal(slow.ready, true);
+  assert.match(slow.problems[0], /computer is too slow/);
+  assert.deepEqual(judgePrecheck({ ...good(), takenFps: 29 }).problems, []);
+  // A slow camera still fails, whatever SmartSpectra takes, and a phone is not told to buy a lamp.
+  const camera = judgePrecheck({ failureId: "error14", failureCode: 14, cameraFps: 14 });
+  assert.match(camera.problems[0], /camera gives 14\.0 frames per second and needs 25, so add light/);
+  const phone = judgePrecheck({ failureId: "error14", failureCode: 14, cameraFps: 14, phone: true });
+  assert.match(phone.problems[0], /over Wi-Fi.*router/);
+  assert.doesNotMatch(phone.problems[0], /add light/);
+  const now = { elapsedMs: 20_000, kind: "neutral", recentFps: 29, takenFps: 13, moved: false, raisePct: null, lowerPct: null };
+  assert.match(testAdvice(now), /camera is fast enough.*only 13 pictures/);
+  assert.match(testAdvice({ ...now, recentFps: 18 }), /camera is slow now: 18.*lamp/);
+  assert.equal(testAdvice({ ...now, takenFps: 28 }), "");
 });
 
 test("the check waits for a face or an open shutter, and for nothing else", () => {

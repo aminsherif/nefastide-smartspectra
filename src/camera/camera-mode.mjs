@@ -41,6 +41,7 @@ const BUSY_WAITS_MS = Object.freeze([500, 1_500]);
  *   measuredFps: number | null,
  *   shortExposure: boolean,
  *   usedDefaultCamera: boolean,
+ *   phone: boolean,
  *   busyRetries: number,
  *   attempts: ModeAttempt[],
  * }} CameraReport
@@ -228,6 +229,16 @@ export async function measureStreamRate(stream, options = {}) {
   return ((count - 1) * 1000) / (last - first);
 }
 
+/**
+ * Windows shows a phone over Wi-Fi as a virtual camera, and says so in the name.
+ * Only this yes or no is kept. The name itself can hold a person's name.
+ * @param {unknown} stream
+ */
+export function looksLikePhone(stream) {
+  const label = videoTrack(stream)?.label;
+  return typeof label === "string" && /virtual camera/i.test(label);
+}
+
 /** @param {unknown} error */
 function errorName(error) {
   const name = asRecord(error)?.name;
@@ -323,6 +334,7 @@ export async function openCamera(options) {
         measuredFps: fps,
         shortExposure,
         usedDefaultCamera,
+        phone: looksLikePhone(stream),
         busyRetries,
         attempts,
       },

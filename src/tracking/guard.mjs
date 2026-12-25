@@ -46,7 +46,7 @@ const IMMEDIATE = {
   kTooDark: "The light is too dim. Add light in front of you.",
   kTooBright: "The light is too bright. Soften the light.",
   kCameraTuning: "The camera is still tuning. Hold still for a moment.",
-  kFrameRateTooLow: "The camera frames are too slow. Close other apps using the camera.",
+  kFrameRateTooLow: "SmartSpectra gets too few pictures. Close other apps.",
 };
 
 /** @type {Record<string, string>} */
@@ -158,7 +158,9 @@ export function stepGuard(state, input) {
   /** @type {GuardState} */
   const next = { ...state };
 
-  if (codeName && IMMEDIATE[codeName]) {
+  // Few pictures are not a lost face. While points still arrive they can be read, and the screen warns about the speed.
+  const onlySlow = codeName === "kFrameRateTooLow" && usable;
+  if (codeName && IMMEDIATE[codeName] && !onlySlow) {
     next.missingSince = null;
     next.motionSince = null;
     next.motionName = "";

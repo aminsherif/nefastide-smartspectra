@@ -16,7 +16,8 @@ import { EXPECTED_POINTS, pointFaults } from "../src/camera/point-check.mjs";
 import { RUN_REPORT_FORMAT } from "../src/cups/run-report.mjs";
 import { ENTER_FRAC, HOLD_MS, MAX_CHIN_UP, METER_SPAN, MIN_FROWN_GAP, MIN_PHASE_SAMPLES, MIN_SEPARATION } from "../src/face-engine/engine.mjs";
 import { raiseWithoutLid } from "../src/face-engine/geometry.mjs";
-import { describeCameraFailure } from "../src/tracking/failures.mjs";
+import { slowSide } from "../src/camera/speed.mjs";
+import { FASTER_COMPUTER, describeCameraFailure, fasterCamera } from "../src/tracking/failures.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -98,23 +99,79 @@ function errorFinding(error, during) {
   };
 }
 
+/**
+ * The camera and SmartSpectra each have a speed, and only one of them is slow. Files from before
+ * December 25, 2026 have no `speed`, but a Camera test always saved both numbers.
+ * @param {any} file
+ * @returns {{ camera: number | null, taken: number | null, offered: number | null, side: import("../src/camera/speed.mjs").SlowSide, stopped: boolean }}
+ */
+function speeds(file) {
+  const last = list(file.errors).findLast((error) => Number(error.code) === 14);
+  const stopped = Boolean(last);
+  // Each part can be missing in a run that ended early, so the numbers at the error help out.
+  const camera = num(file.fps?.average) ?? num(file.speed?.cameraFps) ?? num(last?.cameraFps);
+  const taken = num(file.fps?.sdkPerSecond) ?? num(file.speed?.takenFps) ?? num(last?.takenFps);
+  return { camera, taken, offered: num(file.speed?.offeredFps), side: slowSide({ cameraFps: camera, takenFps: taken, stopped }), stopped };
+}
+
+/** What the new files say about the computer itself. @param {any} file */
+function computerSigns(file) {
+  const lines = list(file.speed?.lines);
+  const signs = [];
+  if (lines.some((line) => line.onBattery === true)) signs.push("The laptop ran on its battery.");
+  const limit = Math.min(...lines.map((line) => num(line.speedLimit) ?? 100));
+  if (limit < 100) signs.push(`Windows held the processor back to ${limit}% of its speed, which happens when a laptop is hot.`);
+  const lag = Math.max(0, ...lines.map((line) => num(line.pageLagMs) ?? 0));
+  if (lag > 200) signs.push(`Kindib's own page was late by up to ${lag} ms.`);
+  const cpu = Math.max(0, ...lines.map((line) => num(line.sdkCpu) ?? 0));
+  if (cpu > 0) signs.push(`SmartSpectra's part of the app used up to ${cpu}% of the whole processor.`);
+  return signs.length > 0 ? ` ${signs.join(" ")}` : "";
+}
+
 /** @param {any} file @returns {Finding[]} */
 function slowFindings(file) {
-  const average = num(file.fps?.average);
-  const error14 = list(file.errors).some((error) => Number(error.code) === 14);
-  if (!error14 && (average == null || average >= MIN_AVERAGE_FPS)) return [];
+  const { camera, taken, offered, side, stopped } = speeds(file);
+  if (!stopped && side === "") return [];
+  const error14 = stopped ? ", and SmartSpectra stopped with Error 14" : "";
+  if (side === "computer") {
+    // A test that passed needs no repair.
+    if (!stopped && file.judgment?.overall === "pass") return [];
+    const share = camera && taken != null ? ` It kept up with ${taken.toFixed(1)} of them.` : "";
+    const lost = offered != null && camera != null && offered < camera * 0.8;
+    return [
+      {
+        what: `This computer was too slow for SmartSpectra${error14}. The camera is not the reason: it gave ${camera?.toFixed(1)} frames per second, and ${MIN_AVERAGE_FPS} are enough.${share}${lost ? ` Kindib itself handed over only ${offered.toFixed(1)}.` : ""}${computerSigns(file)}`,
+        act: `${FASTER_COMPUTER} Then press Restart Camera. More light or another camera does not help here.`,
+        look: file.speed
+          ? `speed.lines in this file. ${lost ? "offered is far below camera, so Kindib's own page was too slow" : "offered is near camera and taken is far below it, so the frames were dropped inside SmartSpectra"}`
+          : "nothing to change. A newer Kindib also saves how busy the computer was",
+      },
+    ];
+  }
   const given = file.camera?.atEnd ?? file.camera?.given ?? {};
-  const rate = average == null ? "The frame rate was not measured" : `The camera gave ${average.toFixed(1)} frames per second and needs ${MIN_AVERAGE_FPS}`;
+  const phone = file.camera?.virtualCamera === true;
+  const rate = camera == null ? "The frame rate was not measured" : `The camera gave ${camera.toFixed(1)} frames per second and needs ${MIN_AVERAGE_FPS}`;
   const start = num(file.camera?.measuredFps);
-  const fell = start != null && average != null && start - average > 4 ? ` It started at ${start.toFixed(1)} and got slower.` : "";
+  const fell = start != null && camera != null && start - camera > 4 ? ` It started at ${start.toFixed(1)} and got slower.` : "";
   const light = list(file.check?.items).find((item) => item.id === "light" && item.text)?.text ?? "";
+  if (camera == null) {
+    return [
+      {
+        what: `SmartSpectra stopped with Error 14, because it got too few pictures. ${rate}, so this file cannot say if the camera or the computer was slow.`,
+        act: `${FASTER_COMPUTER} If the room is dim, turn on a lamp too. Run again and save the file.`,
+        look: "nothing to change",
+      },
+    ];
+  }
   return [
     {
-      what: `The camera is too slow. ${rate}${error14 ? ", and SmartSpectra stopped with Error 14" : ""}.${fell}${light ? ` The 15 second check said: ${light}` : ""}`,
-      act: fell && !light
-        ? "Plug in the charger, close Teams, Zoom, and the browser, and let the laptop cool down. If it is still slow, put a lamp in front of your face."
-        : "Put a lamp in front of your face, plug in the charger, close Teams, Zoom, and the browser, and run again. Dim light is the usual cause.",
-      look: `src/camera/camera-mode.mjs chooses the camera mode. This run used ${file.camera?.mode || "an unknown mode"}, ${given.width ?? "?"} by ${given.height ?? "?"}. Do not change the ${MIN_AVERAGE_FPS}, SmartSpectra needs it`,
+      what: `The camera is too slow. ${rate}${error14}.${fell}${light ? ` The 15 second check said: ${light}` : ""}`,
+      act: phone
+        ? `${fasterCamera(true)} Do not change anything in the code for this.`
+        : fell && !light
+          ? "Plug in the charger, close Teams, Zoom, and the browser, and let the laptop cool down. If it is still slow, put a lamp in front of your face."
+          : "Put a lamp in front of your face, plug in the charger, close Teams, Zoom, and the browser, and run again. Dim light is the usual cause with a webcam. With a phone over Wi-Fi it is the Wi-Fi.",
+      look: `src/camera/camera-mode.mjs chooses the camera mode. This run used ${file.camera?.mode || "an unknown mode"}, ${given.width ?? "?"} by ${given.height ?? "?"}. Do not change the ${MIN_AVERAGE_FPS}, Presage asks for it`,
     },
   ];
 }
@@ -254,7 +311,7 @@ export function explainCameraTest(file) {
     if (lower != null && lower > MIN_BROW_LOWER_PCT) good.push(`Brow lowering ${pct(lower)}, above ${MIN_BROW_LOWER_PCT}%.`);
   }
   const average = num(file.fps?.average);
-  if (average != null && average >= MIN_AVERAGE_FPS) good.push(`${average.toFixed(1)} frames per second.`);
+  if (average != null && average >= MIN_AVERAGE_FPS) good.push(`The camera gave ${average.toFixed(1)} frames per second.`);
   const word = file.judgment?.overall === "pass" ? "passed" : file.ended === "finished" ? "did not pass" : "did not finish";
   return { title: `Camera test: ${word}.`, good, findings };
 }
@@ -285,7 +342,7 @@ function cupFindings(cup, calibration) {
   }
   const few = missed.filter((item) => item.detected == null);
   if (few.length === missed.length) {
-    return [{ what: `${name}: there were too few face readings.${after}`, act: "This is the same as a slow camera. Add light and close other apps.", look: "src/camera/camera-mode.mjs" }];
+    return [{ what: `${name}: there were too few face readings.${after}`, act: "The camera or the computer was too slow. Close other apps, set Power mode to Best performance, and try again.", look: "speed in this file, which has both" }];
   }
   const want = WANTS[cup.targetFace];
   const seen = [...new Set(missed.map((item) => item.detected).filter(Boolean))].join(" and ");
@@ -352,7 +409,7 @@ function refusedFindings(refused, then) {
   const head = `The calibration was refused ${refused.length === 1 ? "once" : `${refused.length} times`}${then}.`;
   const samples = Object.values(last.samples ?? {}).map(num);
   if (samples.some((count) => count == null || count < MIN_PHASE_SAMPLES)) {
-    return [{ what: `${head} The last one had too few face readings. The app said: "${last.reason}"`, act: "Add light, close other camera apps, and keep your face in the picture.", look: at("src/face-engine/engine.mjs", "MIN_PHASE_SAMPLES") }];
+    return [{ what: `${head} The last one had too few face readings. The app said: "${last.reason}"`, act: "Keep your face in the picture, close other apps, and set Power mode to Best performance.", look: at("src/face-engine/engine.mjs", "MIN_PHASE_SAMPLES") }];
   }
   /** @type {[string, unknown, unknown, unknown, string, string][]} */
   const checks = [
@@ -385,7 +442,10 @@ export function explainRunReport(file) {
   const pointsWrong = findings.length > 0;
   const live = file.source === "camera";
   if (!live) findings.push({ what: "This run was made with buttons, not with the camera.", act: "Play Three Cups with the camera on.", look: "nothing to change" });
-  findings.push(...slowFindings({ fps: file.fps, errors: file.errors, camera: { mode: file.camera?.mode, given: file.camera, measuredFps: file.camera?.fpsAtStart } }));
+  // In the first files the average was the speed of SmartSpectra, under the name of the camera.
+  const old = file.fps && !("sdkPerSecond" in file.fps);
+  const fps = old ? { average: file.camera?.fpsAtStart, sdkPerSecond: file.fps.average } : file.fps;
+  findings.push(...slowFindings({ fps, speed: file.speed, errors: file.errors, camera: { mode: file.camera?.mode, given: file.camera, measuredFps: file.camera?.fpsAtStart, virtualCamera: file.camera?.virtualCamera } }));
   for (const error of list(file.errors)) {
     if (Number(error.code) !== 14) findings.push(errorFinding(error, error.during === "line" ? "a line" : error.during || "the run"));
   }
@@ -397,8 +457,8 @@ export function explainRunReport(file) {
   }
   const good = [`${served} of ${cups.length} cups served, ${first} at the first try.`];
   if (file.pointCheck?.verdict === "ok") good.push("The face points fit a face.");
-  const average = num(file.fps?.average);
-  if (average != null && average >= MIN_AVERAGE_FPS) good.push(`${average.toFixed(1)} frames per second.`);
+  const average = num(fps?.average);
+  if (average != null && average >= MIN_AVERAGE_FPS) good.push(`The camera gave ${average.toFixed(1)} frames per second.`);
   return { title: `Three Cups: ${file.finished ? "finished" : "not finished"}.`, good, findings };
 }
 
