@@ -732,6 +732,16 @@ export function ThreeCupsScreen({
     else void start();
   }
 
+  // On a zoomed page the last button is further down than the words. They must be in the window when their step starts.
+  const wordsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (mode !== "calibrate" && mode !== "count" && mode !== "over") return;
+    const words = wordsRef.current;
+    if (!words) return;
+    const { top, bottom } = words.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) words.scrollIntoView({ block: top < 0 ? "start" : "nearest" });
+  }, [mode]);
+
   const cup = currentCup(story);
   const inLine = mode === "count" || mode === "sign";
   const problem = failure ?? away;
@@ -786,7 +796,7 @@ export function ThreeCupsScreen({
 
       <section className={`cup-stage cup-stage-live cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
         <CupScene story={story} mood={mood} lift={mode === "sign" ? meters[cup.wants] : 0} pouring={pouring} cloth={cloth} shows={mode === "calibrate" ? pose : shows} />
-        <div className="cup-bubble">
+        <div className="cup-bubble" ref={wordsRef}>
           <div aria-live="polite">
             {wall ? (
               <div className="cup-news" id="cup-wall">

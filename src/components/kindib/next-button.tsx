@@ -25,7 +25,12 @@ export function NextButton({
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    if (focusIsFree(document)) ref.current?.focus({ preventScroll: true });
+    const button = ref.current;
+    if (!button || !focusIsFree(document)) return;
+    button.focus({ preventScroll: true });
+    // With a zoomed page the button can be outside the window. The focus must be seen.
+    const { top, bottom } = button.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) button.scrollIntoView({ block: "nearest" });
   }, []);
   return (
     <button ref={ref} type="button" aria-describedby={describedBy} className={`${buttonClass("primary")} ${className}`} onClick={onClick} onKeyDown={oneStep}>
