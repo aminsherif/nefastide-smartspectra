@@ -15,6 +15,10 @@ import { MAX_SAMPLE_BYTES, REPO_URL, loadSample, profileSummary, sampleFileName,
 import { GRAMMAR_CONTRAST, grammarSignalForSentence, meterMarks, spokenSentence } from "@/mirror/sentence.mjs";
 import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor } from "@/practice/cards.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
+import { FACES, type FaceSaid } from "@/cups/story.mjs";
+import { CLOTH_ROWS, PANEL_COLUMNS, pickedPanel, type Panel } from "@/cups/weave.mjs";
+import { ClothPanel } from "./cloth";
+import { FaceTile } from "./cup-scene";
 import { DraftMark } from "./face-pair";
 import { drawGuestFace } from "./guest-canvas";
 import { ShortcutSwitch } from "./comfort";
@@ -49,9 +53,20 @@ const METER_ROWS = [
   ["nod", "Nod"],
 ] as const;
 
-const SECTION_BANDS = [14, 26, 18, 32, 22, 38].map(
-  (amount) => `color-mix(in srgb, var(--color-accent) ${amount}%, var(--color-track))`,
-);
+/** What each part of the built-in sample weaves into the timeline. The other parts stay bare cloth. */
+const SECTION_PANEL: Record<string, Panel> = {
+  neutral: pickedPanel("neutral"),
+  "brows-up": pickedPanel("up"),
+  "brows-lowered": pickedPanel("lowered"),
+  shake: pickedPanel("shake"),
+  nod: pickedPanel("nod"),
+};
+const BARE: Panel = [];
+
+/** The list is about sentences already, so a short name is enough to see. */
+const shortTitle = (title: string) => title.replace(/ sentence$/, "");
+
+const isFace = (signal: string): signal is FaceSaid => (FACES as string[]).includes(signal);
 
 const SIGNAL_FACE: Record<string, string> = {
   up: "Brows up",
@@ -65,6 +80,11 @@ function toolClass(active = false) {
   return active
     ? `${base} border border-accent bg-accent text-accent-ink`
     : `${base} border border-line text-ink hover:bg-raised`;
+}
+
+function speedClass(active: boolean) {
+  const base = "min-h-11 min-w-11 whitespace-nowrap px-3 py-1 text-sm font-semibold max-sm:flex-1";
+  return active ? `${base} bg-accent text-accent-ink` : `${base} text-ink hover:bg-raised`;
 }
 
 function utilClass(active = false) {
@@ -102,74 +122,44 @@ function GrammarContrast({ sentence }: { sentence: string }) {
   const [language, setLanguage] = useState<"ASL" | "EthSL">("ASL");
   const active = grammarSignalForSentence(sentence);
   const eth = cardsFor("EthSL");
-  const rowClass = (current: boolean) =>
-    current
-      ? "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 bg-raised px-2 py-1 text-sm leading-snug"
-      : "grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-2 px-2 py-1 text-sm leading-snug";
+  const rows =
+    language === "ASL"
+      ? GRAMMAR_CONTRAST.map((row) => ({ key: row.signal, signal: row.signal, face: row.face, line: row.sentence, meaning: row.meaning || "statement", draft: false }))
+      : eth.map((card) => ({ key: card.id, signal: card.signal as string, face: SIGNAL_FACE[card.signal] ?? card.signal, line: card.prompt, meaning: card.meaning, draft: card.draft }));
   return (
-    <section className="mt-3 min-w-0" aria-labelledby="grammar-contrast-title">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-          <h2 id="grammar-contrast-title" className="text-base text-ink">
-            How the face changes the sentence
-          </h2>
-        </div>
-        <div
-          className="flex gap-1 sm:-mt-3 sm:-mb-1"
-          role="group"
-          aria-label="Grammar language"
-        >
+    <section className="contrast" aria-labelledby="grammar-contrast-title">
+      <div className="contrast-head">
+        <h2 id="grammar-contrast-title" className="cup-quote">
+          How the face changes the sentence
+        </h2>
+        <div className="flex gap-1" role="group" aria-label="Grammar language">
           {(["ASL", "EthSL"] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={language === name}
-              className={
-                language === name
-                  ? "min-h-11 whitespace-nowrap rounded-md bg-accent px-2.5 py-1 text-sm font-medium text-accent-ink"
-                  : "min-h-11 whitespace-nowrap rounded-md px-2.5 py-1 text-sm font-medium text-ink hover:bg-raised"
-              }
-              onClick={() => setLanguage(name)}
-            >
+            <button key={name} type="button" aria-pressed={language === name} className="deck-choice" onClick={() => setLanguage(name)}>
               {name}
             </button>
           ))}
         </div>
       </div>
-      {language === "ASL" ? (
-        <ul className="mt-1 divide-y divide-line-subtle">
-          {GRAMMAR_CONTRAST.map((row) => {
-            const current = row.signal === active;
-            return (
-              <li key={row.signal} className={rowClass(current)} aria-current={current ? "true" : undefined}>
-                <span className="font-medium text-ink">{current ? `Now: ${row.face}` : row.face}</span>
-                <span className="min-w-0 text-muted">
-                  {row.sentence}
-                  {row.meaning ? ` (${row.meaning})` : ""}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <ul className="mt-1 divide-y divide-line-subtle">
-            {eth.map((card) => {
-              const current = card.signal === active;
-              const face = SIGNAL_FACE[card.signal] ?? card.signal;
-              return (
-                <li key={card.id} className={rowClass(current)} aria-current={current ? "true" : undefined}>
-                  <span className="font-medium text-ink">{current ? `Now: ${face}` : face}</span>
-                  <span className="min-w-0 text-balance text-muted">
-                    <span lang="am">{card.prompt}</span>
-                    {` — ${card.meaning}`}
-                    {card.draft ? <DraftMark className="ml-2" /> : null}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-      )}
-      <p className="mt-1 text-sm leading-snug text-muted">{language === "ASL" ? ASL_NOTE : FACE_ONLY_NOTE}</p>
+      <ul className="cup-colors contrast-cast">
+        {rows.map((card) => {
+          const current = card.signal === active;
+          return (
+            <li key={card.key} aria-current={current ? "true" : undefined}>
+              {isFace(card.signal) ? <FaceTile face={card.signal} /> : null}
+              <div>
+                <p className="contrast-line">
+                  {language === "EthSL" ? <span lang="am">{card.line}</span> : card.line}
+                </p>
+                <p className="contrast-face">
+                  <strong>{current ? `Now: ${card.face}` : card.face}</strong> {card.meaning}
+                </p>
+                {card.draft ? <DraftMark className="mt-1" /> : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-sm leading-snug text-muted">{language === "ASL" ? ASL_NOTE : FACE_ONLY_NOTE}</p>
     </section>
   );
 }
@@ -539,7 +529,7 @@ export function JudgeScreen({
       : "text-2xl leading-tight text-ink lg:text-3xl";
 
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-col px-5 py-1.5">
+    <main className="mx-auto judge-page flex w-full max-w-[1200px] flex-col px-5 py-1.5">
       <div inert={helpOpen} className="flex flex-col">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {/* On a narrow phone the logo stands without its name, so the label and Back fit beside it. */}
@@ -625,11 +615,12 @@ export function JudgeScreen({
           <GrammarContrast sentence={hero} />
         </div>
       </div>
-      <div className="mt-3">
+      <div className="cup-colors deck">
+      <div>
         <div className="flex items-baseline justify-between gap-3 text-sm text-ink">
           <p>
-            {section ? `${sectionIndex + 1}. ${section.title}` : "Judge mode"}
-            <span className="ml-3 text-sm text-muted max-sm:ml-0 max-sm:block">
+            <span className="deck-title">{section ? `${sectionIndex + 1}. ${section.title}` : "Judge mode"}</span>
+            <span className="text-sm text-muted max-sm:block">
               {sample ? `${sampleOrigin((sample as { source?: unknown }).source, builtin)} · ` : null}
               {frameCount} frames · {profileNote}
             </span>
@@ -638,45 +629,39 @@ export function JudgeScreen({
             {clock(view?.tMs ?? 0)} of {clock(duration)}
           </p>
         </div>
-        <div
-          className="own-colors pointer-events-none relative mt-1 h-1.5 w-full overflow-hidden bg-track"
-          aria-hidden="true"
-        >
-          {sections.map((item, number) => {
-            const left = duration > 0 ? (item.startMs / duration) * 100 : 0;
-            const width = duration > 0 ? (Math.max(0, item.endMs - item.startMs) / duration) * 100 : 0;
-            return (
-              <div
-                key={item.id}
-                className="absolute top-0 h-full"
-                style={{
-                  left: `${left}%`,
-                  width: `${width}%`,
-                  background: SECTION_BANDS[number % SECTION_BANDS.length],
-                  boxShadow: "inset -1px 0 0 var(--color-panel)",
-                }}
-              />
-            );
-          })}
-          {duration > 0
-            ? lostSpans.map((span) => (
-                <span
-                  key={`${span.start}-${span.end}`}
-                  className="absolute top-0 h-full"
-                  style={{
-                    left: `${(span.start / duration) * 100}%`,
-                    width: `${Math.max(0, ((span.end - span.start) / duration) * 100)}%`,
-                    backgroundImage:
-                      "repeating-linear-gradient(90deg, transparent 0 2px, var(--paper) 2px 4px)",
-                  }}
-                />
-              ))
-            : null}
-        </div>
-        {/* 44 px to press. The box starts at the top of the colored bar, so the bar can be pressed too, and the track stays thin. */}
+        {/* The cloth is the track. The slider lies on it, 44 px high, and only its needle shows. */}
+        <div className="cloth-track">
+          <div className="own-colors cloth-track-cloth" aria-hidden="true">
+            {sections.map((item) => {
+              const left = duration > 0 ? (item.startMs / duration) * 100 : 0;
+              const width = duration > 0 ? (Math.max(0, item.endMs - item.startMs) / duration) * 100 : 0;
+              return (
+                <svg
+                  key={item.id}
+                  viewBox={`${PANEL_COLUMNS / 4} 0 ${PANEL_COLUMNS / 2} ${CLOTH_ROWS}`}
+                  preserveAspectRatio="none"
+                  style={{ left: `${left}%`, width: `${width}%` }}
+                >
+                  <ClothPanel panel={(builtin ? SECTION_PANEL[item.id] : null) ?? BARE} at={0} />
+                </svg>
+              );
+            })}
+            {duration > 0
+              ? lostSpans.map((span) => (
+                  <span
+                    key={`${span.start}-${span.end}`}
+                    className="cloth-lost"
+                    style={{
+                      left: `${(span.start / duration) * 100}%`,
+                      width: `${Math.max(0, ((span.end - span.start) / duration) * 100)}%`,
+                    }}
+                  />
+                ))
+              : null}
+          </div>
         <input
           type="range"
-          className="-mt-1.5 block h-11 w-full accent-accent"
+          className="cloth-range block h-11 w-full"
           min={0}
           max={Math.max(duration, 1)}
           step={1}
@@ -705,15 +690,16 @@ export function JudgeScreen({
           onPointerCancel={endSeek}
           onChange={(event) => seekTo(Number(event.target.value))}
         />
+        </div>
       </div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 sm:mt-1">
-        <div className="flex items-center gap-1 max-sm:w-full" role="group" aria-label="Playback speed">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="deck-speeds" role="group" aria-label="Playback speed">
           {PLAYBACK_SPEEDS.map((rate) => (
             <button
               key={rate}
               type="button"
               aria-pressed={speed === rate}
-              className={toolClass(speed === rate)}
+              className={speedClass(speed === rate)}
               onClick={() => setSpeed(rate)}
             >
               {speedLabel(rate)}
@@ -781,10 +767,10 @@ export function JudgeScreen({
           {loadError}
         </p>
       ) : null}
-      <nav className="mt-2 sm:mt-1" aria-label="Sample sections">
+      <nav className="mt-3" aria-label="Sample sections">
         <span className="sr-only">Sections</span>
-        {/* Nine in a row are 44 px wide only from 500 px. Below that they stand in two rows, all in view. */}
-        <div className="grid grid-cols-5 gap-1 min-[500px]:grid-cols-9">
+        {/* Each part by its name. A phone has room for two side by side. */}
+        <div className="deck-parts">
         {sections.map((item, number) => {
           const current = item.id === view?.sectionId;
           return (
@@ -794,19 +780,16 @@ export function JudgeScreen({
               aria-current={current ? "true" : undefined}
               aria-label={`${number + 1}. ${item.title}`}
               title={`${number + 1}. ${item.title}`}
-              className={
-                current
-                  ? "min-h-11 whitespace-nowrap border-b-2 border-accent bg-accent px-1 py-1 text-sm font-semibold text-accent-ink"
-                  : "min-h-11 whitespace-nowrap border-b-2 border-line px-1 py-1 text-sm text-ink hover:bg-raised"
-              }
+              className="deck-part"
               onClick={() => jump(item.id)}
             >
-              {number + 1}
+              <b>{number + 1}</b> {shortTitle(item.title)}
             </button>
           );
         })}
         </div>
       </nav>
+      </div>
       <p className="mt-2 text-sm text-muted sm:mt-1">
         {shortcutsOn ? "Space plays or pauses. Comma or period changes speed. ? lists shortcuts. " : "Single-key shortcuts are off. "}
         {onBack ? "Esc goes home. " : ""}
