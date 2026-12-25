@@ -21,6 +21,8 @@ In American Sign Language, YOU WANT COFFEE can tell someone they want coffee or 
 
 You can't see your own eyebrows while you sign. **Kindib** (ቅንድብ, Amharic for "eyebrow") is a practice mirror for that part. Presage SmartSpectra reads your brows and head from the webcam, and a drawn guest at a coffee table answers what your face said.
 
+**Why three cups?** In Ethiopia, coffee is served in three rounds: abol (first), tona (second), and baraka (third, the blessing). Staying for the third is part of being a good guest. In Kindib each round is one rule of facial grammar: raised brows for a yes or no question, lowered brows for WHERE, a head shake for no.
+
 [ACE TO FILL: one or two sentences, in your own words, on why you made this.]
 
 You host an Ethiopian coffee ceremony with three cups: abol, tona, and baraka. For each cup you sign one short line, and a drawn guest answers what your face said.

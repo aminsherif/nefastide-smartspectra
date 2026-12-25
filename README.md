@@ -4,6 +4,8 @@ In American Sign Language, YOU WANT COFFEE can be a statement or a question. The
 
 In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ceremony in sign language, and a drawn guest answers what your eyebrows and head said. Presage SmartSpectra reads them from your webcam.
 
+**Why three cups?** In Ethiopia, coffee is served in three rounds: abol (first), tona (second), and baraka (third, the blessing). Staying for the third is part of being a good guest. In Kindib each round is one rule of facial grammar: raised brows for a yes or no question, lowered brows for WHERE, a head shake for no.
+
 ![The same line, YOU WANT COFFEE, signed with two faces. With a neutral face the guest frowns, says "Oh, do I?" and the cup stays empty. With raised brows the guest smiles, says "Yes, please!" and coffee is in the cup.](media/same-signs-two-faces.png)
 
 *From the simulated version, where a button picks the face. No camera was used for this picture.*

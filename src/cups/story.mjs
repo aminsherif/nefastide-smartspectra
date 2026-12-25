@@ -15,6 +15,8 @@
  *   name: string,
  *   amharic: string,
  *   order: string,
+ *   round: string,
+ *   rule: string,
  *   goal: string,
  *   line: string,
  *   wants: HeadOrBrow,
@@ -42,6 +44,12 @@ export const FACE_NAME = {
 export const CUPS_NOTE =
   "American Sign Language in an Ethiopian setting. No signer has checked this scene. Kindib reads your face only, not your hands.";
 
+/** What the three cups are, for a person who has never seen an Ethiopian coffee ceremony. */
+export const CEREMONY_LINE =
+  "In Ethiopia, coffee is served in three rounds. Staying for the third is part of being a good guest.";
+/** Why they are in this game. */
+export const ROUNDS_TITLE = "Three rounds, three face rules:";
+
 /** @type {Cup[]} */
 export const CUPS = [
   {
@@ -49,6 +57,8 @@ export const CUPS = [
     name: "Abol",
     amharic: "አቦል",
     order: "First cup",
+    round: "first",
+    rule: "Raised brows ask a yes or no question.",
     goal: "Ask if your guest wants coffee.",
     line: "YOU WANT COFFEE",
     wants: "up",
@@ -92,6 +102,8 @@ export const CUPS = [
     name: "Tona",
     amharic: "ቶና",
     order: "Second cup",
+    round: "second",
+    rule: "Lowered brows go with WHERE.",
     goal: "Ask your guest where the sugar is.",
     line: "SUGAR WHERE",
     wants: "lowered",
@@ -135,6 +147,8 @@ export const CUPS = [
     name: "Baraka",
     amharic: "በረካ",
     order: "Third cup",
+    round: "third, the blessing",
+    rule: "A head shake says no.",
     goal: "There is one more cup. Tell your guest no.",
     line: "NO",
     wants: "shake",

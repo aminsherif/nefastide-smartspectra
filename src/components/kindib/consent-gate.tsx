@@ -2,7 +2,7 @@ import { useState } from "react";
 import { PRIVACY_DOC_URL } from "@/consent-gate.mjs";
 import { startStory } from "@/cups/story.mjs";
 import { SAMPLE_CLOTH } from "@/cups/weave.mjs";
-import { CupScene } from "./cup-scene";
+import { CupRounds, CupScene } from "./cup-scene";
 import { QuickMotionSwitch } from "./comfort";
 import { useFocusHeading } from "./focus-heading";
 import { Wordmark, buttonClass } from "./screen";
@@ -51,7 +51,9 @@ export function ConsentGate({
             Before the coffee, two questions.
           </h1>
         </div>
+        <CupRounds place="wall" />
       </section>
+      <CupRounds place="below" />
       <div className="mt-3 grid items-start gap-x-10 gap-y-5 md:grid-cols-2">
         <form
           className="flex min-w-0 flex-col gap-2"

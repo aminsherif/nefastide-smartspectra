@@ -14,7 +14,7 @@ import { describeCameraFailure } from "@/tracking/failures.mjs";
 import { freshCardScore, landmarksUsable, roundElapsed, startRoundClock } from "@/tracking/guard.mjs";
 import { applyRoundTracking, armWatch, nextRoundClock, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import type { CameraFailure } from "./camera-problem";
-import { CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
+import { CupEnding, CupHeading, CupNote, CupRounds, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
 import { fitCanvas } from "./fit-canvas";
 import { CeremonyRecord } from "./cloth";
 import { useFocusHeading } from "./focus-heading";
@@ -803,6 +803,7 @@ export function ThreeCupsScreen({
             {mode === "over" && !wall ? <CupEnding story={story} /> : null}
           </div>
         </div>
+        {mode === "idle" && !busy ? <CupRounds place="wall" /> : null}
         <SoundCaption text={caption} />
         <div className={running && mode !== "over" ? "cup-camera" : "hidden"}>
           <canvas ref={canvasRef} width={640} height={480} role="img" aria-label="Mirrored camera preview with lines on the brows SmartSpectra reads. Not a saved photo." />
@@ -921,6 +922,7 @@ export function ThreeCupsScreen({
             <p className="mt-2 text-sm text-muted">This run is not saved. It stays here until you press Start over or close the app.</p>
           ) : null}
       </div>
+      {mode === "idle" && !busy ? <CupRounds place="below" /> : null}
       <StatusLine text={mode === "retry" ? "" : note} className="text-sm text-accent" />
 
       <CupNote>Esc goes home and turns the camera off.</CupNote>

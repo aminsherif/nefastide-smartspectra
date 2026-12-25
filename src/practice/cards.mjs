@@ -22,7 +22,7 @@ export const ASL_NOTE = `${FACE_ONLY_NOTE} No signer has reviewed these cards ye
 const REVIEW = "awaiting signer review";
 export const DRAFT_BADGE = `Draft — ${REVIEW}`;
 /** What is ready and what is not, beside the headline of the public page. */
-export const SCOPE_NOTE = "ASL pairs are ready to try now. EthSL cards are drafts. No signer has reviewed either yet.";
+export const SCOPE_NOTE = "The lines are American Sign Language. No signer has reviewed them yet.";
 
 /**
  * What a screen reader hears when a card starts: which line, and which face.

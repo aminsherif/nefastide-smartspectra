@@ -5,8 +5,8 @@ import { mayShortcut, motionIsCalm } from "@/design/comfort.mjs";
 import { SCOPE_NOTE } from "@/practice/cards.mjs";
 import { CeremonyRecord } from "./cloth";
 import { ComfortDetails } from "./comfort";
-import { FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
-import { AnswerRoom, CupEnding, CupHeading, CupNote, CupScene, FaceIcon, GuestReply, SameSigns, WhyRoom } from "./cup-scene";
+import { CEREMONY_LINE, FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
+import { AnswerRoom, CupEnding, CupHeading, CupNote, CupRounds, CupScene, FaceIcon, GuestReply, SameSigns, WhyRoom } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
 import { SoundCaption, SoundSwitch } from "./sound-switch";
@@ -149,6 +149,7 @@ export function ThreeCupsPreview({
         <div className="cup-claim">
           <p className="cup-caption">In sign language, <span>your eyebrows ask the question.</span></p>
           <p className="cup-scope">{SCOPE_NOTE}</p>
+          <p className="cup-scope cup-scope-phone">{CEREMONY_LINE}</p>
         </div>
       )}
       <section className={`cup-stage cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
@@ -162,6 +163,7 @@ export function ThreeCupsPreview({
           </div>
           {story.over ? null : <AnswerRoom />}
         </div>
+        {story.over ? null : <CupRounds at={story.index} place="wall" />}
         <SoundCaption text={caption} />
       </section>
       {story.over ? null : <TableMeter cup={cup} meters={pickedMeters(said ?? "neutral", woven)} seen simulated />}
@@ -223,6 +225,7 @@ export function ThreeCupsPreview({
           </div>
         </div>
       )}
+      {story.over ? null : <CupRounds at={story.index} place="below" />}
       {/* A phone has room for one button beside the title, so this one waits here. */}
       <button type="button" className={`${buttonClass("secondary")} mt-6 self-start sm:hidden`} onClick={onBack}>
         {backLabel}

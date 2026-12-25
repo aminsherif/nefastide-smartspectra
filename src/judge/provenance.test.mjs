@@ -64,7 +64,7 @@ test("the camera screen saves a live cloth and the button version a simulated on
 });
 
 test("the public headline says beside it what is ready and what is a draft", () => {
-  assert.equal(SCOPE_NOTE, "ASL pairs are ready to try now. EthSL cards are drafts. No signer has reviewed either yet.");
+  assert.equal(SCOPE_NOTE, "The lines are American Sign Language. No signer has reviewed them yet.");
   const buttons = read("../components/kindib/three-cups-preview.tsx");
   assert.match(buttons, /your eyebrows ask the question\.<\/span><\/p>\s*<p className="cup-scope">\{SCOPE_NOTE\}<\/p>/);
 });

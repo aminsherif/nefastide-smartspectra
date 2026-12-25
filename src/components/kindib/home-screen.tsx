@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { mayShortcut } from "@/design/comfort.mjs";
 import { startStory } from "@/cups/story.mjs";
 import { SAMPLE_CLOTH } from "@/cups/weave.mjs";
-import { CupScene } from "./cup-scene";
+import { CupRounds, CupScene } from "./cup-scene";
 import { useFocusHeading } from "./focus-heading";
 import { useComfort } from "./use-comfort";
 import { Kbd, Wordmark, buttonClass } from "./screen";
@@ -112,7 +112,9 @@ export function HomeScreen({
             Play Three Cups {shortcutsOn ? <Kbd>3</Kbd> : null}
           </button>
         </div>
+        <CupRounds place="wall" />
       </section>
+      <CupRounds place="below" />
       <nav aria-label="Screens" className="mt-5">
         <h2 className="cup-quote">Practice the same faces</h2>
         <div className="mt-2 grid gap-x-8 sm:grid-cols-3">

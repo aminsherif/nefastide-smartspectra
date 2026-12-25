@@ -9,7 +9,7 @@ Calibrate before you record. Start on the Three Cups screen with the first line 
 | Time | On screen | Say |
 | --- | --- | --- |
 | 0:00–0:10 | Raise your brows, then lower them. The lines on your brows and the rail on the table edge follow. | "In sign language, your eyebrows ask the question. Presage SmartSpectra is reading mine, live, from this webcam." |
-| 0:10–0:21 | **Abol.** Sign YOU WANT COFFEE with a neutral face. "Oh, do I?" The cup stays empty. | "I signed 'you want coffee' and forgot my eyebrows. So I told my guest." |
+| 0:10–0:21 | **Abol.** Sign YOU WANT COFFEE with a neutral face. "Oh, do I?" The cup stays empty. | "In Ethiopia, coffee comes in three rounds, and a good guest stays for the third. Round one: I forgot my eyebrows, so I told my guest." |
 | 0:21–0:33 | **Ask again**, with raised brows. The thread on your brows and in the cloth turns green. The pot pours. | "Same signs, brows up. Now it's a question." |
 | 0:33–0:44 | **Tona.** SUGAR WHERE, with lowered brows. | "'Where' needs lowered brows." |
 | 0:44–0:56 | **Baraka.** Shake your head. The guest stays. | "Is it finished? I shake my head: no. So my guest stays for the last cup." |

@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import type { Panel } from "@/cups/weave.mjs";
 import { ClothPanel, Tibeb, TibebRing } from "./cloth";
-import { CUPS, CUPS_NOTE, FACES, FACE_NAME, endingLine, everyAnswer, startStory, twoMeanings, cupCue, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
+import { CEREMONY_LINE, CUPS, CUPS_NOTE, ROUNDS_TITLE, FACES, FACE_NAME, endingLine, everyAnswer, startStory, twoMeanings, cupCue, type Cup, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
 
 const ANSWERS = everyAnswer();
 
@@ -277,7 +277,7 @@ function Pot() {
   );
 }
 
-function Cup({ x, full, now, pouring }: { x: number; full: boolean; now: boolean; pouring: boolean }) {
+function CupOnTable({ x, full, now, pouring }: { x: number; full: boolean; now: boolean; pouring: boolean }) {
   return (
     <g aria-hidden="true" transform={`translate(${x} 0)`}>
       {full ? (
@@ -395,7 +395,7 @@ export function CupScene({
       ) : null}
       {CUPS.map((cup, at) => {
         const now = !story.over && at === story.index;
-        return <Cup key={cup.id} x={cupX(at)} full={story.served[at]} now={now} pouring={at === pourAt} />;
+        return <CupOnTable key={cup.id} x={cupX(at)} full={story.served[at]} now={now} pouring={at === pourAt} />;
       })}
       {pourAt >= 0 ? (
         <path
@@ -444,15 +444,51 @@ export function FaceIcon({ face }: { face: FaceSaid }) {
   );
 }
 
+/** "Baraka በረካ, third, the blessing": the name never stands without what it means. */
+function CupName({ cup }: { cup: Cup }) {
+  return (
+    <>
+      {cup.name}{" "}
+      <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
+        {cup.amharic}
+      </span>
+      , {cup.round}
+    </>
+  );
+}
+
+/**
+ * What the three cups are and why they are here. It hangs on the empty wall
+ * until a camera picture needs the place. A phone shows it under the buttons.
+ */
+export function CupRounds({ at, place }: { at?: number; place: "wall" | "below" }) {
+  return (
+    <div className={`cup-rounds cup-rounds-${place}`}>
+      <p className="cup-ceremony">{CEREMONY_LINE}</p>
+      <p>{ROUNDS_TITLE}</p>
+      <ol>
+        {CUPS.map((cup, index) => (
+          <li key={cup.id} aria-current={index === at ? "step" : undefined}>
+            <FaceIcon face={cup.wants} />
+            <span>
+              <strong>
+                <CupName cup={cup} />
+              </strong>
+              <span>{cup.rule}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export function CupHeading({ story }: { story: Story }) {
   const cup = CUPS[story.index];
   return (
     <div key={cup.id} className="cup-news">
       <h2 className="text-base text-accent">
-        {cup.order}: {cup.name}{" "}
-        <span lang="am" style={{ fontFamily: ETHIOPIC_FONT }}>
-          {cup.amharic}
-        </span>
+        <CupName cup={cup} />
       </h2>
       <p className="cup-goal mt-2 text-lg font-semibold leading-snug text-ink">{cup.goal}</p>
       <p className="cup-line">

@@ -22,6 +22,8 @@ export function KindibApp() {
   >("home");
   // Watches the system setting on every screen, also those that show no colors to pick.
   useTheme();
+  /** Judge mode opens on Three Cups. The face signal replay is one step in. */
+  const [judgeCups, setJudgeCups] = useState(true);
   const [draftKey, setDraftKey] = useState("");
   const [calibration, setCalibration] = useState<SavedProfile>(null);
   /** The unfinished or unsaved ceremony. It is in memory only, so closing the app forgets it. */
@@ -32,6 +34,11 @@ export function KindibApp() {
     setCalibration(null);
   }, [prefs.cameraId]);
 
+  function openJudge() {
+    setJudgeCups(true);
+    setScreen("judge");
+  }
+
   function update(next: Prefs) {
     setPrefs(next);
     // The theme, sound, and comfort switches save themselves, so the stored choices are the newer.
@@ -39,14 +46,19 @@ export function KindibApp() {
   }
 
   if (screen === "judge") {
-    return <JudgeScreen onBack={() => setScreen("home")} />;
+    // The same two screens as the public page, in the same order.
+    return judgeCups ? (
+      <ThreeCupsPreview backLabel="See the face signals" onBack={() => setJudgeCups(false)} />
+    ) : (
+      <JudgeScreen onBack={() => setScreen("home")} onThreeCups={() => setJudgeCups(true)} />
+    );
   }
 
   if (!consented) {
     return (
       <ConsentGate
         onAccept={() => update({ ...prefs, adultConfirmed: true, cameraConsent: true })}
-        onJudge={() => setScreen("judge")}
+        onJudge={openJudge}
       />
     );
   }
@@ -152,7 +164,7 @@ export function KindibApp() {
       onThreeCups={() => setScreen("cups")}
       onPractice={() => setScreen("practice")}
       onSelfTest={() => setScreen("selftest")}
-      onJudge={() => setScreen("judge")}
+      onJudge={openJudge}
     />
   );
 }

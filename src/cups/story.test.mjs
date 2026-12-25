@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  CEREMONY_LINE,
   CUPS,
   FACES,
   MIN_LINE_FRAMES,
@@ -256,4 +257,12 @@ test("the room kept for the guest's answer covers every answer a player can get"
       }
     }
   }
+});
+
+test("every cup says which round it is and which face rule it stands for", () => {
+  assert.match(CEREMONY_LINE, /three rounds/);
+  assert.match(CEREMONY_LINE, /third is part of being a good guest/);
+  assert.deepEqual(CUPS.map((cup) => cup.round), ["first", "second", "third, the blessing"]);
+  const words = { up: /^Raised brows .*yes or no question/, lowered: /^Lowered brows .*WHERE/, shake: /^A head shake .*no\.$/, nod: /never/ };
+  for (const cup of CUPS) assert.match(cup.rule, words[cup.wants]);
 });

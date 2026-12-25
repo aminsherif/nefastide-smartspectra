@@ -2,6 +2,8 @@
 
 In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ceremony in sign language, and a drawn guest answers what your eyebrows and head said.
 
+**Why three cups?** In Ethiopia, coffee is served in three rounds: abol (first), tona (second), and baraka (third, the blessing). Staying for the third is part of being a good guest. In Kindib each round is one rule of facial grammar: raised brows for a yes or no question, lowered brows for WHERE, a head shake for no.
+
 **The idea in two presses.** Sign YOU WANT COFFEE with a neutral face, and the guest says "Oh, do I?" Sign the same line with raised brows, and the guest says "Yes, please!" and you pour. The signs did not change. Your eyebrows did.
 
 **What SmartSpectra does.** In the desktop app it reads your brows and head from the webcam. You see your own brows drawn on your picture, in the color of the thread they are weaving. The same reading lifts the pot and decides what the guest understood. Without it there is no live version.
