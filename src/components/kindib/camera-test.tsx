@@ -68,6 +68,7 @@ import { useScreenOpen } from "./use-screen-open";
 
 const USED = new Set<number>(USED_LANDMARKS);
 
+const NOISY_NOTE = "A brow reading was noisy. One extra round will read it again.";
 const RETRY_LABEL = "Stop and start again";
 const AWAY_WORDS = kindibWords("The clock keeps running, and no brow reading is taken without a face.", RETRY_LABEL);
 
@@ -400,6 +401,7 @@ export function CameraTestScreen({
     runningRef.current = false;
     missing.clear();
     setAdvice("");
+    setNote((now) => (now === NOISY_NOTE ? "" : now));
     setLive(null);
     setRunning(false);
     setPhase("idle");
@@ -612,7 +614,7 @@ export function CameraTestScreen({
         extraRef.current = true;
         retryRef.current = noisyReadings(samplesRef.current.reader);
         if (retryRef.current.length > 0) forgetHeadPosition(samplesRef.current.reader);
-        if (retryRef.current.length > 0) setNote("A brow reading was noisy. One extra round will read it again.");
+        if (retryRef.current.length > 0) setNote(NOISY_NOTE);
       }
       const extra = retryRef.current.length > 0;
       const total = extra ? TEST_MS + RETRY_MS : TEST_MS;
@@ -1084,6 +1086,16 @@ export function CameraTestScreen({
                 : "Ready when you are";
   const showReasons = result != null && result.ended !== "check" && result.failReasons.length > 0;
 
+  /** The verdict and what failed, for a screen reader. The whole list is on the page. */
+  const spokenResult =
+    judgment && (result?.ended === "finished" || result?.ended === "error")
+      ? [
+          judgment.overall === "pass" ? "The camera test passed" : judgment.overall === "fail" ? "The camera test failed" : "The camera test is not complete",
+          ...judgment.items.filter((item) => item.status !== "pass").map((item) => [`${item.label}: ${item.detail}`, item.fix].filter(Boolean).join(" ")),
+          "Press Save results to keep the numbers",
+        ].join(". ").replaceAll("..", ".")
+      : "";
+
   const checking = phase === "connect" || phase === "check";
   // The numbers belong to the 3 minutes. Before that there is nothing to show.
   const tested = phase === "test" || (result?.durationMs ?? 0) > 0;
@@ -1112,7 +1124,9 @@ export function CameraTestScreen({
         {spoken}
       </p>
       <p className="sr-only" aria-live="polite">
-        {running || busy || result ? [promptText, ...(phase === "test" ? [] : (check?.problems ?? []))].join(". ") : ""}
+        {running || busy || result
+          ? [promptText, spokenResult, ...(phase === "test" || spokenResult ? [] : (check?.problems ?? []))].filter(Boolean).join(". ")
+          : ""}
       </p>
       <div className="camera-grid">
         <div className="min-w-0">
@@ -1177,7 +1191,7 @@ export function CameraTestScreen({
             </section>
           ) : null}
 
-          {phase === "test" ? <p className="mt-3 text-sm text-muted">From the 15 second check:</p> : null}
+          {tested ? <p className="mt-3 text-sm text-muted">From the 15 second check:</p> : null}
           <dl className="preflight" aria-label={check ? "Result of the 15 second check" : "The 15 second check"}>
             {rows.map((row) => (
               <div key={row.id} className={`preflight-${row.state}`}>
@@ -1209,13 +1223,6 @@ export function CameraTestScreen({
             </div>
           ) : null}
 
-          <CameraChoice
-            cameraId={cameraId}
-            onChange={onCameraId}
-            inUse={inUse}
-            onStop={() => finish("stopped")}
-            busy={busy}
-          />
           <div className="action-grid mt-3">
             {result?.ended === "check" && needsSettings(check) ? (
               <button type="button" className={buttonClass("primary")} onClick={() => void back(onSettings)}>
@@ -1245,6 +1252,13 @@ export function CameraTestScreen({
               Save sample
             </button>
           </div>
+          <CameraChoice
+            cameraId={cameraId}
+            onChange={onCameraId}
+            inUse={inUse}
+            onStop={() => finish("stopped")}
+            busy={busy}
+          />
           <StatusLine text={savedPath ? `Saved: ${savedPath}` : ""} className="text-sm text-ink" />
           <StatusLine text={note} />
           <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void back(onSettings)} />

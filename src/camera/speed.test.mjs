@@ -32,9 +32,13 @@ test("a fast camera and a busy SmartSpectra are told apart", () => {
   assert.equal(slowSide({ cameraFps: null, takenFps: 13, stopped: true }), "");
 });
 
-test("without the browser's own count, the start of the camera and the offered pictures speak for it", () => {
+test("without the browser's own count, only a rate that is certain is given", () => {
   assert.equal(run({ camera: 0, offered: 29, taken: 13, seconds: 10, counts: false }).now().cameraFps, 29);
-  assert.equal(run({ camera: 0, offered: 13, taken: 13, seconds: 10, counts: false, startedFps: 29.02 }).now().cameraFps, 29);
+  assert.equal(run({ camera: 0, offered: 14, taken: 14, seconds: 10, counts: false, startedFps: 14.2 }).now().side, "camera");
+  // It began fast and fewer pictures arrive now. That can be the camera or the page, so nobody is blamed.
+  const unknown = run({ camera: 0, offered: 13, taken: 13, seconds: 10, counts: false, startedFps: 29.02 }).now(true);
+  assert.equal(unknown.cameraFps, null);
+  assert.equal(unknown.side, "");
 });
 
 test("a start that has taken nothing yet is not called slow", () => {

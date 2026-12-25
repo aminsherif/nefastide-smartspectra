@@ -50,7 +50,7 @@ export function slowSide({ cameraFps, takenFps, stopped = false }) {
 
 /**
  * Counts for one camera start. The caller says when a second is over.
- * @param {number} [startedFps] what the camera gave when it was opened, for a browser that cannot count its frames
+ * @param {number} [startedFps] what the camera gave when it was opened, for a camera whose frames the browser does not count
  */
 export function createSpeedMeter(startedFps) {
   /** @type {Tick[]} */
@@ -71,8 +71,15 @@ export function createSpeedMeter(startedFps) {
     };
   }
 
-  /** Every picture SmartSpectra was offered came from the camera, so the camera cannot be slower than that. @param {{ camera: number | null, offered: number }} found */
-  const cameraOf = (found) => Math.max(found.offered, found.camera ?? number(startedFps) ?? 0);
+  /**
+   * Every picture SmartSpectra was offered came from the camera, so the camera cannot be slower than that.
+   * Without a count, many fewer pictures than at the start can be the camera or the page. That is not known then.
+   * @param {{ camera: number | null, offered: number }} found
+   */
+  const cameraOf = (found) => {
+    if (found.camera != null) return Math.max(found.offered, found.camera);
+    return found.offered >= CAMERA_FPS || found.offered >= 0.8 * (number(startedFps) ?? 0) ? found.offered : null;
+  };
 
   /** @param {number} from @param {number} to @param {boolean} [stopped] @returns {Speed} */
   function speed(from, to, stopped = false) {
