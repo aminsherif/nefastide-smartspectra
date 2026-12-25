@@ -47,7 +47,7 @@ test("a shortcut that is off is not offered", () => {
     if (line.includes("<Kbd>")) assert.match(line, /shortcutsOn \? <Kbd>/);
   }
   assert.match(screen("three-cups-preview.tsx"), /aria-keyshortcuts=\{shortcutsOn \?/);
-  assert.match(screen("three-cups-preview.tsx"), /shortcutsOn \? ", or press 1 to 5"/);
+  assert.match(screen("three-cups-preview.tsx"), /shortcutsOn \? ", or press 1 to 4"/);
 });
 
 test("the motion switch can only make it calmer than the system asks", () => {

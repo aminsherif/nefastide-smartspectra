@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { CHEEK, CHIN, COLLAR, CURLS, EARS, FACE_SHADE, FACE_SHAPE, HAIR, HAIR_SHAPE, NECK, NOSE, REST_MOUTH } from "./guest-shape";
 import type { Panel } from "@/cups/weave.mjs";
 import { ClothPanel, Tibeb, TibebRing } from "./cloth";
-import { CEREMONY_LINE, CUPS, CUPS_NOTE, ROUNDS_TITLE, FACES, FACE_NAME, endingLine, everyAnswer, startStory, twoMeanings, cupCue, type Cup, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
+import { CEREMONY_LINE, CUPS, CUPS_NOTE, ROUNDS_TITLE, CUP_FACES, FACE_NAME, endingLine, everyAnswer, startStory, twoMeanings, cupCue, type Cup, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
 
 const ANSWERS = everyAnswer();
 
@@ -596,7 +596,7 @@ export function AnswerRoom() {
 /** The same for the line under the table. */
 export function WhyRoom() {
   return CUPS.flatMap((cup) =>
-    FACES.map((face) => (
+    CUP_FACES.map((face) => (
       <span key={`${cup.id} ${face}`} className="why-room" aria-hidden="true">
         {cup.reactions[face].why}
       </span>

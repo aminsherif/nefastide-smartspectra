@@ -94,7 +94,6 @@ function CupMark({ served }: { served: boolean }) {
 export function CeremonyRecord({ story, panels, picked }: { story: Story; panels: Panel[]; picked: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const record = storyRecord(story);
-  const noFrown = record.some((cup) => cup.leftOut);
   const woven = panels.some((panel) => panel.length > 0);
   const [saveLine, setSaveLine] = useState("");
   /** Only the latest save speaks, so one that never ends cannot block the button. */
@@ -105,7 +104,7 @@ export function CeremonyRecord({ story, panels, picked }: { story: Story; panels
     const at = (saveRef.current += 1);
     // Emptied first, so the same result is heard again after a second save.
     setSaveLine("");
-    const result = await saveCloth(panels, ref.current, picked, noFrown);
+    const result = await saveCloth(panels, ref.current, picked);
     if (at === saveRef.current) setSaveLine(clothSaveLine(result));
   }
 
@@ -132,7 +131,7 @@ export function CeremonyRecord({ story, panels, picked }: { story: Story; panels
           {saveLine}
         </p>
       ) : null}
-      <p className="sr-only">{describeCloth(panels, noFrown)}</p>
+      <p className="sr-only">{describeCloth(panels)}</p>
       <ol className="ceremony">
         {record.map((cup, at) => (
           <li key={cup.id}>
@@ -143,13 +142,13 @@ export function CeremonyRecord({ story, panels, picked }: { story: Story; panels
               <h3>
                 <CupMark served={cup.served} />
                 {cup.name}
-                <span>{cup.served ? "coffee poured" : cup.leftOut ? "frown not read" : "cup stayed empty"}</span>
+                <span>{cup.served ? "coffee poured" : "cup stayed empty"}</span>
               </h3>
               {cup.answer ? <p className="ceremony-answer">“{cup.answer}”</p> : null}
               <p className="sr-only">{cup.saw}</p>
               <p className="ceremony-faces" aria-hidden="true">
-                {cup.leftOut ? "Left out" : cup.faces.length === 0 ? "Skipped" : null}
-                {(cup.leftOut ? [] : cup.faces).map((face, step) => (
+                {cup.faces.length === 0 ? "Skipped" : null}
+                {cup.faces.map((face, step) => (
                   <span key={step}>
                     {step > 0 ? "then" : null}
                     {face ? <Stitch face={face} /> : null}

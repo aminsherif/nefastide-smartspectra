@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SEAT_GOOD, seatWords } from "../camera/face-place.mjs";
 import { TURN_PHONE } from "../camera/picture.mjs";
-import { CALIBRATION_MS } from "../face-engine/engine.mjs";
+import { CUPS_CALIBRATION_MS } from "../face-engine/engine.mjs";
 import { poseForPrompt, calibrationCue } from "../mirror/sentence.mjs";
 import { SIGN_MS, roundCue } from "../practice/round.mjs";
 import { LINE_COUNTDOWN_MS } from "./flow.mjs";
 import { MAKE_FACE, glance, seatGlance } from "./glance.mjs";
 import { CUPS } from "./story.mjs";
 
-const NOW = { mode: "ready", heard: true, away: "", block: "", seating: false, seat: "", pose: /** @type {const} */ ("neutral"), leftMs: CALIBRATION_MS, lineLeftMs: 0, cup: CUPS[0], chinUp: false, eyesShut: false };
+const NOW = { mode: "ready", heard: true, away: "", block: "", seating: false, seat: "", pose: /** @type {const} */ ("neutral"), leftMs: CUPS_CALIBRATION_MS, lineLeftMs: 0, cup: CUPS[0], chinUp: false, nods: 0 };
 
 test("beside the picture stand the line, the face, and the seconds of the real clock", () => {
   for (const cup of CUPS) {
@@ -31,14 +31,14 @@ test("beside the picture stand the line, the face, and the seconds of the real c
 
 test("the calibration counts each face down on its own, on the same clock", () => {
   const seen = [];
-  for (let at = 0; at < CALIBRATION_MS; at += 100) {
-    const cue = calibrationCue(at);
+  for (let at = 0; at < CUPS_CALIBRATION_MS; at += 100) {
+    const cue = calibrationCue(at, CUPS_CALIBRATION_MS);
     assert.ok(cue);
     const { big, timer } = glance({ ...NOW, mode: "calibrate", pose: poseForPrompt(cue.text), leftMs: cue.leftMs });
     assert.ok(timer);
     seen.push(`${big} ${timer.left}`);
   }
-  assert.deepEqual([...new Set(seen)], ["Still face", "Brows up", "Frown hard"].flatMap((face) => [3, 2, 1].map((left) => `${face} ${left}`)));
+  assert.deepEqual([...new Set(seen)], ["Still face", "Brows up"].flatMap((face) => [3, 2, 1].map((left) => `${face} ${left}`)));
 });
 
 test("what goes wrong is said beside the picture too, and every text is short", () => {
@@ -46,8 +46,8 @@ test("what goes wrong is said beside the picture too, and every text is short", 
   assert.equal(glance({ ...NOW, mode: "sign", block: "No face found." }).small, "No face found.");
   assert.equal(glance({ ...NOW, mode: "sign", chinUp: true }).small, "Chin down");
   assert.equal(glance({ ...NOW, mode: "sign", cup: CUPS[2], chinUp: true }).small, "Shake your head");
-  assert.equal(glance({ ...NOW, mode: "sign", eyesShut: true, cup: CUPS[1] }).small, "Open your eyes");
-  assert.equal(glance({ ...NOW, mode: "calibrate", eyesShut: true, pose: "lowered" }).big, "Open your eyes");
+  assert.deepEqual([0, 1, 2].map((nods) => glance({ ...NOW, mode: "sign", nods, cup: CUPS[1] }).small), ["Nod twice", "Once more", "Good"]);
+  assert.equal(glance({ ...NOW, mode: "ready", nods: 1, cup: CUPS[1] }).small, "Nod twice");
   const seats = [
     { steps: 40, place: "", small: true },
     { steps: 200, place: "low", small: false },

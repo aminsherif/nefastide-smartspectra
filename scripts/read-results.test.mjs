@@ -145,12 +145,12 @@ test("a weak raise and a weak lowering each name their own number", () => {
   assert.match(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "HANDOFF.md"), "utf8"), /^#+ .*The frown mark$/m);
 });
 
-test("a lowering that passes here and is too small for Three Cups is told", () => {
+test("a lowering that passes here and is too small for Practice is told", () => {
   const found = read(cameraTest({ lower: { squeeze: 0.06, down: 4 } }));
   assert.equal(found.title, "Camera test: passed.");
   // The frown comes 0.017 closer here. A lower mark would have nothing to tell.
   if (MIN_FROWN_GAP <= 0.017) return assert.deepEqual(found.findings, []);
-  assert.match(found.all, /Three Cups asks for more.*MIN_FROWN_GAP in src\/face-engine\/engine\.mjs, line \d+/s);
+  assert.match(found.all, /Practice and Live mirror ask for more.*Three Cups needs no frown.*MIN_FROWN_GAP in src\/face-engine\/engine\.mjs, line \d+/s);
 });
 
 test("a moved head says which way", () => {
@@ -205,7 +205,7 @@ function run(lines, more = {}) {
 }
 
 test("a good run has nothing to change", () => {
-  const found = read(run([[0, "up"], [1, "lowered"], [2, "shake"]]));
+  const found = read(run([[0, "up"], [1, "nod"], [2, "shake"]]));
   assert.equal(found.title, "Three Cups: finished.");
   assert.deepEqual(found.findings, []);
   assert.match(found.good[0], /3 of 3 cups served, 3 at the first try/);
@@ -217,22 +217,36 @@ test("each cup that went wrong names its number", () => {
   assert.equal(found.findings.length, 3);
   assert.match(found.findings[0].what, /Abol: the guest needed a brow raise and saw neutral face\. The most you reached was 41%.*takes 60%.*after 2 tries/);
   assert.match(found.findings[0].look, /ENTER_FRAC in src\/face-engine\/engine\.mjs, line \d+/);
-  assert.match(found.findings[1].what, /Tona.*brow lowering.*38%/);
+  assert.match(found.findings[1].what, /Tona.*needed a nod.*Your head moved 8% of what one nod takes/);
   assert.match(found.findings[2].what, /head shake and saw nod\. Your head hardly moved/);
-  const short = read(run([[0, "neutral", { strongest: { up: 0.9, lowered: 0, shake: 0, nod: 0 } }], [1, "lowered"], [2, "shake"]]));
+  const short = read(run([[0, "neutral", { strongest: { up: 0.9, lowered: 0, shake: 0, nod: 0 } }], [1, "nod"], [2, "shake"]]));
   assert.match(short.findings[0].what, /big enough \(90%.*did not last 250 ms/);
 });
 
-test("a cup is told what helps: a level chin, a frown, or a new calibration", () => {
+/** A file from before the nod replaced the frown. @param {[number, string | null, object?][]} lines @param {object} [more] */
+function oldRun(lines, more) {
+  const file = run(lines, more);
+  const { nod: _nod, ...rest } = file;
+  return { ...rest, cups: file.cups.map((cup, at) => (at === 1 ? { ...cup, line: "SUGAR WHERE", targetFace: "lowered brows" } : cup)) };
+}
+
+test("a missed nod is told how many were seen", () => {
+  const of = (/** @type {object} */ more) => read(run([[1, "neutral", more]])).findings.find((item) => /needed a nod/.test(item.what));
+  assert.match(of({ nods: 1, strongest: { up: 0, lowered: 0, shake: 0, nod: 0.6 } })?.what ?? "", /saw one nod, and it takes 2 in a row/);
+  assert.match(of({ nods: 0, strongest: { up: 0, lowered: 0, shake: 0, nod: 0.6 } })?.what ?? "", /did not go down and up again quickly/);
+  assert.match(of({ nods: 0 })?.look ?? "", /NOD_DOWN in src\/face-engine\/nod\.mjs, line \d+/);
+});
+
+test("a cup is told what helps: a level chin, or in an old file a frown or a new calibration", () => {
   const of = (/** @type {number} */ cup, /** @type {object} */ strongest) =>
-    read(run([[cup, "neutral", { strongest: { up: 0, lowered: 0, shake: 0, nod: 0, ...strongest } }]])).findings.find((item) => /the guest needed/.test(item.what));
-  assert.match(of(0, { up: 0.1, nod: 0.5 })?.act ?? "", /Look straight at the camera/);
+    read(oldRun([[cup, "neutral", { strongest: { up: 0, lowered: 0, shake: 0, nod: 0, ...strongest } }]])).findings.find((item) => /the guest needed/.test(item.what));
+  assert.match(of(0, { up: 0.1, nod: 0.9 })?.act ?? "", /Look straight at the camera/);
   assert.match(of(0, { up: 0.1 })?.what ?? "", /hardly moved: 10%/);
   assert.match(of(1, { lowered: 0.1 })?.act ?? "", /Squeeze your brows together and down/);
   // This calibrated frown is 0.03. Less than half of it would be refused as a calibration.
   assert.match(of(1, { lowered: 0.4 })?.act ?? "", /Frown harder in the line/);
   const big = { ...PROFILE, medians: { ...PROFILE.medians, loweredInner: 0.2 } };
-  const again = read(run([[1, "neutral", { strongest: { up: 0, lowered: 0.5, shake: 0, nod: 0 } }]], { calibration: big }));
+  const again = read(oldRun([[1, "neutral", { strongest: { up: 0, lowered: 0.5, shake: 0, nod: 0 } }]], { calibration: big }));
   assert.match(again.all, /Press Recalibrate and frown there as you do in the line/);
 });
 
@@ -253,7 +267,7 @@ test("a calibration that keeps failing says which movement was too small", () =>
   assert.equal(frown.findings.length, 1);
   assert.match(frown.findings[0].what, /refused 2 times\. Your inner brows came closer by 0\.012, and it takes 0\.020\.$/);
   assert.match(frown.findings[0].look, /MIN_FROWN_GAP.*"The frown mark" in HANDOFF\.md/);
-  const without = read(run([], { ...stuck, noFrown: true, refused: [refused, refused, refused] }));
+  const without = read({ ...oldRun([], { ...stuck, refused: [refused, refused, refused] }), frownNotRead: true });
   assert.match(without.findings[0].what, /refused 3 times, and you went on without the frown\./);
   const shaky = read(run([], { ...stuck, refused: [{ ...refused, measured: { ...measured, loweredInner: 0.25, upNeeds: 0.2 } }] }));
   assert.match(shaky.findings[0].what, /refused once\. Your raised brows went up 0\.150, and it takes 0\.200\. .*jumped/);
@@ -272,7 +286,7 @@ test("the command reads files from disk and refuses others", () => {
   try {
     assert.equal(ask().status, 1);
     writeFileSync(join(folder, "kindib-camera-test-1.json"), JSON.stringify(cameraTest({ raise: { up: 3 } })));
-    writeFileSync(join(folder, "kindib-three-cups-1.json"), JSON.stringify(run([[0, "up"], [1, "lowered"], [2, "shake"]])));
+    writeFileSync(join(folder, "kindib-three-cups-1.json"), JSON.stringify(run([[0, "up"], [1, "nod"], [2, "shake"]])));
     const both = ask();
     assert.equal(both.status, 0, both.stderr);
     assert.match(both.stdout, /Camera test: did not pass\.[\s\S]*raise is weak[\s\S]*Three Cups: finished\.[\s\S]*Nothing went wrong/);
@@ -299,6 +313,6 @@ test("a weak frown with half shut eyes on a small face says both, also when the 
 
 test("a run in which only the frown failed says that Three Cups still works", () => {
   const weak = read(cameraTest({ lower: { squeeze: 0.005 } }));
-  assert.match(weak.all, /did not pass\. A weak frown alone does not stop Three Cups/);
+  assert.match(weak.all, /did not pass\. Three Cups does not need the frown/);
   assert.doesNotMatch(read(cameraTest({ lower: { squeeze: 0.005 }, raise: { up: 1 } })).all, /does not stop Three Cups/);
 });

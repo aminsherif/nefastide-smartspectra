@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CALIBRATION_MS, createFaceEngine, EYE_HOLD_MS, eyeClosedLimit, HEAD_QUIET_MS, HOLD_MS, MIN_PHASE_SAMPLES, MOTION_WINDOW_MS, POSE_LEAD_MS } from "./engine.mjs";
+import { CALIBRATION_MS, CUPS_CALIBRATION_MS, createFaceEngine, EYE_HOLD_MS, eyeClosedLimit, HEAD_QUIET_MS, HOLD_MS, MIN_PHASE_SAMPLES, MOTION_WINDOW_MS, POSE_LEAD_MS } from "./engine.mjs";
 import { measureBrows, measurePose } from "./geometry.mjs";
 
 /**
@@ -827,42 +827,43 @@ test("loadProfile rejects a partial profile and does not replace the current one
   assert.equal(engine.getProfile()?.medians.neutralOpening, saved.medians.neutralOpening);
 });
 
+/** The two poses of Three Cups. @param {{ upLift?: number }} [move] */
+function cupsEngine({ upLift = 8 } = {}) {
+  const engine = createFaceEngine({ cups: true });
+  for (let tMs = 0; tMs <= CUPS_CALIBRATION_MS; tMs += 40) {
+    const up = tMs >= CUPS_CALIBRATION_MS / 2;
+    engine.calibrate(frame(tMs, up ? { browLift: upLift } : {}), up ? "up" : "neutral");
+  }
+  return { engine, result: engine.finishCalibration() };
+}
 
-test("a calibration refused only for the frown can go on, and never reports a frown", () => {
-  const engine = createFaceEngine();
-  const refused = calibrate(engine, { pinch: 0.3 });
-  assert.equal(refused.ok, false);
-  assert.equal(!refused.ok && refused.onlyFrown, true);
-  assert.equal(engine.getProfile(), null, "nothing is used until the person asks for it");
-  assert.equal(engine.goOnWithoutFrown(), true);
-  const saved = engine.getProfile();
-  assert.equal(saved?.noFrown, true);
-
-  const later = createFaceEngine();
-  assert.equal(later.loadProfile(saved).ok, true);
-  for (const live of [engine, later]) {
+test("Three Cups learns two poses and never reports a frown", () => {
+  const { engine, result } = cupsEngine();
+  assert.equal(result.ok, true);
+  assert.equal(engine.getProfile()?.noFrown, true);
+  // A calibration from Practice has a frown in it. Three Cups leaves it out.
+  const other = createFaceEngine();
+  calibrate(other);
+  const shared = createFaceEngine({ cups: true });
+  assert.equal(shared.loadProfile(other.getProfile()).ok, true);
+  for (const live of [engine, shared]) {
+    live.reset();
     live.push(frame(0, { browLift: 8 }));
     assert.equal(live.push(frame(251, { browLift: 8 })).state, "up");
     live.reset();
     live.push(frame(0, { browLift: -5, pinch: 10 }));
     const frown = live.push(frame(400, { browLift: -5, pinch: 10 }));
-    assert.equal(frown.state, "neutral", "even a strong frown is not counted now");
-    assert.equal(frown.meters.lowered, 0);
+    assert.deepEqual([frown.state, frown.meters.lowered], ["neutral", 0]);
     live.reset();
     assert.equal(pushAxis(live, [[0, 0.5], [200, 0.3], [400, 0.7], [600, 0.3]], "shake")?.state, "shake");
   }
 });
 
-test("only the frown can be left out", () => {
-  const flat = createFaceEngine();
-  const result = calibrate(flat, { upLift: 0, pinch: 0 });
-  assert.equal(!result.ok && result.onlyFrown, undefined);
-  assert.equal(flat.goOnWithoutFrown(), false);
-  assert.equal(flat.getProfile(), null);
-
-  const good = createFaceEngine();
-  calibrate(good, { pinch: 0 });
-  calibrate(good);
-  assert.equal(good.goOnWithoutFrown(), false, "a frown that was read is not thrown away");
-  assert.equal(good.getProfile()?.noFrown, undefined);
+test("the raise has the same marks with and without the frown pose, and is still refused when small", () => {
+  const { engine } = cupsEngine();
+  const full = createFaceEngine();
+  calibrate(full);
+  assert.equal(engine.getProfile()?.thresholds.upEnter, full.getProfile()?.thresholds.upEnter);
+  assert.equal(engine.getProfile()?.thresholds.upExit, full.getProfile()?.thresholds.upExit);
+  assert.equal(cupsEngine({ upLift: 0 }).result.ok, false);
 });

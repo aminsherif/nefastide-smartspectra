@@ -1758,6 +1758,10 @@ input[type="checkbox"] {
   grid-template-columns: 1fr 1fr;
 }
 
+.table-rail-one {
+  grid-template-columns: 1fr;
+}
+
 .table-half {
   position: relative;
   height: 1.5rem;

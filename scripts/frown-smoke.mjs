@@ -1,6 +1,7 @@
 /**
  * Opens the app with a made-up face that SmartSpectra's stand-in sends as whole pixels, small and low in the picture.
- * The person comes closer, frowns with the eyes half shut, and then with open eyes. Nothing here is a real face.
+ * The person comes closer and frowns with the eyes half shut in Camera test. Three Cups asks for no frown,
+ * refuses a raise that is too small, and takes the next one. Nothing here is a real face.
  *
  *   npx electron scripts/frown-smoke.mjs
  */
@@ -11,12 +12,12 @@ import { openKindib, play, prepare, wait } from "./smoke-tools.mjs";
 const FAR = { scale: 8, down: 130 };
 const NEAR = { scale: 13, down: 0 };
 let seat = FAR;
-let squints = true;
+let raises = false;
 let doing = "neutral";
 const plan = {
   workMs: 15,
   points: () => {
-    const pose = doing === "up" ? { lift: 0.6 } : doing === "lowered" ? { frown: squints ? 0.1 : 0.5, squint: squints ? 0.3 : 0 } : {};
+    const pose = doing === "up" ? { lift: raises ? 0.6 : 0 } : doing === "lowered" ? { frown: 0.1, squint: 0.3 } : {};
     return face({ ...pose, scale: seat.scale }).map(({ x, y }) => ({ x: Math.round(x + Math.random() * 0.6), y: Math.round(y + seat.down + Math.random() * 0.6) }));
   },
 };
@@ -29,7 +30,7 @@ async function run() {
   // The drawn person does what the screen asks, so the resting face stays a resting face.
   const timer = setInterval(async () => {
     const now = await text().catch(() => "");
-    doing = /Raise your eyebrows/.test(now) ? "up" : /Frown:|Open your eyes/.test(now) ? "lowered" : "neutral";
+    doing = /Raise your eyebrows/.test(now) ? "up" : /Frown:/.test(now) ? "lowered" : "neutral";
   }, 80);
   await press("c");
   await click("Start camera test");
@@ -56,14 +57,14 @@ async function run() {
   await shoot("frown-cups-small");
   seat = NEAR;
   await reads(/Hold\s+\d[^]*Good\. Stay there/, 5_000);
-  await reads(/Open your eyes[^]*Keep your eyes open while you frown/, 15_000);
-  await shoot("frown-cups-eyes");
-  await reads(/Your eyes closed while you frowned/, 10_000);
+  await reads(/did not go up enough to read/, 10_000);
   await shoot("frown-cups-refused");
-  squints = false;
+  assert.doesNotMatch(await text(), /frown|Go on without/i);
+  raises = true;
   await click("Try again");
-  await reads(/Sign the line/, 20_000);
-  console.log("ok - Three Cups asks for a closer face, names the eyes, and takes the next frown");
+  await reads(/Sign the line/, 12_000);
+  assert.doesNotMatch(await text(), /frown/i);
+  console.log("ok - Three Cups asks for a closer face, names a raise that is too small, takes the next one, and never asks for a frown");
 
   // Nobody is locked out: a face that stays small gets its calibration after the wait.
   seat = FAR;

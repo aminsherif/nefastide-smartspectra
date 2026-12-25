@@ -92,7 +92,7 @@ export function play(name, run, limitMs) {
 }
 
 /** @type {Record<string, { x: number, y: number }[]>} */
-const FACES = { neutral: face(), up: face({ lift: 0.6 }), lowered: face({ frown: 0.5 }) };
+const FACES = { neutral: face(), up: face({ lift: 0.6 }) };
 let made = "neutral";
 
 /** The made-up face as it is now, with a little noise. */
@@ -105,7 +105,7 @@ export function followScreen(text) {
   const timer = setInterval(async () => {
     const now = await text().catch(() => "");
     const learning = /Hold\s+\d/.test(now);
-    made = learning && /Raise your eyebrows/.test(now) ? "up" : learning && /Frown:/.test(now) ? "lowered" : /Your face weaves/.test(now) ? "up" : "neutral";
+    made = learning && /Raise your eyebrows/.test(now) ? "up" : /Your face weaves/.test(now) ? "up" : "neutral";
   }, 100);
   return () => clearInterval(timer);
 }

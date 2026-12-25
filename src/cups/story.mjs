@@ -7,6 +7,7 @@
 
 /** @typedef {"up" | "lowered" | "shake" | "nod"} HeadOrBrow */
 /** @typedef {HeadOrBrow | "neutral"} FaceSaid */
+/** What the guest can see. Lowered brows are for Practice and Live mirror, not for this game. @typedef {Exclude<FaceSaid, "lowered">} CupFace */
 /** @typedef {"waiting" | "asking" | "pleased" | "puzzled" | "leaving"} Mood */
 /** @typedef {{ heard: string, guest: string, mood: Mood, why: string }} Reaction */
 /**
@@ -19,10 +20,10 @@
  *   rule: string,
  *   goal: string,
  *   line: string,
- *   wants: HeadOrBrow,
+ *   wants: Exclude<CupFace, "neutral">,
  *   reads: "brows" | "head",
  *   retry: string,
- *   reactions: Record<FaceSaid, Reaction>,
+ *   reactions: Record<CupFace, Reaction>,
  * }} Cup
  */
 
@@ -31,6 +32,9 @@ export const MIN_LINE_FRAMES = 20;
 
 /** @type {FaceSaid[]} */
 export const FACES = ["neutral", "up", "lowered", "shake", "nod"];
+
+/** The faces of the game, in the order of its buttons. @type {CupFace[]} */
+export const CUP_FACES = ["neutral", "up", "nod", "shake"];
 
 /** @type {Record<FaceSaid, string>} */
 export const FACE_NAME = {
@@ -77,12 +81,6 @@ export const CUPS = [
         mood: "puzzled",
         why: "With a neutral face the same signs are a statement. Raise your brows to ask.",
       },
-      lowered: {
-        heard: "A question, but not a yes or no one.",
-        guest: "Sorry, what are you asking me?",
-        mood: "puzzled",
-        why: "Lowered brows go with words like WHERE and WHAT. Raise them for yes or no.",
-      },
       shake: {
         heard: "You don't want coffee.",
         guest: "I don't? I was hoping for some.",
@@ -103,42 +101,36 @@ export const CUPS = [
     amharic: "ቶና",
     order: "Second cup",
     round: "second",
-    rule: "Lowered brows go with WHERE.",
-    goal: "Ask your guest where the sugar is.",
-    line: "SUGAR WHERE",
-    wants: "lowered",
-    reads: "brows",
-    retry: "Ask again",
+    rule: "A nod says yes.",
+    goal: "Your guest asks if there is sugar. Tell them yes.",
+    line: "SUGAR",
+    wants: "nod",
+    reads: "head",
+    retry: "Answer again",
     reactions: {
-      lowered: {
-        heard: "Where is the sugar?",
-        guest: "Right there, by the pot.",
+      nod: {
+        heard: "Yes, there is sugar.",
+        guest: "Good. I like it sweet.",
         mood: "pleased",
-        why: "Your lowered brows went with WHERE and asked the question.",
+        why: "Your nod said yes, so your guest knows there is sugar.",
       },
       neutral: {
-        heard: "Sugar. Where.",
-        guest: "Are you asking me?",
-        mood: "puzzled",
-        why: "The sign WHERE is there, but your face is not asking. Frown: pull your brows down and together.",
+        heard: "Sugar.",
+        guest: "Sugar? Is that a yes?",
+        mood: "asking",
+        why: "The sign SUGAR is there, but your face did not say yes. Nod twice, down and up.",
       },
       up: {
-        heard: "Where is the sugar? I'll tell you.",
-        guest: "Go on, tell me. Where is it?",
-        mood: "puzzled",
-        why: "Raised brows on WHERE can look like a question you answer yourself. Lower them.",
+        heard: "Sugar?",
+        guest: "I asked you first. Is there sugar?",
+        mood: "asking",
+        why: "Raised brows ask. Nod twice to answer yes.",
       },
       shake: {
         heard: "No sugar.",
         guest: "No sugar? I'll have it plain, then.",
         mood: "puzzled",
-        why: "A head shake reads as a no. Keep your head still and lower your brows.",
-      },
-      nod: {
-        heard: "Yes, sugar.",
-        guest: "Yes, please. But where is it?",
-        mood: "puzzled",
-        why: "A nod agrees. It does not ask. Lower your brows to ask.",
+        why: "A head shake says no. Nod twice, down and up, to say yes.",
       },
     },
   },
@@ -179,22 +171,16 @@ export const CUPS = [
         mood: "asking",
         why: "Raised brows ask. Shake your head to answer no.",
       },
-      lowered: {
-        heard: "A question back.",
-        guest: "What is it? Is it finished or not?",
-        mood: "asking",
-        why: "Lowered brows ask too. Shake your head to answer no.",
-      },
     },
   },
 ];
 
 /**
  * @param {unknown} value
- * @returns {value is HeadOrBrow}
+ * @returns {value is Exclude<CupFace, "neutral">}
  */
 function isSignal(value) {
-  return value === "up" || value === "lowered" || value === "shake" || value === "nod";
+  return value === "up" || value === "shake" || value === "nod";
 }
 
 /**
@@ -209,13 +195,12 @@ function isSignal(value) {
  *   lineMs: number,
  *   lost?: boolean,
  * }} input
- * @returns {FaceSaid | null}
+ * @returns {CupFace | null}
  */
 export function faceSaid(input) {
   if (input.lost === true || !(input.frames >= MIN_LINE_FRAMES)) return null;
-  /** @type {Record<HeadOrBrow, number>} */
-  const held = { up: 0, lowered: 0, shake: 0, nod: 0 };
-  /** @type {Partial<Record<HeadOrBrow, number>>} */
+  const held = { up: 0, shake: 0, nod: 0 };
+  /** @type {Partial<typeof held>} */
   const open = {};
   for (const event of input.events) {
     if (!isSignal(event.name)) continue;
@@ -226,58 +211,22 @@ export function faceSaid(input) {
       delete open[event.name];
     }
   }
-  for (const name of /** @type {HeadOrBrow[]} */ (Object.keys(open))) {
+  for (const name of /** @type {(keyof typeof held)[]} */ (Object.keys(open))) {
     held[name] += Math.max(1, input.lineMs - (open[name] ?? 0));
   }
-  /** @param {HeadOrBrow} a @param {HeadOrBrow} b @returns {HeadOrBrow | null} */
-  const longer = (a, b) => (held[a] === 0 && held[b] === 0 ? null : held[a] >= held[b] ? a : b);
-  const brows = longer("up", "lowered");
-  const head = longer("shake", "nod");
+  const brows = held.up > 0 ? "up" : null;
+  const head = held.shake === 0 && held.nod === 0 ? null : held.shake >= held.nod ? "shake" : "nod";
   return (input.reads === "head" ? (head ?? brows) : (brows ?? head)) ?? "neutral";
 }
 
 /**
  * @typedef {{
  *   index: number,
- *   said: (FaceSaid | null)[][],
+ *   said: (CupFace | null)[][],
  *   served: boolean[],
  *   over: boolean,
- *   noFrown?: boolean,
  * }} Story
  */
-
-/** `noFrown` means that the calibration could not read a frown, so the cup that needs one is left out. */
-const FROWN_CUP = CUPS.findIndex((cup) => cup.wants === "lowered");
-
-/** After this many calibrations refused only for the frown, a person may go on without it. */
-export const FROWN_TRIES = 3;
-
-/** The way on, under the reason of the last refusal. */
-export const FROWN_OFFER = `Or go on without the frown. ${CUPS[FROWN_CUP].name}, the cup that needs it, is then left out and never counts as served.`;
-
-/** Said before the first cup, so nobody waits for that cup. */
-export const FROWN_CUP_AHEAD = `Your frown is not read, so ${CUPS[FROWN_CUP].name} will be left out.`;
-
-/** Said after it, and in the ending. */
-export const FROWN_CUP_OUT = `Kindib could not read your frown, so ${CUPS[FROWN_CUP].name} was left out.`;
-
-/** The cup was left out because the frown was not read. A cup that was served before stays served. @param {Story} story @param {number} at */
-export function leftOut(story, at) {
-  return story.noFrown === true && at === FROWN_CUP && !story.served[at];
-}
-
-/**
- * A calibration has just been taken. Once the ceremony is past the cup for the
- * frown, a later calibration does not change what happened to it.
- * @param {Story} story
- * @param {boolean} frownRead
- * @returns {Story}
- */
-export function afterCalibration(story, frownRead) {
-  if (story.over || story.index > FROWN_CUP) return story;
-  const next = { ...story, noFrown: !frownRead };
-  return next.noFrown && next.index === FROWN_CUP ? nextCup(next) : next;
-}
 
 /** @returns {Story} */
 export function startStory() {
@@ -304,7 +253,7 @@ export function cupCue(story) {
  * The guest reacts to one line. A cup that was served stays served.
  * An unseen face changes nothing except the record.
  * @param {Story} story
- * @param {FaceSaid | null} said
+ * @param {CupFace | null} said
  * @returns {{ story: Story, reaction: Reaction | null, served: boolean }}
  */
 export function speak(story, said) {
@@ -326,8 +275,7 @@ export function speak(story, said) {
 export function nextCup(story) {
   if (story.over) return story;
   if (story.index >= CUPS.length - 1) return { ...story, over: true };
-  const next = { ...story, index: story.index + 1 };
-  return leftOut(next, next.index) ? nextCup(next) : next;
+  return { ...story, index: story.index + 1 };
 }
 
 /**
@@ -341,8 +289,8 @@ export function everyAnswer() {
   return CUPS.flatMap((cup, index) => {
     const start = { ...startStory(), index };
     const served = speak(start, cup.wants).story;
-    const others = FACES.filter((face) => face !== cup.wants).map((face) => speak(start, face).story);
-    return FACES.flatMap((face) =>
+    const others = CUP_FACES.filter((face) => face !== cup.wants).map((face) => speak(start, face).story);
+    return CUP_FACES.flatMap((face) =>
       (face === cup.wants ? [start, ...others] : [start, served]).map((from) => ({
         story: speak(from, face).story,
         reaction: cup.reactions[face],
@@ -364,7 +312,7 @@ export function guestMood(story, reaction) {
     return story.said[at].at(-1) === "nod" ? "leaving" : "waiting";
   }
   if (reaction) return reaction.mood;
-  return currentCup(story).id === "baraka" ? "asking" : "waiting";
+  return currentCup(story).reads === "head" ? "asking" : "waiting";
 }
 
 /**
@@ -383,7 +331,7 @@ export function liveMood(story, seen) {
  * Two different faces on the same line, and what the guest understood each
  * time. One of the two is the face that worked. Null until both were seen.
  * @param {Story} story
- * @returns {{ line: string, rows: { face: FaceSaid, heard: string }[] } | null}
+ * @returns {{ line: string, rows: { face: CupFace, heard: string }[] } | null}
  */
 export function sameSigns(story) {
   if (story.over) return null;
@@ -400,15 +348,15 @@ export function sameSigns(story) {
  * What to show beside a served cup. Two faces the guest saw, or, when the first
  * face was right, what the same line says without it. `untried` marks that one.
  * @param {Story} story
- * @returns {{ line: string, rows: { face: FaceSaid, heard: string, untried?: boolean }[] } | null}
+ * @returns {{ line: string, rows: { face: CupFace, heard: string, untried?: boolean }[] } | null}
  */
 export function twoMeanings(story) {
   const pair = sameSigns(story);
   if (pair || story.over) return pair;
   const cup = currentCup(story);
   if (story.said[story.index].at(-1) !== cup.wants) return null;
-  /** @type {FaceSaid} */
-  const other = cup.reads === "head" ? "nod" : "neutral";
+  // Yes and no stand side by side. A question stands beside the same signs with a still face.
+  const other = cup.wants === "nod" ? "shake" : cup.wants === "shake" ? "nod" : "neutral";
   return {
     line: cup.line,
     rows: [
@@ -421,7 +369,6 @@ export function twoMeanings(story) {
 /** @param {Story} story */
 export function endingLine(story) {
   const cups = story.served.filter(Boolean).length;
-  if (leftOut(story, FROWN_CUP)) return `${cups === 0 ? "No cup was" : cups === 1 ? "One cup was" : "Two cups were"} served. ${FROWN_CUP_OUT}`;
   if (cups === CUPS.length) return "All three cups were served. Your guest stayed to the end.";
   if (cups === 0) return "No cup was served this time. The pot is still warm.";
   return `${cups === 1 ? "One cup was" : "Two cups were"} served. The pot is still warm.`;
@@ -445,13 +392,11 @@ export function storyRecord(story) {
       line: cup.line,
       wants: cup.wants,
       served: story.served[at],
-      leftOut: leftOut(story, at),
       tries: said.length,
       faces: said.filter((face, index) => index === 0 || face !== said[index - 1]).slice(-3),
       answer: answered ? cup.reactions[answered].guest : "",
-      saw: leftOut(story, at)
-        ? "Left out. Your frown was not read."
-        : said.length === 0
+      saw:
+        said.length === 0
           ? "Skipped."
           : `Your guest saw: ${said.map((face) => (face == null ? "face not seen" : FACE_NAME[face])).join(", then ")}.`,
     };

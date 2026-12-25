@@ -266,17 +266,17 @@ function finiteOrNull(value) {
 export function onlyTheFrown(judgment) {
   const failed = (judgment?.items ?? []).filter((item) => item.status !== "pass");
   return failed.length === 1 && failed[0].id === "lower" && failed[0].status === "fail"
-    ? "The test did not pass. A weak frown alone does not stop Three Cups: if it refuses your frown three times, you can go on without it, and Tona is left out."
+    ? "The test did not pass. Three Cups does not need the frown, so you can still play it. Practice and Live mirror do."
     : "";
 }
 
 /**
- * The calibration of Three Cups wants a larger frown than this test: `MIN_FROWN_GAP`
+ * The calibration of Practice and Live mirror wants a larger frown than this test: `MIN_FROWN_GAP`
  * is 6 to 8% of the space between the brows, by the face. This is no mark. Under it
  * a passed test only says so, because a person would not expect a refusal then.
  */
 const CUPS_FROWN_PCT = 8;
-const FROWN_AHEAD = "That is enough here. Three Cups needs a stronger frown, so press your brows together and down harder there, with your eyes open.";
+const FROWN_AHEAD = "That is enough here. Practice and Live mirror need a stronger frown, so press your brows together and down harder there, with your eyes open.";
 
 /** What to do about a weak frown, from what the test saw. @param {{ frowns?: { narrow: number, of: number }, eyeSteps?: number | null }} input */
 function frownFix({ frowns, eyeSteps }) {

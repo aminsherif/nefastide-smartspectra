@@ -106,13 +106,14 @@ export function poseForPrompt(prompt) {
 
 /**
  * @param {number} elapsedMs
+ * @param {number} [lengthMs] of the whole calibration. Three Cups stops after two of the three faces.
  * @returns {{ phase: "neutral" | "up" | "lowered", text: string, leftMs: number } | null}
  */
-export function calibrationCue(elapsedMs) {
+export function calibrationCue(elapsedMs, lengthMs = CALIBRATION_MS) {
   if (typeof elapsedMs !== "number" || !Number.isFinite(elapsedMs) || elapsedMs < 0) return null;
-  if (elapsedMs > CALIBRATION_MS) return null;
+  if (elapsedMs > lengthMs) return null;
   const third = CALIBRATION_MS / 3;
-  const leftMs = Math.max(0, CALIBRATION_MS - elapsedMs);
+  const leftMs = Math.max(0, lengthMs - elapsedMs);
   if (elapsedMs < third) {
     return {
       phase: "neutral",
@@ -120,7 +121,7 @@ export function calibrationCue(elapsedMs) {
       leftMs,
     };
   }
-  if (elapsedMs < third * 2) {
+  if (elapsedMs < third * 2 || lengthMs <= third * 2) {
     return { phase: "up", text: "Raise your eyebrows and hold.", leftMs };
   }
   return { phase: "lowered", text: "Frown: pull your eyebrows down and together, eyes open, and hold.", leftMs };

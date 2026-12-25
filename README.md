@@ -4,7 +4,7 @@ In American Sign Language, YOU WANT COFFEE can be a statement or a question. The
 
 In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ceremony in sign language, and a drawn guest answers what your eyebrows and head said. Presage SmartSpectra reads them from your webcam.
 
-**Why three cups?** In Ethiopia, coffee is served in three rounds: abol (first), tona (second), and baraka (third, the blessing). Staying for the third is part of being a good guest. In Kindib each round is one rule of facial grammar: raised brows for a yes or no question, lowered brows for WHERE, a head shake for no.
+**Why three cups?** In Ethiopia, coffee is served in three rounds: abol (first), tona (second), and baraka (third, the blessing). Staying for the third is part of being a good guest. In Kindib each round is one rule of facial grammar: raised brows for a yes or no question, a nod for yes, a head shake for no.
 
 ![The same line, YOU WANT COFFEE, signed with two faces. With a neutral face the guest frowns, says "Oh, do I?" and the cup stays empty. With raised brows the guest smiles, says "Yes, please!" and coffee is in the cup.](media/same-signs-two-faces.png)
 
@@ -81,7 +81,7 @@ If `npm.cmd start` says Electron is missing, it downloads it by itself, about 10
 
 1. Tick the two boxes and press **Continue**.
 2. Open **Settings**, paste the key, press **Save key**, and go back.
-3. Press 3 for **Three Cups**, then **Start**. It learns your face in 7.5 seconds, and then you sign the first line.
+3. Press 3 for **Three Cups**, then **Start**. It learns your face in 5 seconds, and then you sign the first line.
 4. If something reads wrong, press C for **Camera test**. It takes about 4 minutes and says what to change.
 
 **Only Windows was checked.** SmartSpectra also has packages for macOS on Apple chips and for Linux, but nobody has run Kindib live there. No camera or key? Use the [public page](https://aminsherif.github.io/nefastide-smartspectra/).
@@ -123,23 +123,25 @@ The numbers follow MediaPipe's face mesh, which Presage's [model card](https://p
 | Brows up | Brow to upper eyelid: 105–159 and 334–386. Eye width: 33–133 and 362–263. | The average raise ratio must reach 60% of the way from this person's neutral pose to their raised pose, and stay there for 250 ms. An upper eyelid that sinks does not count as a raise. |
 | Brows lowered | The same raise points, plus inner brows 55–285 divided by the outer eye distance 33–263. | Both the raise ratio and the inner-brow ratio must reach 60% of the way toward the lowered pose, and stay for 250 ms. Inner brows alone do not count. |
 | Head shake | Nose 1 along the cheek line 234–454. | Two direction changes, each at least 0.035 of that line, inside 1.6 seconds. The signal ends after 500 ms with no new movement. If a nod is also present, the shake must be more than 1.35 times the nod. |
-| Nod | Nose 1 along the forehead-to-chin line 10–152. | The same 1.6 second window and the same 500 ms quiet end as a shake. |
+| Nod | Nose 1 along the forehead-to-chin line 10–152. | **In Three Cups:** two times down and up again, with at most 1.2 seconds between them. Each has to go down by 0.04 of that line, come 60% of the way back, take 0.25 to 1.3 seconds, and pass clearly under the person's own neutral position. One nod, a glance down, or a lean does not count. **In the other screens:** the same 1.6 second window and the same 500 ms quiet end as a shake. |
 
 250 ms is `HOLD_MS`: how long a brow signal must hold before it counts. 500 ms is `HEAD_QUIET_MS`: how long a shake or nod must stay quiet before it ends. The same 500 ms is `TRACK_GAP_MS`: a missing face, too much motion, or a face that is not toward the camera blocks only after it lasts that long. 1.6 seconds is `MOTION_WINDOW_MS` (1600 ms): head reversals outside that window do not count. A closed eye, a head turned far to one side, or a chin tipped far up may keep the last brow reading for at most 400 ms. After that the brows count as resting. With the chin up, Three Cups asks you to look straight at the camera.
 
+Why a nod for yes: Lifeprint (ASL University) says that affirmative sentences are signed with a nodding of the head and negative ones with a shaking of the head ([sentence types](https://www.lifeprint.com/asl101/topics/sentencetypes.htm)), and that a head nod can mean yes by itself ([nonmanual markers](https://www.lifeprint.com/asl101/topics/nonmanual-signs-versus-nonmanual-markers.htm)). Both were read in search results, not in full, and no signer has reviewed the line.
+
 The other points used with these are the forehead 10, chin 152, and cheeks 234 and 454. The camera test lists the same fifteen indexes: 1, 10, 33, 55, 105, 133, 152, 159, 234, 263, 285, 334, 362, 386, 454.
 
-Personal thresholds come from a 7.5 second calibration: neutral, then brows up, then brows lowered, 2.5 seconds each. The first 0.85 seconds of each are left out, because that is when the face is still moving, and each needs at least 10 readings after that. The last good calibration stays in memory for Live mirror, Three Cups, Practice, and Self test until you quit the app or change the chosen camera. It is not written to disk. **Recalibrate** runs the calibration again.
+Personal thresholds come from a calibration of 2.5 seconds for each face. Three Cups asks for two, neutral and brows up. The other screens ask for a third, brows lowered. The first 0.85 seconds of each are left out, because that is when the face is still moving, and each needs at least 10 readings after that. The last good calibration of three faces stays in memory for Live mirror, Practice, and Self test, and that of Three Cups for Three Cups, until you quit the app or change the chosen camera. It is not written to disk. **Recalibrate** runs the calibration again.
 
 ## 5. Screens
 
 **Three Cups** (press 3) is the main one. You sign one short line for each cup, and the guest answers what your face said.
 
 - **Abol,** YOU WANT COFFEE, needs raised brows. A neutral face gets "Oh, do I?" and an empty cup.
-- **Tona,** SUGAR WHERE, needs lowered brows.
+- **Tona,** SUGAR, needs a nod for yes, twice down and up. With a still face the guest asks "Sugar? Is that a yes?"
 - **Baraka,** NO, needs a head shake. A nod sends the guest home.
 
-Your brows are drawn on your camera picture from the points SmartSpectra sends, in the color of the thread your face is weaving. The table edge shows how close you are to your own mark. **Show me the face** makes the guest act out the face to copy. There is no score, and a face the camera lost gets another try, not a wrong answer. If the calibration cannot read your frown three times, **Go on without the frown** leaves Tona out. The screen, the cloth, and the run report say so, and that cup never counts as served. At the end you can save the cloth as a picture. It holds movement only.
+Your brows are drawn on your camera picture from the points SmartSpectra sends, in the color of the thread your face is weaving. The table edge shows how close you are to your own mark. **Show me the face** makes the guest act out the face to copy. There is no score, and a face the camera lost gets another try, not a wrong answer. At the end you can save the cloth as a picture. It holds movement only.
 
 The sound starts off. Every sound has a caption on the wall, such as [coffee pours], either way.
 
@@ -157,7 +159,8 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 - One face. A second person blocks the round at once.
 - It needs usable light and a face near the centre.
 - The point numbers were checked through SmartSpectra on one real face only.
-- A frown has to bring the inner brows together. In photos, some clear frowns did not read ([numbers](FACE_MODEL_CHECK.md)). Three Cups needs a stronger frown than the Camera test, about 7% against 5%, so a person can pass the test and still be refused there. After three tries Three Cups lets you go on without it. The other camera screens still ask for it.
+- A frown has to bring the inner brows together. In photos, some clear frowns did not read ([numbers](FACE_MODEL_CHECK.md)). Practice and Live mirror need a stronger frown than the Camera test, about 7% against 5%, so a person can pass the test and still be refused there. Three Cups needs no frown.
+- The nod in Three Cups was set with made-up faces and has not been tried on a real camera yet. A small nod can be missed. A phone held in the hand can look like a head shake, so put it on a stand.
 - The EthSL cards are drafts, and each one says **Draft — awaiting signer review**. No signer has reviewed the ASL cards either, and the screen says so.
 - The grammar is simplified. The mirror uses five fixed example sentences. Practice checks the named face movement, not the hands.
 
@@ -175,7 +178,7 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 
 Four tests before it did not pass. The first stopped because the computer was too slow. The next two held their speed and passed the raise: in one the lowering was 3.2%, and in the other the frown was not a real try. The fourth, in dim light, reached 4.2%. No mark was changed. What made the last one pass is not known, because the light, the distance, and the version all changed.
 
-**The pass does not show that Three Cups takes that frown.** It asks for a stronger one. In [a simulation](FACE_MODEL_CHECK.md) a steady 5.8% was almost always refused.
+**The frown is not used in Three Cups.** Practice and Live mirror still use it, and ask for a stronger one than this. In [a simulation](FACE_MODEL_CHECK.md) a steady 5.8% was almost always refused.
 
 Self test accuracy: not tested yet.
 
@@ -219,12 +222,12 @@ npx.cmd electron scripts/slow-smoke.mjs
 npx.cmd electron scripts/camera-smoke.mjs
 npx.cmd electron scripts/frown-smoke.mjs
 npx.cmd electron scripts/upright-smoke.mjs
-npx.cmd electron scripts/two-cups-smoke.mjs
+npx.cmd electron scripts/nod-smoke.mjs
 npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 423 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes, `upright-smoke.mjs` a phone held upright, and `two-cups-smoke.mjs` the whole ceremony for a frown that cannot be read. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. Each of them needs the `vite build` line above it first, and takes from half a minute to four. The Windows workflow runs the tests and all the smoke scripts on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 432 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes, `upright-smoke.mjs` a phone held upright, and `nod-smoke.mjs` the whole ceremony, with a nod for the second cup. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. Each of them needs the `vite build` line above it first, and takes from half a minute to four. The Windows workflow runs the tests and all the smoke scripts on a GitHub Windows machine.
 
 Layout:
 

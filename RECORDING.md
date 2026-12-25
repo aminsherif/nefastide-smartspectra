@@ -1,47 +1,33 @@
 # Video plan
 
-For Ace. Your phone is Kindib's camera, and Windows records the laptop screen. The video is 78 seconds, or 70 with two cups.
+For Ace. Your phone is Kindib's camera, and Windows records the laptop screen. The video is 80 seconds.
 
 ## 1. Get ready (15 minutes)
 
 1. Put the phone **sideways at eye level, just above the top right corner of the laptop screen**, on a stand, **never in your hand**. Charger in. **Lamp in front of your face, sit close, face in the middle.** Kindib shows the phone's name, so keep yours out of it.
 2. Laptop: charger in, Power mode on **Best performance**, notifications off, every other app closed.
 3. Windows **Settings, Gaming, Captures**: 30 frames a second, microphone off, background recording off.
-4. **Learn the three lines by heart first**: YOU WANT COFFEE with brows up, SUGAR WHERE with a hard frown, NO with a head shake. Check the signs with a signer.
-5. Open Kindib, press **3**, pick the phone, start the camera, and calibrate. **Frown harder than in the Camera test**: brows together and down, really angry, eyes open. Keep your head still. Pick one you can hold for 4 seconds.
+4. **Learn the three lines by heart first**: YOU WANT COFFEE with brows up, SUGAR with two nods, NO with a head shake. Check the signs with a signer.
+5. Open Kindib, press **3**, pick the phone, start the camera, and calibrate: a still face, then brows up, 5 seconds in all. **Then practice the nod**: chin clearly down and up again, twice, at an easy speed. Not small, not one slow bow.
 6. The app should be green. If not: **Settings, Forest**. Press **F11**. The header must say **LIVE · SMARTSPECTRA**, and the two lines must sit on your brows.
-
-**Which script?** Frown taken: **three cups**. Refused: press **Try again**, for up to ten minutes. Still refused: **Go on without the frown**, and use **two cups**.
 
 ## 2. Record (30 minutes)
 
 - Click the Kindib window. Press **Windows + Alt + R** to start, and again to stop. Files: **Videos, Captures**. Try one cup first. "This computer is slow now"? See the end.
-- **Keep your eyes on your own picture the whole time**, top right. The line, the face, and the seconds are there. The answer comes on the left, after.
+- **Keep your eyes on your own picture the whole time**, top right. The line, the move, and the seconds are there. The answer comes on the left, after.
 - **Do not speak.** The voice is an AI voice, made after filming to fit the real clips.
-- After **Sign the line** the corner of your picture says **Ready** 2, 1, then **Sign** 4, 3, 2, 1. **Hold the face until the 1 is gone.**
+- After **Sign the line** the corner of your picture says **Ready** 2, 1, then **Sign** 4, 3, 2, 1. **Hold raised brows until the 1 is gone.** A nod or a shake may end earlier.
 - **Wait 3 seconds after each answer.** A mistake? Do that whole cup again. Never mix in the version with buttons.
-
-### Three cups, 78 seconds
 
 | Time | Do this | The AI voice says this later |
 | --- | --- | --- |
-| 0:00 | Raise your brows, then frown, slowly. | "In sign language, your eyebrows ask the question. Presage SmartSpectra reads mine, live, from my phone's camera." |
+| 0:00 | Raise your brows, rest, raise them again. | "In sign language, your eyebrows ask the question. Presage SmartSpectra reads mine, live, from my phone's camera." |
 | 0:09 | At 0:10 press **Sign the line**. Sign YOU WANT COFFEE with a **neutral face**, this once not the one on the screen. Guest: "Oh, do I?" | "Ethiopian coffee comes in three rounds. Round one: I forget my eyebrows." After the answer: "So I told my guest. I didn't ask." |
 | 0:20 | At 0:21 press **Ask again**. Same signs, **brows up** the whole time. The pot pours. | "Same signs, eyebrows up. Now it's a question." |
-| 0:32 | Press **Next cup**, then **Sign the line** at 0:33. **Frown hard first**, then sign SUGAR WHERE and hold it. | "'Where' needs lowered brows." |
-| 0:43 | Press **Next cup**. Wait 2 seconds. Press **Sign the line** at 0:45. Sign NO and **shake your head** until the answer. | "My guest asks if the coffee is finished. I shake my head: no. So they stay for the last cup." |
-| 0:55 | Press **Finish**, wait 3 seconds, then **Save the cloth**. | "My face wove this cloth. It holds the movement, never a picture of me." |
-| 1:05 | **Film this last.** Close Kindib and open it again. Show the two boxes. | "It asks before it uses my camera, and it saves no video. It reads the face, not the hands. No signer has reviewed it yet. That comes next." |
-
-### Two cups, 70 seconds (the backup)
-
-The same table, with three changes:
-
-1. **Opening.** Raise your brows, rest, raise them again. Do not frown. Same words.
-2. **Leave out the SUGAR WHERE row.** After YOU WANT COFFEE with brows up, press **Next cup** at 0:32, wait 2 seconds, press **Sign the line** at 0:34, and shake your head. Same words.
-3. **Finish**, at 0:44. The screen says "Two cups were served." The voice says this instead: "Kindib couldn't read my frown, so it left that cup out, and says so. It didn't lock me out. My face wove this cloth, and it is never a picture of me." The two boxes come at 0:57.
-
-The voice must never say that three cups were served or that the frown works.
+| 0:32 | Press **Next cup**. Wait 2 seconds. Press **Sign the line** at 0:34. Sign SUGAR and **nod twice**, down and up. Guest: "Good. I like it sweet." | "Is there sugar? I sign it, and I nod. The nod is my yes." |
+| 0:44 | Press **Next cup**. Wait 2 seconds. Press **Sign the line** at 0:46. Sign NO and **shake your head** until the answer. | "Is the coffee finished? I shake my head: no. So they stay for the last cup." |
+| 0:56 | Press **Finish**, wait 3 seconds, then **Save the cloth**. | "My face wove this cloth. It holds the movement, never a picture of me." |
+| 1:06 | **Film this last.** Close Kindib and open it again. Show the two boxes. | "It asks before it uses my camera, and it saves no video. It reads the face, not the hands. No signer has reviewed it yet. That comes next." |
 
 ## 3. Finish (60 minutes)
 
@@ -57,12 +43,13 @@ The voice must never say that three cups were served or that the frown works.
 
 - **If the recorder is too heavy.** Stop it. Use the laptop's own camera in Kindib, and film the laptop screen with the phone on a stand, level with the screen, brightness a little down, focus locked. Then the first line is "live, from this webcam". Recording and SmartSpectra at the same time was never measured on your laptop.
 - **"Come closer" or "Turn your phone sideways"** on the screen: do that before you calibrate.
-- **The Tona line is not read.** The guest may say you nodded or shook your head. That means the frown was too weak and your head moved. Press **Ask again**, frown before you lift your hands, and keep your head still.
+- **"Sugar? Is that a yes?"** The nod was not read. "Kindib saw one nod" means that the second was missing. Press **Answer again**, start when **Sign** appears, and nod lower.
+- **The guest says you shook your head,** and you did not: the phone moved. Put it on the stand.
 - **Your brows are up but nothing happens.** Keep your chin level. Brows do not count while the chin is far up.
 - **Wide empty edges.** Press Ctrl and + until the table fills the width, but stop before your picture leaves the top right corner. The size of the words matters most on a small video.
 - **The lines are not on your brows,** or a red box says that the points are in the wrong places: do not record. Run Camera test and save the results with the map.
 
-The times were played on December 25 on the real screens with a drawn stand-in face, not with a person. So yours may be a few seconds longer.
+The times were played on December 25 in the evening, with the nod, on the real screens with a drawn stand-in face, not with a person. So yours may be a few seconds longer.
 
 # Checks before you record, on the laptop
 
@@ -72,7 +59,7 @@ The commands are at the top of [HANDOFF.md](HANDOFF.md). The first is done. **Of
 - [ ] **SmartSpectraSDK folder.** After that real run, look in the `SmartSpectraSDK` folder in the app's cache folder (search `%APPDATA%` and `%LOCALAPPDATA%` for the name). `DEV_POST_DRAFT.md` has a bracket for what is in it. Share no file from it.
 - [ ] **Leave while it starts.** On each camera screen, press Start and then Esc at once. The webcam light should be off within a few seconds and stay off.
 - [ ] **Lines on your brows.** In Three Cups, two lines on your picture should sit on the inner half of your brows and move with them. If they sit anywhere else, or a red box says the points are in the wrong places, do not record. Run Camera test and save the results with the map.
-- [ ] **Table-edge rail.** Open Three Cups and calibrate. Raise and lower your brows: the rail should pass the diamond on the correct side. Cover the camera with your hand for a moment: it should go dashed and say "no face seen".
+- [ ] **Table-edge rail.** Open Three Cups and calibrate. Raise your brows: the rail should pass the diamond. At the second cup, nod: it should move toward **nod**. Cover the camera with your hand for a moment: it should go dashed and say "no face seen".
 - [ ] **"Guest sees" line.** While you sign, the words under your picture should name the face you are making. The seconds on its corner should run down.
 - [ ] **Tibeb pattern.** The woven trim on the table, shawl, and cups should be even stepped diamonds, not smeared or flickering. Check at the size you will record.
 - [ ] **Third-cup pour.** On Baraka, the pot should lift as you shake your head, and the coffee should land in the third cup, not beside it.

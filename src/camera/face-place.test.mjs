@@ -134,12 +134,12 @@ test("Three Cups asks for the phone to be turned before the calibration, and goe
   assert.deepEqual(add(1_000), { ready: true, text: SEAT_GOOD });
 });
 
-test("a frown that only just passes is told that Three Cups needs a stronger one, and the mark stays", () => {
+test("a frown that only just passes is told that Practice needs a stronger one, and the mark stays", () => {
   const lower = (/** @type {number} */ browLowerPct) =>
     judgeCameraTest({ ended: "finished", averageFps: 29.6, browRaisePct: 32.7, browLowerPct, points: { verdict: "ok", faults: [] } });
   const narrow = lower(5.8);
   assert.equal(narrow.overall, "pass");
-  assert.match(narrow.items.find((item) => item.id === "lower")?.fix ?? "", /Three Cups needs a stronger frown/);
+  assert.match(narrow.items.find((item) => item.id === "lower")?.fix ?? "", /Practice and Live mirror need a stronger frown/);
   assert.equal(lower(9).items.find((item) => item.id === "lower")?.fix, "");
   assert.equal(lower(5).overall, "fail");
 });
@@ -147,7 +147,7 @@ test("a frown that only just passes is told that Three Cups needs a stronger one
 test("a weak frown alone is said not to stop Three Cups, and the test still fails", () => {
   const run = (/** @type {any} */ more) => judgeCameraTest({ ended: "finished", averageFps: 29, browRaisePct: 26, browLowerPct: 0.5, points: { verdict: "ok", faults: [] }, ...more });
   assert.equal(run({}).overall, "fail");
-  assert.match(onlyTheFrown(run({})), /did not pass\. A weak frown alone does not stop Three Cups/);
+  assert.match(onlyTheFrown(run({})), /did not pass\. Three Cups does not need the frown/);
   assert.equal(onlyTheFrown(run({ browRaisePct: 5 })), "");
   assert.equal(onlyTheFrown(run({ averageFps: 12 })), "");
   assert.equal(onlyTheFrown(run({ browLowerPct: 9 })), "");

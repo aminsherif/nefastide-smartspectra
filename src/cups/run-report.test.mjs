@@ -47,10 +47,10 @@ test("a finished run is reported cup by cup, as it happened", () => {
 test("a lost face is not a detected face, and too few readings is not a lost face", () => {
   const report = toRunReport({ ...RUN, lines: [RUN.lines[2], line(0, null, { reason: "There were too few face readings.", readings: 4 })] });
   assert.deepEqual(report.cups[1].tries, [
-    { detected: null, lostFace: true, reason: "I lost the face. Look at the camera.", faceReadings: 31, strongest: null },
+    { detected: null, lostFace: true, reason: "I lost the face. Look at the camera.", faceReadings: 31, nods: null, strongest: null },
   ]);
   assert.deepEqual(report.cups[0].tries, [
-    { detected: null, lostFace: false, reason: "There were too few face readings.", faceReadings: 4, strongest: null },
+    { detected: null, lostFace: false, reason: "There were too few face readings.", faceReadings: 4, nods: null, strongest: null },
   ]);
 });
 
@@ -132,12 +132,14 @@ test("a refused calibration is in the file with its numbers and nothing else", (
   assert.deepEqual(toRunReport(RUN).refusedCalibrations, []);
 });
 
-test("a run without the frown says so and does not count its cup", () => {
-  const lines = RUN.lines.filter((line) => line.cup !== 1);
-  const report = toRunReport({ ...RUN, lines, noFrown: true, finished: true });
-  assert.equal(report.frownNotRead, true);
-  assert.equal(report.cups[1].served, false);
-  assert.equal(report.cups[1].result, "left out, frown not read");
-  assert.equal(toRunReport({ ...RUN, lines, finished: true }).cups[1].result, "skipped");
-  assert.equal(toRunReport(RUN).frownNotRead, false);
+test("a run says how a nod is counted, and that no frown was measured", () => {
+  const medians = { neutralRaise: 0.8, upRaise: 1, loweredRaise: 0.8, neutralInner: 0.28, loweredInner: 0.28, neutralOpening: 0.2, loweredOpening: 0.2, neutralNod: 0.53 };
+  const thresholds = { upEnter: 0.92, upExit: 0.87, lowRaiseEnter: 0.8, lowRaiseExit: 0.8, lowInnerEnter: 0.28, lowInnerExit: 0.28 };
+  const noise = { raise: 0.01, inner: 0.002, opening: 0.01 };
+  const report = toRunReport({ ...RUN, calibration: { medians, thresholds, noise, noFrown: true }, lines: [line(1, "neutral", { nods: 1 }), line(1, "nod", { nods: 3 })] });
+  assert.deepEqual(report.cups[1].tries.map((item) => [item.detected, item.nods]), [["neutral face", 1], ["nod", 3]]);
+  assert.deepEqual([report.cups[1].targetFace, report.cups[1].served, report.nod.needed], ["nod", true, 2]);
+  assert.equal(report.calibration?.medians.upRaise, 1);
+  assert.equal(report.calibration?.medians.neutralNod, 0.53);
+  assert.deepEqual([report.calibration?.medians.loweredInner, report.calibration?.thresholds.lowInnerEnter], [null, null], "what was not measured is null");
 });

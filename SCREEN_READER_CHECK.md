@@ -3,7 +3,7 @@
 The wiring was checked in Chromium with generated landmarks and an automated checker (axe-core). That shows what the page offers a screen reader. It does not show what one says, or if it is pleasant to use. Nobody has done this check with NVDA or Narrator yet:
 
 - [ ] **Three Cups.** After each line the guest's answer is read once, and says if coffee was poured. The next button is easy to find.
-- [ ] **Calibration.** Neutral, brows up, and brows lowered are each heard in time to do them, 2.5 seconds each.
+- [ ] **Calibration.** Neutral and brows up are each heard in time to do them, 2.5 seconds each. Practice and Live mirror add brows lowered.
 - [ ] **Lost face.** Close the shutter. "Kindib can't see your face." is read once, and so is the return.
 - [ ] **Restart Camera and Clear.** Both are confirmed, and the reader does not go back to the top of the page without saying where it is.
 - [ ] **Live mirror.** While you change faces, the new sentences are useful and not a stream of talk.

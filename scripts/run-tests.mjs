@@ -36,6 +36,7 @@ const files = [
   "src/cups/run-report.test.mjs",
   "src/cups/flow.test.mjs",
   "src/cups/glance.test.mjs",
+  "src/cups/nod.test.mjs",
   "src/cups/slow.test.mjs",
   "src/cups/cloth-save.test.mjs",
   "src/tracking/guard.test.mjs",

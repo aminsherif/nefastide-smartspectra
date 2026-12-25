@@ -50,9 +50,12 @@ export function usualSeat(seats) {
   return { steps, place, small: steps != null && steps < FINE_EYES };
 }
 
-/** What to do about it. Empty when the seat is good. @param {ReturnType<typeof usualSeat>} seat */
-export function seatWords(seat) {
-  if (seat.small) return seat.place === "low" || seat.place === "high" ? `${SMALL} ${PLACE_WORDS[seat.place]}` : SMALL;
+/** The same for Three Cups, which reads no frown. */
+const SMALL_CUPS = "Your face is small in the picture, and your brows may be too small to measure well. Come closer, or move the camera or phone closer.";
+
+/** What to do about it. Empty when the seat is good. @param {ReturnType<typeof usualSeat>} seat @param {string} [small] */
+export function seatWords(seat, small = SMALL) {
+  if (seat.small) return seat.place === "low" || seat.place === "high" ? `${small} ${PLACE_WORDS[seat.place]}` : small;
   return PLACE_WORDS[seat.place] ?? "";
 }
 
@@ -98,7 +101,7 @@ export function createSeatWatch() {
         lookedAt = nowMs;
         upright = bars();
       }
-      const text = upright ? `${TURN_PHONE} Your face is larger that way.` : seatWords(usual);
+      const text = upright ? `${TURN_PHONE} Your face is larger that way.` : seatWords(usual, SMALL_CUPS);
       if (!text) return { ready: true, text: asked ? SEAT_GOOD : "" };
       asked = true;
       return nowMs - since >= SEAT_WAIT_MS ? { ready: true, text: "" } : { ready: false, text };

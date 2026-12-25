@@ -14,6 +14,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { MIN_AVERAGE_FPS, MIN_BROW_LOWER_PCT, MIN_BROW_RAISE_PCT, onlyTheFrown } from "../src/camera/brow-test.mjs";
 import { EXPECTED_POINTS, pointFaults } from "../src/camera/point-check.mjs";
 import { RUN_REPORT_FORMAT } from "../src/cups/run-report.mjs";
+import { NODS_NEEDED, NOD_DOWN, NOD_SPAN } from "../src/face-engine/nod.mjs";
 import { ENTER_FRAC, HOLD_MS, MAX_CHIN_UP, METER_SPAN, MIN_FROWN_GAP, MIN_PHASE_SAMPLES, MIN_SEPARATION } from "../src/face-engine/engine.mjs";
 import { raiseWithoutLid } from "../src/face-engine/geometry.mjs";
 import { FINE_EYES, eyesNarrow } from "../src/face-engine/steady.mjs";
@@ -254,7 +255,7 @@ function browFindings(file, holds) {
     });
   } else if (lower != null && gap != null && gap < MIN_FROWN_GAP) {
     found.push({
-      what: `The brow lowering passes this test (${pct(lower)}), but Three Cups asks for more. Your inner brows came ${gap.toFixed(3)} closer and its calibration needs ${MIN_FROWN_GAP}. It may say that your frown was too small to read.`,
+      what: `The brow lowering passes this test (${pct(lower)}), but Practice and Live mirror ask for more. Three Cups needs no frown. Your inner brows came ${gap.toFixed(3)} closer and their calibration needs ${MIN_FROWN_GAP}. It may say that your frown was too small to read.`,
       act: `In the calibration, frown harder than you did here. ${FROWN}`,
       look: `${at("src/face-engine/engine.mjs", "MIN_FROWN_GAP")}. ${FROWN_MARKS}`,
     });
@@ -313,7 +314,7 @@ export function explainCameraTest(file) {
     findings.push(...movedFindings(file, holds), ...browFindings(file, holds));
     const alone = onlyTheFrown(file.judgment);
     const last = findings.at(-1);
-    if (alone && last) last.act = `${last.act} ${alone} RECORDING.md has a script for two cups.`;
+    if (alone && last) last.act = `${last.act} ${alone}`;
     if (file.pointCheck?.verdict === "ok") good.push("The face points fit a face.");
     const raise = num(file.brows?.raisePct);
     const lower = num(file.brows?.lowerPct);
@@ -331,10 +332,11 @@ const WANTS = {
   "raised brows": { key: "up", name: "brow raise" },
   "lowered brows": { key: "lowered", name: "brow lowering" },
   "head shake": { key: "shake", name: "head shake" },
+  nod: { key: "nod", name: "nod" },
 };
 
-/** @param {any} cup @param {any} calibration @returns {Finding[]} */
-function cupFindings(cup, calibration) {
+/** @param {any} cup @param {any} calibration @param {any} [nod] the marks of the nod, in files since it replaced the frown @returns {Finding[]} */
+function cupFindings(cup, calibration, nod) {
   const tries = list(cup.tries);
   const missed = tries.filter((item) => item.detected !== cup.targetFace);
   if (missed.length === 0) return [];
@@ -370,9 +372,20 @@ function cupFindings(cup, calibration) {
       },
     ];
   }
+  if (want?.key === "nod") {
+    const most = Math.max(0, ...missed.map((item) => num(item.nods) ?? 0));
+    const mark = (num(nod?.mark) ?? NOD_DOWN) / (num(nod?.fullAt) ?? NOD_SPAN);
+    return [
+      {
+        what: `${what} ${most > 0 ? `Kindib saw ${most === 1 ? "one nod" : `${most} nods`}, and it takes ${NODS_NEEDED} in a row.` : best < mark ? `Your head moved ${Math.round((best / mark) * 100)}% of what one nod takes.` : "Your head moved enough, but it did not go down and up again quickly."}${after}`,
+        act: "Nod twice, down and up, one right after the other, as you do when you clearly say yes. Start as soon as the picture says Sign.",
+        look: `${at("src/face-engine/nod.mjs", "NOD_DOWN")}. Read "The nod mark" in HANDOFF.md before you change it`,
+      },
+    ];
+  }
   const raised = want?.key === "up";
   // The app does not count brows while the chin is up, and the nod number then shows the tip.
-  const tipped = raised && missed.some((item) => (num(item.strongest?.up) ?? 0) < ENTER_FRAC && (num(item.strongest?.nod) ?? 0) > MAX_CHIN_UP / METER_SPAN);
+  const tipped = raised && missed.some((item) => (num(item.strongest?.up) ?? 0) < ENTER_FRAC && (num(item.strongest?.nod) ?? 0) > MAX_CHIN_UP / (num(nod?.fullAt) ?? METER_SPAN));
   if (!enough && tipped) {
     return [
       {
@@ -463,7 +476,7 @@ export function explainRunReport(file) {
     const refused = list(file.refusedCalibrations);
     if (refused.length > 0) findings.push(...refusedFindings(refused, file.frownNotRead ? ", and you went on without the frown" : file.calibration ? ", but one also worked" : ""));
     else if (!file.calibration) findings.push({ what: "There is no finished calibration in this file.", act: "Finish the calibration before the first line.", look: at("src/face-engine/engine.mjs", "MIN_SEPARATION") });
-    findings.push(...cups.flatMap((cup) => cupFindings(cup, file.calibration)));
+    findings.push(...cups.flatMap((cup) => cupFindings(cup, file.calibration, file.nod)));
   }
   const good = [`${served} of ${cups.length} cups served, ${first} at the first try.`];
   if (file.pointCheck?.verdict === "ok") good.push("The face points fit a face.");

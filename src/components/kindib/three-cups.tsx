@@ -4,14 +4,13 @@ import { POINTS_WHY, createPointCheck, pointFaultText } from "@/camera/point-che
 import { readStartKey } from "@/camera/start-key.mjs";
 import { AWAY_MS, LOOK_AGAIN_MS, LINE_COUNTDOWN_MS, awayNotice, createStepGate, resumeAt, waitingLine } from "@/cups/flow.mjs";
 import { glance } from "@/cups/glance.mjs";
-import { FACE_NAME, FROWN_CUP_AHEAD, FROWN_CUP_OUT, FROWN_OFFER, FROWN_TRIES, afterCalibration, currentCup, faceSaid, guestMood, leftOut, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
+import { FACE_NAME, currentCup, faceSaid, guestMood, liveMood, nextCup, speak, startStory, type CupFace, type FaceSaid, type Reaction } from "@/cups/story.mjs";
 import { RUN_REPORT_FORMAT, createFrameMeter, type ErrorLog, type LineLog } from "@/cups/run-report.mjs";
 import { SEEN_MS, seenLines } from "@/cups/seen.mjs";
 import { TONE_COLORS, clothSource, weavePanel, type Panel, type Reading } from "@/cups/weave.mjs";
 import { FACE_FOUND, trackingLiveLine } from "@/design/a11y.mjs";
-import { CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
-import { measurePose } from "@/face-engine/geometry.mjs";
-import { EYES_OPEN, createEyeWatch, middle } from "@/face-engine/steady.mjs";
+import { CUPS_CALIBRATION_MS, createFaceEngine } from "@/face-engine/engine.mjs";
+import { NODS_NEEDED } from "@/face-engine/nod.mjs";
 import { createSeatWatch, faceSeat } from "@/camera/face-place.mjs";
 import { calibrationCue, mirrorAfterCalibration } from "@/mirror/sentence.mjs";
 import { SIGN_MS, roundCue } from "@/practice/round.mjs";
@@ -40,7 +39,7 @@ type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]
 const LINE_MS = LINE_COUNTDOWN_MS + SIGN_MS;
 
 /** Read while the camera opens, so the prompts that follow are no surprise. */
-const CALIBRATION_PLAN = `Next, look at your own picture for ${CALIBRATION_MS / 1000} seconds: a still face, brows up, brows lowered. Kindib measures your own brows, so the marks fit your face.`;
+const CALIBRATION_PLAN = `Next, look at your own picture for ${CUPS_CALIBRATION_MS / 1000} seconds: a still face, then brows up. Kindib measures your own brows and how you hold your head, so the marks fit you.`;
 
 type Refused = ReturnType<ReturnType<typeof createFaceEngine>["finishCalibration"]>;
 type Mode = "idle" | "calibrate" | "retry" | "ready" | "count" | "sign" | "reply" | "over";
@@ -54,7 +53,7 @@ export type CupsRun = {
   lines: LineLog[];
   errors: ErrorLog[];
   refused: Refused[];
-  /** The calibration of this screen. One without a frown is not shared with the other screens. */
+  /** The calibration of this screen. It has no frown in it, so it is not shared with the other screens. */
   calibration: SavedProfile;
   meter: ReturnType<typeof createFrameMeter>;
   camera: unknown;
@@ -68,6 +67,8 @@ const NO_CLOTH: Panel[] = [[], [], []];
 /** With no usable face for this long, the rail on the table rests. */
 const REST_MS = 500;
 /** A head tipped back looks like raised brows, so the brows rest until it is level again. */
+/** The guest saw one nod, and that could be a glance down. */
+const ONE_NOD = "Kindib saw one nod. Nod twice, down and up, one after the other.";
 const CHIN_UP = "Your chin is up, so your brows do not count now. Look straight at the camera.";
 const SEAT_ANYWAY = "It goes on when that is good, or in a few seconds without it.";
 const FIRST_PROMPT = "Neutral face. Look straight ahead and hold still.";
@@ -102,16 +103,16 @@ export function ThreeCupsScreen({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const sessionRef = useRef<ReturnType<typeof createFaceSession> | null>(null);
   const unbindRef = useRef<(() => void) | null>(null);
-  const engineRef = useRef(createFaceEngine());
+  const engineRef = useRef(createFaceEngine({ cups: true }));
   const modeRef = useRef<Mode>(kept?.story.over ? "over" : "idle");
   const runningRef = useRef(false);
   const calStartRef = useRef<number | null>(null);
-  /** Before the calibration: is the face large enough for a frown? */
+  /** Before the calibration: is the face large enough? */
   const seatRef = useRef(createSeatWatch());
   const [seatLine, setSeatLine] = useState("");
-  const eyeWatchRef = useRef(createEyeWatch());
-  const openingsRef = useRef<number[]>([]);
-  const [eyesShut, setEyesShut] = useState(false);
+  /** The most nods in a row, in this line. */
+  const nodsRef = useRef(0);
+  const [nods, setNods] = useState(0);
   const originRef = useRef<number | null>(null);
   const eventsRef = useRef<LineEvent[]>([]);
   const framesRef = useRef(0);
@@ -167,7 +168,7 @@ export function ThreeCupsScreen({
   const [busy, setBusy] = useState(false);
   const [watchGen, setWatchGen] = useState(0);
   const [prompt, setPrompt] = useState(FIRST_PROMPT);
-  const [leftMs, setLeftMs] = useState(CALIBRATION_MS);
+  const [leftMs, setLeftMs] = useState(CUPS_CALIBRATION_MS);
   const [lineLeftMs, setLineLeftMs] = useState(LINE_MS);
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
@@ -179,7 +180,7 @@ export function ThreeCupsScreen({
   const [resumed, setResumed] = useState(false);
   const [spoken, setSpoken] = useState("");
   const [meters, setMeters] = useState<Meters>(NO_METERS);
-  const [seenNow, setSeenNow] = useState<FaceSaid>("neutral");
+  const [seenNow, setSeenNow] = useState<CupFace>("neutral");
   const seenNowRef = useRef(seenNow);
   seenNowRef.current = seenNow;
   const [reaction, setReaction] = useState<Reaction | null>(null);
@@ -241,49 +242,28 @@ export function ThreeCupsScreen({
   }
 
   function resetCalibration() {
-    engineRef.current = createFaceEngine();
+    engineRef.current = createFaceEngine({ cups: true });
     calStartRef.current = null;
     seatRef.current = createSeatWatch();
     setSeatLine("");
-    openingsRef.current = [];
-    eyeWatchRef.current.clear();
-    setEyesShut(false);
     clearReply();
     clearBlockNow();
     setNote("");
     setPrompt(FIRST_PROMPT);
-    setLeftMs(CALIBRATION_MS);
+    setLeftMs(CUPS_CALIBRATION_MS);
     setPhase("calibrate");
   }
 
   function reuseCalibration() {
     const saved = calibrationRef.current;
     if (!saved) return false;
-    engineRef.current = createFaceEngine();
+    engineRef.current = createFaceEngine({ cups: true });
     if (!engineRef.current.loadProfile(saved).ok) return false;
     clearReply();
     clearBlockNow();
     setNote("");
-    includeFrown(!saved.noFrown);
     resume();
     return true;
-  }
-
-  /** The cup for the frown is in the ceremony only while the frown can be read. */
-  function includeFrown(read: boolean) {
-    const next = afterCalibration(storyRef.current, read);
-    // What was woven on a cup that is now left out goes too.
-    setCloth((now) => (now.some((panel, at) => panel.length > 0 && leftOut(next, at)) ? now.map((panel, at) => (leftOut(next, at) ? [] : panel)) : now));
-    keepStory(next);
-  }
-
-  function goOnWithoutFrown() {
-    if (!engineRef.current.goOnWithoutFrown()) return;
-    calibrationRef.current = engineRef.current.getProfile();
-    setNote("");
-    includeFrown(false);
-    setSpoken(storyRef.current.index === 0 ? FROWN_CUP_AHEAD : FROWN_CUP_OUT);
-    resume();
   }
 
   function attachStream(stream: unknown) {
@@ -315,8 +295,8 @@ export function ThreeCupsScreen({
     eventsRef.current = [];
     framesRef.current = 0;
     strongestRef.current = NO_METERS;
-    eyeWatchRef.current.clear();
-    setEyesShut(false);
+    nodsRef.current = 0;
+    setNods(0);
     originRef.current = null;
     scoreRef.current = freshCardScore();
     watchRef.current = armWatch(performance.now());
@@ -346,6 +326,7 @@ export function ThreeCupsScreen({
       lost: scoreRef.current.notScored,
       reason: said == null ? scoreRef.current.reason || "There were too few face readings." : "",
       readings: framesRef.current,
+      nods: nodsRef.current,
       strongest: strongestRef.current,
     });
     noteUnsaved(true);
@@ -370,7 +351,7 @@ export function ThreeCupsScreen({
       setSavedLine("");
     }
     clearReply();
-    setSpoken(!storyRef.current.over && leftOut(storyRef.current, storyRef.current.index - 1) ? FROWN_CUP_OUT : "");
+    setSpoken("");
     setPhase(storyRef.current.over ? "over" : "ready");
     // At the end the focus rests on the title. On a button, a second Enter would clear the run.
     if (storyRef.current.over) focusTitle(headingRef.current);
@@ -383,7 +364,6 @@ export function ThreeCupsScreen({
     const run = {
       source: "camera",
       finished: storyRef.current.over,
-      noFrown: storyRef.current.noFrown,
       reached: storyRef.current.index,
       soundOn,
       camera: cameraRef.current,
@@ -404,12 +384,6 @@ export function ThreeCupsScreen({
     } else setSavedLine(saved?.message === "cancelled" ? "Not saved." : "The report was not saved. Press Save run report to try again.");
   }
 
-  /** The frown was refused often enough, and nothing else was wrong with the last calibration. */
-  function mayGoOn() {
-    const frowns = refusedRef.current.filter((item) => !item.ok && item.onlyFrown);
-    return frowns.length >= FROWN_TRIES && frowns.at(-1) === refusedRef.current.at(-1);
-  }
-
   function startOver() {
     linesRef.current = [];
     errorsRef.current = [];
@@ -417,8 +391,8 @@ export function ThreeCupsScreen({
     meterRef.current.clear();
     setSavedLine("");
     noteUnsaved(false);
-    keepStory(afterCalibration(startStory(), !calibrationRef.current?.noFrown));
-    setSpoken(storyRef.current.noFrown ? FROWN_CUP_AHEAD : "");
+    keepStory(startStory());
+    setSpoken("");
     setCloth(NO_CLOTH);
     clearReply();
     setPhase(runningRef.current ? "ready" : "idle");
@@ -518,29 +492,24 @@ export function ThreeCupsScreen({
         calStartRef.current = sample.tMs;
       }
       const elapsed = sample.tMs - calStartRef.current;
-      const cue = calibrationCue(Math.min(Math.max(elapsed, 0), CALIBRATION_MS));
+      const cue = calibrationCue(Math.min(Math.max(elapsed, 0), CUPS_CALIBRATION_MS), CUPS_CALIBRATION_MS);
       if (cue) {
         engineRef.current.calibrate(sample, cue.phase);
         setPrompt(cue.text);
         setPose(cue.phase as FaceSaid);
         setLeftMs(cue.leftMs);
-        const opening = measurePose(frame.points)?.openingRatio;
-        if (cue.phase === "neutral" && opening != null) openingsRef.current.push(opening);
-        setEyesShut(cue.phase === "lowered" && eyeWatchRef.current.add(wall, opening, middle(openingsRef.current)));
       }
-      if (elapsed < CALIBRATION_MS) return;
+      if (elapsed < CUPS_CALIBRATION_MS) return;
       const result = engineRef.current.finishCalibration();
       const view = mirrorAfterCalibration(result);
       if (!view.calibrated) {
         refusedRef.current.push(result);
         setSavedLine("");
-        setNote(mayGoOn() ? `${view.message} ${FROWN_OFFER}` : view.message);
+        setNote(view.message);
         setPhase("retry");
         return;
       }
-      const profile = engineRef.current.getProfile();
-      if (profile) onCalibration(profile);
-      includeFrown(true);
+      calibrationRef.current = engineRef.current.getProfile();
       resume();
       return;
     }
@@ -557,8 +526,6 @@ export function ThreeCupsScreen({
       return;
     }
     if (modeRef.current !== "sign") return;
-    const frowning = currentCup(storyRef.current).wants === "lowered";
-    setEyesShut(frowning && usable && eyeWatchRef.current.add(wall, measurePose(frame.points)?.openingRatio, calibrationRef.current?.medians.neutralOpening));
     if (originRef.current == null) {
       engineRef.current.reset();
       originRef.current = frame.tMs;
@@ -567,7 +534,11 @@ export function ThreeCupsScreen({
     const output = engineRef.current.push(sample);
     if (usable && output.state !== "unknown") {
       framesRef.current += 1;
-      setSeenNow(output.state);
+      setSeenNow(output.state as CupFace);
+      if ((output.nods ?? 0) > nodsRef.current) {
+        nodsRef.current = output.nods ?? 0;
+        setNods(nodsRef.current);
+      }
       const best = strongestRef.current;
       const { up, lowered, shake, nod } = output.meters;
       strongestRef.current = {
@@ -608,7 +579,7 @@ export function ThreeCupsScreen({
     return () => {
       openRef.current = false;
       keep.current =
-        linesRef.current.length > 0 || refusedRef.current.length > 0
+        linesRef.current.length > 0 || refusedRef.current.length > 0 || calibrationRef.current
           ? {
               story: storyRef.current,
               cloth: clothRef.current,
@@ -885,7 +856,7 @@ export function ThreeCupsScreen({
   const seating = mode === "calibrate" && seatLine !== "" && calStartRef.current == null;
   const inLine = mode === "count" || mode === "sign";
   /** All that a performer has to see stands at their own picture, so the eyes stay near the camera. */
-  const look = glance({ mode, heard, away: away?.title ?? "", block: blockText, seating, seat: seatLine, pose, leftMs, lineLeftMs, cup, chinUp, eyesShut });
+  const look = glance({ mode, heard, away: away?.title ?? "", block: blockText, seating, seat: seatLine, pose, leftMs, lineLeftMs, cup, chinUp, nods });
   const problem = failure ?? (away?.id === "waiting" ? null : away);
   /** One message at a time. While it is up, the line and its buttons wait. */
   const wall = leaving
@@ -895,9 +866,9 @@ export function ThreeCupsScreen({
       : away
         ? away
         : mode === "idle" && busy
-          ? { title: "Opening the camera.", detail: calibration ? "This can take a few seconds." : CALIBRATION_PLAN }
+          ? { title: "Opening the camera.", detail: calibrationRef.current ? "This can take a few seconds." : CALIBRATION_PLAN }
           : running && !heard && mode === "calibrate"
-            ? { title: "The camera is on. SmartSpectra is getting ready.", detail: calibration ? "" : CALIBRATION_PLAN }
+            ? { title: "The camera is on. SmartSpectra is getting ready.", detail: calibrationRef.current ? "" : CALIBRATION_PLAN }
             : mode === "idle"
               ? waitingLine(story)
               : null;
@@ -905,7 +876,8 @@ export function ThreeCupsScreen({
   const served = !story.over && story.served[story.index];
   const tried = !story.over && story.said[story.index].length > 0;
   const mood = mode === "sign" ? liveMood(story, seenNow) : guestMood(story, reaction);
-  const frownNote = leftOut(story, 1) ? `${story.index === 0 ? FROWN_CUP_AHEAD : FROWN_CUP_OUT} ` : "";
+  /** After a line that needed a nod: one was seen, and it takes two. */
+  const oneNod = cup.wants === "nod" && nods > 0 && nods < NODS_NEEDED && story.said[story.index].at(-1) !== "nod";
   const pouring = mode === "reply" && !resumed && reaction !== null && reaction === cup.reactions[cup.wants];
 
   return (
@@ -938,7 +910,7 @@ export function ThreeCupsScreen({
       </header>
 
       <section className={`cup-stage cup-stage-live${running ? " cup-stage-quiet" : ""} cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
-        <CupScene story={story} mood={mood} lift={mode === "sign" ? meters[cup.wants] : 0} pouring={pouring} cloth={cloth} shows={mode === "calibrate" ? pose : shows} />
+        <CupScene story={story} mood={mood} lift={mode === "sign" ? Math.min(1, cup.wants === "nod" ? nods / NODS_NEEDED : meters[cup.wants]) : 0} pouring={pouring} cloth={cloth} shows={mode === "calibrate" ? pose : shows} />
         <div className="cup-bubble" ref={wordsRef}>
           <div aria-live="polite">
             {wall ? (
@@ -952,7 +924,7 @@ export function ThreeCupsScreen({
             <>
               <p className="cup-quote">Host a coffee ceremony in sign language.</p>
               <p className="mt-2 text-sm leading-snug text-muted">
-                Sign one short line for each cup. SmartSpectra reads your brows and head from the webcam, and your guest answers what your face said. First it takes 7.5 seconds to learn your own brows.
+                Sign one short line for each cup. SmartSpectra reads your brows and head from the webcam, and your guest answers what your face said. First it takes 5 seconds to learn your own brows.
               </p>
             </>
           ) : null}
@@ -970,10 +942,7 @@ export function ThreeCupsScreen({
             </>
           ) : null}
           {mode === "retry" ? (
-            <>
-              <p className="text-lg font-semibold leading-snug text-ink">{note.replace(FROWN_OFFER, "").trim()}</p>
-              {note.includes(FROWN_OFFER) ? <p className="mt-3 text-base leading-snug text-ink">{FROWN_OFFER}</p> : null}
-            </>
+            <p className="text-lg font-semibold leading-snug text-ink">{note}</p>
           ) : null}
           <div id="cup-line">{(mode === "ready" || inLine) && !wall ? <CupHeading story={story} withLine={false} /> : null}</div>
           {/* The region stays, so an answer that comes back after a restart is heard too. */}
@@ -1030,10 +999,10 @@ export function ThreeCupsScreen({
       </p>
       {/* The countdown is spoken as two short lines, so it is done before the signing starts. */}
       <p className="sr-only" aria-live="polite">
-        {mode === "calibrate" ? (seating ? `${seatLine} ${SEAT_ANYWAY}` : eyesShut ? EYES_OPEN : prompt) : mode === "retry" ? note : mode === "count" ? "Get ready." : mode === "sign" ? "Sign now." : ""}
+        {mode === "calibrate" ? (seating ? `${seatLine} ${SEAT_ANYWAY}` : prompt) : mode === "retry" ? note : mode === "count" ? "Get ready." : mode === "sign" ? "Sign now." : ""}
       </p>
       {running && !story.over && mode !== "calibrate" && mode !== "retry" ? (
-        <TableMeter cup={cup} meters={meters} seen={faceHere} noFrown={story.noFrown === true} />
+        <TableMeter cup={cup} meters={meters} seen={faceHere} />
       ) : null}
 
       {mode === "over" ? <CeremonyRecord story={story} panels={cloth} picked={false} /> : null}
@@ -1051,11 +1020,10 @@ export function ThreeCupsScreen({
           <p role="status" className="text-base font-semibold leading-snug text-ink [&:not(:empty)]:mb-2">
             {running && mode !== "over" && !wall ? slowLine : ""}
           </p>
-          {mode === "reply" && reaction ? <p id="cup-why" className="text-lg font-semibold leading-snug text-ink">{reaction.why}</p> : null}
+          {mode === "reply" && reaction ? <p id="cup-why" className="text-lg font-semibold leading-snug text-ink">{oneNod ? ONE_NOD : reaction.why}</p> : null}
           {(mode === "ready" || inLine) && !wall ? (
             <p className="text-lg font-semibold leading-snug text-ink">
-              {inLine ? "" : frownNote}
-              {chinUp && cup.reads === "brows" ? CHIN_UP : eyesShut && mode === "sign" ? EYES_OPEN : inLine ? "Your face weaves the cloth while you sign." : `${cup.wants === "lowered" ? "Frown as hard as in the calibration." : `The table edge follows your ${cup.reads === "brows" ? "brows" : "head"}.`} ${story.noFrown === true && cup.reads === "brows" ? "The diamond is your mark." : "The diamonds are your marks."}`}
+              {chinUp && cup.reads === "brows" ? CHIN_UP : inLine ? "Your face weaves the cloth while you sign." : `${cup.wants === "nod" ? "Nod twice, down and up. " : ""}The table edge follows your ${cup.reads === "brows" ? "brows. The diamond is your mark." : "head. The diamonds are your marks."}`}
             </p>
           ) : null}
       <div className="action-row mt-3">
@@ -1084,11 +1052,6 @@ export function ThreeCupsScreen({
         ) : null}
         {mode === "retry" && !wall ? (
           <NextButton onClick={() => step(performance.now()) && resetCalibration()}>Try again</NextButton>
-        ) : null}
-        {mode === "retry" && !wall && mayGoOn() ? (
-          <button type="button" className={buttonClass("secondary")} onClick={() => step(performance.now()) && goOnWithoutFrown()}>
-            Go on without the frown
-          </button>
         ) : null}
         {mode === "ready" && !wall ? (
           <NextButton key={`ready-${story.index}`} describedBy="cup-line cup-do" onClick={() => step(performance.now()) && beginLine()}>

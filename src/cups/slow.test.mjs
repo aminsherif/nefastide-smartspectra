@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { READABLE_FPS } from "../camera/speed.mjs";
-import { CALIBRATION_MS, createFaceEngine } from "../face-engine/engine.mjs";
+import { CALIBRATION_MS, CUPS_CALIBRATION_MS, createFaceEngine } from "../face-engine/engine.mjs";
 import { calibrationCue } from "../mirror/sentence.mjs";
 import { SIGN_MS } from "../practice/round.mjs";
 import { freshCardScore } from "../tracking/guard.mjs";
@@ -56,6 +56,9 @@ function times(fps, length, roll, stall) {
 
 const FACES = /** @type {const} */ (["neutral", "up", "lowered", "shake", "nod"]);
 
+/** @param {boolean} cups */
+const facesOf = (cups) => FACES.filter((face) => !cups || face !== "lowered");
+
 /** @param {typeof FACES[number]} face @param {number} t @param {{ from: number, to: number, hz: number }} so @returns {Move} */
 function movement(face, t, so) {
   const part = (/** @type {number} */ value) => Math.max(0, Math.min(1, value / 200));
@@ -67,25 +70,33 @@ function movement(face, t, so) {
   return face === "nod" ? { nod: LEVEL + swing } : {};
 }
 
-/** One person: a calibration and five lines. @param {number} fps @param {number} seed @param {number} stall */
-function person(fps, seed, stall) {
+/** What Practice would see: the movement that lasted longest. @param {{ name: string, startMs: number, endMs: number | null }[]} events */
+function longest(events) {
+  const last = events.slice().sort((a, b) => (b.endMs ?? SIGN_MS) - b.startMs - ((a.endMs ?? SIGN_MS) - a.startMs))[0];
+  return last?.name ?? "neutral";
+}
+
+/** One person: a calibration and a line for each face. `cups` is the engine of Three Cups, without a frown. @param {number} fps @param {number} seed @param {number} stall @param {boolean} cups */
+function person(fps, seed, stall, cups) {
   const roll = dice(seed);
-  const engine = createFaceEngine();
-  for (const t of times(fps, CALIBRATION_MS + 300, roll, stall)) {
-    const cue = calibrationCue(Math.min(t, CALIBRATION_MS));
+  const engine = createFaceEngine({ cups });
+  const length = cups ? CUPS_CALIBRATION_MS : CALIBRATION_MS;
+  for (const t of times(fps, length + 300, roll, stall)) {
+    const cue = calibrationCue(Math.min(t, length), length);
     // The face follows the words a little late.
-    const doing = calibrationCue(Math.max(0, Math.min(t, CALIBRATION_MS) - 400))?.phase;
+    const doing = calibrationCue(Math.max(0, Math.min(t, length) - 400), length)?.phase;
     const move = doing === "up" ? { lift: 4 } : doing === "lowered" ? { lift: -2, pinch: 1.6 } : {};
     if (cue) engine.calibrate({ tMs: t, points: points(move, roll) }, cue.phase);
   }
-  if (!engine.finishCalibration().ok) return { right: 0, wrong: 0, refused: 1 };
-  let [right, wrong] = [0, 0];
-  FACES.forEach((face, index) => {
+  if (!engine.finishCalibration().ok) return { right: 0, wrong: 0, missed: 0, refused: 1 };
+  let [right, wrong, missed] = [0, 0, 0];
+  facesOf(cups).forEach((face, index) => {
     engine.reset();
     const start = 20_000 + index * 6000;
     const so = { from: 300 + roll() * 500, to: 2900 + roll() * 700, hz: 1.2 + 0.6 * roll() };
     let watch = armWatch(0);
     let score = freshCardScore();
+    /** @type {any[]} */
     const events = [];
     let frames = 0;
     let origin = 0;
@@ -106,34 +117,38 @@ function person(fps, seed, stall) {
       for (const event of out.events) events.push({ ...event, startMs: event.startMs - origin, endMs: event.endMs == null ? null : event.endMs - origin });
     }
     const reads = face === "shake" || face === "nod" ? "head" : "brows";
-    const said = faceSaid({ reads, events, frames, lineMs: SIGN_MS, lost: score.notScored });
+    const said = cups || score.notScored ? faceSaid({ reads, events, frames, lineMs: SIGN_MS, lost: score.notScored }) : longest(events);
     if (said === face) right += 1;
+    // In Three Cups a nod that falls into a pause of the camera is no answer, and the guest asks again.
+    else if (cups && face === "nod" && said === "neutral") missed += 1;
     else if (said != null) wrong += 1;
   });
-  return { right, wrong, refused: 0 };
+  return { right, wrong, missed, refused: 0 };
 }
 
-/** @param {number} fps @param {number} stall */
-function crowd(fps, stall) {
+/** @param {number} fps @param {number} stall @param {boolean} [cups] */
+function crowd(fps, stall, cups = true) {
   const people = 50;
-  const all = { right: 0, wrong: 0, refused: 0 };
+  const all = { right: 0, wrong: 0, missed: 0, refused: 0 };
   for (let seed = 0; seed < people; seed += 1) {
-    const one = person(fps, seed * 7 + 1, stall);
-    all.right += one.right / (people * FACES.length);
+    const one = person(fps, seed * 7 + 1, stall, cups);
+    all.right += one.right / (people * facesOf(cups).length);
     all.wrong += one.wrong;
+    all.missed += one.missed;
     all.refused += one.refused;
   }
   return all;
 }
 
-for (const fps of [30, 24, 20, 15, 12]) {
-  test(`uneven pictures at ${fps} a second read every made-up face right`, () => {
-    const even = crowd(fps, 0);
-    assert.equal(even.wrong + even.refused, 0);
+for (const cups of [true, false]) for (const fps of [30, 24, 20, 15, 12]) {
+  test(`uneven pictures at ${fps} a second read every made-up face right in ${cups ? "Three Cups" : "Practice"}`, () => {
+    const even = crowd(fps, 0, cups);
+    assert.equal(even.wrong + even.missed + even.refused, 0);
     assert.ok(even.right > 0.999);
     // A Wi-Fi camera also stalls. That can lose a line or refuse a calibration. It must not make up an answer.
-    const stalls = crowd(fps, 0.03);
+    const stalls = crowd(fps, 0.03, cups);
     assert.equal(stalls.wrong, 0);
+    assert.ok(stalls.missed <= 4, `${stalls.missed} of 50 nods missed`);
     assert.ok(stalls.right > 0.85, `only ${Math.round(stalls.right * 100)}% right`);
   });
 }

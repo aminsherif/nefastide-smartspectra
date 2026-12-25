@@ -38,7 +38,7 @@ In American Sign Language, YOU WANT COFFEE can be a statement or a question. The
 Coffee comes in three rounds, and each one is a rule of the face.
 
 - **Abol, the first cup.** You sign YOU WANT COFFEE. Raise your brows and the guest says "Yes, please!" Forget them and the guest says "Oh, do I?" and the cup stays empty.
-- **Tona, the second cup.** You sign SUGAR WHERE. This question needs lowered brows.
+- **Tona, the second cup.** The guest asks if there is sugar. You sign SUGAR and nod, twice. With a still face they say "Sugar? Is that a yes?"
 - **Baraka, the third cup.** The guest asks if the coffee is finished. Shake your head and they stay. Nod and they get up to leave.
 
 [ACE TO FILL 4: two or three sentences in your own words. Why did you make this? What is the coffee ceremony like at your home?]
@@ -65,9 +65,9 @@ The repository has the name of my first idea, NefasTide, a breathing companion. 
 
 Kindib uses expression signals, not pulse or breathing. The app gives the webcam stream to the SmartSpectra Node SDK ([the code](https://github.com/aminsherif/nefastide-smartspectra/blob/main/src/camera/face-session.mjs)). The SDK sends back `FACE_LANDMARKS`, the points of your face, many times a second. One side screen also uses `TALKING` for a hint.
 
-1. **It learns your face first.** You hold a neutral face, raised brows, and lowered brows for 7.5 seconds in all.
+1. **It learns your face first.** You hold a neutral face and then raised brows, 5 seconds in all.
 2. **It follows you while you sign.** Two lines sit on your brows in your camera picture. The coffee pot lifts as you get closer to your own mark.
-3. **It decides what you said.** Your brows have to go 60% of the way to your own mark and stay there for a quarter of a second. The guest answers the face you held longest. The [exact rules](https://github.com/aminsherif/nefastide-smartspectra#4-how-each-signal-is-used) are in the README.
+3. **It decides what you said.** Your brows have to go 60% of the way to your own mark and stay there for a quarter of a second. A nod is your head going down and up again, twice. One look down is not a yes. The guest answers the face you held longest. The [exact rules](https://github.com/aminsherif/nefastide-smartspectra#4-how-each-signal-is-used) are in the README.
 
 A plain webcam can show you your face. It can't tell you what your face said.
 
@@ -81,7 +81,7 @@ I tried again in dim light with an older version, and my frown read 4.2%. That w
 
 Then I put a lamp in front of me, sat closer, and ran the newest version. That test passed. My brows rose 32.7% and my frown read 5.8%, so it only just cleared the mark. SmartSpectra gave 29 face readings a second for the full 3 minutes. I changed the light, my seat, and the version together, so I can't say which one helped. This is one person in one room, not an accuracy number.
 
-The coffee game asks for a stronger frown than this test does. If it can't read yours, it says so, and after three tries you can go on without that cup.
+The frown was still my weakest reading, and the coffee game needed a stronger one than the test. So I took it out of the game. The second cup now asks for a nod, which is a much bigger movement. The practice cards still use the frown.
 
 ## Prize Categories
 
@@ -89,7 +89,7 @@ The coffee game asks for a stronger frown than this test does. If it can't read 
 
 This is the main one. Kindib is for people learning American Sign Language, hearing or Deaf. You can get every sign right and still say the wrong thing with your face. A [study of ASL questions](https://mavmatrix.uta.edu/linguistics_tesol_dissertations/73/) measured eyebrows in 270 signed sentences, and it says that ASL courses do not teach the face well enough.
 
-- **You are not locked out if it can't read your frown.** In photos and clips of nine people, run through the SDK's face model outside SmartSpectra, [five frowns were too small](https://github.com/aminsherif/nefastide-smartspectra/blob/main/FACE_MODEL_CHECK.md) for Kindib. So after three tries you can go on without that cup.
+- **The game never asks you to frown.** In photos and clips of nine people, run through the SDK's face model outside SmartSpectra, [five frowns were too small](https://github.com/aminsherif/nefastide-smartspectra/blob/main/FACE_MODEL_CHECK.md) for Kindib. A nod is easier to see. You can also skip a cup.
 - **A lost face is not a wrong answer.** The guest says so, and you sign again. There is no score.
 - **You don't need sound or color.** Sound starts off, and every sound has a caption. Each movement weaves its own stitch shape into a cloth that you can keep.
 - **You can play with only the keyboard.** It also works at 200% zoom, with reduced motion, and with high contrast.

@@ -5,6 +5,7 @@
  * sentences stay on the wall and in what a screen reader hears.
  */
 import { CALIBRATION_MS } from "../face-engine/engine.mjs";
+import { NODS_NEEDED } from "../face-engine/nod.mjs";
 import { SIGN_MS } from "../practice/round.mjs";
 import { LINE_COUNTDOWN_MS } from "./flow.mjs";
 
@@ -16,10 +17,10 @@ export const MAKE_FACE = {
   up: "Brows up",
   lowered: "Frown hard",
   shake: "Shake your head",
-  nod: "Nod",
+  nod: "Nod twice",
 };
 
-/** One of the three faces of the calibration. */
+/** One face of the calibration. */
 const POSE_MS = CALIBRATION_MS / 3;
 
 /** @param {number} ms */
@@ -55,8 +56,8 @@ export function seatGlance(advice) {
  *   lineLeftMs: number,
  *   cup: { line: string, wants: FaceSaid, reads: string },
  *   chinUp: boolean,
- *   eyesShut: boolean,
- * }} now `leftMs` is what is left of the whole calibration, `lineLeftMs` of the countdown and the line
+ *   nods: number,
+ * }} now `leftMs` is what is left of the whole calibration, `lineLeftMs` of the countdown and the line. `nods` are the ones seen in this line
  * @returns {Glance}
  */
 export function glance(now) {
@@ -67,10 +68,9 @@ export function glance(now) {
     if (!now.heard) return { ...plain, big: "Look here", small: "Starting" };
     if (now.seating) return { ...plain, big: seatGlance(now.seat), small: now.block };
     const left = now.leftMs > 0 ? ((now.leftMs - 1) % POSE_MS) + 1 : 0;
-    const advice = now.eyesShut ? MAKE_FACE[now.pose] : now.pose === "lowered" ? "Eyes open, head still" : seatGlance(now.seat) || "Head still";
     return {
-      big: now.eyesShut ? "Open your eyes" : MAKE_FACE[now.pose],
-      small: now.block || advice,
+      big: MAKE_FACE[now.pose],
+      small: now.block || seatGlance(now.seat) || "Head still",
       face: now.pose,
       line: false,
       timer: { word: "Hold", left: seconds(left), of: seconds(POSE_MS) },
@@ -79,7 +79,7 @@ export function glance(now) {
   if (now.mode === "retry") return { ...plain, big: "Not yet", small: "Read the reason" };
   if (now.mode !== "ready" && now.mode !== "count" && now.mode !== "sign") return { ...plain, small: now.block };
   const signing = now.mode === "sign";
-  const small = now.block || (now.chinUp && now.cup.reads === "brows" ? "Chin down" : now.eyesShut && signing ? "Open your eyes" : MAKE_FACE[now.cup.wants]);
+  const small = now.block || (now.chinUp && now.cup.reads === "brows" ? "Chin down" : signing && now.cup.wants === "nod" && now.nods > 0 ? (now.nods < NODS_NEEDED ? "Once more" : "Good") : MAKE_FACE[now.cup.wants]);
   return {
     big: now.cup.line,
     small,

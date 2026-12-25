@@ -5,7 +5,7 @@ import { mayShortcut, motionIsCalm } from "@/design/comfort.mjs";
 import { SCOPE_NOTE } from "@/practice/cards.mjs";
 import { CeremonyRecord } from "./cloth";
 import { ComfortDetails } from "./comfort";
-import { CEREMONY_LINE, FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type FaceSaid } from "@/cups/story.mjs";
+import { CEREMONY_LINE, CUP_FACES, FACE_NAME, currentCup, guestMood, nextCup, speak, startStory, type CupFace } from "@/cups/story.mjs";
 import { AnswerRoom, CupEnding, CupHeading, CupNote, CupRounds, CupScene, FaceIcon, FaceTile, GuestReply, SameSigns, WhyRoom } from "./cup-scene";
 import { focusTitle, useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
@@ -33,7 +33,7 @@ export function ThreeCupsPreview({
   const headingRef = useFocusHeading();
   const { shortcutsOn, calmMotion } = useComfort();
   const [story, setStory] = useState(startStory);
-  const [said, setSaid] = useState<FaceSaid | null>(null);
+  const [said, setSaid] = useState<CupFace | null>(null);
   const [cloth, setCloth] = useState(NO_CLOTH);
   /** A finished cloth lies on the table until the first face starts a new one. */
   const [example, setExample] = useState(true);
@@ -64,7 +64,7 @@ export function ThreeCupsPreview({
   }, []);
 
   /** Weave the made-up movement in, a few stitches at a time. */
-  function weave(face: FaceSaid) {
+  function weave(face: CupFace) {
     const at = story.index;
     const panel = pickedPanel(face);
     const put = (part: Panel) => setCloth((now) => now.map((old, index) => (index === at ? part : old)));
@@ -84,7 +84,7 @@ export function ThreeCupsPreview({
     }, 33);
   }
 
-  function choose(face: FaceSaid) {
+  function choose(face: CupFace) {
     // The guest has already answered this face.
     if (face === said) return;
     setExample(false);
@@ -94,14 +94,14 @@ export function ThreeCupsPreview({
     setSaid(face);
   }
 
-  /** Keys 1 to 5 pick a face, in the order of the buttons. */
+  /** Keys 1 to 4 pick a face, in the order of the buttons. */
   const chooseRef = useRef(choose);
   chooseRef.current = choose;
   useEffect(() => {
     if (story.over) return undefined;
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || !mayShortcut(shortcutsOn, event)) return;
-      const face = FACES[Number(event.key) - 1];
+      const face = CUP_FACES[Number(event.key) - 1];
       if (!face) return;
       event.preventDefault();
       chooseRef.current(face);
@@ -210,7 +210,7 @@ export function ThreeCupsPreview({
           </div>
           <div className="face-row">
             <div className={`cup-colors cup-time-${story.index} face-choices`} role="group" aria-label="Pick a face">
-              {FACES.map((face, at) => (
+              {CUP_FACES.map((face, at) => (
                 <button
                   key={face}
                   type="button"
@@ -242,7 +242,7 @@ export function ThreeCupsPreview({
         {backLabel}
         <span aria-hidden="true">
           <FaceIcon face="up" />
-          <FaceIcon face="lowered" />
+          <FaceIcon face="nod" />
           <FaceIcon face="shake" />
         </span>
       </button>
@@ -254,7 +254,7 @@ export function ThreeCupsPreview({
         ) : null}
         <CupNote>
         <strong className="mb-1 block text-sm font-semibold text-ink">
-          No camera here: you pick the face{shortcutsOn ? ", or press 1 to 5" : ""}. In the desktop app, Presage SmartSpectra reads your webcam and your own brows and head move the table edge.
+          No camera here: you pick the face{shortcutsOn ? ", or press 1 to 4" : ""}. In the desktop app, Presage SmartSpectra reads your webcam and your own brows and head move the table edge.
         </strong>
         {liveUrl ? <>Kindib (<span lang="am">ቅንድብ</span>) is Amharic for “eyebrow”. </> : null}
         </CupNote>
