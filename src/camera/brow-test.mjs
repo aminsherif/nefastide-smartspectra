@@ -1,5 +1,6 @@
 // @ts-check
 import { classifySdkError } from "../stability-gate.mjs";
+import { steadyMiddle } from "../face-engine/steady.mjs";
 import { describeCameraFailure, fasterCamera } from "../tracking/failures.mjs";
 import { pointFaultText, savedPointCheck, savedPointMap } from "./point-check.mjs";
 import { CAMERA_FPS, savedComputer, savedErrorSpeed, savedSpeed } from "./speed.mjs";
@@ -92,13 +93,15 @@ export function percentDown(baseline, next) {
 }
 
 /**
- * @param {{ neutralRaise?: unknown, neutralLower?: unknown, raise?: unknown, lower?: unknown, lowerEyelid?: unknown }} samples
+ * @param {{ neutralRaise?: unknown, neutralLower?: unknown, raise?: unknown, lower?: unknown, lowerEyelid?: unknown, steps?: number | null }} samples
  */
 export function summarizeBrows(samples) {
   const neutralRaise = median(samples?.neutralRaise);
-  const neutralLower = median(samples?.neutralLower);
+  // Whole pixels: see src/face-engine/steady.mjs.
+  const inner = (/** @type {unknown} */ values) => steadyMiddle((Array.isArray(values) ? values : []).filter(Number.isFinite), samples?.steps);
+  const neutralLower = inner(samples?.neutralLower);
   const raised = median(samples?.raise);
-  const lowered = median(samples?.lower);
+  const lowered = inner(samples?.lower);
   const lowerEyelid = median(samples?.lowerEyelid);
   return {
     raisePct: percentUp(neutralRaise, raised),

@@ -5,6 +5,7 @@
  */
 
 import { measurePose, raiseWithoutLid } from "./geometry.mjs";
+import { FINE_EYES, createInnerTrail, eyeSteps, eyesNarrow, steadyMiddle } from "./steady.mjs";
 
 /** Brow signals must stay past the threshold this long before they count. */
 export const HOLD_MS = 250;
@@ -118,6 +119,7 @@ export const METER_SPAN = 0.25;
  *   openingRatio: number,
  *   turn: number,
  *   nod: number,
+ *   steps: number | null,
  * }} CalSample
  * @typedef {{
  *   neutralRaise: number,
@@ -155,6 +157,9 @@ export const METER_SPAN = 0.25;
  *   upNeeds: number | null,
  *   loweredRaiseNeeds: number | null,
  *   innerNeeds: number | null,
+ *   neutralOpening: number | null,
+ *   loweredOpening: number | null,
+ *   eyeSteps: number | null,
  * }} CalMeasured
  * @typedef {{
  *   medians: CalMedians,
@@ -212,6 +217,18 @@ function center(samples, pick) {
   return { median: med, mad: mad(values, med) };
 }
 
+/** The usual distance between the outer eye corners, in whole steps of SmartSpectra's points. @param {CalSample[]} samples */
+function stepsOf(samples) {
+  return median(samples.flatMap((sample) => sample.steps ?? []));
+}
+
+/** The inner brows, finer than the whole pixels they come in. @param {CalSample[]} samples */
+function innerCenter(samples) {
+  const values = samples.map((sample) => sample.lowerRatio);
+  const middle = steadyMiddle(values, stepsOf(samples));
+  return middle == null ? null : { median: middle, mad: mad(values, middle) };
+}
+
 /**
  * @param {number} pose
  * @param {number} neutral
@@ -234,6 +251,8 @@ function shaky(gap, floor = MIN_SEPARATION) {
 const HOLD_STILL = "The readings jumped. Keep your head still, hold each face, and try again.";
 const RAISE_MORE = "Your brows did not go up enough to read. Lift them as if you are surprised, with your chin level, and try again.";
 const FROWN_MORE = "Your frown was too small to read. Squeeze your brows together and down as if you are angry, with your eyes open, and try again.";
+const FROWN_OPEN = "Your eyes closed while you frowned, and that hides the frown. Keep them open, squeeze only your brows together and down, and try again.";
+const COME_CLOSER = "Come closer to the camera too, because your face is small in the picture.";
 
 /** How far a pose must be from the still face: more when the readings are noisy. @param {number} poseMad @param {number} neutralMad @param {number} [floor] */
 function needed(poseMad, neutralMad, floor = MIN_SEPARATION) {
@@ -405,6 +424,7 @@ export function createFaceEngine() {
   let profile = null;
   /** The last calibration, when only its frown was refused. @type {FaceProfile | null} */
   let withoutFrown = null;
+  const innerTrail = createInnerTrail();
 
   /** @type {{ tMs: number, shake: number, nod: number }[]} */
   let history = [];
@@ -440,6 +460,7 @@ export function createFaceEngine() {
     history = [];
     heldBrows = null;
     eyeHold = null;
+    innerTrail.clear();
     lastT = null;
     brow = { kind: null, since: 0, startMs: 0, confirmed: false, dropMs: null };
     head = { kind: null, startMs: 0, lastMoveMs: null };
@@ -486,6 +507,7 @@ export function createFaceEngine() {
       openingRatio: pose.openingRatio,
       turn: pose.shakePos,
       nod: pose.nodPos,
+      steps: eyeSteps(read.points),
     });
     return true;
   }
@@ -498,8 +520,8 @@ export function createFaceEngine() {
     const neutral = samples.neutral;
     const up = samples.up;
     const lowered = samples.lowered;
-    const neutralInner = center(neutral, (sample) => sample.lowerRatio);
-    const loweredInner = center(lowered, (sample) => sample.lowerRatio);
+    const neutralInner = innerCenter(neutral);
+    const loweredInner = innerCenter(lowered);
     const neutralOpening = center(neutral, (sample) => sample.openingRatio);
     // The same lid rule as the live reading. A frown often narrows the eyes too.
     const openAt = neutralOpening?.median ?? 0;
@@ -519,6 +541,9 @@ export function createFaceEngine() {
       upNeeds: upRaise && neutralRaise ? needed(upRaise.mad, neutralRaise.mad) : null,
       loweredRaiseNeeds: loweredRaise && neutralRaise ? needed(loweredRaise.mad, neutralRaise.mad) : null,
       innerNeeds: loweredInner && neutralInner ? needed(loweredInner.mad, neutralInner.mad, MIN_FROWN_GAP) : null,
+      neutralOpening: neutralOpening?.median ?? null,
+      loweredOpening: loweredOpening?.median ?? null,
+      eyeSteps: stepsOf([...neutral, ...lowered]),
     };
     const fail = (/** @type {string} */ reason) => {
       clearSamples();
@@ -602,7 +627,9 @@ export function createFaceEngine() {
     };
     if (!innerOk || !lidOk) {
       const still = shaky(neutralInner.median - loweredInner.median, MIN_FROWN_GAP) && shaky(neutralRaise.median - loweredRaise.median);
-      const refused = fail(still ? HOLD_STILL : FROWN_MORE);
+      const small = measured.eyeSteps != null && measured.eyeSteps < FINE_EYES;
+      const why = eyesNarrow(medians.loweredOpening, medians.neutralOpening) ? FROWN_OPEN : still ? HOLD_STILL : FROWN_MORE;
+      const refused = fail(small ? `${why} ${COME_CLOSER}` : why);
       withoutFrown = { medians, noise, thresholds, noFrown: true };
       return /** @type {CalResult} */ ({ ...refused, onlyFrown: true });
     }
@@ -691,7 +718,7 @@ export function createFaceEngine() {
     const { medians, thresholds } = profile;
     const live = {
       raiseRatio: raiseWithoutLid(pose.raiseRatio, pose.openingRatio, medians.neutralOpening),
-      lowerRatio: pose.lowerRatio,
+      lowerRatio: innerTrail.add(read.tMs, pose.lowerRatio, eyeSteps(read.points)),
       openingRatio: pose.openingRatio,
     };
     const closed = pose.openingRatio < eyeClosedLimit(medians.neutralOpening, medians.loweredOpening);
