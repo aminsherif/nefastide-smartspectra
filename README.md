@@ -80,8 +80,8 @@ If `npm.cmd start` says Electron is missing, it downloads it by itself, about 10
 **First run**
 
 1. Tick the two boxes and press **Continue**.
-2. Paste the key in **Settings**.
-3. Press 3 for **Three Cups** and start the camera. It learns your face in 7.5 seconds, and then you sign the first line.
+2. Open **Settings**, paste the key, press **Save key**, and go back.
+3. Press 3 for **Three Cups**, then **Start**. It learns your face in 7.5 seconds, and then you sign the first line.
 4. If something reads wrong, press C for **Camera test**. It takes about 4 minutes and says what to change.
 
 **Only Windows was checked.** SmartSpectra also has packages for macOS on Apple chips and for Linux, but nobody has run Kindib live there. No camera or key? Use the [public page](https://aminsherif.github.io/nefastide-smartspectra/).
