@@ -2,7 +2,9 @@
 /**
  * Face measurements shared by the camera test and the face engine.
  * One copy of the brow ratios. Landmark indexes follow the mesh order used
- * by the camera test. They still need a check on a real face.
+ * by the camera test. They fit photos and clips of real people run through the
+ * face model outside the SDK (FACE_MODEL_CHECK.md). They still need a check on a
+ * real face through SmartSpectra.
  *
  * Brows up: distance from brow (105, 334) to upper eyelid (159, 386),
  * divided by eye width (33–133 and 362–263), then averaged.
@@ -173,6 +175,19 @@ export function measureBrows(points) {
   const ratios = readBrows(points);
   if (!ratios) return null;
   return { raiseRatio: ratios.raiseRatio, lowerRatio: ratios.lowerRatio };
+}
+
+/**
+ * The brow height is measured from the upper eyelid. A lid that sinks, because
+ * the eyes close or look down, moves away from the brow and looks like a raise.
+ * The part that the lid sank below the neutral opening is taken off again.
+ * Eyes that open wider change nothing.
+ * @param {number} raiseRatio
+ * @param {number} openingRatio
+ * @param {number} neutralOpening
+ */
+export function raiseWithoutLid(raiseRatio, openingRatio, neutralOpening) {
+  return raiseRatio - Math.max(0, neutralOpening - openingRatio);
 }
 
 /**

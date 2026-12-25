@@ -4,7 +4,7 @@
  * Brow ratios come from geometry.mjs, the same copy the camera test uses.
  */
 
-import { measurePose } from "./geometry.mjs";
+import { measurePose, raiseWithoutLid } from "./geometry.mjs";
 
 /** Brow signals must stay past the threshold this long before they count. */
 export const HOLD_MS = 250;
@@ -64,6 +64,13 @@ export function eyeClosedLimit(neutralOpening, loweredOpening) {
   return base * BLINK_OPEN_FRAC;
 }
 
+/**
+ * A head turned further than this from the calibrated position, as a share of
+ * the cheek line, hides one eye. The eye widths shrink, so the brow number grows
+ * by a third or more with no brow movement.
+ */
+export const MAX_BROW_TURN = 0.25;
+
 /** Head meter reaches 1 at this much of the face axis. */
 export const METER_SPAN = 0.25;
 
@@ -93,6 +100,7 @@ export const METER_SPAN = 0.25;
  *   raiseRatio: number,
  *   lowerRatio: number,
  *   openingRatio: number,
+ *   turn: number,
  * }} CalSample
  * @typedef {{
  *   neutralRaise: number,
@@ -102,6 +110,7 @@ export const METER_SPAN = 0.25;
  *   loweredInner: number,
  *   neutralOpening: number,
  *   loweredOpening: number,
+ *   neutralTurn?: number,
  * }} CalMedians
  * @typedef {{
  *   upEnter: number,
@@ -318,8 +327,10 @@ export function profileFrom(saved) {
   const noise = copyFinite(body.noise, NOISE_KEYS);
   const thresholds = copyFinite(body.thresholds, THRESHOLD_KEYS);
   if (!medians || !noise || !thresholds) return null;
+  // Samples saved before the head position was kept do not have it.
+  const turn = copyFinite(body.medians, ["neutralTurn"]);
   return {
-    medians: /** @type {CalMedians} */ (medians),
+    medians: /** @type {CalMedians} */ ({ ...medians, ...turn }),
     noise: /** @type {FaceProfile["noise"]} */ (noise),
     thresholds: /** @type {CalThresholds} */ (thresholds),
   };
@@ -427,6 +438,7 @@ export function createFaceEngine() {
       raiseRatio: pose.raiseRatio,
       lowerRatio: pose.lowerRatio,
       openingRatio: pose.openingRatio,
+      turn: pose.shakePos,
     });
     return true;
   }
@@ -455,12 +467,15 @@ export function createFaceEngine() {
     if (!(span >= CALIBRATION_MS)) {
       return fail(`Calibration was shorter than ${CALIBRATION_MS / 1000} seconds. Try again.`);
     }
-    const neutralRaise = center(neutral, (sample) => sample.raiseRatio);
-    const upRaise = center(up, (sample) => sample.raiseRatio);
-    const loweredRaise = center(lowered, (sample) => sample.raiseRatio);
     const neutralInner = center(neutral, (sample) => sample.lowerRatio);
     const loweredInner = center(lowered, (sample) => sample.lowerRatio);
     const neutralOpening = center(neutral, (sample) => sample.openingRatio);
+    // The same lid rule as the live reading. A frown often narrows the eyes too.
+    const openAt = neutralOpening?.median ?? 0;
+    const raiseOf = (/** @type {CalSample} */ sample) => raiseWithoutLid(sample.raiseRatio, sample.openingRatio, openAt);
+    const neutralRaise = center(neutral, raiseOf);
+    const upRaise = center(up, raiseOf);
+    const loweredRaise = center(lowered, raiseOf);
     const loweredOpening = center(lowered, (sample) => sample.openingRatio);
     if (
       !neutralRaise ||
@@ -514,6 +529,7 @@ export function createFaceEngine() {
       loweredInner: loweredInner.median,
       neutralOpening: neutralOpening.median,
       loweredOpening: loweredOpening.median,
+      neutralTurn: center(neutral, (sample) => sample.turn)?.median,
     };
     /** @type {CalThresholds} */
     const thresholds = {
@@ -601,28 +617,32 @@ export function createFaceEngine() {
 
     const { medians, thresholds } = profile;
     const live = {
-      raiseRatio: pose.raiseRatio,
+      raiseRatio: raiseWithoutLid(pose.raiseRatio, pose.openingRatio, medians.neutralOpening),
       lowerRatio: pose.lowerRatio,
       openingRatio: pose.openingRatio,
     };
     const closed = pose.openingRatio < eyeClosedLimit(medians.neutralOpening, medians.loweredOpening);
+    const turned =
+      medians.neutralTurn != null && Math.abs(pose.shakePos - medians.neutralTurn) > MAX_BROW_TURN;
+    const resting = {
+      raiseRatio: medians.neutralRaise,
+      lowerRatio: medians.neutralInner,
+      openingRatio: medians.neutralOpening,
+    };
     /** @type {{ raiseRatio: number, lowerRatio: number, openingRatio: number }} */
     let ratios;
-    if (!closed) {
+    // A blink or a quick turn keeps the last good brow reading for a moment.
+    if (!closed && !turned) {
       heldBrows = live;
       eyeHold = null;
       ratios = live;
     } else if (!eyeHold || read.tMs - eyeHold.since >= EYE_HOLD_MS) {
       if (!eyeHold) {
-        const frozen = heldBrows ?? {
-          raiseRatio: medians.neutralRaise,
-          lowerRatio: medians.neutralInner,
-          openingRatio: medians.neutralOpening,
-        };
+        const frozen = heldBrows ?? resting;
         eyeHold = { ratios: frozen, since: read.tMs };
         ratios = frozen;
       } else {
-        ratios = live;
+        ratios = turned ? resting : live;
       }
     } else {
       ratios = eyeHold.ratios;

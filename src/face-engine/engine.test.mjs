@@ -580,7 +580,56 @@ test("a closed eye holds brows for at most 400 ms", () => {
   fresh.push(frame(0, {}));
   fresh.push(frame(1, {}, { points: blink }));
   const live = fresh.push(frame(1 + EYE_HOLD_MS, {}, { points: blink }));
-  assert.ok(live.meters.up > 0.8);
+  // The lid sank and the brow did not move, so this is no raise.
+  assert.ok(live.meters.up < 0.2);
+  const lifted = makeFace({ lidDrop: 14, browLift: 8 });
+  const raised = fresh.push(frame(2 + EYE_HOLD_MS, {}, { points: lifted }));
+  assert.ok(raised.meters.up > 0.8);
+});
+
+test("eyes that look down or stay closed are not raised brows", () => {
+  // Seen with clips of real people run through the face model outside the SDK:
+  // a lowered lid added 13 to 25% to the brow number with no brow movement.
+  for (const lidDrop of [0.8, 1.2, 2, 6]) {
+    const { engine } = readyEngine();
+    const raw = measurePose(makeFace({ lidDrop: 6 }));
+    assert.ok(raw && raw.raiseRatio > 0.42);
+    for (let tMs = 0; tMs <= 3_000; tMs += 40) {
+      const out = engine.push(frame(tMs, { lidDrop }));
+      assert.equal(out.state, "neutral", `lid ${lidDrop} at ${tMs}`);
+    }
+    for (let tMs = 3_040; tMs <= 4_000; tMs += 40) engine.push(frame(tMs, { browLift: 8 }));
+    assert.equal(engine.push(frame(4_040, { browLift: 8 })).state, "up");
+  }
+});
+
+test("a frown that also narrows the eyes can be calibrated and seen", () => {
+  // The lid sinks as far as the brow, so the distance between them stays the same.
+  const engine = createFaceEngine();
+  const result = calibrate(engine, { lidDrop: 1.5, lowLift: -1.5 });
+  assert.equal(result.ok, true, result.ok ? "" : result.reason);
+  const face = { lidDrop: 1.5, browLift: -1.5, pinch: 8 };
+  engine.push(frame(0, face));
+  assert.equal(engine.push(frame(HOLD_MS + 10, face)).state, "lowered");
+});
+
+test("a head turned far to one side does not raise the brows", () => {
+  const { engine } = readyEngine();
+  // The far eye gets narrow in the picture, so the brow number grows.
+  const away = makeFace({ shake: 0.85 });
+  away[362] = { ...away[362], x: away[263].x + 9 };
+  const raw = measurePose(away);
+  assert.ok(raw && raw.raiseRatio > 0.42);
+  for (let tMs = 0; tMs <= 2_000; tMs += 40) {
+    const out = engine.push(frame(tMs, {}, { points: away }));
+    assert.notEqual(out.state, "up", `at ${tMs}`);
+  }
+  // The same turn is fine for a person who was calibrated that way round.
+  const saved = engine.getProfile();
+  assert.ok(saved && Math.abs((saved.medians.neutralTurn ?? 0) - 0.5) < 0.01);
+  const old = createFaceEngine();
+  const { neutralTurn: _turn, ...medians } = saved.medians;
+  assert.equal(old.loadProfile({ ...saved, medians }).ok, true, "a sample saved before this still loads");
 });
 
 test("the closed-eye limit uses the smaller calibrated opening", () => {

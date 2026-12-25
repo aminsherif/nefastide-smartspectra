@@ -10,7 +10,7 @@
  * One extra round is allowed when a reading is noisy. A clear reading below a
  * pass mark is a real result and never earns another round.
  */
-import { measurePose } from "../face-engine/geometry.mjs";
+import { measurePose, raiseWithoutLid } from "../face-engine/geometry.mjs";
 import {
   MIN_BROW_LOWER_PCT,
   MIN_BROW_RAISE_PCT,
@@ -44,7 +44,7 @@ const MIN_HOLD_FRAMES = 30;
 /**
  * @typedef {"neutral" | "raise" | "lower"} HoldKind
  * @typedef {{ browToLid: number, innerBrows: number, eyeOpening: number, headTurn: number, headNod: number, headTilt: number }} BrowFrame
- * @typedef {{ kind: HoldKind, raise: number[], lower: number[], seen: number, moved: number, frames: BrowFrame[] }} Hold
+ * @typedef {{ kind: HoldKind, raise: number[], lower: number[], open: number[], seen: number, moved: number, frames: BrowFrame[] }} Hold
  * @typedef {{ turn: number, nod: number, tilt: number }} Home
  * @typedef {{ holds: Map<number, Hold>, turn: number[], nod: number[], tilt: number[], settling: number, first: Home | null, home: Home | null }} BrowReader
  */
@@ -130,7 +130,7 @@ export function addBrowFrame(reader, elapsedMs, kind, points) {
   const index = Math.floor(elapsedMs / PROMPT_MS);
   let hold = reader.holds.get(index);
   if (!hold) {
-    hold = { kind, raise: [], lower: [], seen: 0, moved: 0, frames: [] };
+    hold = { kind, raise: [], lower: [], open: [], seen: 0, moved: 0, frames: [] };
     reader.holds.set(index, hold);
   }
   hold.seen += 1;
@@ -169,7 +169,31 @@ export function addBrowFrame(reader, elapsedMs, kind, points) {
   }
   hold.raise.push(pose.raiseRatio);
   hold.lower.push(pose.lowerRatio);
+  hold.open.push(pose.openingRatio);
   return "kept";
+}
+
+/**
+ * How far the eyes are open at rest, over the neutral holds.
+ * @param {BrowReader} reader
+ * @param {number} from
+ * @param {number} to
+ */
+function neutralOpening(reader, from, to) {
+  const open = [...reader.holds]
+    .filter(([index, hold]) => index >= from && index < to && hold.kind === "neutral")
+    .flatMap(([, hold]) => hold.open);
+  return median(open);
+}
+
+/**
+ * The brow heights of one hold, without what a sinking eyelid adds to them.
+ * Three Cups reads the brows the same way.
+ * @param {Hold} hold
+ * @param {number | null} openAt
+ */
+function raiseReadings(hold, openAt) {
+  return openAt == null ? hold.raise : hold.raise.map((value, at) => raiseWithoutLid(value, hold.open[at], openAt));
 }
 
 /**
@@ -182,15 +206,17 @@ export function pooledSamples(reader, range = {}) {
   const to = range.to ?? Infinity;
   /** @type {{ neutralRaise: number[], neutralLower: number[], raise: number[], lower: number[], lowerEyelid: number[] }} */
   const out = { neutralRaise: [], neutralLower: [], raise: [], lower: [], lowerEyelid: [] };
+  const openAt = neutralOpening(reader, from, to);
   for (const [index, hold] of reader.holds) {
     if (index < from || index >= to) continue;
+    const raise = raiseReadings(hold, openAt);
     if (hold.kind === "neutral") {
-      out.neutralRaise.push(...hold.raise);
+      out.neutralRaise.push(...raise);
       out.neutralLower.push(...hold.lower);
-    } else if (hold.kind === "raise") out.raise.push(...hold.raise);
+    } else if (hold.kind === "raise") out.raise.push(...raise);
     else {
       out.lower.push(...hold.lower);
-      out.lowerEyelid.push(...hold.raise);
+      out.lowerEyelid.push(...raise);
     }
   }
   return out;
@@ -245,13 +271,14 @@ export function readingNoise(reader, kind, range = {}) {
   const compare = kind === "raise" ? percentUp : percentDown;
   /** @type {number[]} */
   const results = [];
+  const openAt = neutralOpening(reader, from, to);
   let seen = 0;
   let moved = 0;
   for (const [index, hold] of reader.holds) {
     if (index < from || index >= to || hold.kind !== kind) continue;
     seen += hold.seen;
     moved += hold.moved;
-    const values = kind === "raise" ? hold.raise : hold.lower;
+    const values = kind === "raise" ? raiseReadings(hold, openAt) : hold.lower;
     if (values.length < MIN_HOLD_FRAMES) continue;
     const pct = compare(base, median(values));
     if (pct != null) results.push(pct);

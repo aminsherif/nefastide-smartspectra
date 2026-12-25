@@ -22,7 +22,7 @@ import {
 
 /**
  * A made-up face. `raise` and `lower` are fractions of the neutral distances.
- * @param {{ raise?: number, lower?: number, turn?: number, nod?: number, tilt?: number, scale?: number, x?: number }} [move]
+ * @param {{ raise?: number, lower?: number, lid?: number, turn?: number, nod?: number, tilt?: number, scale?: number, x?: number }} [move]
  */
 function face(move = {}) {
   /** @type {any[]} */
@@ -36,8 +36,8 @@ function face(move = {}) {
   put(133, -16, 0);
   put(362, 16, 0);
   put(263, 48, 0);
-  put(159, -32, -5);
-  put(386, 32, -5);
+  put(159, -32, -5 + (move.lid ?? 0));
+  put(386, 32, -5 + (move.lid ?? 0));
   put(105, -32, -5 - brow);
   put(334, 32, -5 - brow);
   put(55, -inner / 2, -20);
@@ -223,4 +223,15 @@ test("someone who settles lower in the chair keeps their readings, and a turned 
   assert.deepEqual(kept(turned), [0, 60, 60, 60, 60, 60]);
   forgetHeadPosition(turned);
   assert.equal(turned.home, null);
+});
+
+test("looking down is not a brow raise in the camera test", () => {
+  // Seen with a clip of a real person run through the face model outside the SDK:
+  // eyes cast down with still brows read 15.1%, just past the 15% mark.
+  const down = summarizeBrows(pooledSamples(record((_hold, kind) => (kind === "raise" ? { lid: 4 } : clear(kind)))));
+  assert.ok(Math.abs(/** @type {number} */ (down.raisePct)) < 0.5, String(down.raisePct));
+  const wide = summarizeBrows(pooledSamples(record((_hold, kind) => (kind === "raise" ? { raise: 0.25, lid: -1 } : clear(kind)))));
+  assert.ok(Math.abs(/** @type {number} */ (wide.raisePct) - 20.8) < 0.5, "wide eyes take nothing off and add nothing");
+  const real = summarizeBrows(pooledSamples(record((_hold, kind) => clear(kind))));
+  assert.ok(Math.abs(/** @type {number} */ (real.raisePct) - 25) < 0.5, "a raise with open eyes reads as before");
 });

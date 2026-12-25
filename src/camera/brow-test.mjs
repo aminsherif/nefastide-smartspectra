@@ -478,7 +478,7 @@ export function failReasons(input) {
 }
 
 const HOLDS_DEFINITION =
-  "One entry for each 8 second prompt, over every frame with a face after the first 2 seconds. low, middle, and high are the 10th, 50th, and 90th percentile. browToLid and eyeOpening are shares of the eye width. innerBrows is a share of the distance between the outer eye corners. headTurn and headNod are the nose along the cheek line and the forehead to chin line, from 0 to 1. headTilt is in degrees. leftOut counts the frames with the head moved away.";
+  "One entry for each 8 second prompt, over every frame with a face after the first 2 seconds. low, middle, and high are the 10th, 50th, and 90th percentile. browToLid and eyeOpening are shares of the eye width, as measured. For the percentages, the part of browToLid that comes from an eyelid lower than at rest is taken off first. innerBrows is a share of the distance between the outer eye corners. headTurn and headNod are the nose along the cheek line and the forehead to chin line, from 0 to 1. headTilt is in degrees. leftOut counts the frames with the head moved away.";
 
 /** @param {unknown} value */
 function savedMode(value) {
