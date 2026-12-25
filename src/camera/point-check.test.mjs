@@ -204,3 +204,16 @@ test("the Three Cups report says how the points fit and how far each movement ca
   assert.deepEqual(report.cups[0].tries[0].strongest, { up: 0.52, lowered: 0, shake: 0.1, nod: 0 });
   assert.equal(report.calibration, null, "half a calibration is no calibration");
 });
+
+test("a head that leans to one side still fits a face, and wrong numbers on it do not", () => {
+  // Found with photos of real people run through the face model outside the SDK:
+  // on a leaning head the forehead point can be lower in the picture than the higher brow.
+  for (const [roll, yaw, pitch] of [[-30, -15, 20], [30, 15, 20], [-30, 0, -20], [30, 0, -20], [30, 0, 0], [-15, 15, 0]]) {
+    const points = face({ roll, yaw, pitch });
+    assert.deepEqual(pointFaults(points, FRAME), [], `roll ${roll}, yaw ${yaw}, pitch ${pitch}`);
+    const mirrored = points.map(({ x, y }) => ({ x: 640 - x, y }));
+    assert.deepEqual(pointFaults(mirrored, FRAME), ["swapped"], `mirrored, roll ${roll}, yaw ${yaw}`);
+    assert.ok(pointFaults(points.map((_, at) => points[(at + 1) % points.length]), FRAME).length > 0);
+    assert.ok(pointFaults(points.map(({ x, y }) => ({ x, y: 480 - y })), FRAME).length > 0, `upside down, roll ${roll}`);
+  }
+});

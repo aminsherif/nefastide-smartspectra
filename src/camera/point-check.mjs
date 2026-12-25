@@ -44,6 +44,27 @@ function usedPoints(points) {
   return found;
 }
 
+/** A head leans this far at most. A steeper eye line comes from wrong numbers and is left as it is. */
+const MAX_LEAN = Math.PI / 5;
+
+/**
+ * Turns the points until the eyes are level. On a head that leans to one side
+ * the forehead can be lower in the picture than the higher brow.
+ * @param {Map<number, Point>} used
+ * @returns {Map<number, Point>}
+ */
+function levelEyes(used) {
+  const a = /** @type {Point} */ (used.get(33));
+  const b = /** @type {Point} */ (used.get(263));
+  const wide = Math.hypot(b.x - a.x, b.y - a.y);
+  // The outer corners in either order: a mirrored picture leans the same way.
+  const lean = Math.atan((b.y - a.y) / (b.x - a.x));
+  if (!(wide > 0) || !(Math.abs(lean) <= MAX_LEAN)) return used;
+  const cos = Math.cos(-lean);
+  const sin = Math.sin(-lean);
+  return new Map([...used].map(([index, { x, y }]) => [index, { x: x * cos - y * sin, y: x * sin + y * cos }]));
+}
+
 /** @param {number[]} values */
 function rising(values) {
   return values.every((value, at) => at === 0 || value > values[at - 1]);
@@ -83,8 +104,9 @@ function sideFaults(used, way) {
 export function pointFaults(points, frame) {
   const used = usedPoints(points);
   if (!used) return ["missing"];
-  let faults = sideFaults(used, 1);
-  if (faults.length > 0 && sideFaults(used, -1).length === 0) faults = ["swapped"];
+  const level = levelEyes(used);
+  let faults = sideFaults(level, 1);
+  if (faults.length > 0 && sideFaults(level, -1).length === 0) faults = ["swapped"];
   const { width, height } = frame;
   const inside = [...used.values()].filter((point) => point.x >= 0 && point.y >= 0 && point.x <= width && point.y <= height);
   if (inside.length < used.size / 2) faults.push("outside");
