@@ -104,7 +104,7 @@ export function madeFace() {
 export function followScreen(text) {
   const timer = setInterval(async () => {
     const now = await text().catch(() => "");
-    const learning = /seconds left/.test(now);
+    const learning = /Hold\s+\d/.test(now);
     made = learning && /Raise your eyebrows/.test(now) ? "up" : learning && /Frown:/.test(now) ? "lowered" : /Your face weaves/.test(now) ? "up" : "neutral";
   }, 100);
   return () => clearInterval(timer);

@@ -29,7 +29,7 @@ async function run() {
   // The drawn person does what the screen asks, so the resting face stays a resting face.
   const timer = setInterval(async () => {
     const now = await text().catch(() => "");
-    doing = /Raise your eyebrows/.test(now) ? "up" : /Frown:/.test(now) ? "lowered" : "neutral";
+    doing = /Raise your eyebrows/.test(now) ? "up" : /Frown:|Open your eyes/.test(now) ? "lowered" : "neutral";
   }, 80);
   await press("c");
   await click("Start camera test");
@@ -52,11 +52,11 @@ async function run() {
   await press("3");
   await click("Start");
   await reads(/Before your guest learns your face\s+Your face is small/, 20_000);
-  assert.doesNotMatch(await text(), /seconds left/);
+  assert.doesNotMatch(await text(), /Hold\s+\d/);
   await shoot("frown-cups-small");
   seat = NEAR;
-  await reads(/seconds left\s+Good, your face is large enough now/, 5_000);
-  await reads(/Frown:[^]*Keep your eyes open while you frown/, 15_000);
+  await reads(/Hold\s+\d[^]*Good\. Stay there/, 5_000);
+  await reads(/Open your eyes[^]*Keep your eyes open while you frown/, 15_000);
   await shoot("frown-cups-eyes");
   await reads(/Your eyes closed while you frowned/, 10_000);
   await shoot("frown-cups-refused");
@@ -70,7 +70,7 @@ async function run() {
   await click("Recalibrate");
   await reads(/Your face is small/, 10_000);
   await wait(15_000);
-  await reads(/seconds left/, 12_000);
+  await reads(/Hold\s+\d/, 12_000);
   clearInterval(timer);
 
   // The larger picture is off until it is ticked, and then the camera really gives it.

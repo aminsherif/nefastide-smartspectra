@@ -516,7 +516,8 @@ function RoundPanels({ at }: { at?: number }) {
   );
 }
 
-export function CupHeading({ story }: { story: Story }) {
+/** `withLine` is false where the line to sign stands beside the camera picture. */
+export function CupHeading({ story, withLine = true }: { story: Story; withLine?: boolean }) {
   const cup = CUPS[story.index];
   return (
     <div key={cup.id} className="cup-news">
@@ -524,10 +525,12 @@ export function CupHeading({ story }: { story: Story }) {
         <CupName cup={cup} />
       </h2>
       <p className="cup-goal mt-2 text-lg font-semibold leading-snug text-ink">{cup.goal}</p>
-      <p className="cup-line">
-        <span className="sr-only">Sign: </span>
-        {cup.line}
-      </p>
+      {withLine ? (
+        <p className="cup-line">
+          <span className="sr-only">Sign: </span>
+          {cup.line}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -701,15 +701,6 @@ input[type="checkbox"] {
   line-height: 1.05;
 }
 
-.cup-cue {
-  margin-top: 0.6rem;
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 2.1rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
 .cup-bubble {
   position: absolute;
   top: 7%;
@@ -785,38 +776,175 @@ input[type="checkbox"] {
   }
 }
 
+/*
+ * Your own picture, and with it all that you need while you perform: the time
+ * on its corner, the line and the face right under it. It ends above the pot
+ * when that pours the third cup.
+ */
 .cup-camera {
   position: absolute;
-  top: 4%;
-  right: 1.6%;
-  width: 24%;
+  top: 1.7%;
+  right: 1.2%;
+  display: flex;
+  width: 34%;
+  height: 70%;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
-.cup-camera canvas {
+.cup-frame {
+  position: relative;
+  height: 78%;
+  flex: none;
+  aspect-ratio: 4 / 3;
+}
+
+.cup-frame canvas {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: 100%;
   object-fit: contain;
   border: 3px solid var(--s-contour);
   background: var(--s-wall-low);
 }
 
-.cup-sees {
+.cup-left {
+  position: absolute;
+  top: 0;
+  right: 0;
   display: flex;
-  min-height: 2.1rem;
+  align-items: center;
+  gap: 0.35rem;
+  border: 3px solid var(--s-go-ink);
+  background: var(--s-go);
+  padding: 0.1rem 0.5rem;
+  color: var(--s-go-ink);
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cup-left strong {
+  min-width: 1ch;
+  font-size: 2.3rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* Before the signing starts the badge is dark, so the change is seen from the corner of the eye. */
+.cup-timer-count .cup-left {
+  background: var(--s-go-ink);
+  color: var(--s-go);
+}
+
+/* One stitch for each second. They go out one by one, and nothing slides. */
+.cup-stitches {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  gap: 5px;
+  border: 3px solid var(--s-go-ink);
+  background: var(--s-go-ink);
+}
+
+.cup-stitches i {
+  height: 8px;
+  flex: 1;
+}
+
+.cup-stitches .cup-stitch-left {
+  background: var(--s-go);
+}
+
+.cup-do {
+  --ink: var(--s-say);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  text-align: right;
+}
+
+.cup-do-big {
+  margin-top: 0.3rem;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.cup-do-reply .cup-do-big {
+  font-size: 1rem;
+}
+
+.cup-do-row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.4rem;
-  color: var(--ink);
-  font-size: 0.95rem;
-  font-weight: 600;
+  gap: 0 0.9rem;
+}
+
+.cup-do-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.cup-do-small svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
 }
 
 /* What the camera reads right now. */
-.cup-sees-live {
-  font-family: var(--font-serif);
-  font-size: 1.08rem;
-  font-weight: 700;
+.cup-sees {
+  order: -1;
+  font-size: 0.95rem;
+}
+
+/* The smoke waits while the words stand in front of it. */
+.cup-stage:has(.cup-do:not(.cup-do-reply)) .cup-smoke {
+  visibility: hidden;
+}
+
+@media (min-width: 861px) and (max-height: 640px), (min-width: 861px) and (max-width: 1150px) {
+  .cup-do-big {
+    margin-top: 0.15rem;
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+
+  .cup-do-small {
+    font-size: 1.1rem;
+    line-height: 1.1;
+  }
+
+  .cup-do-small svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  .cup-sees {
+    font-size: 0.875rem;
+  }
+}
+
+/* There is room for one of the two here, and the lines on the brows and the table edge show the other. */
+@media (min-width: 861px) and (max-width: 1000px) {
+  .cup-sees {
+    display: none;
+  }
+}
+
+/* The words to sign hang where the caption of a sound was, so on the camera screen it is on the other side. */
+@media (min-width: 861px) {
+  .cup-stage-live .sound-caption {
+    top: 72%;
+    right: auto;
+    left: 3.5%;
+  }
 }
 
 /* What the three cups are. It takes the place of the camera picture while there is none. */
@@ -1119,6 +1247,15 @@ input[type="checkbox"] {
     margin: 0.75rem;
   }
 
+  .cup-camera {
+    display: block;
+    height: auto;
+  }
+
+  .cup-frame {
+    height: auto;
+  }
+
   /*
    * With buttons, the words under the picture keep the height of the longest
    * answer, and the picture takes what is left of the screen. Nothing below
@@ -1188,13 +1325,24 @@ input[type="checkbox"] {
     font-size: 1.3rem;
   }
 
-  .cup-stage-live .cup-cue {
-    margin-top: 0.4rem;
+  .cup-stage-live .cup-left {
+    font-size: 0.875rem;
+    padding: 0 0.3rem;
+  }
+
+  .cup-stage-live .cup-left strong {
     font-size: 1.4rem;
   }
 
+  .cup-stage-live .cup-do-big {
+    font-size: 1.2rem;
+  }
+
+  .cup-stage-live .cup-do-small {
+    font-size: 1rem;
+  }
+
   .cup-stage-live .cup-sees {
-    min-height: 1.6rem;
     font-size: 0.875rem;
   }
 
@@ -1761,7 +1909,7 @@ input[type="checkbox"] {
     top: auto;
     right: auto;
     bottom: 0.55rem;
-    left: calc(69.5% + 0.6rem);
+    left: calc(30.8% + 0.6rem);
     max-width: none;
     font-size: 0.875rem;
   }
@@ -2783,18 +2931,18 @@ input[type="checkbox"] {
 
 /* On the camera screen the pour is lower and smaller, so the pot stays under the picture at the third cup. */
 .cup-stage-live .cup-pot {
-  --pour-scale: 0.56;
-  --pour-drop: 15px;
+  --pour-scale: 0.42;
+  --pour-drop: 26px;
 }
 
 .cup-stage-live .cup-stream {
   transform-box: fill-box;
   transform-origin: bottom;
-  transform: scaleY(0.76);
+  transform: scaleY(0.62);
 }
 
 .cup-stage:has(.cup-camera) .cup-guest-leaving {
-  transform: translate(152px, -9px) rotate(2deg);
+  transform: translate(104px, -9px) rotate(2deg);
 }
 
 /* Where the three rules hang on the wall, the guest stops beside them and not behind them. */
@@ -3103,6 +3251,7 @@ input[type="checkbox"] {
   .cloth-range,
   .play-tag,
   .cup-line,
+  .cup-timer *,
   .table-edge,
   .table-edge *,
   .preflight-mark,

@@ -11,7 +11,7 @@ import { CUPS, currentCup } from "./story.mjs";
 export const STEP_GAP_MS = 500;
 
 /**
- * From the press to "Sign now". The line is on the wall before the press, with
+ * From the press to "Sign now". The line is under the camera picture before the press, with
  * no time limit, so this only has to cover moving from the keyboard to signing.
  */
 export const LINE_COUNTDOWN_MS = 2000;

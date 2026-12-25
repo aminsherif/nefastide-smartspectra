@@ -3,6 +3,7 @@ import { bindPageRelease, createFaceSession, preloadSdk } from "@/camera/face-se
 import { POINTS_WHY, createPointCheck, pointFaultText } from "@/camera/point-check.mjs";
 import { readStartKey } from "@/camera/start-key.mjs";
 import { AWAY_MS, LOOK_AGAIN_MS, LINE_COUNTDOWN_MS, awayNotice, createStepGate, resumeAt, waitingLine } from "@/cups/flow.mjs";
+import { glance } from "@/cups/glance.mjs";
 import { FACE_NAME, FROWN_CUP_AHEAD, FROWN_CUP_OUT, FROWN_OFFER, FROWN_TRIES, afterCalibration, currentCup, faceSaid, guestMood, leftOut, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
 import { RUN_REPORT_FORMAT, createFrameMeter, type ErrorLog, type LineLog } from "@/cups/run-report.mjs";
 import { SEEN_MS, seenLines } from "@/cups/seen.mjs";
@@ -35,11 +36,11 @@ import { pictureWords } from "@/camera/picture.mjs";
 import { TableMeter } from "./table-meter";
 
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
-/** The first number of the countdown. */
-const FIRST_COUNT = String(LINE_COUNTDOWN_MS / 1000);
+/** From the press to the end of the line. */
+const LINE_MS = LINE_COUNTDOWN_MS + SIGN_MS;
 
 /** Read while the camera opens, so the prompts that follow are no surprise. */
-const CALIBRATION_PLAN = `Next, copy your guest for ${CALIBRATION_MS / 1000} seconds: a still face, brows up, brows lowered. Kindib measures your own brows, so the marks fit your face.`;
+const CALIBRATION_PLAN = `Next, look at your own picture for ${CALIBRATION_MS / 1000} seconds: a still face, brows up, brows lowered. Kindib measures your own brows, so the marks fit your face.`;
 
 type Refused = ReturnType<ReturnType<typeof createFaceEngine>["finishCalibration"]>;
 type Mode = "idle" | "calibrate" | "retry" | "ready" | "count" | "sign" | "reply" | "over";
@@ -167,7 +168,7 @@ export function ThreeCupsScreen({
   const [watchGen, setWatchGen] = useState(0);
   const [prompt, setPrompt] = useState(FIRST_PROMPT);
   const [leftMs, setLeftMs] = useState(CALIBRATION_MS);
-  const [cueText, setCueText] = useState(FIRST_COUNT);
+  const [lineLeftMs, setLineLeftMs] = useState(LINE_MS);
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
   const [blockText, setBlockText] = useState("");
@@ -325,7 +326,7 @@ export function ThreeCupsScreen({
     setSpoken("");
     clearBlockNow();
     clearReply();
-    setCueText(FIRST_COUNT);
+    setLineLeftMs(LINE_MS);
     setPhase("count");
   }
 
@@ -429,7 +430,7 @@ export function ThreeCupsScreen({
       const effect = applyRoundTracking(phase, scoreRef.current, stepped, previous === "blocked");
       scoreRef.current = effect.score;
       clockRef.current = nextRoundClock(clockRef.current, wallNow, effect.blocked, effect.restartCountdown);
-      if (effect.restartCountdown) setCueText(FIRST_COUNT);
+      if (effect.restartCountdown) setLineLeftMs(LINE_MS);
       // A face lost in the middle of a line ends it. The guest did not see the whole line.
       if (effect.score.notScored) {
         finishRef.current();
@@ -638,7 +639,7 @@ export function ThreeCupsScreen({
         finishRef.current();
         return;
       }
-      setCueText(cue.text);
+      setLineLeftMs(cue.leftMs);
       const next = cue.signNow ? "sign" : "count";
       if (modeRef.current !== next) setPhase(next);
     }, 100);
@@ -870,9 +871,10 @@ export function ThreeCupsScreen({
 
   // On a zoomed page the last button is further down than the words. They must be in the window when their step starts.
   const wordsRef = useRef<HTMLDivElement>(null);
+  const pictureRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (mode !== "calibrate" && mode !== "count" && mode !== "over") return;
-    const words = wordsRef.current;
+    const words = mode === "over" ? wordsRef.current : pictureRef.current;
     if (!words) return;
     const { top, bottom } = words.getBoundingClientRect();
     if (top < 0 || bottom > window.innerHeight) words.scrollIntoView({ block: top < 0 ? "start" : "nearest" });
@@ -882,6 +884,8 @@ export function ThreeCupsScreen({
   /** The camera is on, and the person is asked to come closer first. */
   const seating = mode === "calibrate" && seatLine !== "" && calStartRef.current == null;
   const inLine = mode === "count" || mode === "sign";
+  /** All that a performer has to see stands at their own picture, so the eyes stay near the camera. */
+  const look = glance({ mode, heard, away: away?.title ?? "", block: blockText, seating, seat: seatLine, pose, leftMs, lineLeftMs, cup, chinUp, eyesShut });
   const problem = failure ?? (away?.id === "waiting" ? null : away);
   /** One message at a time. While it is up, the line and its buttons wait. */
   const wall = leaving
@@ -961,10 +965,8 @@ export function ThreeCupsScreen({
           ) : null}
           {mode === "calibrate" && !wall && !seating ? (
             <>
-              <p className="text-sm text-muted">Copy your guest. This sets your own brow marks.</p>
-              <p className="cup-quote mt-1">{prompt}</p>
-              <p className="mt-2 text-lg font-semibold text-accent">{Math.max(0, Math.ceil(leftMs / 1000))} seconds left</p>
-              {eyesShut || seatLine ? <p className="mt-1 text-base font-semibold leading-snug text-ink">{eyesShut ? EYES_OPEN : seatLine}</p> : null}
+              <p className="cup-quote">Your guest learns your face.</p>
+              <p className="mt-2 text-sm leading-snug text-muted">This sets your own brow marks.</p>
             </>
           ) : null}
           {mode === "retry" ? (
@@ -973,12 +975,7 @@ export function ThreeCupsScreen({
               {note.includes(FROWN_OFFER) ? <p className="mt-3 text-base leading-snug text-ink">{FROWN_OFFER}</p> : null}
             </>
           ) : null}
-          <div id="cup-line">{(mode === "ready" || inLine) && !wall ? <CupHeading story={story} /> : null}</div>
-          {inLine && !wall ? (
-            <p className="cup-cue" aria-hidden="true">
-              {cueText}
-            </p>
-          ) : null}
+          <div id="cup-line">{(mode === "ready" || inLine) && !wall ? <CupHeading story={story} withLine={false} /> : null}</div>
           {/* The region stays, so an answer that comes back after a restart is heard too. */}
           <div aria-live="polite">
             {mode === "reply" && !wall && reaction ? <GuestReply story={story} reaction={reaction} /> : null}
@@ -994,19 +991,38 @@ export function ThreeCupsScreen({
         </div>
         {mode === "idle" && !busy ? <CupRounds place="wall" /> : null}
         <SoundCaption text={caption} />
-        <div className={running && mode !== "over" ? "cup-camera" : "hidden"}>
-          <canvas ref={canvasRef} width={640} height={480} role="img" aria-label="Mirrored camera preview with lines on the brows SmartSpectra reads. Not a saved photo." />
-          <p className={mode === "sign" ? "cup-sees cup-sees-live" : "cup-sees"}>
-            {(away ? "You" : blockText) ||
-              (mode === "sign" ? (
-                <>
-                  <FaceIcon face={seenNow} />
-                  Guest sees: {FACE_NAME[seenNow]}
-                </>
-              ) : (
-                "You"
-              ))}
-          </p>
+        <div ref={pictureRef} className={running && mode !== "over" ? "cup-camera" : "hidden"}>
+          <div className="cup-frame">
+            <canvas ref={canvasRef} width={640} height={480} role="img" aria-label="Mirrored camera preview with lines on the brows SmartSpectra reads. Not a saved photo." />
+            {/* Spoken already: "Get ready." and "Sign now.", or the prompt of the calibration. */}
+            {look.timer ? (
+              <div className={`cup-timer cup-timer-${mode}`} aria-hidden="true">
+                <p className="cup-left">
+                  {look.timer.word} <strong>{look.timer.left}</strong>
+                </p>
+                <div className="cup-stitches">
+                  {Array.from({ length: look.timer.of }, (_, at) => (
+                    <i key={at} className={at < (look.timer?.left ?? 0) ? "cup-stitch-left" : undefined} />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+          <div id="cup-do" className={`cup-do cup-do-${mode}`}>
+            <p className="cup-do-big">
+              {look.line ? <span className="sr-only">Sign: </span> : null}
+              {look.big}
+            </p>
+            <div className="cup-do-row">
+              {look.small ? (
+                <p className="cup-do-small">
+                  {look.face ? <FaceIcon face={look.face} /> : null}
+                  {look.small}
+                </p>
+              ) : null}
+              {mode === "sign" && !away && !blockText ? <p className="cup-sees">Guest sees: {FACE_NAME[seenNow]}</p> : null}
+            </div>
+          </div>
         </div>
       </section>
       <p className="sr-only" aria-live="polite">
@@ -1075,7 +1091,7 @@ export function ThreeCupsScreen({
           </button>
         ) : null}
         {mode === "ready" && !wall ? (
-          <NextButton key={`ready-${story.index}`} describedBy="cup-line" onClick={() => step(performance.now()) && beginLine()}>
+          <NextButton key={`ready-${story.index}`} describedBy="cup-line cup-do" onClick={() => step(performance.now()) && beginLine()}>
             Sign the line
           </NextButton>
         ) : null}

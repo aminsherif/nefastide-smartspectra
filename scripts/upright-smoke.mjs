@@ -57,7 +57,7 @@ async function run() {
   await press("3");
   await click("Start");
   await reads(TURN, 20_000);
-  assert.doesNotMatch(await text(), /seconds left/);
+  assert.doesNotMatch(await text(), /Hold\s+\d/);
   await shoot("upright-cups");
   plan.points = () => null;
   await reads(/can't see your face\.[^]*Turn your phone sideways/, 12_000);
@@ -65,7 +65,7 @@ async function run() {
   await reads(/can't see your face\.[^]*whole face in view[^]*eye level/, 12_000);
   assert.doesNotMatch(await text(), /add light|lamp/);
   plan.points = madeFace;
-  await reads(/seconds left/, 12_000);
+  await reads(/Hold\s+\d/, 12_000);
   console.log("ok - Three Cups asks for the same, and in good light a missing face is not blamed on the light");
 }
 
