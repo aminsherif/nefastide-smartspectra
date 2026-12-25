@@ -105,7 +105,8 @@ test("Forest is the default, and a saved choice from before it stays", () => {
   for (const theme of THEME_IDS) assert.equal(prefsWithTheme({ theme, themeChosen: true }, theme).theme, theme);
   assert.equal(prefsWithTheme({ theme: "slate" }, "slate").theme, "slate");
   // Before the script runs, the page already has the default colors.
-  const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  // Windows checks the files out with other line ends.
+  const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8").replaceAll("\r\n", "\n");
   assert.match(styles, /:root,\n\[data-theme="forest"\] \{/);
   assert.ok(styles.indexOf(":root,\n") < styles.indexOf('[data-theme="paper"] {'), "a picked theme wins over :root");
   for (const page of ["desktop.html", "replay.html"]) {
