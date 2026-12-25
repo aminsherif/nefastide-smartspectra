@@ -26,6 +26,11 @@ async function run() {
   const { js, text, press, click, reads, shoot } = await openKindib();
   const row = () => js(`[...document.querySelectorAll(".preflight > div")].find((item) => /size and place/.test(item.textContent))?.querySelector("dd").textContent ?? ""`);
 
+  // The drawn person does what the screen asks, so the resting face stays a resting face.
+  const timer = setInterval(async () => {
+    const now = await text().catch(() => "");
+    doing = /Raise your eyebrows/.test(now) ? "up" : /Frown:/.test(now) ? "lowered" : "neutral";
+  }, 80);
   await press("c");
   await click("Start camera test");
   await reads(/Come closer/, 20_000);
@@ -35,21 +40,15 @@ async function run() {
   await reads(/Hold\. Kindib is measuring|Settle, then hold/, 15_000);
   assert.equal(await row(), "Good for a frown");
   console.log("ok - the check asks a small face to come closer, says when it is good, and starts by itself");
-  // The first frown starts after 24 seconds. Its first 2 seconds are for settling.
-  doing = "lowered";
+  // The first frown starts after 24 seconds.
   await reads(/Keep your eyes open while you frown/, 35_000);
   await shoot("frown-test-eyes");
   console.log("ok - half shut eyes are named while the person frowns");
   await click("Stop");
-  doing = "neutral";
   seat = FAR;
   await click("Home");
   await reads(/Judge mode/);
 
-  const timer = setInterval(async () => {
-    const now = await text().catch(() => "");
-    doing = !/seconds left/.test(now) ? "neutral" : /Raise your eyebrows/.test(now) ? "up" : /Frown:/.test(now) ? "lowered" : "neutral";
-  }, 80);
   await press("3");
   await click("Start");
   await reads(/Before your guest learns your face\s+Your face is small/, 20_000);
