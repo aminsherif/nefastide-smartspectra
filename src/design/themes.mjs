@@ -181,6 +181,7 @@ export function prefsWithTheme(current, theme) {
     // the system until they pick Paper once more. Guessing the other way would ignore the system setting.
     themeChosen: record.themeChosen === true || normalizeTheme(theme) !== DEFAULT_THEME,
     soundOn: record.soundOn === true,
+    largePicture: record.largePicture === true,
     ...comfortFrom(record),
   };
 }

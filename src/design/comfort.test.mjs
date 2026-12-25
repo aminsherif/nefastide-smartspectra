@@ -15,6 +15,8 @@ test("shortcuts start on and motion follows the system, and a choice is kept", (
   const kept = prefsWithTheme({ shortcutsOn: false, calmMotion: true }, "forest");
   assert.equal(kept.shortcutsOn, false);
   assert.equal(kept.calmMotion, true);
+  assert.equal(prefsWithTheme({ largePicture: true }, "forest").largePicture, true);
+  assert.equal(prefsWithTheme({}, "forest").largePicture, false);
   assert.match(screen("kindib-app.tsx"), /writePrefs\(\{ \.\.\.next, soundOn: readPrefs\(\)\.soundOn, largePicture: readPrefs\(\)\.largePicture, \.\.\.readComfort\(\), \.\.\.readThemeChoice\(\) \}\)/);
 });
 

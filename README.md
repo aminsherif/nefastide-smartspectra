@@ -12,7 +12,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 
 - **What SmartSpectra does here:** `FACE_LANDMARKS` draws your brows on the camera picture, lifts the pot, weaves the cloth, and decides what the guest understood. [How each signal is used](#4-how-each-signal-is-used).
 - **Why not just a webcam?** A webcam alone can show you your face, like a mirror. It cannot tell you what your face said, and you cannot watch a mirror and sign to someone at the same time. SmartSpectra turns the picture into face points, again and again while you sign, and warns when the room is too dark, a second face is there, or you have turned away. Kindib compares those points with your own calibrated face, and the guest answers. Without SmartSpectra there is no live version.
-- **What is not proven yet:** no passed test with a real webcam and a real face, and no review by a signer. Photos and clips were run through the face model outside SmartSpectra, which is [not a camera result](FACE_MODEL_CHECK.md). [Results](#7-results).
+- **What is not proven yet:** no passed Camera test with a real face, and no review by a signer. Photos and clips were run through the face model outside SmartSpectra, which is [not a camera result](FACE_MODEL_CHECK.md). [Results](#7-results).
 - **Try it with no camera:** [Three Cups](https://aminsherif.github.io/nefastide-smartspectra/replay.html#three-cups), or the [simulated replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay).
 - **Judging?** [JUDGE.md](JUDGE.md) has a 90-second tour. Kindib is entered for Best Accessibility or Wellbeing Use and Best Game or Interactive Experience.
 - **Camera and data:** [Consent and data handling](#8-consent-and-data-handling). It asks first, saves no video, and turns SDK telemetry off.
@@ -90,7 +90,7 @@ Every camera screen shows one plain message and one main button.
 | SmartSpectra is slow to answer | Says why it waits, and asks for a restart only when SmartSpectra has given up |
 | Too slow (Error 14) | Says which part is slow. The camera: a lamp, or for a phone, better Wi-Fi. The computer: Power mode on Best performance, and other apps closed |
 
-**Camera test** first checks the key, camera, shutter, light, face, and frame rate for 15 seconds. If your face is not there yet, it waits up to a minute more. Then it runs for 3 minutes and tells you while it runs if the camera or the computer is slow, your head has moved, or your brows need to move more.
+**Camera test** first checks the key, camera, shutter, light, face, and frame rate for 15 seconds. If your face is small in the picture it asks you to come closer, because a frown is only a few pixels then. If your face is not there yet, it waits up to a minute more. Then it runs for 3 minutes and tells you while it runs if the camera or the computer is slow, your head has moved, your eyes close while you frown, or your brows need to move more.
 
 It passes only if all 3 minutes finish, the average is at least 25 frames per second, Error 14 did not happen, the face points fit a face, your brows rise more than 15%, and they lower more than 5%. If the holds disagree with each other, one extra round reads them again. **Save results** writes the numbers to a file, with no picture and no key. If the dots were in the wrong place, tick **Add a map of my face points** first. It adds a dot outline of your face to that file, so the right point numbers can be found from it.
 
@@ -103,7 +103,7 @@ The session asks for `FACE_LANDMARKS` (11). Live mirror also asks for `TALKING` 
 | `FACE_LANDMARKS` (11) | `x` and `y` for the points below, plus `stable`, `reset`, and a timestamp. |
 | `TALKING` (13) | The latest `detected` flag, in Live mirror only. It can show "Voice off: try it with your face only." Talking does not choose the sentence. |
 
-The numbers follow MediaPipe's face mesh, which Presage's [model card](https://presagetech.com/docs/smartspectra-sdk/model-cards-and-limitations) links as its landmark numbering reference. They have not been checked through SmartSpectra on a real face yet. The model file from the SDK was run outside it on 348 openly licensed photos, and there the numbers fit ([how](FACE_MODEL_CHECK.md)). Camera test and Three Cups look at where the points sit (brows above the eyes, left and right on their sides, the nose between them, the edge around them) and say so in plain words if they do not fit a face.
+The numbers follow MediaPipe's face mesh, which Presage's [model card](https://presagetech.com/docs/smartspectra-sdk/model-cards-and-limitations) links as its landmark numbering reference. In the test of December 25 the app's own check said that they fit a real face. That is one face. The model file from the SDK was run outside it on 348 openly licensed photos, and there the numbers fit ([how](FACE_MODEL_CHECK.md)). Camera test and Three Cups look at where the points sit (brows above the eyes, left and right on their sides, the nose between them, the edge around them) and say so in plain words if they do not fit a face.
 
 | Signal | Points | Rule in the code |
 | --- | --- | --- |
@@ -150,13 +150,13 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 
 ## 7. Results
 
-Camera results: not tested yet.
+Camera results: no passed Camera test yet. On December 25 a full 3 minute test on one laptop, with a phone as the camera, held its speed and passed the brow raise, but the frown was under its mark. An earlier one stopped because the computer was too slow.
 
 Self test accuracy: not tested yet.
 
 **Not a camera result:** openly licensed photos and clips of real people were run through the SDK's model file, outside SmartSpectra. That found four faults in how Kindib read brows, and one in its check of the points. All five are fixed. One weak spot is left: some clear frowns read as too small. [FACE_MODEL_CHECK.md](FACE_MODEL_CHECK.md) has the numbers and the sources.
 
-The screens have been checked with automated tests, generated landmarks, and a GitHub Windows machine that opens the app with a fake webcam. These still need a person: a real key with a real webcam, the landmark numbers on a real face, a screen reader, and an ASL and an EthSL signer.
+The screens have been checked with automated tests, generated landmarks, and a GitHub Windows machine that opens the app with a fake webcam. These still need a person: a passed Camera test, a screen reader, and an ASL and an EthSL signer.
 
 ## 8. Consent and data handling
 
@@ -196,7 +196,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 394 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 408 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
 
 Layout:
 

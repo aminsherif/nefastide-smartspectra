@@ -73,6 +73,21 @@ async function run() {
   await wait(15_000);
   await reads(/seconds left/, 12_000);
   clearInterval(timer);
+
+  // The larger picture is off until it is ticked, and then the camera really gives it.
+  const size = () => js(`document.querySelector("video")?.videoWidth ?? 0`);
+  assert.equal(await size(), 640);
+  await click("Home");
+  await reads(/Judge mode/);
+  await press("3");
+  await reads(/Larger picture, 1280 by 720/);
+  await js(`[...document.querySelectorAll("label")].find((item) => /Larger picture/.test(item.textContent)).click()`);
+  await shoot("frown-larger-choice");
+  await click("Start");
+  await reads(/Your face is small/, 20_000);
+  assert.equal(await size(), 1280);
+  assert.equal(JSON.parse(await js(`localStorage.getItem("kindib.prefs")`)).largePicture, true);
+  console.log("ok - the larger picture is a choice, and the usual one stays the default");
   console.log("ok - a face that stays small is not locked out");
 }
 

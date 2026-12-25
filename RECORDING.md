@@ -22,6 +22,7 @@ Calibrate before you record. Start on the Three Cups screen with the first line 
 - **Wait 3 seconds after each answer** before the next press. A first-time viewer needs that long to read it.
 - Everything here is live, so nothing needs a "simulated" label. The no-camera page is a link in the post, not a scene here.
 - Keep your chin level and face the camera. Brows do not count while the chin is far up.
+- **Sit close.** Run Camera test first until **Face size and place** says "Good for a frown". Three Cups asks for the same before the calibration.
 - For **Tona,** frown as if you are angry: brows together and down, eyes open, head still.
 - Move your brows as large as is natural. Your picture is only a quarter of the screen.
 - **If the calibration refuses your frown:** press **Try again**. After the third time there is also **Go on without the frown**. Then there is no Tona, so leave out 0:32 to 0:43 and go from Abol to Baraka. The video is 67 seconds, and the end says "Two cups were served." Say: "Kindib couldn't read my frown. It doesn't lock me out. It leaves that cup out and says so." Do not film the Tona cup from the no-camera version instead.
@@ -35,7 +36,7 @@ Calibrate before you record. Start on the Three Cups screen with the first line 
 The script above stays the same, shot for shot and second for second. Only this changes:
 
 - **Record the screen, not with the phone.** The phone is busy being the camera. Use what Windows has: click the Kindib window, press **Windows + Alt + R** to start and to stop (Xbox Game Bar). In Windows **Settings, Gaming, Captures**, set 30 frames a second, and turn background recording and the microphone off. The file lands in Videos, Captures. It is the lightest way without installing anything, because it normally lets the graphics chip do the encoding. Do not use Teams, Zoom, or a browser recorder.
-- **It can still slow SmartSpectra.** Your laptop kept up with only 13 pictures a second without a recorder. This was not measured with one. So play one whole cup while recording first. If the line under the scene says "This computer is slow now", or the camera stops, use the way below.
+- **It can still slow SmartSpectra.** Without a recorder your laptop kept up with 13 pictures a second in one test and 29 in the next. This was not measured with one. So play one whole cup while recording first. If the line under the scene says "This computer is slow now", or the camera stops, use the way below.
 - **The lightest way of all:** use the laptop's own camera in Kindib, and film the laptop screen with the phone on a stand. Nothing extra runs on the laptop. Put the phone level with the screen, turn the screen brightness down a little, and lock the focus.
 - **Say what is true.** With the phone, say "live, from my phone's camera" in the first line instead of "live, from this webcam". It is as long.
 - **The name of the phone** is on the line under the buttons. If it has your name in it, rename the phone in its settings first, or cut that strip off the video.

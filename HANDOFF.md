@@ -2,7 +2,12 @@
 
 ## First: the camera test on Windows
 
-The test on December 25 failed. The camera was fine at 29 frames a second. SmartSpectra kept up with only 13 of them on the laptop and stopped with Error 14, and Kindib wrongly blamed the camera and the light. The words are fixed, Kindib asks less of the computer, and the saved file now shows which part was slow. **Why SmartSpectra is slow on that laptop is not found yet**, and nobody has run this version there.
+**No Camera test has passed yet.** There were two real tests on December 25, both with the phone as the camera.
+
+- **The first failed on speed.** SmartSpectra kept up with only 13 of 29 pictures a second and stopped with Error 14.
+- **The second ran the full 3 minutes and failed on the frown.** The speed held (camera 29.5 a second, SmartSpectra 29.2, no errors). The points fit. The raise passed at 26.1%. The lowering was 3.2%, and the mark is 5%.
+
+Two things to change in the next one: **sit about a quarter closer**, and **keep your eyes open while you frown**. The app now checks the first and says the second. No mark was changed, and nobody has run this version on a real camera.
 
 **1. Update the folder you have.** Close Kindib, then in PowerShell:
 
@@ -18,7 +23,7 @@ If the folder is somewhere else, change the first line. No folder yet: `git clon
 
 **2. Make the laptop fast.** Before you start Kindib: charger in, then **Settings, System, Power & battery, Power mode, Best performance**. Close the browser, Teams, Zoom, and any screen recorder. Let a hot laptop cool down.
 
-**3. Run the camera test.** Tick both boxes, press **Continue**, save the key in **Settings** if it asks for one, press **C**, then **Start camera test**. It takes about 4 minutes. Answer the question about the dots. Tick the map only if the dots are in the wrong place.
+**3. Run the camera test.** Tick both boxes, press **Continue**, save the key in **Settings** if it asks for one, press **C**, then **Start camera test**. **Face size and place** should say "Good for a frown" first. If it says "Come closer", do that. The test starts by itself either way. It takes about 4 minutes. Answer the question about the dots. Tick the map only if the dots are in the wrong place.
 
 **4. Press Save results, also when it failed,** and send the file to Claude Code. It has no picture, no video, and no key. To read it yourself, in the same folder:
 
@@ -39,7 +44,8 @@ It finds the newest files in Documents, Downloads, or on the Desktop.
 | The camera is running too slowly, with a phone | Phone and laptop near the router, phone screen on. Or use the laptop's own camera |
 | "This computer is slow now", in Three Cups | You can go on. With made-up points every face was still read at 12 a second. If SmartSpectra stops, do step 2 |
 | The face points are in the wrong places | Save the results with the map ticked. Do not record yet |
-| Brow raise under 15%, or lowering under 5% | Sit closer and keep your head still. Raise as if you are surprised, frown as if you are angry: brows together and down |
+| Lowering under 5% | Come closer until **Face size and place** is good. Keep your eyes open and your head still, and squeeze only your brows together and down. The result says if your eyes were half shut or your face was small |
+| Brow raise under 15% | Sit closer, keep your head still, and raise as if you are surprised |
 | The calibration refuses only your frown three times | **Go on without the frown** lets you play Abol and Baraka |
 | The key was refused | **Open Settings** and paste it again |
 
@@ -49,7 +55,9 @@ It finds the newest files in Documents, Downloads, or on the Desktop.
 2. In Kindib, the **Camera** list is on Camera test and Three Cups, before Start. The phone shows up there by itself. While the camera is on, the screen names it, and **Change camera** brings the list back.
 3. Kindib remembers the choice. If the phone is not connected, it uses the laptop's camera and says so.
 
-**Where to sit.** Face the window or the lamp, never with it behind you. Arm's length, eyes in the upper half of the picture, lens wiped.
+**Where to sit.** Face the window or the lamp, never with it behind you. Closer than arm's length, until **Face size and place** is good, with your whole face in the picture and your eyes in its upper half. Lens wiped.
+
+**A larger picture is a choice, and it is untested.** **Change camera** (or Settings) has **Larger picture, 1280 by 720**. It starts off. Run the test without it first. If the frown still fails with a large face and open eyes, tick it and run once more.
 
 **Still too slow?** In this order: Best performance and other apps closed, the laptop's own camera in place of the phone, a restart of the laptop with nothing else opened. Then record what works: Three Cups can be played at 13 a second as long as SmartSpectra keeps going, but a Camera test that failed stays failed.
 
@@ -61,16 +69,28 @@ It finds the newest files in Documents, Downloads, or on the Desktop.
 
 **What only Ace can do, in order**
 
-1. The camera test above, today.
+1. The camera test above, once more, with a larger face and open eyes.
 2. Ask one signer about the three coffee lines.
 3. Record the video on Saturday (`RECORDING.md`).
 4. Fill the `[ACE TO FILL]` gaps in `DEV_POST_DRAFT.md`. They are numbered, and the list at its top gives the order. Open the link to the eyebrow study once: this session could not open mavmatrix.uta.edu, so the numbers come from its summary in search results. Then merge this branch into `main` once more, check the public page, and post. `CHANCES.md` says why Saturday or Sunday is better than Monday, and lists what is unclear in the rules.
 
-**The slow computer, on December 25**
+**The frown, after the second test on December 25**
 
-- **What was measured on the laptop:** camera 29.5 a second, SmartSpectra 13.0, Error 14 twice in the 15 second check. ThinkPad L13 Yoga Gen 2, plugged in, Balanced power mode, phone as the camera. A failed test.
+- **What was measured.** The headline numbers are at the top of this file. The face was small in the picture, and the eyes were half shut in most of the frowns. The file stays on the laptop.
+- **What is likely, and not proven.** SmartSpectra sends whole pixels. On a face that small, one pixel of the inner brow distance is about as large as the 5% mark, so rounding can hide a frown or make one up. Half shut eyes may have hidden it too.
+- **Face size and place** is a new row in the Camera test, and Three Cups asks the same before the calibration. The mark is 100 pixels between the outer eye corners. It comes from the numbers: the inner brow distance is about 0.29 of that, a still face strays up to 3.6% (`FACE_MODEL_CHECK.md`), and at 100 one pixel is no larger than that. It only advises: after about 20 seconds both go on anyway. If the points come finer than whole pixels, nothing is asked.
+- **"Keep your eyes open while you frown."** comes up live in the Camera test and Three Cups after half a second under 65% of the person's own resting eyes. The result, the calibration, and `scripts/read-results.mjs` say it too. The saved file counts those frowns and holds the eye distance.
+- **The measure is steadier** (`src/face-engine/steady.mjs`). A hold was the middle one of whole-pixel readings, which jumps by a pixel. Now it is the average of the readings near that middle, so a blink still does not count. Under 100 pixels, the live reading in Three Cups averages the last 170 ms. With made-up points on a small face the Camera test's lowering was off by under 1 percentage point, and by up to about 3 before. Frowns under 5% still fail.
+- **No mark was lowered**, and the second test does not meet the conditions in "The frown mark".
+- **1280 by 720** gives a small face more real pixels, but it is 3 times the picture for the laptop to handle. SmartSpectra cannot run in this session, so neither the finer points nor the speed was tested. If the camera is slow or refuses it, Kindib goes back to 640 by 480. It cannot see beforehand that SmartSpectra itself will be slow, so untick it if the screen says that the computer is slow.
+- **The processor limit.** Windows held the processor at 14 to 24% of its speed in the second test, plugged in with Best performance on, and SmartSpectra kept up all the same. It may be a clue to the slow first test. It is not a proven cause.
+- `npx electron scripts/frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes, with drawn points in whole pixels. The Windows check runs it too.
+
+**The slow computer, in the first test on December 25**
+
+- **What was measured on the laptop:** camera 29.5 a second, SmartSpectra 13.0, Error 14 twice in the 15 second check. ThinkPad L13 Yoga Gen 2, plugged in, Balanced power mode, phone as the camera. A failed test. In the second test the speed held, with a newer version of Kindib and Best performance on. Which of the two helped is not known.
 - **What is known.** SmartSpectra 3.5.0 takes one picture at a time and drops those that come while it is busy. Only a version for the processor is in the package, not one for the graphics chip. Its `docs/device-readiness.md` says Error 14 means the rate stayed too low, and asks to reduce other activity or the metrics asked for. The exact limit is not written down. The 25 a second is Presage's: "don't let the camera fall below roughly 25 fps" ([measurement quality](https://presagetech.com/docs/smartspectra-sdk/measurement-quality.md)). It stays.
-- **What is not known.** Why it is 13 there. On the Linux test machine Kindib hands over all 30 pictures with the page four fifths idle, so Kindib's own load did not explain it here. A lead, not a cause: asked only for face points, SmartSpectra still loads a second model called `expressions-inference`, which it does not load for pulse. Kindib asks for no expressions and found no setting that turns it off. That is a question for Presage's Discord.
+- **What is not known.** Why it was 13 there. On the Linux test machine Kindib hands over all 30 pictures with the page four fifths idle, so Kindib's own load did not explain it here. A lead, not a cause: asked only for face points, SmartSpectra still loads a second model called `expressions-inference`, which it does not load for pulse. Kindib asks for no expressions and found no setting that turns it off. That is a question for Presage's Discord.
 - **Asked for less.** Talking is asked for only in Live mirror, the one screen that shows it. The camera picture is drawn 20 times a second instead of 30 (SmartSpectra still gets every one), the numbers over the points no longer look up their colors 478 times, and steam, blinking and breathing rest while the camera runs. Three Cups went from about 14% to 9% of the test machine's processor, and Live mirror from about 18% to 12%.
 - **Saved now, in both files:** the camera's own rate, the pictures handed to SmartSpectra, those it took, all every 5 seconds, with the processor use of each part, battery, how far Windows holds the processor back, how late the page was, and the second of each error with the speeds at that moment.
 - **Error 14 does not start again by itself any more.** The next start would be as slow, and Presage asks for it to be the person's choice.
@@ -127,7 +147,7 @@ This is the biggest risk for the Tona cup in the video. If the calibration refus
 - **Three Cups: 0.014 instead of 0.02.** That is 5% instead of 7%, the same as the Camera test. Four of the nine reach it, against two today, and the still faces of the two signers almost never did (under 1 in 1,000).
 - For the other five no mark on this number works. One of them has a very strong scowl. So your own file decides.
 
-**What your own file must show first.** Run `node scripts/read-results.mjs`. Change the line only if all of this is true:
+**What your own file must show first.** (The test on December 25 does not show it: the lowering was under 5%.) Run `node scripts/read-results.mjs`. Change the line only if all of this is true:
 
 1. The point check says that the points fit, and the dots sat on your brows.
 2. Your head was still: few frames left out.
@@ -149,7 +169,7 @@ It moves only the frown in the calibration. The raise keeps `MIN_SEPARATION`. Th
 
 **How to frown so that it reads:** squeeze your brows together and down as if you are angry, with your eyes open and your head still. The app now says this too. The 15% raise mark looks right: a clear raise was 21.9%, no raise 4.4%.
 
-**How it was checked.** 394 tests, typecheck, and lint, the three builds, and the desktop smoke script on Linux with a fake webcam. That computer cannot reach SmartSpectra, so only the Windows check sees a refused key. The Windows check is started by hand on the last commit of this branch that changes the app: see [Actions](https://github.com/aminsherif/nefastide-smartspectra/actions/workflows/windows.yml). Earlier the same day, a stand-in SDK with a drawn face ran three full 3 minute tests in Chromium: good movement passed, weak brows failed on the raise, and points in reverse order failed as wrong points. The whole video script was also played against the clock. **None of this is a real camera, a real key, or a real face in front of one.**
+**How it was checked.** 408 tests, typecheck, and lint, the three builds, and the desktop smoke script on Linux with a fake webcam. That computer cannot reach SmartSpectra, so only the Windows check sees a refused key. The Windows check is started by hand on the last commit of this branch that changes the app: see [Actions](https://github.com/aminsherif/nefastide-smartspectra/actions/workflows/windows.yml). Earlier the same day, a stand-in SDK with a drawn face ran three full 3 minute tests in Chromium: good movement passed, weak brows failed on the raise, and points in reverse order failed as wrong points. The whole video script was also played against the clock. **None of this is a real camera, a real key, or a real face in front of one.**
 
 **What changed on December 24**
 
@@ -180,7 +200,7 @@ It moves only the frown in the calibration. The raise keeps `MIN_SEPARATION`. Th
 - The public page opens on Three Cups. `#replay` opens the face signal replay. Its first screen says "In sign language, your eyebrows ask the question.", is labeled SIMULATED, and shows an example cloth until the first face is picked. `public/og.jpg` is the share card. `scripts/share-picture.mjs` draws it from the built Home screen: build the desktop page, run `npx electron scripts/share-picture.mjs`, then `npm run pages`.
 - Themes: Paper (default), Slate, Forest, and High contrast, in `src/design/themes.mjs` and `src/styles.css`. Screens use the theme tokens, with no hex colors in `src/components/` or `src/lib/`. Text is at least 4.5:1, and control borders are at least 3:1, in all four. Unavailable buttons get a dashed border and muted text instead of fading.
 - Live mirror shows a "Camera on" status label with a dot while the camera session runs. On every screen with meters, the mark is a diamond. Live mirror and Self test use the same preview column on desktop. On a phone width the preview sits below the controls.
-- On this Linux checkout, `npm run check` is 394 tests and passes. `scripts/run-tests.mjs` stops if a test file is not listed. `src/judge/provenance.test.mjs` holds the source labels. `npm run build`, `npm run pages`, and `npx vite build --config vite.desktop.config.ts` pass. A Chromium layout check at 1280×720, 390×844, and 360×740 covered every screen in all four themes, including running and camera-error states. That check was before the coffee scene redesign. After it, consent, Home, Three Cups, and the public page were checked again. It used generated landmarks and a stand-in camera session, not the SDK. The later art pass (one ink outline, a room for each theme, an hour for each cup) was checked the same way in all four themes, in grayscale, and with reduced motion. The later pass on Practice, Live mirror, Camera test, and Self test was checked the same way, plus the focus ring with Tab in each theme. `CONTRAST_PAIRS` in `src/design/contrast.mjs` lists the color pairs the tests hold: 4.5 for words, 3 for edges and marks. The **Live** label, the sample source line, and the saved cloth were looked at on Judge mode and Three Cups at 1280×720 and 360×740, with the same stand-in session. The Windows workflow (`.github/workflows/windows.yml`) runs the tests, loads the SDK, opens the app with a fake webcam and a made-up key, closes it with the camera and a sound on, and checks that `npm start` shows a window. It runs on pull requests to `main`, on `main`, and by hand. Its latest pass on this branch is run 17 (`51663339547`) on `feded57`: `success`, 2026-12-24, 11:40 to 11:43 PM EAT (20:40 to 20:43Z). It covers Rounds 21 to 24. Run 16 (`51646762640`) had passed on `2f0cea6`. Run 15 (`51644455727`) had passed on `8a62aff`. Run 14 (`51642006823`) had passed on `a32496f` and run 13 (`51637052093`) on `2e3cbc2`. No Windows run covers Round 25 (sound failures, a camera unplugged as it opens, and a key that cannot be saved). Run 12 (`51622727047`) had passed on `44c1083`. Run 10, on `1f6b96a`, had failed on the second of five openings, and run 11, on `39ad4e5`, was the first one with the fix. The app was right in run 10: the made-up key was refused, and Three Cups said so. The script looked for the camera picture every 250 ms, the SDK holds the main process while it checks the key, and that refusal came 231 ms after the click, so the picture was gone before the next look. In the runs that passed, it came after 255 ms or more. The page now counts the pictures itself. The script also checks the refused-key message, its three buttons, and where they lead. The refusal was replayed on Linux with a stand-in error, because the cloud checkout cannot reach SmartSpectra. `pages.yml` also moved to the Node 24 versions of its actions, but it runs only for `main`, so that change has not been run yet. No real webcam, real face, screen reader, or signer review has been done.
+- On this Linux checkout, `npm run check` is 408 tests and passes. `scripts/run-tests.mjs` stops if a test file is not listed. `src/judge/provenance.test.mjs` holds the source labels. `npm run build`, `npm run pages`, and `npx vite build --config vite.desktop.config.ts` pass. A Chromium layout check at 1280×720, 390×844, and 360×740 covered every screen in all four themes, including running and camera-error states. That check was before the coffee scene redesign. After it, consent, Home, Three Cups, and the public page were checked again. It used generated landmarks and a stand-in camera session, not the SDK. The later art pass (one ink outline, a room for each theme, an hour for each cup) was checked the same way in all four themes, in grayscale, and with reduced motion. The later pass on Practice, Live mirror, Camera test, and Self test was checked the same way, plus the focus ring with Tab in each theme. `CONTRAST_PAIRS` in `src/design/contrast.mjs` lists the color pairs the tests hold: 4.5 for words, 3 for edges and marks. The **Live** label, the sample source line, and the saved cloth were looked at on Judge mode and Three Cups at 1280×720 and 360×740, with the same stand-in session. The Windows workflow (`.github/workflows/windows.yml`) runs the tests, loads the SDK, opens the app with a fake webcam and a made-up key, closes it with the camera and a sound on, and checks that `npm start` shows a window. It runs on pull requests to `main`, on `main`, and by hand. Its latest pass on this branch is run 17 (`51663339547`) on `feded57`: `success`, 2026-12-24, 11:40 to 11:43 PM EAT (20:40 to 20:43Z). It covers Rounds 21 to 24. Run 16 (`51646762640`) had passed on `2f0cea6`. Run 15 (`51644455727`) had passed on `8a62aff`. Run 14 (`51642006823`) had passed on `a32496f` and run 13 (`51637052093`) on `2e3cbc2`. No Windows run covers Round 25 (sound failures, a camera unplugged as it opens, and a key that cannot be saved). Run 12 (`51622727047`) had passed on `44c1083`. Run 10, on `1f6b96a`, had failed on the second of five openings, and run 11, on `39ad4e5`, was the first one with the fix. The app was right in run 10: the made-up key was refused, and Three Cups said so. The script looked for the camera picture every 250 ms, the SDK holds the main process while it checks the key, and that refusal came 231 ms after the click, so the picture was gone before the next look. In the runs that passed, it came after 255 ms or more. The page now counts the pictures itself. The script also checks the refused-key message, its three buttons, and where they lead. The refusal was replayed on Linux with a stand-in error, because the cloud checkout cannot reach SmartSpectra. `pages.yml` also moved to the Node 24 versions of its actions, but it runs only for `main`, so that change has not been run yet. No real webcam, real face, screen reader, or signer review has been done.
 - Screen reader and focus wiring: announcements go into regions that are on the page before they fill (`StatusLine` in `screen.tsx`, `CameraProblem`). `useCalm` keeps fast changes to one message at a time. `useFocusHeading` moves focus to the page title when the control that had it goes away, and `NextButton` takes focus only when nothing else has it (`src/design/a11y.mjs`). `spokenSentence` says the face with the sentence, because a statement and a question can differ only by punctuation. Checked in Chromium with generated landmarks and axe-core, not with a screen reader. The checklist for a person is in `SCREEN_READER_CHECK.md`.
 - Three Cups on the public page was measured at 320×568, 320×660, 360×660, 390×660, and 1280×720 in all four themes, the narrow sizes with and without a desktop scrollbar. The Simulated label stays at least 8 px from the sound button, **Next cup** is at least 5 px above the fold at every one of them, and the face buttons do not move after an answer. No words on a page are smaller than 14 px, and a test checks the stylesheet and the screens. The exception is the landmark numbers on the live camera pictures, which are drawn at 12 px in the picture. The two `max-width: 340px` blocks in `src/styles.css` do this at 320 px.
 - Every button made with `buttonClass`, the theme pickers, the link buttons, and the replay controls are at least 44×44 px at every width, and tests hold the shared classes to it. The replay timeline has a 44 px box that starts at the top of the colored bar, so a press on the bar seeks too. Its nine section buttons stand in rows of five below 500 px. Smaller on purpose: text links inside a sentence, such as **Source repository** (24 px). The agreement screen has **Reduce motion** in its header (`QuickMotionSwitch`), and it still fits 1280×720. The landmark numbers on the camera pictures stay 12 px.
@@ -194,17 +214,18 @@ It moves only the frown in the calibration. The raise keeps `MIN_SEPARATION`. Th
 - `main` has the new app and the new page since 8:41 AM Addis Ababa time on December 25, and a later restyle (`2332161`). This branch has both and more. **What waits for the next merge into `main`:**
   - the two layout fixes on the public page
   - the head tipped back
-  - the words for the frown, and `MIN_FROWN_GAP`
+  - the words for the frown, and `MIN_FROWN_GAP` (its value is unchanged)
   - going on without a frown that cannot be read
   - the zoom and forced colors fixes, and the larger words under the guest's answer, also on the public page (`docs/`)
   - telling a slow computer from a slow camera, the lighter camera screens, and both speeds in the saved files
   - the words for a late, stalled, or missing camera, for a bright window, and for a slow answer
   - the camera list on Camera test and Three Cups, and the choices kept between launches
   - the spoken verdict at the end of Camera test
+  - the face size check, the words for half shut eyes, the steadier frown reading, and the choice of a larger picture
   - the better advice in `scripts/read-results.mjs`
   - the new README, JUDGE, CHANCES, post draft, RECORDING, FACE_MODEL_CHECK, and this file. The post links to them on `main`
   - anything changed after your own camera test
-- The one real test, on Ace's laptop, failed on speed (see section 0). No version after it has been run on a real camera. The Windows check runs on GitHub with a fake webcam.
+- No Camera test has passed. On Ace's laptop the first failed on speed, and the second held the speed, passed the raise, and failed on the frown (see section 0). No version after it (`78adc9f`) has been run on a real camera. The Windows check runs on GitHub with a fake webcam.
 - Judge mode's built-in file is still generated data from `src/judge/generate.mjs` (`src/judge/sample-data.json`). **Load sample** can play a recorded file, but no real face clip has been saved.
 - EthSL cards are drafts. No ASL or EthSL signer has reviewed the app.
 - The desktop app keeps the camera choice, theme, sound, and switches between launches now. The page is served on port 43117 (`PAGE_PORT` in `electron/static-server.mjs`), and on a free one when that is taken, and then the choices start over for that launch. The agreement is kept apart in session storage, so it is still asked at every launch. Checked with two launches on Linux with one profile. If the port is taken, nothing else changes.
@@ -212,9 +233,10 @@ It moves only the frown in the calibration. The raise keeps `MIN_SEPARATION`. Th
 
 ## 3. What was never tested on a real camera
 
-- A real webcam at 640×480, 30 fps ideal, held for the full test on Ace's Lenovo L13 Yoga on Windows.
+- The laptop's own webcam for the full test. The full test that held its speed used the phone.
+- The larger picture, 1280 by 720, through SmartSpectra.
 - Whether SDK 3.5.0 landmark indexes `1, 10, 33, 55, 105, 133, 152, 159, 234, 263, 285, 334, 362, 386, 454` sit on the real face through the SDK. They fit on 146 of 147 photos that look at the camera, using the face model file that ships in the SDK package, run outside the SDK (`FACE_MODEL_CHECK.md`). Camera test and Live mirror both have Show numbers for that check.
-- Real brow raise (above 15%), brow lowering (above 5%), blink rejection, shake versus nod, and `TALKING` accuracy.
+- Brow lowering above 5% (the real raise passed once, at 26.1%), blink rejection, shake versus nod, and `TALKING` accuracy.
 - Real Error 14 recovery, unplug or busy recovery, and the Windows PowerShell `npm.cmd` steps with a real Presage key. `scripts/with-app-env.mjs` now starts Vite with `node` and `node_modules/vite/bin/vite.js` instead of bare `vite`, so Windows does not need `vite.cmd`. That path was not run on Windows here.
 
 ## 4. Main files
