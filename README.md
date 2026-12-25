@@ -1,6 +1,6 @@
 # Kindib
 
-In American Sign Language, YOU WANT COFFEE can be a statement or a question. The signs are the same. Your eyebrows make the difference, and you can't see your own eyebrows. A [study of ASL questions](https://mavmatrix.uta.edu/linguistics_tesol_dissertations/73/) measured this on six native Deaf signers, and says that ASL courses do not teach the face well enough.
+In American Sign Language, YOU WANT COFFEE can be a statement or a question. The signs are the same. Your eyebrows make the difference, and you can't see your own eyebrows. A [study of ASL questions](https://mavmatrix.uta.edu/linguistics_tesol_dissertations/73/) measured eyebrows in 270 signed sentences, and says that ASL courses do not teach the face well enough.
 
 In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ceremony in sign language, and a drawn guest answers what your eyebrows and head said. Presage SmartSpectra reads them from your webcam.
 
@@ -55,7 +55,13 @@ A loaded file that does not say its source is refused.
 
 ## 2. Windows setup
 
-You need Node.js 20 or newer and your own Presage API key. In PowerShell:
+**You need** Windows 11, a webcam, about 1 GB of free disk space, and:
+
+- [Git](https://git-scm.com/downloads/win)
+- [Node.js](https://nodejs.org) 22 or 24. Some of the tools do not support 20 any more
+- your own Presage API key, from the [developer portal](https://physiology.presagetech.com/auth/register)
+
+Open PowerShell and paste these lines one at a time:
 
 ```powershell
 git clone https://github.com/aminsherif/nefastide-smartspectra.git
@@ -65,13 +71,20 @@ npm.cmd install
 npm.cmd start
 ```
 
-Use `npm.cmd`, because PowerShell often blocks plain `npm`.
+Use `npm.cmd`, because PowerShell often blocks plain `npm`. The install takes the longest, a few minutes on a slow connection. It may end with warnings about old packages. That is fine if there is no line that starts with `npm error`. `npm.cmd start` builds the page and opens the Kindib window. Keep PowerShell open while you play, and close the Kindib window to stop.
 
-**The key.** Put it in `.env` as `SMARTSPECTRA_API_KEY=your-key`, or paste it in **Settings** in the app. `.env` is read again every time a camera starts, so a corrected key works without a restart. If Notepad saved the file as `.env.txt`, or as Unicode, that works too. Do not commit a real key.
+**The key.** The easiest way is to paste it in **Settings** in the app. Or put it in `.env` as `SMARTSPECTRA_API_KEY=your-key`. `.env` is read again every time a camera starts, so a corrected key works without a restart. If Notepad saved the file as `.env.txt`, or as Unicode, that works too. Do not commit a real key.
 
 If `npm.cmd start` says Electron is missing, it downloads it by itself, about 100 MB. npm 12 can skip that step during the install.
 
-**First run.** Confirm your age, agree to the webcam, and run **Camera test** (press C) before you play.
+**First run**
+
+1. Tick the two boxes and press **Continue**.
+2. Paste the key in **Settings**.
+3. Press 3 for **Three Cups** and start the camera. It learns your face in 7.5 seconds, and then you sign the first line.
+4. If something reads wrong, press C for **Camera test**. It takes about 4 minutes and says what to change.
+
+**Only Windows was checked.** SmartSpectra also has packages for macOS on Apple chips and for Linux, but nobody has run Kindib live there. No camera or key? Use the [public page](https://aminsherif.github.io/nefastide-smartspectra/).
 
 ## 3. If the camera does not work
 
@@ -143,7 +156,7 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 
 - One face. A second person blocks the round at once.
 - It needs usable light and a face near the centre.
-- The point numbers are not yet checked through SmartSpectra on a real face.
+- The point numbers were checked through SmartSpectra on one real face only.
 - A frown has to bring the inner brows together. In photos, some clear frowns did not read ([numbers](FACE_MODEL_CHECK.md)). After three tries Three Cups lets you go on without it. The other camera screens still ask for it.
 - The EthSL cards are drafts, and each one says **Draft — awaiting signer review**. No signer has reviewed the ASL cards either, and the screen says so.
 - The grammar is simplified. The mirror uses five fixed example sentences. Practice checks the named face movement, not the hands.
@@ -192,11 +205,14 @@ npx.cmd vite build --config vite.desktop.config.ts
 npx.cmd electron scripts/desktop-smoke.mjs
 npx.cmd electron scripts/slow-smoke.mjs
 npx.cmd electron scripts/camera-smoke.mjs
+npx.cmd electron scripts/frown-smoke.mjs
+npx.cmd electron scripts/upright-smoke.mjs
+npx.cmd electron scripts/two-cups-smoke.mjs
 npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 417 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes, `upright-smoke.mjs` a phone held upright, and `two-cups-smoke.mjs` the whole ceremony for a frown that cannot be read. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 417 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes, `upright-smoke.mjs` a phone held upright, and `two-cups-smoke.mjs` the whole ceremony for a frown that cannot be read. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. Each of them needs the `vite build` line above it first, and takes from half a minute to four. The Windows workflow runs the tests and all the smoke scripts on a GitHub Windows machine.
 
 Layout:
 
