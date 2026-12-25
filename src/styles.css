@@ -1458,7 +1458,25 @@ input[type="checkbox"] {
   line-height: 1.1;
 }
 
+/* The three rules hang there on the public page, so the caption goes under them. */
+.cup-stage:has(.cup-rounds-wall) .sound-caption {
+  top: auto;
+  right: 15%;
+  bottom: 31.5%;
+}
+
+@media (max-width: 1150px) {
+  .cup-stage:has(.cup-rounds-wall) .sound-caption {
+    right: 19%;
+    bottom: 27%;
+  }
+}
+
 @media (max-width: 860px) {
+  .cup-stage:has(.cup-rounds-wall) .sound-caption {
+    bottom: auto;
+  }
+
   .table-edge {
     grid-template-columns: auto auto;
     justify-content: space-between;
@@ -2086,8 +2104,14 @@ input[type="checkbox"] {
   transform: translate(152px, -9px) rotate(2deg);
 }
 
+/* Where the three rules hang on the wall, the guest stops beside them and not behind them. */
+.cup-stage:has(.cup-rounds-wall) .cup-guest-leaving {
+  transform: translate(68px, -9px) rotate(2deg);
+}
+
 /* On a phone the picture shows only the middle of the room, so the guest leaves less far and keeps their face in it. */
 @media (max-width: 860px) {
+  .cup-stage:has(.cup-rounds-wall) .cup-guest-leaving,
   .cup-stage .cup-guest-leaving,
   .cup-stage:has(.cup-camera) .cup-guest-leaving {
     transform: translate(132px, -9px) rotate(2deg);
