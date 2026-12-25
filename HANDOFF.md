@@ -70,13 +70,35 @@ To get a later fix: `git restore package-lock.json`, `git pull`, `npm.cmd instal
 - **Three Cups checked for accessibility** in Chromium with a stand-in SDK: keyboard only, live messages, focus, axe-core, high contrast, forced colors, reduced motion, sound off, and a lost face. Two things failed and are fixed. At 200% zoom (640 by 360) the button was far below the window, and now the guest, the words, your picture, and the button fit together. At 400% (320 by 256) the table edge ran past its side and the words could be out of view when a line started. **No NVDA or Narrator pass was done.**
 - **Public page.** It now says "Practice for sign language learners" on the first screen. The replay shows the guest of the coffee scene, moved by the sample's points (`guest-canvas.ts`, shapes shared through `guest-shape.ts`).
 
-**For Ace to decide after your own test: is the 5% lowering mark too strict?** No mark was changed.
+### The frown mark
 
-- Two people in the clips frown, and nobody asked them to. They lowered 2.6% and 0.9%, so both would fail the 5% mark.
-- Three Cups asks for more than the Camera test. `MIN_SEPARATION` (0.02 in `src/face-engine/engine.mjs`) is about 7% of the inner brow distance (6 to 8% on 147 photos). So a lowering of 5 to 7% can pass the Camera test and still fail the calibration.
-- The 15% raise mark looks right: a clear raise was 21.9%, no raise 4.4%. One small, short raise was 14.8%.
-- If your lowering is clear on the picture but reads under 7%, send the file. The marks to look at are `MIN_BROW_LOWER_PCT` in `src/camera/brow-test.mjs` and `MIN_SEPARATION`.
-- **Keep your chin level.** A head tipped far back can still read as raised brows. That was not fixed.
+This is the biggest risk for the video. If the calibration refuses your frown, Three Cups does not start. **No mark was changed**, and there are too few people to decide: nine in all, four of them children (`FACE_MODEL_CHECK.md`).
+
+**What the evidence supports**
+
+- **Camera test: keep 5%.** A face that is not frowning strays up to 3.6% over a second or so, so 5% is just above that. A lower mark would not help: nobody of the nine is between 3% and 5%.
+- **Three Cups: 0.014 instead of 0.02.** That is 5% instead of 7%, the same as the Camera test. Four of the nine reach it, against two today, and the still faces of the two signers almost never did (under 1 in 1,000).
+- For the other five no mark on this number works. One of them has a very strong scowl. So your own file decides.
+
+**What your own file must show first.** Run `node scripts/read-results.mjs`. Change the line only if all of this is true:
+
+1. The point check says that the points fit, and the dots sat on your brows.
+2. Your head was still: few frames left out.
+3. In at least two runs the lowering is over 5%, and nearly every hold of it is over 5% too.
+4. Three Cups still refused your frown, and the file says that the inner brows came 0.014 to 0.020 closer.
+
+If the lowering is under 5% with a frown that you can clearly see, do not lower a mark. Send the file to Claude Code: `browToLid` in each hold shows if your brow height moves instead, and then the measure has to change, not the mark.
+
+**The one line to change**, in `src/face-engine/engine.mjs`:
+
+```js
+export const MIN_FROWN_GAP = 0.02;   // now
+export const MIN_FROWN_GAP = 0.014;  // after
+```
+
+It moves only the frown in the calibration. The raise keeps `MIN_SEPARATION`. The Camera test mark is `MIN_BROW_LOWER_PCT` in `src/camera/brow-test.mjs`, and it should stay. All tests pass with 0.014 too. Then run `npm.cmd run check` and calibrate again.
+
+**How to frown so that it reads:** squeeze your brows together and down as if you are angry, with your eyes open and your head still. The app now says this too. The 15% raise mark looks right: a clear raise was 21.9%, no raise 4.4%.
 
 **How it was checked.** 360 tests, typecheck, and lint, the three builds, and the desktop smoke script on Linux with a fake webcam. That computer cannot reach SmartSpectra, so only the Windows check sees a refused key. The Windows check passed on `4e1c709` (run `51729819543`), before the save button for a refused calibration was added, and was started again on the last commit of this branch: see [Actions](https://github.com/aminsherif/nefastide-smartspectra/actions/workflows/windows.yml). Earlier the same day, a stand-in SDK with a drawn face ran three full 3 minute tests in Chromium: good movement passed, weak brows failed on the raise, and points in reverse order failed as wrong points. The whole video script was also played against the clock. **None of this is a real camera, a real key, or a real face in front of one.**
 

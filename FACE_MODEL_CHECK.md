@@ -17,12 +17,12 @@ The model is `face_landmark_with_attention.tflite` from the SDK package (3.5.0),
 | Eyes shut or looking down | **Fault, fixed.** A sinking eyelid read as raised brows, by 13 to 25%. It could start "brows up" in Three Cups and could pass the Camera test |
 | Head turned far to one side | **Fault, fixed.** It read as raised brows |
 | A frown that also narrows the eyes | **Fault, fixed.** It could cancel itself out in the calibration |
-| Head tipped far back | **Not fixed.** It can still read as raised brows. Keep your chin level |
+| Head tipped far back | **Fault, fixed.** It read as raised brows. Now the brows do not count while the chin is up by about 20 to 25 degrees, and Three Cups asks for a straight look |
 | Head shake and nod | A man who shakes his head for 5 seconds was read as a shake for those 5 seconds. A clip of a person signing NO gave a shake, and one of a person signing YES gave a nod |
 
 ## The pass marks
 
-No mark was changed. Only two people in the clips move their brows clearly, and nobody asked them to frown.
+No mark was changed. This table is from the clips. Only two people in them move their brows clearly, and nobody asked them to frown. The next part has more people.
 
 | Face | Reading | Mark |
 | --- | --- | --- |
@@ -32,7 +32,47 @@ No mark was changed. Only two people in the clips move their brows clearly, and 
 | Woman, brows pulled together, eyes shut | 2.6% lower | under 5%, **missed** |
 | Man, sad mouth, brows down | 0.9% lower | under 5%, **missed** |
 
-So 15% looks right, and 5% may be too much to ask. Three Cups asks for even more: `MIN_SEPARATION` (0.02) in `src/face-engine/engine.mjs` is about 7% of the inner brow distance (6 to 8% on 147 facing photos).
+So 15% looks right.
+
+## The frown, with more people
+
+**Nine people in all, and that is too few to change a mark.** Seven are new, from photos of the same person with and without a clear frown. Two are the clip people above. Four of the seven are children, whose faces have other proportions.
+
+**How they were chosen.** 21,371 facing photos in the Open Images training set went through a small emotion model that looks at the picture, not at Kindib's numbers. Titles such as "Frown" and "Angry" were searched too. A second model grouped photos of the same person by the same photographer. About 165 groups were then looked at by eye. A person was kept only if the frown was clear and another photo showed the same face without a smile, with the head turned and tipped no more than the Camera test allows. A person was not dropped for a bad number. A screaming or pouting face, or a small squint, does not count as a frown.
+
+| Person | Inner brows closer | Brows lower | Compared with |
+| --- | --- | --- | --- |
+| Man, angry face, teeth shown | 6.0% | 24.5% | 1 photo |
+| Woman, snarl, head turned | −2.4% | 4.8% | 1 photo |
+| Woman, puzzled frown | 2.0% | 5.7% | 1 photo |
+| Girl, very strong scowl | −2.9% | 28.5% | 2 photos |
+| Girl, frown in the sun | 7.9% | 43.9% | 2 photos |
+| Small child, frown | 6.5% | 11.0% | 2 photos |
+| Small child, frown, head leaning a little past the limit | 10.5% | 7.6% | 2 photos |
+| Clip woman | 2.6% | | the same clip |
+| Clip man | 0.9% | | the same clip |
+
+A minus means that the points moved apart. The girl with the strongest scowl of all reads as no frown in the inner distance: the model did not see her brows come together.
+
+**How much a face that is not frowning wobbles.** 104 clips of two signers who keep a still face on purpose while they sign, blink, and move ([ds006239](https://openneuro.org/datasets/ds006239)). The numbers are how far the reading strays from the person's own middle. 95 of 100 readings are inside them.
+
+| | Inner brows | Brow height |
+| --- | --- | --- |
+| Any single reading | 2.7% and 3.0% | 16.3% and 6.3% |
+| During a blink | 2.4% and 3.5% | |
+| During a small turn | 3.8% and 3.4% | |
+| Chin 10 to 20 degrees down, points turned in software | about 0% | 12 to 26% lower |
+| Middle of about 1.2 seconds, close to one calibration pose (99 of 100) | 2.8% and 3.6% | 14.0% and 9.8% |
+
+**Which way of measuring is best**
+
+- **Inner distance** is steady, but with a 5% mark it misses five of the nine people.
+- **Brow height** moves in all seven photo pairs, and between photos it tells a frown from a still face better: right in 86 of 100 comparisons, against 70 for the inner distance (117 pairs of still photos). But looking down reads just like a frown, and a signing face strays as far as a frown does.
+- **Both added together** was right in 85 of 100, no better than height alone, and looking down sets it off too. **Both required**, as Three Cups does it now, was right in 79 of 100, and looking down does not set it off.
+
+So no way is clearly better and also safe. The measure was not changed. Photos taken on other days with other cameras add their own error, so these numbers are rough.
+
+**What the marks do.** 5% lets 4 of the 9 through and stays above the still faces. Three Cups asks for more: `MIN_FROWN_GAP` (0.02 in `src/face-engine/engine.mjs`) is about 7% of the inner brow distance (6 to 8% on 147 facing photos), and only 2 of the 9 reach that. "The frown mark" in `HANDOFF.md` says what to do with this.
 
 ## Sources
 
@@ -40,6 +80,18 @@ Nothing from here is in this repository.
 
 - **Photos:** [Open Images](https://storage.googleapis.com/openimages/web/index.html), validation and test sets. All 348 are listed there as [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). They were picked by label (one large face, not a drawing, no child label). Some are not usable faces, such as a mask and a painting.
 - **Clips:** [intel-iot-devkit/sample-videos](https://github.com/intel-iot-devkit/sample-videos), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): `head-pose-face-detection-female.mp4`, `head-pose-face-detection-male.mp4`, and the webcam clips in `asl_gestures`. The people there make signs for a demo. They are not a signer review.
+- **Still faces:** OpenNeuro [ds006239](https://openneuro.org/datasets/ds006239), folder `stimuli/LocalASL`, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Not a signer review either.
+- **Frown pairs:** Open Images, training set, listed there as [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). The first photo is the frown.
+
+| Person | Frown | Without | By |
+| --- | --- | --- | --- |
+| Man, angry face | [59ecb303927a6345](https://www.flickr.com/photos/greggoconnell/221521979) | [1](https://www.flickr.com/photos/greggoconnell/386845872) | Gregg O'Connell |
+| Woman, snarl | [a281386ed143fe5c](https://www.flickr.com/photos/cmrnrb/18481058862) | [1](https://www.flickr.com/photos/cmrnrb/18297510318/) | cmrnrb |
+| Woman, puzzled | [7fb377679e3c4643](https://www.flickr.com/photos/jimfischer/861771610) | [1](https://www.flickr.com/photos/jimfischer/406368195) | Jim Fischer |
+| Girl, scowl | [f5c4602bc4e025f5](https://www.flickr.com/photos/stevendepolo/6342147823) | [1](https://www.flickr.com/photos/stevendepolo/5279571734), [2](https://www.flickr.com/photos/stevendepolo/8292908096) | Steven Depolo |
+| Girl, in the sun | [38fa299db492ceeb](https://www.flickr.com/photos/cambodia4kidsorg/180193873) | [1](https://www.flickr.com/photos/cambodia4kidsorg/269249986), [2](https://www.flickr.com/photos/cambodia4kidsorg/1217360679) | Cambodia4kids.org Beth Kanter |
+| Small child | [44555151df61992c](https://www.flickr.com/photos/donnieray/16358607331) | [1](https://www.flickr.com/photos/donnieray/16818276537), [2](https://www.flickr.com/photos/donnieray/12393717044) | Donnie Ray Jones |
+| Small child, leaning | [10627582450eb987](https://www.flickr.com/photos/nojofoto/8463914811/) | [1](https://www.flickr.com/photos/nojofoto/8465010636), [2](https://www.flickr.com/photos/nojofoto/12590974865) | Jose A. Perez |
 
 Photos looked at closely:
 
