@@ -57,8 +57,12 @@ jobs:
         timeout-minutes: 7
         env:
           KINDIB_SMOKE_SHOTS: smoke-shots
-      - name: Play a small face that frowns with half shut eyes
-        run: npx.cmd electron scripts/frown-smoke.mjs
+      - name: Play a small face that frowns with half shut eyes, and an upright phone
+        run: |
+          foreach ($script in "frown-smoke", "upright-smoke") {
+            npx.cmd electron scripts/$script.mjs
+            if ($LASTEXITCODE -ne 0) { throw "$script ended with $LASTEXITCODE" }
+          }
         timeout-minutes: 5
         env:
           KINDIB_SMOKE_SHOTS: smoke-shots

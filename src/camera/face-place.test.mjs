@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SEAT_GOOD, SEAT_WAIT_MS, createSeatWatch, faceSeat, seatWord, seatWords, usualSeat } from "./face-place.mjs";
 import { face } from "./made-face.mjs";
+import { VALIDATION } from "../tracking/guard.mjs";
+import { awayNotice } from "../cups/flow.mjs";
 import { CHECK_MS, judgePrecheck, nextAfterCheck, preflightRows, testAdvice } from "./precheck.mjs";
 import { MIN_BROW_LOWER_PCT, judgeCameraTest, promptAt } from "./brow-test.mjs";
 
@@ -89,4 +91,45 @@ test("half shut eyes are said while the person frowns, and in the result", () =>
   assert.ok(`Brow lowering: ${shut?.detail} ${shut?.fix}`.length <= 240, "the saved sentence is not cut");
   assert.doesNotMatch(judged({ frowns: { narrow: 1, of: 5 }, eyeSteps: 120 })?.fix ?? "", /half shut|closer/);
   assert.equal(judged({ browLowerPct: MIN_BROW_LOWER_PCT, eyeSteps: 60 })?.status, "fail", "a small face does not lower the mark");
+});
+
+const bars = { mean: 84, spread: 40, bars: /** @type {const} */ ("sides") };
+const TURN = /Turn your phone sideways, so the picture fills the box\./;
+
+test("an upright phone is told to turn, and the light is not blamed", () => {
+  const seats = [faceSeat(whole(8), 640, 480)];
+  const found = judgePrecheck({ ...good(seats), lights: [bars] });
+  assert.equal(found.ready, true, "it only advises");
+  assert.equal(found.items.find((item) => item.id === "light")?.status, "ok");
+  assert.equal(found.problems.length, 1);
+  assert.match(found.problems[0], TURN);
+  assert.equal(nextAfterCheck(found, { checkedMs: CHECK_MS, wasCovered: false }), "wait");
+  assert.equal(preflightRows({ check: found }).find((row) => row.id === "seat")?.word, "Turn your phone sideways");
+  // SmartSpectra may take the bars for a dark room as well.
+  const lost = judgePrecheck({ ...good(seats), lights: [bars], faceTimes: [], codes: [VALIDATION.kTooDark, VALIDATION.kTooDark] });
+  assert.equal(lost.problems.length, 1);
+  assert.match(lost.problems[0], /^No face was found\. Turn your phone sideways.*eye level/);
+  const live = preflightRows({ live: { nowMs: 0, answered: true, lights: [bars] } });
+  assert.equal(live.find((row) => row.id === "light")?.word, "Bright enough now");
+  assert.equal(live.find((row) => row.id === "seat")?.word, "Turn your phone sideways");
+});
+
+test("a missing face in good light is about the seat and the camera, not about a lamp", () => {
+  const { problems } = judgePrecheck({ ...good([]), faceTimes: [] });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /whole face in view.*eye level/);
+  assert.doesNotMatch(problems[0], /light|lamp|shutter/);
+  const away = awayNotice({ heard: true, silentMs: 0, blockedMs: 9_000, reason: "", codeName: "kNoFaceFound", picture: true, cause: "" });
+  assert.match(away?.detail ?? "", /^Sit facing the camera.*eye level/);
+  assert.doesNotMatch(away?.detail ?? "", /light|shutter/);
+});
+
+test("Three Cups asks for the phone to be turned before the calibration, and goes on once it is", () => {
+  const near = faceSeat(whole(12), 640, 480);
+  const watch = createSeatWatch();
+  let turned = false;
+  const add = (/** @type {number} */ from) => Array.from({ length: 30 }, (_, at) => watch.add(from + at * 33, near, () => !turned)).at(-1);
+  assert.match(add(0)?.text ?? "", TURN);
+  turned = true;
+  assert.deepEqual(add(1_000), { ready: true, text: SEAT_GOOD });
 });

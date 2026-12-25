@@ -3,6 +3,7 @@
  * Is the face large enough in the picture for a frown, and well inside it?
  * It only advises. Nobody is stopped by it.
  */
+import { TURN_PHONE } from "./picture.mjs";
 import { FINE_EYES, eyeSteps, middle } from "../face-engine/steady.mjs";
 
 /** Forehead, chin, and both cheeks should keep this share of the picture free around them. */
@@ -80,17 +81,24 @@ export function createSeatWatch() {
   let seats = [];
   let since = -Infinity;
   let asked = false;
+  let upright = false;
+  let lookedAt = -Infinity;
   return {
     /**
      * @param {number} nowMs @param {FaceSeat | null} seat
+     * @param {() => boolean} [bars] are there black bars beside the picture? Asked twice a second
      * @returns {{ ready: boolean, text: string }} `ready` once the calibration may begin
      */
-    add(nowMs, seat) {
+    add(nowMs, seat, bars) {
       if (since === -Infinity) since = nowMs;
       if (seat) seats = [...seats, seat].slice(-SEAT_READINGS);
       if (seats.length < SEAT_READINGS) return { ready: false, text: "" };
       const usual = usualSeat(seats);
-      const text = seatWords(usual);
+      if (bars && nowMs - lookedAt >= 500) {
+        lookedAt = nowMs;
+        upright = bars();
+      }
+      const text = upright ? `${TURN_PHONE} Your face is larger that way.` : seatWords(usual);
       if (!text) return { ready: true, text: asked ? SEAT_GOOD : "" };
       asked = true;
       return nowMs - since >= SEAT_WAIT_MS ? { ready: true, text: "" } : { ready: false, text };

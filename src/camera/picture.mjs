@@ -24,7 +24,7 @@ const BLURRY = 0.03;
 /** An empty wall has no edges to look at. */
 const FEW_EDGES = 12;
 
-/** @typedef {{ mean: number, spread: number, middle?: number, edge?: number, sharp?: number | null }} PictureLight */
+/** @typedef {{ mean: number, spread: number, middle?: number, edge?: number, sharp?: number | null, bars?: "sides" | "ends" }} PictureLight */
 /** @typedef {"" | "covered" | "backlit" | "dim" | "blurry"} PictureFault */
 
 /** @param {ArrayLike<number>} rgba @param {number} index */
@@ -33,9 +33,57 @@ function luma(rgba, index) {
   return 0.2126 * rgba[at] + 0.7152 * rgba[at + 1] + 0.0722 * rgba[at + 2];
 }
 
+/** A bar is black and even from one end to the other. A dark corner of a room is not. */
+const BAR_LUMA = 24;
+const BAR_RANGE = 8;
+/** Bars thinner than this do not change the numbers. */
+const MIN_BAR = 2;
+
+/**
+ * How many lines at each side are a black bar. A phone held upright leaves one at the left and one
+ * at the right. Zero when there are none, and also when the picture between them is black too, so a
+ * covered lens still reads as covered.
+ * @param {number} lines @param {number} length @param {(line: number, at: number) => number} read
+ */
+function barWidth(lines, length, read) {
+  const black = (/** @type {number} */ line) => {
+    const values = Array.from({ length }, (_, at) => read(line, at));
+    const top = Math.max(...values);
+    return top < BAR_LUMA && top - Math.min(...values) < BAR_RANGE;
+  };
+  let first = 0;
+  while (first < lines && black(first)) first += 1;
+  let last = 0;
+  while (last < lines - first && black(lines - 1 - last)) last += 1;
+  // The line where bar and picture meet is a mix of both, so it is left out too.
+  const cut = Math.max(first, last) + 1;
+  if (Math.min(first, last) < MIN_BAR || Math.abs(first - last) > 1 || lines - 2 * cut < lines / 5) return 0;
+  // A real bar ends in a straight line: most of the picture beside it is brighter. The dark around a lit face does not.
+  const straight = [cut, lines - 1 - cut].every((line) => Array.from({ length }, (_, at) => read(line, at)).filter((value) => value >= BAR_LUMA).length > length / 2);
+  return straight ? cut : 0;
+}
+
+/**
+ * The same pixels without black bars around them.
+ * @param {ArrayLike<number>} rgba @param {number} width @param {number} height
+ * @returns {{ rgba: number[], width: number, bars: "sides" | "ends" } | null}
+ */
+function withoutBars(rgba, width, height) {
+  const sides = barWidth(width, height, (x, y) => luma(rgba, y * width + x));
+  const ends = sides > 0 ? 0 : barWidth(height, width, (y, x) => luma(rgba, y * width + x));
+  if (sides === 0 && ends === 0) return null;
+  /** @type {number[]} */
+  const kept = [];
+  for (let y = ends; y < height - ends; y += 1) {
+    for (let at = (y * width + sides) * 4; at < (y * width + width - sides) * 4; at += 1) kept.push(rgba[at]);
+  }
+  return { rgba: kept, width: width - 2 * sides, bars: sides > 0 ? "sides" : "ends" };
+}
+
 /**
  * Average brightness and spread of RGBA pixels, both from 0 to 255. With the
- * size of the copy, also the brightness of the middle and of the edge.
+ * size of the copy, also the brightness of the middle and of the edge. Black
+ * bars around the picture are not part of it, and are left out.
  * @param {ArrayLike<number> | null | undefined} rgba
  * @param {number} [width]
  * @returns {PictureLight | null}
@@ -43,6 +91,15 @@ function luma(rgba, index) {
 export function pictureLight(rgba, width) {
   const count = rgba ? Math.floor(rgba.length / 4) : 0;
   if (!rgba || count === 0) return null;
+  const height = width ? Math.floor(count / width) : 0;
+  const inner = width && height > 3 ? withoutBars(rgba, width, height) : null;
+  if (inner) return { ...measure(inner.rgba, inner.width), bars: inner.bars };
+  return measure(rgba, width);
+}
+
+/** @param {ArrayLike<number>} rgba @param {number} [width] @returns {PictureLight} */
+function measure(rgba, width) {
+  const count = Math.floor(rgba.length / 4);
   const height = width ? Math.floor(count / width) : 0;
   let sum = 0;
   let squares = 0;
@@ -118,9 +175,16 @@ export const PICTURE_WORDS = Object.freeze({
   blurry: "The picture is blurry. Wipe the camera lens with a soft cloth.",
 });
 
+/** An upright phone leaves black bars at both sides, and the face is smaller too. */
+export const TURN_PHONE = "Turn your phone sideways, so the picture fills the box.";
+
+/** The light and the lens are fine, and still nobody is found. */
+export const FACE_IN_VIEW = "Sit facing the camera with your whole face in view, and hold the phone or camera at eye level.";
+
 /** A phone has no privacy shutter. @param {PictureLight | null | undefined} light @param {boolean} [phone] */
 export function pictureWords(light, phone = false) {
   const fault = pictureFault(light);
+  if (light?.bars === "sides" && fault !== "covered") return fault ? `${TURN_PHONE} ${PICTURE_WORDS[fault]}` : TURN_PHONE;
   if (!fault) return "";
   return phone && fault === "covered" ? "The picture is black. Unlock the phone, and check that its camera is still on." : PICTURE_WORDS[fault];
 }

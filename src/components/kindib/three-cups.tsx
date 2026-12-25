@@ -511,7 +511,7 @@ export function ThreeCupsScreen({
       // Only a reading with a face can start, fill, or end the calibration.
       if (awayRef.current || !usable) return;
       if (calStartRef.current == null) {
-        const seat = seatRef.current.add(wall, faceSeat(frame.points, frame.width || 640, frame.height || 480));
+        const seat = seatRef.current.add(wall, faceSeat(frame.points, frame.width || 640, frame.height || 480), () => lookAt(videoRef.current, false)?.bars === "sides");
         setSeatLine(seat.text);
         if (!seat.ready) return;
         calStartRef.current = sample.tMs;

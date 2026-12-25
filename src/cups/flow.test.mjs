@@ -70,7 +70,7 @@ test("the reason for a missing face comes from the picture, and is looked for ag
   assert.equal(shown?.detail, "There is a bright window behind you. Practice goes on.");
   cause = "";
   run(AWAY_MS + 100, AWAY_MS + 3000);
-  assert.match(shown?.detail ?? "", /privacy shutter/);
+  assert.match(shown?.detail ?? "", /whole face in view.*eye level/);
   assert.ok(looks <= 3, `${looks} looks`);
 });
 

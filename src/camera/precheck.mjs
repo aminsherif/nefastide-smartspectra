@@ -5,7 +5,7 @@
  * Picture brightness is read from a tiny copy of the preview and thrown away.
  */
 import { VALIDATION, validationName } from "../tracking/guard.mjs";
-import { DIM_MEAN, PICTURE_WORDS, lensCovered, pictureFault, pictureWords } from "./picture.mjs";
+import { DIM_MEAN, PICTURE_WORDS, TURN_PHONE, lensCovered, pictureFault, pictureWords } from "./picture.mjs";
 import { EYES_OPEN } from "../face-engine/steady.mjs";
 import { SEAT_WAIT_MS, seatWord, seatWords, usualSeat } from "./face-place.mjs";
 import { slowSide } from "./speed.mjs";
@@ -47,7 +47,7 @@ const FIX = Object.freeze({
   noPicture: "The camera is on, but it sends no picture, so unplug it and plug it in, and press Check again.",
   phoneNoPicture:
     "The camera is on, but it sends no picture, so if it is a phone, unlock it, check that Windows still shows it as connected, and press Check again.",
-  noFace: "No face was found, so sit facing the camera with your whole face in view.",
+  noFace: "No face was found, so sit facing the camera with your whole face in view, and hold the phone or camera at eye level.",
   lostFace: "Your face kept dropping out, so sit still and keep your whole face in view.",
   small: "Your face is small in the picture, so move closer, to about an arm's length.",
 });
@@ -244,8 +244,10 @@ export function judgePrecheck(seen) {
   else set("fps", "ok");
 
   const common = commonCode(codes);
+  // Black bars can look like a dark room to SmartSpectra too, so the phone is turned first.
+  const upright = lights.filter((light) => light.bars === "sides").length > lights.length / 2;
   if (common.name === "kTooBright" && common.share > 0.5) set("light", "warn", FIX.bright);
-  else if ((common.name === "kTooDark" && common.share > 0.5) || (mean != null && mean < DIM_MEAN)) {
+  else if ((common.name === "kTooDark" && common.share > 0.5 && !upright) || (mean != null && mean < DIM_MEAN)) {
     set("light", "warn", FIX.dim);
   } else if (mean == null && codes.length === 0) set("light", "warn");
   else set("light", "ok");
@@ -260,7 +262,9 @@ export function judgePrecheck(seen) {
   // The picture can say why nobody is found. When a face is found, it is good enough.
   const faults = lights.map(pictureFault);
   const often = (/** @type {string} */ fault) => faults.filter((found) => found === fault).length > faults.length / 2;
-  if (share < FACE_SHARE && !reason && often("backlit")) {
+  if (share < FACE_SHARE && upright) {
+    set("face", "fail", `${share > 0 ? "Your face kept dropping out." : "No face was found."} ${TURN_PHONE} Hold it at eye level.`);
+  } else if (share < FACE_SHARE && !reason && often("backlit")) {
     set("light", "warn");
     set("face", "fail", `No face was found. ${PICTURE_WORDS.backlit}`);
   } else if (share < FACE_SHARE && !reason && often("blurry")) {
@@ -276,6 +280,7 @@ export function judgePrecheck(seen) {
     const words = seatWords(usualSeat(seats));
     if (seats.length > 0) set("seat", words ? "warn" : "ok", words);
   }
+  if (upright && share >= FACE_SHARE) set("seat", "warn", `${TURN_PHONE} Your face is larger that way.`);
   return finish();
 }
 
@@ -401,6 +406,8 @@ export function testAdvice(now) {
 /** A face reading older than this is not "now". */
 const FACE_NOW_MS = 1000;
 
+const SIDEWAYS = "Turn your phone sideways";
+
 /** What each part of the check looks at, in the order a person can act on it. */
 const PREFLIGHT = Object.freeze([
   { id: "camera", label: "Camera", good: "Working", bad: "Not working" },
@@ -445,7 +452,7 @@ export function preflightRows(input = {}) {
       if (item?.status === "fail") return { ...row, state: "fix", word: part.id === "key" ? keyWord(item.text) : part.id === "fps" ? fpsWord(item.text) : part.bad };
       // A warning with nothing to say means there was nothing to read.
       if (item?.status === "warn" && item.text) {
-        return { ...row, state: "look", word: part.id === "face" ? "Found, but move" : part.id === "seat" ? (/small/.test(item.text) ? "Small, so come closer" : "Near the edge") : part.id === "fps" ? fpsWord(item.text) : part.bad };
+        return { ...row, state: "look", word: part.id === "face" ? "Found, but move" : part.id === "seat" ? (item.text.includes(TURN_PHONE) ? SIDEWAYS : /small/.test(item.text) ? "Small, so come closer" : "Near the edge") : part.id === "fps" ? fpsWord(item.text) : part.bad };
       }
       return { ...row, state: "not-tested", word: "Not tested" };
     }
@@ -468,13 +475,14 @@ function keyWord(text) {
 
 /**
  * @param {string} id
- * @param {{ nowMs: number, opened?: boolean, answered?: boolean, lights?: { mean: number, spread: number }[], codes?: unknown[], faceTimes?: number[], seats?: import("./face-place.mjs").FaceSeat[] }} live
+ * @param {{ nowMs: number, opened?: boolean, answered?: boolean, lights?: import("./picture.mjs").PictureLight[], codes?: unknown[], faceTimes?: number[], seats?: import("./face-place.mjs").FaceSeat[] }} live
  */
 function liveWord(id, live) {
   const light = live.lights?.at(-1);
   if (id === "camera") return live.opened ? "Picture arriving" : "Opening";
   if (id === "key") return live.answered ? "Answering" : "Waiting for an answer";
   if (id === "fps") return live.opened ? "Counting" : "Waiting";
+  if (id === "seat" && light?.bars === "sides") return SIDEWAYS;
   if (id === "seat") return live.seats?.length ? seatWord(usualSeat(live.seats)) : "Waiting";
   if (id === "face") {
     if (!live.answered) return "Waiting";
@@ -485,5 +493,5 @@ function liveWord(id, live) {
   if (id === "picture") return lensCovered(light) ? "Black picture now" : "Open now";
   if (lensCovered(light)) return "Waiting";
   if (validationName(live.codes?.at(-1)) === "kTooBright") return "Too bright now";
-  return light.mean < DIM_MEAN || validationName(live.codes?.at(-1)) === "kTooDark" ? "Dim now" : "Bright enough now";
+  return light.mean < DIM_MEAN || (validationName(live.codes?.at(-1)) === "kTooDark" && light.bars !== "sides") ? "Dim now" : "Bright enough now";
 }

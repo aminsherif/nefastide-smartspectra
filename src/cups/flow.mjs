@@ -4,6 +4,7 @@
  * The other camera screens use the same messages for a face that is not seen.
  * Time comes from the caller.
  */
+import { FACE_IN_VIEW } from "../camera/picture.mjs";
 import { CUPS, currentCup } from "./story.mjs";
 
 /** A double-click takes one step. The next button often stands where the last one was. */
@@ -115,10 +116,12 @@ export function awayNotice(seen, words = GUEST_WORDS) {
   }
   if (seen.blockedMs < AWAY_MS) return null;
   const dark = seen.codeName === "kNoFaceFound" || seen.codeName === "kTooDark";
+  // The picture was looked at and nothing is wrong with it, so the light is not the first thing to try.
+  const unknown = seen.picture !== true ? "Open the camera's privacy shutter, add light, and look at the camera." : seen.codeName === "kTooDark" ? "Turn on a lamp in front of your face." : FACE_IN_VIEW;
   return {
     id: "no-face",
     title: words.title,
-    detail: `${dark ? seen.cause || "Open the camera's privacy shutter, add light, and look at the camera." : seen.reason} ${words.goesOn}`,
+    detail: `${dark ? seen.cause || unknown : seen.reason} ${words.goesOn}`,
   };
 }
 

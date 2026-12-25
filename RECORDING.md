@@ -40,7 +40,7 @@ The script above stays the same, shot for shot and second for second. Only this 
 - **The lightest way of all:** use the laptop's own camera in Kindib, and film the laptop screen with the phone on a stand. Nothing extra runs on the laptop. Put the phone level with the screen, turn the screen brightness down a little, and lock the focus.
 - **Say what is true.** With the phone, say "live, from my phone's camera" in the first line instead of "live, from this webcam". It is as long.
 - **The name of the phone** is on the line under the buttons. If it has your name in it, rename the phone in its settings first, or cut that strip off the video.
-- **Place the phone** at eye height, just above the laptop screen, so that you look at the camera and the scene at once.
+- **Place the phone** sideways, at eye level, just above the laptop screen, so that you look at the camera and the scene at once.
 
 ## Friday pre-flight, on the laptop
 
