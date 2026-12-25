@@ -43,6 +43,16 @@ It finds the newest files in Documents, Downloads, or on the Desktop.
 | The calibration refuses only your frown three times | **Go on without the frown** lets you play Abol and Baraka |
 | The key was refused | **Open Settings** and paste it again |
 
+**A phone as the camera on Windows 11**
+
+1. In Windows **Settings, Bluetooth & devices, Mobile devices, Manage devices**, add the phone and turn on **Use as a connected camera**. Keep the phone unlocked, on a charger, and both on the same Wi-Fi near the router.
+2. In Kindib, the **Camera** list is on Camera test and Three Cups, before Start. The phone shows up there by itself. While the camera is on, the screen names it, and **Change camera** brings the list back.
+3. Kindib remembers the choice. If the phone is not connected, it uses the laptop's camera and says so.
+
+**Where to sit.** Face the window or the lamp, never with it behind you. Arm's length, eyes in the upper half of the picture, lens wiped.
+
+**Still too slow?** In this order: Best performance and other apps closed, the laptop's own camera in place of the phone, a restart of the laptop with nothing else opened. Then record what works: Three Cups can be played at 13 a second as long as SmartSpectra keeps going, but a Camera test that failed stays failed.
+
 ---
 
 `main` is Kindib. Branch `squintlens` is a separate backup and must not be merged.
@@ -65,6 +75,9 @@ It finds the newest files in Documents, Downloads, or on the Desktop.
 - **Saved now, in both files:** the camera's own rate, the pictures handed to SmartSpectra, those it took, all every 5 seconds, with the processor use of each part, battery, how far Windows holds the processor back, how late the page was, and the second of each error with the speeds at that moment.
 - **Error 14 does not start again by itself any more.** The next start would be as slow, and Presage asks for it to be the person's choice.
 - **Slow does not block a line any more** while face points still arrive. The screen warns instead. Made-up points at 30, 24, 20, 15 and 12 a second with uneven gaps were all read right (`src/cups/slow.test.mjs`). With pauses of up to 0.4 seconds as well, 4 to 6% of the lines were lost at worst, mostly to a refused calibration, and none was read as a wrong face. At 6 a second almost nothing works. This is not a test with a real face, and the camera test's marks are unchanged.
+- **A late or lost camera.** The first picture may now take 8 seconds, as a phone can, and no longer counts as 0 frames a second. A virtual camera stays in its first mode, because another size does not make Wi-Fi faster. "SmartSpectra has not answered yet." came after 8 seconds with a Restart button, while SmartSpectra allows itself about 30. Now the screen says why it waits, and asks for a restart only when SmartSpectra has given up. A camera that sends no picture, a picture that stalls, and a chosen camera that is gone each have their own words.
+- **A missing face names its cause** when the picture shows one: a bright window behind you, the dark, a smeared lens, or the shutter. The marks for these were set with drawn pictures (`src/camera/picture.mjs`), so a real room can still get the general words.
+- `npx electron scripts/camera-smoke.mjs` plays a phone that comes late, stalls, and leaves, with drawn cameras. The Windows check runs it too. No real phone was tried by a session.
 - `npx electron scripts/slow-smoke.mjs` plays a fast camera on a slow computer, and `--camera=14` a slow camera.
 
 **After the restyle (`2332161`), on December 25**
@@ -188,7 +201,7 @@ It moves only the frown in the calibration. The raise keeps `MIN_SEPARATION`. Th
 - No real camera or real face has been run. Windows has only been run on GitHub with a fake webcam.
 - Judge mode's built-in file is still generated data from `src/judge/generate.mjs` (`src/judge/sample-data.json`). **Load sample** can play a recorded file, but no real face clip has been saved.
 - EthSL cards are drafts. No ASL or EthSL signer has reviewed the app.
-- The desktop app does not remember `kindib.prefs` between launches. `electron/static-server.mjs` listens on a new port each time, and local storage belongs to the port. So the agreement is asked again at every launch, and the theme, sound, switches, and camera choice start over. Checked with two launches on Linux with one profile. The key in `kindib-key.bin` is not affected. The docs now say so. A fixed port would bring the choices back, and would also make the agreement last, so that is Ace's decision.
+- The desktop app keeps the camera choice, theme, sound, and switches between launches now. The page is served on port 43117 (`PAGE_PORT` in `electron/static-server.mjs`), and on a free one when that is taken, and then the choices start over for that launch. The agreement is kept apart in session storage, so it is still asked at every launch. Checked with two launches on Linux with one profile. If the port is taken, nothing else changes.
 - No real screen reader (NVDA or Narrator) pass has been done, including the Judge live region, the shortcuts dialog, and the "Camera on" status.
 
 ## 3. What was never tested on a real camera

@@ -46,6 +46,10 @@ export function KindibApp() {
     writePrefs({ ...next, soundOn: readPrefs().soundOn, ...readComfort(), ...readThemeChoice() });
   }
 
+  function pickCamera(cameraId: string) {
+    update({ ...prefs, cameraId });
+  }
+
   if (screen === "judge") {
     // The same two screens as the public page, in the same order.
     return judgeCups ? (
@@ -99,6 +103,7 @@ export function KindibApp() {
     return (
       <ThreeCupsScreen
         cameraId={prefs.cameraId}
+        onCameraId={pickCamera}
         draftKey={draftKey}
         adultConfirmed={prefs.adultConfirmed}
         cameraConsent={prefs.cameraConsent}
@@ -146,6 +151,7 @@ export function KindibApp() {
     return (
       <CameraTestScreen
         cameraId={prefs.cameraId}
+        onCameraId={pickCamera}
         draftKey={draftKey}
         adultConfirmed={prefs.adultConfirmed}
         cameraConsent={prefs.cameraConsent}

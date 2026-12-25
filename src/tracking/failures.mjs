@@ -59,8 +59,9 @@ function tooSlow(cameraFps, phone) {
 }
 
 /**
+ * `answered` is true once a reading has come.
  * `cameraFps` is what the camera gave just before the error, and `phone` is true for a virtual camera.
- * @param {{ code?: unknown, name?: unknown, message?: unknown, cameraFps?: unknown, phone?: unknown }} [input]
+ * @param {{ code?: unknown, name?: unknown, message?: unknown, cameraFps?: unknown, phone?: unknown, answered?: unknown }} [input]
  * @returns {CameraFailure}
  */
 export function describeCameraFailure(input = {}) {
@@ -190,6 +191,16 @@ export function describeCameraFailure(input = {}) {
       "There is no internet connection, or it blocks SmartSpectra.",
       "The key could not be checked.",
       ["Reconnect, or try another network.", "Then press Restart Camera."],
+      "restart",
+      "Restart Camera",
+    );
+  }
+  if (numeric === 8) {
+    return failure(
+      "gave-up",
+      input.answered === true ? "SmartSpectra stopped by itself." : "SmartSpectra did not answer.",
+      "It has given up, and it will not start again by itself.",
+      ["Check the internet connection, and close other apps.", "Then press Restart Camera."],
       "restart",
       "Restart Camera",
     );

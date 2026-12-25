@@ -112,7 +112,7 @@ export function LiveMirrorScreen({
   const [note, setNote] = useState("");
   const [blockText, setBlockText] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
-  const missing = useAway(AWAY_WORDS);
+  const missing = useAway(AWAY_WORDS, videoRef);
   const [reused, setReused] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordMs, setRecordMs] = useState(0);
@@ -503,6 +503,8 @@ export function LiveMirrorScreen({
         },
         onQuality(code) {
           qualityRef.current = code;
+          // An answer without a face is an answer too.
+          if (runningRef.current) missing.reading(performance.now());
           const key = cueFromValidation(code, "");
           setCue(key ? cueLabel(key) : "");
         },

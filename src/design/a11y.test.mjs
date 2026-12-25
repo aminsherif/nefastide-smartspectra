@@ -195,7 +195,7 @@ test("headings take focus and shortcuts open as a dialog", () => {
   assert.match(styles, /input\[type="checkbox"\][\s\S]{0,120}1\.5rem/);
   const settings = readFileSync(join(root, "src/components/kindib/settings-panel.tsx"), "utf8");
   const back = settings.indexOf("onClick={onBack}");
-  const camera = settings.indexOf('htmlFor="camera"');
+  const camera = settings.indexOf("<CameraChoice");
   const heading = settings.indexOf("tabIndex={-1}");
   assert.ok(heading > 0 && heading < back);
   assert.ok(back > 0 && back < camera);

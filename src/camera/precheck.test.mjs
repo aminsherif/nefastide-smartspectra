@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { describeCameraFailure } from "../tracking/failures.mjs";
 import { VALIDATION } from "../tracking/guard.mjs";
-import { CHECK_MS, WAIT_MS, faceSlots, judgePrecheck, latestCheck, needsSettings, nextAfterCheck, pictureLight, preflightRows, slowStartLine, testAdvice } from "./precheck.mjs";
+import { CHECK_MS, WAIT_MS, faceSlots, judgePrecheck, latestCheck, needsSettings, nextAfterCheck, preflightRows, slowStartLine, testAdvice } from "./precheck.mjs";
+import { pictureLight } from "./picture.mjs";
 
 /** @param {number} fps */
 function stamps(fps) {
@@ -244,4 +245,19 @@ test("the 3 minutes give advice while it still helps, slow camera first", () => 
   assert.equal(testAdvice({ ...fine, raisePct: 9, elapsedMs: 20_000 }), "");
   assert.match(testAdvice({ ...fine, kind: "lower", lowerPct: 3 }), /3%/);
   assert.equal(testAdvice({ ...fine, recentFps: null, raisePct: null }), "");
+});
+
+test("a missing face names the window, the lens, or the camera that sends nothing", () => {
+  const nobody = { ...good(), faceTimes: [], faceShares: [], codes: [] };
+  const window = judgePrecheck({ ...nobody, lights: [{ mean: 160, spread: 70, middle: 60, edge: 220 }] });
+  assert.equal(window.problems.length, 1);
+  assert.match(window.problems[0], /No face was found\. There is a bright window or lamp behind you.*Turn around/);
+  assert.equal(window.items.find((item) => item.id === "light")?.status, "warn");
+  assert.match(judgePrecheck({ ...nobody, lights: [{ mean: 120, spread: 50, sharp: 0.015 }] }).problems[0], /blurry\. Wipe the camera lens/);
+  // The same picture with a face in it is good enough.
+  assert.deepEqual(judgePrecheck({ ...good(), lights: [{ mean: 160, spread: 70, middle: 60, edge: 220 }] }).problems, []);
+  const blank = (/** @type {boolean} */ phone) => judgePrecheck({ ...good(), cameraStamps: [], phone }).problems[0];
+  assert.match(blank(false), /sends no picture, so unplug it/);
+  assert.match(blank(true), /phone, unlock it/);
+  assert.match(slowStartLine("connect", 7000, false), /no picture has come yet/);
 });

@@ -18,13 +18,21 @@ export const LINE_COUNTDOWN_MS = 2000;
 /** With no usable face for this long, the wall says what to do. */
 export const AWAY_MS = 5000;
 
-/** The first reading takes longer, because the key is checked first. */
+/** The first reading takes longer, because the key is checked first. After this the wall says why it waits. */
 export const FIRST_READING_MS = 8000;
+
+/** SmartSpectra itself gives up after about 30 seconds of starting. Until then a restart would only begin the wait again. */
+export const ANSWER_MS = 35_000;
+
+/** How often the reason for a missing face is looked for again. */
+export const LOOK_AGAIN_MS = 2000;
 
 /**
  * What a screen calls its own side of the message.
  * @typedef {{ title: string, goesOn: string, button: string }} AwayWords
- * @typedef {{ id: "no-answer" | "no-picture" | "no-face", title: string, detail: string }} AwayNotice
+ * @typedef {{ id: "waiting" | "no-answer" | "no-picture" | "no-face", title: string, detail: string }} AwayNotice
+ * `waiting` ends by itself, so it has no button.
+ * @typedef {{ picture: boolean, cause: string }} PictureNow `picture` is false while the camera sends none, and `cause` says why no face is found
  */
 
 export const RESTART_LABEL = "Restart Camera";
@@ -69,7 +77,7 @@ export function resumeAt(story) {
 /**
  * What the wall says while no line can be signed. Null means it is too early to
  * say anything. It clears by itself when the face is back.
- * @param {{ heard: boolean, silentMs: number, blockedMs: number, reason: string, codeName: string }} seen
+ * @param {{ heard: boolean, silentMs: number, blockedMs: number, reason: string, codeName: string } & Partial<PictureNow>} seen
  * `heard` is false until the first reading of this camera start, and `silentMs`
  * is the time since the last reading of any kind, with or without a face.
  * @param {AwayWords} [words]
@@ -78,9 +86,23 @@ export function resumeAt(story) {
 export function awayNotice(seen, words = GUEST_WORDS) {
   if (!seen.heard) {
     if (seen.silentMs < FIRST_READING_MS) return null;
+    if (seen.picture === false) {
+      return {
+        id: "no-picture",
+        title: "The camera is on, but it sends no picture.",
+        detail: `If it is a phone, unlock it and check that Windows still shows it as connected. Then press ${words.button}.`,
+      };
+    }
+    if (seen.silentMs < ANSWER_MS) {
+      return {
+        id: "waiting",
+        title: "SmartSpectra is still getting ready.",
+        detail: "It checks your key over the internet first. On a slow connection that can take half a minute. Kindib goes on by itself.",
+      };
+    }
     return {
       id: "no-answer",
-      title: "SmartSpectra has not answered yet.",
+      title: "SmartSpectra has not answered.",
       detail: `Check the internet connection, then press ${words.button}.`,
     };
   }
@@ -88,7 +110,7 @@ export function awayNotice(seen, words = GUEST_WORDS) {
     return {
       id: "no-picture",
       title: "The camera picture stopped.",
-      detail: `Check that the camera is plugged in and no other app is using it, then press ${words.button}.`,
+      detail: `Check that the camera is plugged in, or that the phone is unlocked and connected, and that no other app is using it. If the picture does not come back, press ${words.button}.`,
     };
   }
   if (seen.blockedMs < AWAY_MS) return null;
@@ -96,15 +118,19 @@ export function awayNotice(seen, words = GUEST_WORDS) {
   return {
     id: "no-face",
     title: words.title,
-    detail: `${dark ? "Open the camera's privacy shutter, add light, and look at the camera." : seen.reason} ${words.goesOn}`,
+    detail: `${dark ? seen.cause || "Open the camera's privacy shutter, add light, and look at the camera." : seen.reason} ${words.goesOn}`,
   };
 }
 
 /**
  * Keeps the times `awayNotice` needs, for one camera start.
- * @param {AwayWords} words
+ * @param {AwayWords} [words]
+ * @param {() => PictureNow} [look] looks at the camera picture. Asked only while something is missing.
  */
-export function createAwayWatch(words) {
+export function createAwayWatch(words, look) {
+  /** @type {PictureNow | undefined} */
+  let picture;
+  let lookedAt = -Infinity;
   let heard = false;
   let lastReading = 0;
   /** @type {number | null} */
@@ -115,6 +141,8 @@ export function createAwayWatch(words) {
       heard = false;
       lastReading = now;
       blockedSince = null;
+      picture = undefined;
+      lookedAt = -Infinity;
     },
     /** A reading arrived, with or without a face. @param {number} now */
     reading(now) {
@@ -140,6 +168,10 @@ export function createAwayWatch(words) {
         return null;
       }
       blockedSince ??= now;
+      if (look && now - blockedSince >= AWAY_MS - 100 && now - lookedAt >= LOOK_AGAIN_MS) {
+        lookedAt = now;
+        picture = look();
+      }
       return awayNotice(
         {
           heard,
@@ -147,6 +179,7 @@ export function createAwayWatch(words) {
           blockedMs: now - blockedSince,
           reason: stepped.reason || "",
           codeName: stepped.codeName || "",
+          ...picture,
         },
         words,
       );

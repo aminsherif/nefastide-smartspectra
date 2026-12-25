@@ -5,6 +5,7 @@
  * Picture brightness is read from a tiny copy of the preview and thrown away.
  */
 import { VALIDATION, validationName } from "../tracking/guard.mjs";
+import { DIM_MEAN, PICTURE_WORDS, lensCovered, pictureFault, pictureWords } from "./picture.mjs";
 import { slowSide } from "./speed.mjs";
 import { MIN_AVERAGE_FPS, MIN_BROW_LOWER_PCT, MIN_BROW_RAISE_PCT, fpsStats } from "./brow-test.mjs";
 
@@ -12,13 +13,6 @@ export const CHECK_MS = 15_000;
 
 /** The SDK can take a while to check the key on a slow connection. */
 export const CONNECT_MS = 35_000;
-
-/** A shutter or lens cap gives a nearly black, nearly flat picture. */
-const BLACK_MEAN = 16;
-const FLAT_SPREAD = 5;
-
-/** Below this average brightness the room is probably too dim. */
-const DIM_MEAN = 50;
 
 /** Cheek to cheek, as a share of the frame width. */
 const SMALL_FACE_SHARE = 0.11;
@@ -33,6 +27,7 @@ const FIX = Object.freeze({
   keyMissing: "There is no API key, so open Settings and save one.",
   credits: "The API key has no credit left, so add credit to your Presage account.",
   service: "SmartSpectra did not answer, so check the internet connection and press Check again.",
+  gaveUp: "SmartSpectra gave up, so check the internet connection, close other apps, and press Check again.",
   busy: "The camera is unplugged or another app has it, so plug it in, or close Teams, Zoom and browser tabs, and press Check again.",
   missing:
     "Windows does not list a camera, so open Windows Settings, Bluetooth & devices, Cameras, and check that it is not disabled.",
@@ -47,6 +42,9 @@ const FIX = Object.freeze({
   black: "The picture is black, so slide the privacy shutter open.",
   dim: "The light is dim, so turn on a lamp in front of your face.",
   bright: "The light is too bright, so turn away from the window or lamp.",
+  noPicture: "The camera is on, but it sends no picture, so unplug it and plug it in, and press Check again.",
+  phoneNoPicture:
+    "The camera is on, but it sends no picture, so if it is a phone, unlock it, check that Windows still shows it as connected, and press Check again.",
   noFace: "No face was found, so sit facing the camera with your whole face in view.",
   lostFace: "Your face kept dropping out, so sit still and keep your whole face in view.",
   small: "Your face is small in the picture, so move closer, to about an arm's length.",
@@ -64,34 +62,6 @@ const FACE_FIX = {
   kFaceNotForward: "Your face is turned away, so look straight at the camera.",
   kExcessiveMotion: "There is too much movement, so hold still.",
 };
-
-/**
- * A closed shutter or lens cap: nearly black, or one flat colour.
- * @param {{ mean: number, spread: number }} light
- */
-export function lensCovered(light) {
-  return light.mean < BLACK_MEAN ? light.spread < 12 : light.spread < FLAT_SPREAD;
-}
-
-/**
- * Average brightness and spread of RGBA pixels, both from 0 to 255.
- * @param {ArrayLike<number> | null | undefined} rgba
- * @returns {{ mean: number, spread: number } | null}
- */
-export function pictureLight(rgba) {
-  const count = rgba ? Math.floor(rgba.length / 4) : 0;
-  if (!rgba || count === 0) return null;
-  let sum = 0;
-  let squares = 0;
-  for (let index = 0; index < count; index += 1) {
-    const at = index * 4;
-    const luma = 0.2126 * rgba[at] + 0.7152 * rgba[at + 1] + 0.0722 * rgba[at + 2];
-    sum += luma;
-    squares += luma * luma;
-  }
-  const mean = sum / count;
-  return { mean, spread: Math.sqrt(Math.max(0, squares / count - mean * mean)) };
-}
 
 /**
  * @param {number[]} values
@@ -157,6 +127,7 @@ function failedStart(failureId, code, keyFrom, cameraFps = null, phone = false) 
     return { id: "key", text: keyFrom === "env" ? FIX.keyFile : keyFrom === "saved" ? FIX.keySaved : FIX.keyRejected };
   }
   if (failureId === "offline" || failureId === "server") return { id: "key", text: FIX.service };
+  if (failureId === "gave-up") return { id: "key", text: FIX.gaveUp };
   if (failureId === "permission-denied") return { id: "camera", text: FIX.denied };
   if (failureId === "camera-missing") return { id: "camera", text: FIX.missing };
   if (failureId === "camera-silent") return { id: "camera", text: FIX.silent };
@@ -183,7 +154,7 @@ function slowText(fps, phone = false) {
  *   cameraStamps?: number[],
  *   faceTimes?: number[],
  *   faceShares?: number[],
- *   lights?: { mean: number, spread: number }[],
+ *   lights?: import("./picture.mjs").PictureLight[],
  *   codes?: unknown[],
  *   answered?: boolean,
  *   failureId?: string,
@@ -244,7 +215,7 @@ export function judgePrecheck(seen) {
   const lights = seen.lights ?? [];
   const codes = seen.codes ?? [];
   if (stamps.length < 2) {
-    set("camera", "fail", FIX.camera);
+    set("camera", "fail", seen.phone === true ? FIX.phoneNoPicture : FIX.noPicture);
     return finish();
   }
   set("camera", "ok");
@@ -252,7 +223,7 @@ export function judgePrecheck(seen) {
   const mean = middle(lights.map((light) => light.mean));
   const spread = middle(lights.map((light) => light.spread));
   const black = mean != null && spread != null && lensCovered({ mean, spread });
-  if (black) set("picture", "fail", FIX.black);
+  if (black) set("picture", "fail", seen.phone === true ? pictureWords({ mean, spread }, true) : FIX.black);
   else if (mean != null) set("picture", "ok");
   else set("picture", "warn");
 
@@ -282,7 +253,15 @@ export function judgePrecheck(seen) {
   const share = faceSlots(seen.faceTimes ?? [], start + (end - start) / 3, end);
   const size = middle(seen.faceShares ?? []);
   const reason = common.share > 0.5 ? FACE_FIX[common.name] : undefined;
-  if (share < FACE_SHARE) {
+  // The picture can say why nobody is found. When a face is found, it is good enough.
+  const faults = lights.map(pictureFault);
+  const often = (/** @type {string} */ fault) => faults.filter((found) => found === fault).length > faults.length / 2;
+  if (share < FACE_SHARE && !reason && often("backlit")) {
+    set("light", "warn");
+    set("face", "fail", `No face was found. ${PICTURE_WORDS.backlit}`);
+  } else if (share < FACE_SHARE && !reason && often("blurry")) {
+    set("face", "fail", `No face was found. ${PICTURE_WORDS.blurry}`);
+  } else if (share < FACE_SHARE) {
     set("face", "fail", reason ?? (share > 0 ? FIX.lostFace : FIX.noFace));
   } else if (reason) set("face", "warn", reason);
   else if (size != null && size < SMALL_FACE_SHARE) set("face", "warn", FIX.small);
@@ -309,7 +288,7 @@ const RECENT_MS = 8_000;
  *   cameraStamps: number[],
  *   faceTimes: number[],
  *   faceShares: Timed<number>[],
- *   lights: Timed<{ mean: number, spread: number }>[],
+ *   lights: Timed<import("./picture.mjs").PictureLight>[],
  *   codes: Timed<unknown>[],
  * }} seen
  * @param {number} nowMs
@@ -360,9 +339,11 @@ const SLOW_START_MS = 6_000;
 /**
  * @param {"opening" | "connect"} step
  * @param {number} waitedMs
+ * @param {boolean} [picture] false while the camera has sent none
  */
-export function slowStartLine(step, waitedMs) {
+export function slowStartLine(step, waitedMs, picture = true) {
   if (waitedMs < SLOW_START_MS) return "";
+  if (step === "connect" && !picture) return "The camera is on, but no picture has come yet. If it is a phone, unlock it and check that it is still connected.";
   return step === "opening"
     ? "Still opening. In dim light Kindib tries a few camera settings, which can take 20 seconds. Check that the shutter is open and a lamp is on."
     : "SmartSpectra is still checking the key. On a slow connection this can take 35 seconds.";

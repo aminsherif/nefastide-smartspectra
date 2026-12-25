@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { bindPageRelease, createFaceSession, preloadSdk } from "@/camera/face-session.mjs";
 import { POINTS_WHY, createPointCheck, pointFaultText } from "@/camera/point-check.mjs";
 import { readStartKey } from "@/camera/start-key.mjs";
-import { LINE_COUNTDOWN_MS, awayNotice, createStepGate, resumeAt, waitingLine } from "@/cups/flow.mjs";
+import { AWAY_MS, LOOK_AGAIN_MS, LINE_COUNTDOWN_MS, awayNotice, createStepGate, resumeAt, waitingLine } from "@/cups/flow.mjs";
 import { FACE_NAME, FROWN_CUP_AHEAD, FROWN_CUP_OUT, FROWN_OFFER, FROWN_TRIES, afterCalibration, currentCup, faceSaid, guestMood, leftOut, liveMood, nextCup, speak, startStory, type FaceSaid, type Reaction } from "@/cups/story.mjs";
 import { RUN_REPORT_FORMAT, createFrameMeter, type ErrorLog, type LineLog } from "@/cups/run-report.mjs";
 import { SEEN_MS, seenLines } from "@/cups/seen.mjs";
@@ -25,6 +25,9 @@ import { NextButton } from "./next-button";
 import { StatusLine, Wordmark, buttonClass, noStraySelection } from "./screen";
 import { useSilenceWatch } from "./silence-watch";
 import { useSlow } from "./use-slow";
+import { CameraChoice, type CameraInUse } from "./camera-choice";
+import { lookAt } from "./look-at";
+import { pictureWords } from "@/camera/picture.mjs";
 import { TableMeter } from "./table-meter";
 
 type SavedProfile = ReturnType<ReturnType<typeof createFaceEngine>["getProfile"]>;
@@ -65,6 +68,7 @@ const FIRST_PROMPT = "Neutral face. Look straight ahead and hold still.";
 
 export function ThreeCupsScreen({
   cameraId,
+  onCameraId,
   draftKey,
   adultConfirmed,
   cameraConsent,
@@ -76,6 +80,7 @@ export function ThreeCupsScreen({
   onCalibration,
 }: {
   cameraId: string;
+  onCameraId: (cameraId: string) => void;
   draftKey: string;
   adultConfirmed: boolean;
   cameraConsent: boolean;
@@ -116,6 +121,10 @@ export function ThreeCupsScreen({
   /** Both speeds of the newest camera start. */
   const speedRef = useRef<unknown>(kept?.speed ?? null);
   const cameraOnAtRef = useRef(0);
+  const [inUse, setInUse] = useState<CameraInUse | null>(null);
+  const usedDefaultRef = useRef(false);
+  /** What the camera picture showed when a face was looked for last. */
+  const lookRef = useRef({ atMs: -Infinity, picture: true, cause: "" });
   /** Do the points SmartSpectra sends fit a face? One check for each camera start. */
   const pointCheckRef = useRef(createPointCheck());
   const pointReportRef = useRef<unknown>(kept?.points ?? null);
@@ -206,6 +215,7 @@ export function ThreeCupsScreen({
     blockRef.current = "";
     setBlockText("");
     blockedSinceRef.current = null;
+    lookRef.current = { atMs: -Infinity, picture: true, cause: "" };
     awayRef.current = "";
     setAway(null);
   }
@@ -265,10 +275,12 @@ export function ThreeCupsScreen({
     if (stream instanceof MediaStream) {
       video.srcObject = stream;
       void video.play().catch(() => undefined);
+      setInUse({ name: stream.getVideoTracks()[0]?.label ?? "", usedDefault: usedDefaultRef.current });
       return;
     }
     video.pause();
     video.srcObject = null;
+    setInUse(null);
   }
 
   /** Weave what has been read so far into the panel for this cup. */
@@ -411,15 +423,21 @@ export function ThreeCupsScreen({
     if (stepped.status === "blocked") {
       const reason = stepped.reason || "";
       const since = (blockedSinceRef.current ??= wallNow);
+      if (wallNow - since >= AWAY_MS - 100 && wallNow - lookRef.current.atMs >= LOOK_AGAIN_MS) {
+        const light = lookAt(videoRef.current);
+        lookRef.current = { atMs: wallNow, picture: light != null, cause: pictureWords(light) };
+      }
       const notice = awayNotice({
+        ...lookRef.current,
         heard: heardRef.current,
         silentMs: wallNow - lastFrameRef.current,
         blockedMs: wallNow - since,
         reason,
         codeName: stepped.codeName || "",
       });
-      if (notice && awayRef.current !== notice.id) {
-        awayRef.current = notice.id;
+      const words = notice ? `${notice.id} ${notice.detail}` : "";
+      if (notice && awayRef.current !== words) {
+        awayRef.current = words;
         setAway(notice);
         setShows(null);
         // A countdown cannot wait for ever. The line starts again when the face is back.
@@ -448,14 +466,17 @@ export function ThreeCupsScreen({
     return false;
   }
 
+  function answered(wall: number) {
+    lastFrameRef.current = wall;
+    if (heardRef.current) return;
+    heardRef.current = true;
+    clearBlockNow();
+    setHeard(true);
+  }
+
   function onFrame(frame: { tMs: number; points?: unknown; width?: number; height?: number; stable?: boolean; reset?: boolean }) {
     const wall = performance.now();
-    lastFrameRef.current = wall;
-    if (!heardRef.current) {
-      heardRef.current = true;
-      clearBlockNow();
-      setHeard(true);
-    }
+    answered(wall);
     const previous = watchRef.current.status;
     const usable = landmarksUsable(frame.points, frame.reset);
     const result = observeReading(watchRef.current, wall, { usable, code: qualityRef.current });
@@ -742,6 +763,7 @@ export function ThreeCupsScreen({
         onStream: attachStream,
         onCamera(report) {
           cameraRef.current = report;
+          usedDefaultRef.current = report.usedDefaultCamera;
           cameraOnAtRef.current = performance.now();
         },
         onSent(tMs) {
@@ -752,6 +774,8 @@ export function ThreeCupsScreen({
         },
         onQuality(code) {
           qualityRef.current = code;
+          // An answer without a face is an answer too.
+          if (runningRef.current) answered(performance.now());
         },
         onError(info) {
           logError(info.code, info);
@@ -789,6 +813,26 @@ export function ThreeCupsScreen({
     }
   }
 
+  /** Another camera sees the brows from another place, so they are learned again. */
+  function chooseCamera(next: string) {
+    calibrationRef.current = null;
+    onCameraId(next);
+  }
+
+  /** The cups stay as they are, and the list of cameras comes back. */
+  async function changeCamera() {
+    if (busy) return;
+    setBusy(true);
+    await release();
+    setRunning(false);
+    clearReply();
+    clearBlockNow();
+    setShows(null);
+    setNote("");
+    setPhase("idle");
+    setBusy(false);
+  }
+
   function recalibrate() {
     calibrationRef.current = null;
     onCalibration(null);
@@ -808,7 +852,7 @@ export function ThreeCupsScreen({
 
   const cup = currentCup(story);
   const inLine = mode === "count" || mode === "sign";
-  const problem = failure ?? away;
+  const problem = failure ?? (away?.id === "waiting" ? null : away);
   /** One message at a time. While it is up, the line and its buttons wait. */
   const wall = leaving
     ? { title: "Turning the camera off.", detail: "" }
@@ -1036,6 +1080,9 @@ export function ThreeCupsScreen({
           </button>
         ) : null}
       </div>
+          {mode === "over" ? null : (
+            <CameraChoice cameraId={cameraId} onChange={chooseCamera} inUse={inUse} onStop={inLine ? undefined : changeCamera} busy={busy || leaving} phoneHelp={false} />
+          )}
           <p className="break-all text-sm text-muted [&:not(:empty)]:mt-2" role="status">
             {savedLine}
           </p>

@@ -17,6 +17,8 @@ const files = [
   "src/camera/precheck.test.mjs",
   "src/camera/brow-reading.test.mjs",
   "src/camera/point-check.test.mjs",
+  "src/camera/camera-list.test.mjs",
+  "src/camera/picture.test.mjs",
   "src/camera/speed.test.mjs",
   "src/face-engine/engine.test.mjs",
   "src/mirror/sentence.test.mjs",

@@ -168,7 +168,7 @@ export function SelfTestScreen({
   const [spoken, setSpoken] = useState("");
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
-  const missing = useAway(AWAY_WORDS);
+  const missing = useAway(AWAY_WORDS, videoRef);
   /** Where an unfinished test goes on after Restart Camera. The answers so far are kept. */
   const unfinishedRef = useRef<"run" | "repeat" | null>(null);
   const [resuming, setResuming] = useState(false);
@@ -642,6 +642,8 @@ export function SelfTestScreen({
         },
         onQuality(code) {
           qualityRef.current = code;
+          // An answer without a face is an answer too.
+          if (runningRef.current) missing.reading(performance.now());
         },
         onError(info) {
           missing.clear();

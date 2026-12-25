@@ -222,6 +222,62 @@ test("exposure is only touched when the camera offers it", async () => {
   assert.equal(await releaseStuckExposure(fine), false);
 });
 
+test("a phone keeps its first mode, and a slow winner that will not open again falls back", async () => {
+  /** @type {unknown[]} */
+  const asked = [];
+  const phone = { getVideoTracks: () => [{ label: "Phone (Windows Virtual Camera)", getSettings: () => ({ width: 640, height: 480 }) }] };
+  const slow = await openCamera({ getUserMedia: async (constraints) => (asked.push(constraints), phone), stopStream() {}, measure: async () => 14 });
+  assert.equal(asked.length, 1);
+  assert.equal(slow.report.phone, true);
+  assert.equal(slow.report.measuredFps, 14);
+
+  let opened = 0;
+  const speeds = [12, 20, 10];
+  const plain = await openCamera({
+    getUserMedia: async () => {
+      opened += 1;
+      if (opened === 4) throw Object.assign(new Error("refused"), { name: "OverconstrainedError" });
+      return { getVideoTracks: () => [{ label: "Webcam" }] };
+    },
+    stopStream() {},
+    measure: async () => speeds.shift() ?? null,
+  });
+  assert.equal(opened, 5);
+  assert.equal(plain.report.mode, "640x480");
+  assert.equal(plain.report.measuredFps, 12);
+});
+
+test("a late first picture is waited for, and does not count as a slow camera", async () => {
+  const stream = { getVideoTracks: () => [{ clone: () => ({ stop() {} }) }] };
+  let lateMs = 400;
+  /** @type {any} */ (globalThis).MediaStreamTrackProcessor = class {
+    constructor() {
+      let first = true;
+      /** @type {(value: unknown) => void} */
+      let end = () => undefined;
+      const over = new Promise((resolve) => (end = resolve));
+      this.readable = {
+        getReader: () => ({
+          read: () => {
+            const ms = first ? lateMs : 20;
+            first = false;
+            return Promise.race([over, new Promise((resolve) => setTimeout(() => resolve({ done: false, value: { close() {} } }), ms))]);
+          },
+          cancel: async () => end({ done: true }),
+        }),
+      };
+    }
+  };
+  try {
+    const rate = await measureStreamRate(stream, { settleMs: 60, spanMs: 200, firstMs: 2000 });
+    assert.ok(rate != null && rate > 15, `rate was ${rate}`);
+    lateMs = 1_000;
+    assert.equal(await measureStreamRate(stream, { settleMs: 60, spanMs: 200, firstMs: 150 }), 0);
+  } finally {
+    delete (/** @type {any} */ (globalThis).MediaStreamTrackProcessor);
+  }
+});
+
 test("the measured rate counts delivered frames and is null when it cannot count", async () => {
   const track = { clone: () => ({ stop() {} }) };
   const stream = { getVideoTracks: () => [track] };

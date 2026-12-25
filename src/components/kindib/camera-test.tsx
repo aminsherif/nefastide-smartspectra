@@ -35,10 +35,8 @@ import {
   CONNECT_MS,
   judgePrecheck,
   latestCheck,
-  lensCovered,
   needsSettings,
   nextAfterCheck,
-  pictureLight,
   preflightRows,
   slowStartLine,
   testAdvice,
@@ -59,6 +57,9 @@ import { PREVIEW_GAP_MS, fitCanvas } from "./fit-canvas";
 import { AwayNotice } from "./away-notice";
 import { useSilenceWatch } from "./silence-watch";
 import { useAway } from "./use-away";
+import { CameraChoice, type CameraInUse } from "./camera-choice";
+import { lookAt } from "./look-at";
+import { lensCovered, type PictureLight } from "@/camera/picture.mjs";
 import { useFocusHeading } from "./focus-heading";
 import { FacePortrait } from "./cup-scene";
 import { StatusLine, Wordmark, buttonClass } from "./screen";
@@ -103,7 +104,7 @@ type SessionError = {
 type CheckSeen = {
   startMs: number;
   answered: boolean;
-  lights: { at: number; value: { mean: number; spread: number } }[];
+  lights: { at: number; value: PictureLight }[];
   codes: { at: number; value: unknown }[];
   faceTimes: number[];
   faceShares: { at: number; value: number }[];
@@ -224,6 +225,7 @@ function pushCap(list: number[], value: number) {
 
 export function CameraTestScreen({
   cameraId,
+  onCameraId,
   draftKey,
   adultConfirmed,
   cameraConsent,
@@ -234,10 +236,12 @@ export function CameraTestScreen({
   draftKey: string;
   adultConfirmed: boolean;
   cameraConsent: boolean;
+  onCameraId: (cameraId: string) => void;
   onBack: () => void;
   onSettings: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [inUse, setInUse] = useState<CameraInUse | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const sessionRef = useRef<ReturnType<typeof createFaceSession> | null>(null);
   const isOpen = useScreenOpen();
@@ -269,6 +273,7 @@ export function CameraTestScreen({
   const adviceAtRef = useRef(0);
   const cameraRef = useRef<{ phone?: boolean } | null>(null);
   const cameraOnAtRef = useRef(0);
+  const usedDefaultRef = useRef(false);
   const frameSizeRef = useRef({ width: 640, height: 480 });
   const pointCheckRef = useRef(createPointCheck());
   const pointMapRef = useRef(createPointMap());
@@ -299,7 +304,7 @@ export function CameraTestScreen({
   const [showNumbers, setShowNumbers] = useState(false);
   const [highlightUsed, setHighlightUsed] = useState(true);
   const [failure, setFailure] = useState<CameraFailure | null>(null);
-  const missing = useAway(AWAY_WORDS);
+  const missing = useAway(AWAY_WORDS, videoRef);
   const [liveBlocks, setLiveBlocks] = useState(0);
   const [blockReason, setBlockReason] = useState("");
   const [spoken, setSpoken] = useState("");
@@ -330,10 +335,12 @@ export function CameraTestScreen({
     if (stream instanceof MediaStream) {
       video.srcObject = stream;
       void video.play().catch(() => undefined);
+      setInUse({ name: stream.getVideoTracks()[0]?.label ?? "", usedDefault: usedDefaultRef.current });
       return;
     }
     video.pause();
     video.srcObject = null;
+    setInUse(null);
   }
 
   function noteReading(wallMs: number, reading: { usable: boolean; code: unknown } | null) {
@@ -550,10 +557,6 @@ export function CameraTestScreen({
 
   useEffect(() => {
     if (!running) return undefined;
-    const tiny = document.createElement("canvas");
-    tiny.width = 32;
-    tiny.height = 24;
-    const light = tiny.getContext("2d", { willReadFrequently: true });
     let tick = 0;
     const timer = window.setInterval(() => {
       tick += 1;
@@ -581,7 +584,7 @@ export function CameraTestScreen({
           judgedAtRef.current = 0;
           setPhase("check");
         } else {
-          setSlowLine(slowStartLine("connect", wall - seen.startMs));
+          setSlowLine(slowStartLine("connect", wall - seen.startMs, cameraTimes(samplesRef.current).length > 0));
         }
         if (!seen.answered && wall - seen.startMs >= CONNECT_MS) {
           setSlowLine("");
@@ -590,10 +593,9 @@ export function CameraTestScreen({
         return;
       }
       if (phaseRef.current === "check") {
-        const video = videoRef.current;
-        if (tick % 2 === 0 && light && video && video.readyState >= 2) {
-          light.drawImage(video, 0, 0, tiny.width, tiny.height);
-          const read = pictureLight(light.getImageData(0, 0, tiny.width, tiny.height).data);
+        if (tick % 2 === 0) {
+          // How sharp the picture is only matters while nobody is found in it.
+          const read = lookAt(videoRef.current, wall - (seen.faceTimes.at(-1) ?? 0) > 1000);
           if (read) seen.lights.push({ at: wall, value: read });
         }
         setLeftMs(Math.max(0, CHECK_MS - (wall - seen.startMs)));
@@ -855,6 +857,7 @@ export function CameraTestScreen({
         onStream: attachStream,
         onCamera(report) {
           cameraRef.current = report;
+          usedDefaultRef.current = report.usedDefaultCamera;
           cameraOnAtRef.current = performance.now();
         },
         onProcessing(status) {
@@ -971,6 +974,7 @@ export function CameraTestScreen({
         },
         onQuality(code) {
           qualityCodeRef.current = code;
+          missing.reading(performance.now());
           checkRef.current.answered = true;
           if (phaseRef.current === "check") checkRef.current.codes.push({ at: performance.now(), value: code });
         },
@@ -1205,6 +1209,13 @@ export function CameraTestScreen({
             </div>
           ) : null}
 
+          <CameraChoice
+            cameraId={cameraId}
+            onChange={onCameraId}
+            inUse={inUse}
+            onStop={() => finish("stopped")}
+            busy={busy}
+          />
           <div className="action-grid mt-3">
             {result?.ended === "check" && needsSettings(check) ? (
               <button type="button" className={buttonClass("primary")} onClick={() => void back(onSettings)}>

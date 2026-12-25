@@ -135,7 +135,7 @@ export function PracticeScreen({
   const [result, setResult] = useState<Summary | null>(null);
   const [blockText, setBlockText] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
-  const missing = useAway(AWAY_WORDS);
+  const missing = useAway(AWAY_WORDS, videoRef);
   const headingRef = useFocusHeading();
   const [spoken, setSpoken] = useState("");
   const [liveMeters, setLiveMeters] = useState<{ up: number; lowered: number; shake: number; nod: number } | null>(null);
@@ -550,6 +550,8 @@ export function PracticeScreen({
         },
         onQuality(code) {
           qualityRef.current = code;
+          // An answer without a face is an answer too.
+          if (runningRef.current) missing.reading(performance.now());
         },
         onError(info) {
           missing.clear();

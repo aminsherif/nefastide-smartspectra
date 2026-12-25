@@ -30,6 +30,17 @@ Calibrate before you record. Start on the Three Cups screen with the first line 
 - Film the agreement screen last: close the app and open it again.
 - Do not say an accuracy number, a frame rate you did not measure, or a quote from a signer.
 
+## With the phone as Kindib's camera, 78 seconds
+
+The script above stays the same, shot for shot and second for second. Only this changes:
+
+- **Record the screen, not with the phone.** The phone is busy being the camera. Use what Windows has: click the Kindib window, press **Windows + Alt + R** to start and to stop (Xbox Game Bar). In Windows **Settings, Gaming, Captures**, set 30 frames a second, and turn background recording and the microphone off. The file lands in Videos, Captures. It is the lightest way without installing anything, because it normally lets the graphics chip do the encoding. Do not use Teams, Zoom, or a browser recorder.
+- **It can still slow SmartSpectra.** Your laptop kept up with only 13 pictures a second without a recorder. This was not measured with one. So play one whole cup while recording first. If the line under the scene says "This computer is slow now", or the camera stops, use the way below.
+- **The lightest way of all:** use the laptop's own camera in Kindib, and film the laptop screen with the phone on a stand. Nothing extra runs on the laptop. Put the phone level with the screen, turn the screen brightness down a little, and lock the focus.
+- **Say what is true.** With the phone, say "live, from my phone's camera" in the first line instead of "live, from this webcam". It is as long.
+- **The name of the phone** is on the line under the buttons. If it has your name in it, rename the phone in its settings first, or cut that strip off the video.
+- **Place the phone** at eye height, just above the laptop screen, so that you look at the camera and the scene at once.
+
 ## Friday pre-flight, on the laptop
 
 The commands are at the top of [HANDOFF.md](HANDOFF.md). The first two checks matter most. The rest can wait until you have a good camera test.
@@ -42,7 +53,7 @@ The commands are at the top of [HANDOFF.md](HANDOFF.md). The first two checks ma
 - [ ] **"Guest sees" line.** While you sign, the line under your picture should name the face you are making.
 - [ ] **Tibeb pattern.** The woven trim on the table, shawl, and cups should be even stepped diamonds, not smeared or flickering. Check at the size you will record.
 - [ ] **Third-cup pour.** On Baraka, the pot should lift as you shake your head, and the coffee should land in the third cup, not beside it.
-- [ ] **Sound captions.** [coffee pours] and [cup clinks] should show with the sound on and with it off. The button should say **Sound off** each time the app is opened. The desktop app forgets the theme, the sound, the motion and shortcut switches, the camera choice, and your agreement when it closes, so set them again before you record.
+- [ ] **Sound captions.** [coffee pours] and [cup clinks] should show with the sound on and with it off. The button says **Sound on** or **Sound off**, as you left it. The desktop app keeps the theme, the sound, the switches, and the camera choice. It asks for your agreement again each time.
 - [ ] **Recovery.** Between two cups, close the privacy shutter. After about 5 seconds the wall should say "Your guest can't see your face." Open it, and **Sign the line** should come back by itself.
 - [ ] **Recovery elsewhere.** In Practice, close the shutter during the calibration. After about 5 seconds it should say "Kindib can't see your face." Open it, and the calibration should start again by itself. Then open a card, close the shutter, and press Restart Camera. The same card should come back.
 - [ ] **Unsaved run.** After one cup, close the window. The app should ask. **Go back** should leave everything as it was.

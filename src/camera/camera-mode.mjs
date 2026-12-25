@@ -17,6 +17,8 @@ export const GOOD_RATE = 27;
 /** Automatic exposure and white balance need about a second to settle. */
 const SETTLE_RATE_MS = 1_200;
 const MEASURE_RATE_MS = 1_000;
+/** A phone over Wi-Fi can need several seconds for its first picture. */
+const FIRST_PICTURE_MS = 8_000;
 
 /** Exposure time is in units of 100 microseconds. 312 is about 1/32 second. */
 export const FRAME_SAFE_EXPOSURE = 312;
@@ -180,7 +182,7 @@ export async function releaseStuckExposure(stream) {
  * Frames per second the camera delivers, counted before any drawing.
  * Null when this page cannot count them.
  * @param {unknown} stream
- * @param {{ settleMs?: number, spanMs?: number }} [options]
+ * @param {{ settleMs?: number, spanMs?: number, firstMs?: number }} [options]
  * @returns {Promise<number | null>}
  */
 export async function measureStreamRate(stream, options = {}) {
@@ -192,22 +194,32 @@ export async function measureStreamRate(stream, options = {}) {
   const copy = /** @type {any} */ (track.clone());
   let first = 0;
   let last = 0;
+  let opened = 0;
   let count = 0;
   /** @type {any} */
   let reader = null;
-  let timer = null;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
   try {
     reader = new Processor({ track: copy }).readable.getReader();
     // A camera that opens but never sends a frame must not hang the start.
-    timer = setTimeout(() => {
-      void reader.cancel().catch(() => undefined);
-    }, settleMs + spanMs + 1_500);
-    const opened = performance.now();
+    const limit = (/** @type {number} */ ms) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        void reader.cancel().catch(() => undefined);
+      }, ms);
+    };
+    limit(options.firstMs ?? FIRST_PICTURE_MS);
     for (;;) {
       const next = await reader.read();
       if (next.done) break;
       next.value?.close?.();
       const at = performance.now();
+      if (opened === 0) {
+        // The camera settles from its first picture on, not from the moment it was opened.
+        opened = at;
+        limit(settleMs + spanMs + 1_500);
+      }
       if (at - opened < settleMs) continue;
       if (count === 0) first = at;
       last = at;
@@ -217,7 +229,7 @@ export async function measureStreamRate(stream, options = {}) {
   } catch {
     return null;
   } finally {
-    if (timer != null) clearTimeout(timer);
+    clearTimeout(timer);
     try {
       void reader?.cancel().catch(() => undefined);
     } catch {
@@ -378,6 +390,8 @@ export async function openCamera(options) {
     if (live.fps == null || cancelled()) return done(current, mode.id, false, live.fps);
     if (best == null || live.fps > (best.fps ?? 0)) best = live;
     if (live.fps >= GOOD_RATE) break;
+    // Another size does not make the Wi-Fi faster, and each new start can lose the phone.
+    if (looksLikePhone(current)) break;
     if (await applyToCamera(current, shortExposureConstraints(current))) {
       live = await rate(current, mode, true);
       if (live.fps == null || cancelled()) return done(current, mode.id, true, live.fps);
@@ -392,7 +406,14 @@ export async function openCamera(options) {
   }
   if (current) stopStream(current);
   const mode = CAMERA_MODES.find((item) => item.id === winner.mode) ?? CAMERA_MODES[0];
-  const stream = await open(mode);
+  let stream;
+  try {
+    stream = await open(mode);
+  } catch (error) {
+    // A camera that gave a slow picture a moment ago is still worth more than none.
+    if (cancelled() || mode === CAMERA_MODES[0]) throw error;
+    return done(await open(CAMERA_MODES[0]), CAMERA_MODES[0].id, false, attempts[0].fps);
+  }
   if (winner.shortExposure) await applyToCamera(stream, shortExposureConstraints(stream));
   else await releaseStuckExposure(stream);
   return done(stream, winner.mode, winner.shortExposure, winner.fps);

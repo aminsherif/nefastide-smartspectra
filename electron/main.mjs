@@ -16,7 +16,7 @@ import { CLOSE_QUESTION, createCloseGuard } from "./close-guard.mjs";
 import { CAMERA_PERMISSIONS_POLICY, allowPagePermission } from "./page-guard.mjs";
 import { applySaveKey, pickSessionKey, saveDialogTitle } from "./save-choice.mjs";
 import { allowedDocUrl, consentAccepted } from "./session-policy.mjs";
-import { startStaticServer } from "./static-server.mjs";
+import { PAGE_PORT, startStaticServer } from "./static-server.mjs";
 import { quitAfter, trackSessions } from "./sdk-exit.mjs";
 
 const require = createRequire(import.meta.url);
@@ -97,7 +97,7 @@ async function startManagedServer() {
   if (staticServer && serverOrigin) return serverOrigin;
   try {
     if (!(await ensureBuilt())) return "";
-    staticServer = await startStaticServer(desktopDir);
+    staticServer = await startStaticServer(desktopDir, PAGE_PORT);
   } catch (error) {
     console.error("The page server did not start.", error);
     return "";

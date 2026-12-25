@@ -2,6 +2,8 @@ import { applyMotion, type Comfort } from "@/design/comfort.mjs";
 import { DEFAULT_THEME, MORE_CONTRAST, applyTheme, choiceFromPick, pickFromChoice, prefsWithTheme, themeToShow, type ThemePick } from "@/design/themes.mjs";
 
 const PREFS_KEY = "kindib.prefs";
+/** The agreement lasts until the app is closed, and never longer, so it is not kept with the other choices. */
+const AGREED_KEY = "kindib.agreed";
 
 export type ThemeId = "paper" | "slate" | "forest" | "contrast";
 
@@ -29,10 +31,9 @@ const EMPTY: Prefs = {
 export function readPrefs(): Prefs {
   if (typeof localStorage === "undefined") return { ...EMPTY };
   try {
-    const raw = localStorage.getItem(PREFS_KEY);
-    if (!raw) return { ...EMPTY };
-    const parsed = JSON.parse(raw) as Partial<Prefs>;
-    return prefsWithTheme(parsed, parsed.theme);
+    const parsed = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") as Partial<Prefs>;
+    const agreed = sessionStorage.getItem(AGREED_KEY) === "yes";
+    return { ...EMPTY, ...prefsWithTheme({ ...parsed, adultConfirmed: agreed, cameraConsent: agreed }, parsed.theme) };
   } catch {
     return { ...EMPTY };
   }
@@ -40,7 +41,10 @@ export function readPrefs(): Prefs {
 
 export function writePrefs(prefs: Prefs) {
   if (typeof localStorage === "undefined") return;
-  localStorage.setItem(PREFS_KEY, JSON.stringify(prefsWithTheme(prefs, prefs.theme)));
+  const { adultConfirmed, cameraConsent, ...kept } = prefsWithTheme(prefs, prefs.theme);
+  if (adultConfirmed && cameraConsent) sessionStorage.setItem(AGREED_KEY, "yes");
+  else sessionStorage.removeItem(AGREED_KEY);
+  localStorage.setItem(PREFS_KEY, JSON.stringify(kept));
 }
 
 type ThemeChoice = Pick<Prefs, "theme" | "themeChosen">;

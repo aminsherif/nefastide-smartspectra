@@ -50,10 +50,18 @@ export function resolveStaticPath(rootDir, requestPath) {
 }
 
 /**
+ * The page keeps the camera choice, the theme and the switches under its own address, so the
+ * address should be the same every time. It is below the ports Windows hands out by itself.
+ */
+export const PAGE_PORT = 43117;
+
+/**
+ * Uses `port` when it is free, and any other one when it is not.
  * @param {string} rootDir
+ * @param {number} [port]
  * @returns {Promise<{ origin: string, close: () => Promise<void> }>}
  */
-export function startStaticServer(rootDir) {
+export function startStaticServer(rootDir, port = 0) {
   const root = path.resolve(rootDir);
   const server = http.createServer((req, res) => {
     const file = resolveStaticPath(root, req.url || "/");
@@ -89,12 +97,19 @@ export function startStaticServer(rootDir) {
     createReadStream(target).pipe(res);
   });
   return new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
+    let next = port;
+    server.on("error", (error) => {
+      // Taken, or kept by Windows. The choices are then asked for again, and everything else works.
+      if (next === 0 || server.listening) return reject(error);
+      next = 0;
+      server.listen(0, "127.0.0.1");
+    });
+    server.listen(next, "127.0.0.1");
+    server.once("listening", () => {
       const address = server.address();
-      const port = address && typeof address === "object" ? address.port : 0;
+      const used = address && typeof address === "object" ? address.port : 0;
       resolve({
-        origin: `http://127.0.0.1:${port}`,
+        origin: `http://127.0.0.1:${used}`,
         close: () =>
           new Promise((done) => {
             server.close(() => done());

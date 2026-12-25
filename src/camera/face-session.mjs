@@ -54,7 +54,7 @@ export const SDK_RUNNING = 3;
  *   now?: () => number,
  *   onFrame?: (frame: FaceFrame) => void,
  *   onQuality?: (code: unknown, tMs?: number | null) => void,
- *   onError?: (info: { code: unknown, message: string, reconnect: false, cameraFps?: number | null, offeredFps?: number | null, takenFps?: number | null, phone?: boolean }) => void,
+ *   onError?: (info: { code: unknown, message: string, reconnect: false, cameraFps?: number | null, offeredFps?: number | null, takenFps?: number | null, phone?: boolean, answered?: boolean }) => void,
  *   onFps?: (fps: number) => void,
  *   onStatus?: (status: string) => void,
  *   onStream?: (stream: unknown) => void,
@@ -687,6 +687,7 @@ export function createFaceSession(options = {}) {
       offeredFps,
       takenFps,
       phone,
+      answered: arrivals.length > 0,
     });
   }
 

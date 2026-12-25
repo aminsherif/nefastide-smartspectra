@@ -84,7 +84,10 @@ Every camera screen shows one plain message and one main button.
 | Windows blocks the camera | Names the Windows privacy setting to change |
 | Another app has the camera | Tries three times, then names Teams, Zoom, and the browser |
 | The camera never answers | Stops waiting after 20 seconds and says so. Esc works at once |
-| Shutter closed, or no face for 5 seconds | Says it can't see you and names the privacy shutter |
+| Shutter closed, or no face for 5 seconds | Says it can't see you, and names the bright window, the dark, the smeared lens, or the shutter when the picture shows one |
+| The camera sends no picture, or it stalls | Says so, and goes on by itself when the picture comes back |
+| The camera you chose is not connected | Uses the default one and says which. A camera that is connected later shows up in the list by itself |
+| SmartSpectra is slow to answer | Says why it waits, and asks for a restart only when SmartSpectra has given up |
 | Too slow (Error 14) | Says which part is slow. The camera: a lamp, or for a phone, better Wi-Fi. The computer: Power mode on Best performance, and other apps closed |
 
 **Camera test** first checks the key, camera, shutter, light, face, and frame rate for 15 seconds. If your face is not there yet, it waits up to a minute more. Then it runs for 3 minutes and tells you while it runs if the camera or the computer is slow, your head has moved, or your brows need to move more.
@@ -188,11 +191,12 @@ npm.cmd run pages
 npx.cmd vite build --config vite.desktop.config.ts
 npx.cmd electron scripts/desktop-smoke.mjs
 npx.cmd electron scripts/slow-smoke.mjs
+npx.cmd electron scripts/camera-smoke.mjs
 npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 383 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 394 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
 
 Layout:
 
