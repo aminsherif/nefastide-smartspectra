@@ -6,11 +6,11 @@
 
 - **The first failed on speed.** SmartSpectra kept up with only 13 of 29 pictures a second and stopped with Error 14.
 - **The second ran the full 3 minutes and failed on the frown.** The speed held (camera 29.5 a second, SmartSpectra 29.2, no errors). The raise passed at 26.1%. The lowering was 3.2%, and the mark is 5%. The face was small in the picture.
-- **The third, at 12:51 PM, also ran the full 3 minutes and failed on the frown.** The speed held again (29.6 and 29.0, no errors), and the raise passed at 26.1%. The lowering was 0.5%. **The face was about twice as large this time, so a small face and whole pixels do not explain the frown.**
+- **The third, at 12:51 PM, also ran the full 3 minutes and did not pass.** The speed held again (29.6 and 29.0, no errors), and the raise passed at 26.1%. The lowering was 0.5%, **but you were not really trying to frown in that run. So it says nothing about whether the frown reading works.** Do not change the measure or a mark because of it.
 
-**Why the frown is not read is not known.** The first thing to find out is whether your brows visibly come together when you frown. All three ran on `78adc9f` or older, so nobody has run this version on a real camera. No mark was changed.
+**So there is one real try at a frown so far, the second test.** The face was small and the eyes were half shut in most of its frowns, and either may be the reason. That is not proven. The next test, with a real frown, decides more. All three ran on `78adc9f` or older, so nobody has run this version on a real camera. No mark was changed.
 
-**You can film without a frown.** Three Cups goes on after three refused frowns, with Abol and Baraka. `RECORDING.md` has a script for it.
+**There is a backup without the frown.** Three Cups goes on after three refused frowns, with Abol and Baraka. `RECORDING.md` has a script for it.
 
 **1. Update the folder you have.** Close Kindib, then in PowerShell:
 
@@ -63,7 +63,7 @@ It finds the newest files in Documents, Downloads, or on the Desktop.
 
 **Where to sit.** Face the window or the lamp, never with it behind you. Closer than arm's length, until **Face size and place** is good, with your whole face in the picture and your eyes in its upper half. Lens wiped.
 
-**A larger picture is a choice, and it is untested.** **Change camera** (or Settings) has **Larger picture, 1280 by 720**. It starts off. Run the test without it first. It is not expected to fix the frown, because that also failed with a large face.
+**A larger picture is a choice, and it is untested.** **Change camera** (or Settings) has **Larger picture, 1280 by 720**. It starts off. Run the test without it first. If a real frown still fails with a large face and open eyes, tick it and run once more.
 
 **Still too slow?** In this order: Best performance and other apps closed, the laptop's own camera in place of the phone, a restart of the laptop with nothing else opened. Then record what works: Three Cups can be played at 13 a second as long as SmartSpectra keeps going, but a Camera test that failed stays failed.
 
@@ -75,19 +75,18 @@ It finds the newest files in Documents, Downloads, or on the Desktop.
 
 **What only Ace can do, in order**
 
-1. Frown at a mirror and look: do the inner ends of your brows come closer together? Then the camera test above, once more, on this version. If the frown fails again, play Three Cups without it and film that.
+1. The camera test above, once more, on this version, with a real frown: brows together and down, eyes open, face large. If it still fails, send the file. Three Cups without the frown is the backup for the video.
 2. Ask one signer about the three coffee lines.
 3. Record the video on Saturday (`RECORDING.md`).
 4. Fill the `[ACE TO FILL]` gaps in `DEV_POST_DRAFT.md`. They are numbered, and the list at its top gives the order. Open the link to the eyebrow study once: this session could not open mavmatrix.uta.edu, so the numbers come from its summary in search results. Then merge this branch into `main` once more, check the public page, and post. `CHANCES.md` says why Saturday or Sunday is better than Monday, and lists what is unclear in the rules.
 
-**The frown, after the second and third tests on December 25**
+**The frown, after the second test on December 25**
 
 - **What was measured.** The headline numbers are at the top of this file. The files stay on the laptop.
-- **What does not explain it.** The size of the face. In the second test the face was small, and SmartSpectra sends whole pixels, so one pixel was about as large as the 5% mark. That made the reading rough, and it looked like a big part of the problem. In the third test the face was about twice as large, and the frown read even less. The eyes were half shut in most frowns of the second test, and not in the third.
-- **Another reading was looked for, and none is honest.** From the hold numbers of the third test: the inner brows alone, the brow height, the brow height with the sinking eyelid taken off, the brow height with the eye opening, and height and inner brows added up. Each was compared with the neutral holds on both sides, and with the closer one of the two. The best told a frown from a neutral face 68 times in 100, and 50 is guessing. The brow height moves as far between two neutral holds as it does in the frowns, so any mark that lets those frowns through also calls still faces frowns. This is one run with five frowns. **Nothing was changed.**
+- **What is likely, and not proven.** SmartSpectra sends whole pixels, and the face was small in the second test, so one pixel was about as large as the 5% mark. Half shut eyes may have hidden the frown too. The third test cannot confirm or rule out either, because the frown was not a real try.
 - **The two cup route** was played from the calibration to the end screen, with drawn points (`npx electron scripts/two-cups-smoke.mjs`, also in the Windows check). It works, and fits its script. Two things were changed: the offer to go on stands apart from the reason, and the rail says "frown not read" with no mark on that side, where it showed a mark nobody could reach.
 - **Camera test** says in its result that a weak frown alone does not stop Three Cups. The test still fails.
-- What follows was built after the second test. It makes a reading steadier, and it does not solve the frown.
+- What follows was built after the second test. Whether it is enough for your frown is not known until the next test.
 - **Face size and place** is a new row in the Camera test, and Three Cups asks the same before the calibration. The mark is 100 pixels between the outer eye corners. It comes from the numbers: the inner brow distance is about 0.29 of that, a still face strays up to 3.6% (`FACE_MODEL_CHECK.md`), and at 100 one pixel is no larger than that. It only advises: after about 20 seconds both go on anyway. If the points come finer than whole pixels, nothing is asked.
 - **"Keep your eyes open while you frown."** comes up live in the Camera test and Three Cups after half a second under 65% of the person's own resting eyes. The result, the calibration, and `scripts/read-results.mjs` say it too. The saved file counts those frowns and holds the eye distance.
 - **The measure is steadier** (`src/face-engine/steady.mjs`). A hold was the middle one of whole-pixel readings, which jumps by a pixel. Now it is the average of the readings near that middle, so a blink still does not count. Under 100 pixels, the live reading in Three Cups averages the last 170 ms. With made-up points on a small face the Camera test's lowering was off by under 1 percentage point, and by up to about 3 before. Frowns under 5% still fail.
@@ -238,7 +237,7 @@ It moves only the frown in the calibration. The raise keeps `MIN_SEPARATION`. Th
   - the better advice in `scripts/read-results.mjs`
   - the new README, JUDGE, CHANCES, post draft, RECORDING, FACE_MODEL_CHECK, and this file. The post links to them on `main`
   - anything changed after your own camera test
-- No Camera test has passed. On Ace's laptop the first failed on speed, and the second and third held the speed, passed the raise, and failed on the frown (see section 0). No version after `78adc9f` has been run on a real camera. The Windows check runs on GitHub with a fake webcam.
+- No Camera test has passed. On Ace's laptop the first failed on speed, and the second and third held the speed and passed the raise, but not the frown. In the third the frown was not a real try (see section 0). No version after `78adc9f` has been run on a real camera. The Windows check runs on GitHub with a fake webcam.
 - Judge mode's built-in file is still generated data from `src/judge/generate.mjs` (`src/judge/sample-data.json`). **Load sample** can play a recorded file, but no real face clip has been saved.
 - EthSL cards are drafts. No ASL or EthSL signer has reviewed the app.
 - The desktop app keeps the camera choice, theme, sound, and switches between launches now. The page is served on port 43117 (`PAGE_PORT` in `electron/static-server.mjs`), and on a free one when that is taken, and then the choices start over for that launch. The agreement is kept apart in session storage, so it is still asked at every launch. Checked with two launches on Linux with one profile. If the port is taken, nothing else changes.

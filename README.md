@@ -150,7 +150,7 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 
 ## 7. Results
 
-Camera results: no passed Camera test yet. On December 25 two full 3 minute tests on one laptop, with a phone as the camera, held their speed and passed the brow raise, but the frown was under its mark both times, and why is not known. An earlier one stopped because the computer was too slow.
+Camera results: no passed Camera test yet. On December 25 two full 3 minute tests on one laptop, with a phone as the camera, held their speed and passed the brow raise, but not the frown. In the first of them it was under its mark, and in the second it was not a real try. An earlier one stopped because the computer was too slow.
 
 Self test accuracy: not tested yet.
 

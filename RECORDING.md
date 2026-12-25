@@ -33,7 +33,7 @@ Calibrate before you record. Start on the Three Cups screen with the first line 
 
 ## Without the frown: two cups, 70 seconds
 
-Your frown did not read in the camera tests of December 25, so this may be the one you film. It is a good story too: the app says what it cannot read, and nobody is locked out.
+This is the backup, for when a real frown is still refused. It is a good story too: the app says what it cannot read, and nobody is locked out.
 
 Before you record: calibrate three times, press **Go on without the frown**, and wait for "Abol, first" on the wall. The left end of the rail then says "frown not read". Everything on screen is live, and everything above about sound, captions, and hands is the same.
 
