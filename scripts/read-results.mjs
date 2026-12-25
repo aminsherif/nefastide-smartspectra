@@ -1,0 +1,394 @@
+// @ts-check
+/**
+ * Reads the files saved by Camera test and Three Cups and says in plain words
+ * what went wrong and which number or file to look at. It only reads. It never
+ * changes a number, and it never says a pass mark should be lower.
+ *
+ *   node scripts/read-results.mjs              the newest files in Documents and Downloads
+ *   node scripts/read-results.mjs FILE FILE    these files
+ */
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { MIN_AVERAGE_FPS, MIN_BROW_LOWER_PCT, MIN_BROW_RAISE_PCT } from "../src/camera/brow-test.mjs";
+import { EXPECTED_POINTS, pointFaults } from "../src/camera/point-check.mjs";
+import { RUN_REPORT_FORMAT } from "../src/cups/run-report.mjs";
+import { ENTER_FRAC, HOLD_MS, MIN_SEPARATION } from "../src/face-engine/engine.mjs";
+import { raiseWithoutLid } from "../src/face-engine/geometry.mjs";
+
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+
+/** @typedef {{ what: string, act: string, look: string }} Finding */
+/** @typedef {{ title: string, good: string[], findings: Finding[] }} Explained */
+
+/** The line where a number is set, so it can be opened at once. @param {string} file @param {string} name */
+function at(file, name) {
+  const lines = readFileSync(join(root, file), "utf8").split("\n");
+  const line = lines.findIndex((text) => new RegExp(`(const|function) ${name}\\b`).test(text));
+  return `${name} in ${file}${line < 0 ? "" : `, line ${line + 1}`}`;
+}
+
+/** @param {unknown} value */
+const num = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+/** @param {unknown} value @returns {any[]} */
+const list = (value) => (Array.isArray(value) ? value : []);
+/** @param {number[]} values */
+const middle = (values) => (values.length === 0 ? null : values.slice().sort((a, b) => a - b)[Math.floor(values.length / 2)]);
+/** @param {number} value */
+const pct = (value) => `${value.toFixed(1)}%`;
+
+/**
+ * Simple ways a list can be numbered differently, tried on the saved map.
+ * @param {any} map
+ */
+function otherNumbering(map) {
+  const points = list(map?.neutral?.points).map((point) => (Array.isArray(point) ? { x: point[0], y: point[1] } : null));
+  const size = { width: num(map?.width) ?? 640, height: num(map?.height) ?? 480 };
+  const count = points.length;
+  if (count === 0) return "";
+  const fits = (/** @type {(index: number) => number} */ from) =>
+    pointFaults(points.map((_, index) => points[from(index)] ?? null), size).length === 0;
+  if (fits((index) => index)) return "The saved map itself fits a face, so the wrong points were only there for a moment.";
+  if (fits((index) => count - 1 - index)) return `The list runs backwards: point n is number ${count - 1} minus n.`;
+  for (let shift = 1; shift <= 60; shift += 1) {
+    for (const step of [shift, -shift]) {
+      if (fits((index) => index + step)) return `Every number is off by ${shift}: use n ${step > 0 ? "plus" : "minus"} ${shift}.`;
+    }
+  }
+  return "It is not a simple shift. The brows are the points that move most between the three faces in the map.";
+}
+
+/** @param {any} check @param {any} [map] @returns {Finding[]} */
+function pointFindings(check, map) {
+  if (check?.verdict !== "wrong") return [];
+  const faults = list(check.faults);
+  const ids = faults.map((fault) => fault.id);
+  const act = map
+    ? otherNumbering(map)
+    : ids[0] === "swapped"
+      ? "Swap the numbers of the left and the right side. No map is needed for this."
+      : "Run the Camera test again with the map box ticked, and save. The map shows the right numbers.";
+  const got = num(check.pointsReceived);
+  const count = got != null && got !== EXPECTED_POINTS ? ` SmartSpectra sent ${got} points and Kindib expects ${EXPECTED_POINTS}.` : "";
+  return [
+    {
+      what: `The face points are in the wrong places. ${faults.map((fault) => fault.text).join(" ")}${count} Every brow number in this file is worthless until this is fixed.`,
+      act,
+      look: ids.includes("outside")
+        ? at("src/camera/face-session.mjs", "scaleLandmarkPoints")
+        : `${at("src/face-engine/geometry.mjs", "USED_LANDMARKS")}, the numbers in readBrows and measurePose below it, and src/cups/seen.mjs`,
+    },
+  ];
+}
+
+/** @param {any} file @returns {Finding[]} */
+function slowFindings(file) {
+  const average = num(file.fps?.average);
+  const error14 = list(file.errors).some((error) => Number(error.code) === 14);
+  if (!error14 && (average == null || average >= MIN_AVERAGE_FPS)) return [];
+  const given = file.camera?.atEnd ?? file.camera?.given ?? {};
+  const rate = average == null ? "The frame rate was not measured" : `The camera gave ${average.toFixed(1)} frames per second and needs ${MIN_AVERAGE_FPS}`;
+  const start = num(file.camera?.measuredFps);
+  const fell = start != null && average != null && start - average > 4 ? ` It started at ${start.toFixed(1)} and got slower, so the laptop was too busy or too warm.` : "";
+  return [
+    {
+      what: `The camera is too slow. ${rate}${error14 ? ", and SmartSpectra stopped with Error 14" : ""}.${fell}`,
+      act: "Put a lamp in front of your face, plug in the charger, close Teams, Zoom, and the browser, and run again. Dim light is the usual cause.",
+      look: `src/camera/camera-mode.mjs chooses the camera mode. This run used ${file.camera?.mode || "an unknown mode"}, ${given.width ?? "?"} by ${given.height ?? "?"}. Do not change the ${MIN_AVERAGE_FPS}, SmartSpectra needs it`,
+    },
+  ];
+}
+
+/** Readings of the holds, with the sinking eyelid taken off as the app does. @param {any[]} holds */
+function holdReadings(holds) {
+  const mid = (/** @type {any} */ hold, /** @type {string} */ name) => num(hold?.[name]?.middle) ?? NaN;
+  const neutral = holds.filter((hold) => hold.face === "neutral");
+  const of = (/** @type {string} */ name) => middle(neutral.map((hold) => mid(hold, name)).filter(Number.isFinite)) ?? NaN;
+  const rest = { brow: of("browToLid"), inner: of("innerBrows"), open: of("eyeOpening"), turn: of("headTurn"), nod: of("headNod"), tilt: of("headTilt") };
+  return holds.map((hold) => ({
+    face: hold.face,
+    second: hold.startSecond,
+    leftOut: (num(hold.leftOut) ?? 0) / Math.max(1, num(hold.frames) ?? 0),
+    raise: (raiseWithoutLid(mid(hold, "browToLid"), mid(hold, "eyeOpening"), rest.open) / rest.brow - 1) * 100,
+    closer: (1 - mid(hold, "innerBrows") / rest.inner) * 100,
+    gap: rest.inner - mid(hold, "innerBrows"),
+    lid: (1 - mid(hold, "eyeOpening") / rest.open) * 100,
+    turn: mid(hold, "headTurn") - rest.turn,
+    nod: mid(hold, "headNod") - rest.nod,
+    tilt: mid(hold, "headTilt") - rest.tilt,
+  }));
+}
+
+/** @param {any} file @param {ReturnType<typeof holdReadings>} holds @returns {Finding[]} */
+function movedFindings(file, holds) {
+  const moved = holds.filter((hold) => hold.leftOut > 0.3);
+  if (holds.length === 0 || moved.length < Math.max(2, holds.length / 4)) return [];
+  const most = (/** @type {"turn" | "nod" | "tilt"} */ way) => middle(moved.map((hold) => Math.abs(hold[way])).filter(Number.isFinite)) ?? 0;
+  const ways = /** @type {[string, number][]} */ ([
+    ["turned to one side", most("turn") / 0.12],
+    ["tipped up or down", most("nod") / 0.08],
+    ["leaned to one shoulder", most("tilt") / 8],
+  ]).sort((a, b) => b[1] - a[1]);
+  return [
+    {
+      what: `Your head moved in ${moved.length} of ${holds.length} holds, so ${num(file.brows?.framesLeftOut) ?? "many"} frames were left out. Mostly it ${ways[0][0]}.`,
+      act: "Run again. Sit against the back of the chair, look at one spot, and move only your brows.",
+      look: `If your head was still, look at ${at("src/camera/brow-reading.mjs", "MAX_TURN")} (MAX_NOD and MAX_TILT_DEG are beside it)`,
+    },
+  ];
+}
+
+/** @param {ReturnType<typeof holdReadings>} holds @param {"raise" | "closer"} which */
+function eachHold(holds, which) {
+  const own = holds.filter((hold) => hold.face === (which === "raise" ? "raise" : "lower") && Number.isFinite(hold[which]));
+  return own.length === 0 ? "" : ` Hold by hold: ${own.map((hold) => pct(hold[which])).join(", ")}.`;
+}
+
+/** @param {any} file @param {ReturnType<typeof holdReadings>} holds @returns {Finding[]} */
+function browFindings(file, holds) {
+  /** @type {Finding[]} */
+  const found = [];
+  const raise = num(file.brows?.raisePct);
+  const lower = num(file.brows?.lowerPct);
+  if (raise != null && raise <= MIN_BROW_RAISE_PCT) {
+    const lids = middle(holds.filter((hold) => hold.face === "raise").map((hold) => hold.lid).filter(Number.isFinite)) ?? 0;
+    found.push({
+      what: `The brow raise is weak: ${pct(raise)}, and the mark is more than ${MIN_BROW_RAISE_PCT}%.${eachHold(holds, "raise")}${lids > 25 ? " Your eyes were half shut or looking down during the raise." : ""}`,
+      act: "Sit closer, light your brows from the front, look at the camera, and lift both brows as if you are surprised. Do not lift your chin.",
+      look: `${at("src/camera/brow-test.mjs", "MIN_BROW_RAISE_PCT")}. Change it only if several honest runs with a big raise stay below it`,
+    });
+  }
+  const lowers = holds.filter((hold) => hold.face === "lower");
+  const down = middle(lowers.map((hold) => -hold.raise).filter(Number.isFinite)) ?? 0;
+  const gap = middle(lowers.map((hold) => hold.gap).filter(Number.isFinite));
+  if (lower != null && lower <= MIN_BROW_LOWER_PCT) {
+    found.push({
+      what: `The brow lowering is weak: ${pct(lower)}, and the mark is more than ${MIN_BROW_LOWER_PCT}%.${eachHold(holds, "closer")}${down > 5 ? ` Your brows did come down by ${pct(down)}, but they did not come together.` : ""}`,
+      act: "Frown as if you are puzzled: squeeze the inner ends of the brows together and down, and hold.",
+      look: `${at("src/camera/brow-test.mjs", "MIN_BROW_LOWER_PCT")}. Two people in clips also read under it with a frown you could see (FACE_MODEL_CHECK.md), so this mark may be too high. You decide, after more than one run`,
+    });
+  } else if (lower != null && gap != null && gap < MIN_SEPARATION) {
+    found.push({
+      what: `The brow lowering passes this test (${pct(lower)}), but Three Cups asks for more. Your inner brows came ${gap.toFixed(3)} closer and its calibration needs ${MIN_SEPARATION}. It may say "Brows lowered" and ask you to try again.`,
+      act: "Frown harder in the calibration.",
+      look: `If it keeps refusing: ${at("src/face-engine/engine.mjs", "MIN_SEPARATION")}`,
+    });
+  }
+  if (raise == null || lower == null) {
+    found.push({
+      what: `${raise == null && lower == null ? "The brows were" : raise == null ? "The brow raise was" : "The brow lowering was"} not measured.`,
+      act: "Run the full 3 minutes with your face in the picture.",
+      look: "nothing to change",
+    });
+  }
+  return found;
+}
+
+/** @param {any} file @returns {Explained} */
+export function explainCameraTest(file) {
+  /** @type {Finding[]} */
+  const findings = [...pointFindings(file.pointCheck, file.pointMap)];
+  const pointsWrong = findings.length > 0;
+  /** @type {string[]} */
+  const good = [];
+  findings.push(...slowFindings(file));
+  for (const error of list(file.errors)) {
+    if (Number(error.code) === 14) continue;
+    findings.push({ what: `Error ${error.code}: ${error.meaning}`, act: "Do what the sentence says, and run again.", look: "src/tracking/failures.mjs words the errors" });
+  }
+  if (file.ended === "check") {
+    const known = findings.length > 0;
+    const problems = list(file.check?.items).filter((item) => item.status === "fail").map((item) => item.text);
+    if (!known || problems.length > 0) {
+      findings.push({
+        what: `The 15 second check did not pass, so the 3 minutes never started. ${problems.join(" ")}`.trim(),
+        act: "Fix that first, and run again.",
+        look: "src/camera/precheck.mjs has the check",
+      });
+    }
+    return { title: "Camera test: did not start.", good, findings };
+  }
+  if (file.ended === "stopped") {
+    findings.push({ what: "The test was stopped before the 3 minutes were over.", act: "Run it to the end.", look: "nothing to change" });
+  }
+  if (!pointsWrong) {
+    const holds = holdReadings(list(file.brows?.holds));
+    if (file.dotsOnFace === "no") {
+      findings.push({
+        what: "You said the dots did not sit on your brows, eyes, nose, and the edge of your face, but the point check found nothing wrong.",
+        act: "Run again with Show numbers on, and write down which number sits where. Tick the map box before you save.",
+        look: at("src/face-engine/geometry.mjs", "USED_LANDMARKS"),
+      });
+    }
+    if (file.pointCheck?.verdict === "unsure") {
+      findings.push({ what: "The point check could not decide.", act: "Look straight at the camera for a few seconds at the start.", look: "src/camera/point-check.mjs" });
+    }
+    findings.push(...movedFindings(file, holds), ...browFindings(file, holds));
+    if (file.pointCheck?.verdict === "ok") good.push("The face points fit a face.");
+    const raise = num(file.brows?.raisePct);
+    const lower = num(file.brows?.lowerPct);
+    if (raise != null && raise > MIN_BROW_RAISE_PCT) good.push(`Brow raise ${pct(raise)}, above ${MIN_BROW_RAISE_PCT}%.`);
+    if (lower != null && lower > MIN_BROW_LOWER_PCT) good.push(`Brow lowering ${pct(lower)}, above ${MIN_BROW_LOWER_PCT}%.`);
+  }
+  const average = num(file.fps?.average);
+  if (average != null && average >= MIN_AVERAGE_FPS) good.push(`${average.toFixed(1)} frames per second.`);
+  const word = file.judgment?.overall === "pass" ? "passed" : file.ended === "finished" ? "did not pass" : "did not finish";
+  return { title: `Camera test: ${word}.`, good, findings };
+}
+
+/** What each cup waits for, and the reading that shows it. @type {Record<string, { key: string, name: string }>} */
+const WANTS = {
+  "raised brows": { key: "up", name: "brow raise" },
+  "lowered brows": { key: "lowered", name: "brow lowering" },
+  "head shake": { key: "shake", name: "head shake" },
+};
+
+/** @param {any} cup @returns {Finding[]} */
+function cupFindings(cup) {
+  const tries = list(cup.tries);
+  const missed = tries.filter((item) => item.detected !== cup.targetFace);
+  if (missed.length === 0) return [];
+  const name = `${String(cup.name).charAt(0).toUpperCase()}${String(cup.name).slice(1)}`;
+  const after = cup.served ? ` It was served in the end, after ${tries.length} tries.` : "";
+  const lost = missed.filter((item) => item.lostFace).length;
+  if (lost > 0 && lost >= missed.length / 2) {
+    return [
+      {
+        what: `${name}: the face was lost in ${lost} of ${tries.length} tries. ${missed.find((item) => item.lostFace)?.reason ?? ""}${after}`,
+        act: "Stay in the middle of the picture, keep your hands below your brows, and add light.",
+        look: "src/tracking/guard.mjs decides when a face is lost",
+      },
+    ];
+  }
+  const few = missed.filter((item) => item.detected == null);
+  if (few.length === missed.length) {
+    return [{ what: `${name}: there were too few face readings.${after}`, act: "This is the same as a slow camera. Add light and close other apps.", look: "src/camera/camera-mode.mjs" }];
+  }
+  const want = WANTS[cup.targetFace];
+  const seen = [...new Set(missed.map((item) => item.detected).filter(Boolean))].join(" and ");
+  const best = Math.max(0, ...missed.map((item) => num(item.strongest?.[want?.key]) ?? 0));
+  const head = want?.key === "shake";
+  const reached = Math.round(best * 100);
+  const enough = head ? best > 0.3 : best >= ENTER_FRAC;
+  const what = `${name}: the guest needed a ${want?.name ?? cup.targetFace} and saw ${seen}.`;
+  if (head) {
+    return [
+      {
+        what: `${what} ${enough ? "Your head moved enough, but it did not go back and forth, or another movement lasted longer." : "Your head hardly moved."}${after}`,
+        act: "Shake your head left, right, left, right, at a normal speed, for the whole line.",
+        look: `${at("src/face-engine/engine.mjs", "MIN_REVERSAL")}, and ${at("src/face-engine/engine.mjs", "MOTION_WINDOW_MS")}`,
+      },
+    ];
+  }
+  return [
+    enough
+      ? {
+          what: `${what} The movement was big enough (${reached}% of your calibrated one), but it did not last ${HOLD_MS} ms, or another movement lasted longer.${after}`,
+          act: "Hold the face for the whole line and keep your head still.",
+          look: `${at("src/face-engine/engine.mjs", "HOLD_MS")}, and faceSaid in src/cups/story.mjs`,
+        }
+      : {
+          what: `${what} The most you reached was ${reached}% of the movement you made in the calibration, and it takes ${Math.round(ENTER_FRAC * 100)}%.${after}`,
+          act: "Press Recalibrate and make a normal face there, not your biggest one. Then make the same face in the line.",
+          look: `If that does not help: ${at("src/face-engine/engine.mjs", "ENTER_FRAC")}`,
+        },
+  ];
+}
+
+/** @param {any} file @returns {Explained} */
+export function explainRunReport(file) {
+  const cups = list(file.cups);
+  const first = cups.filter((cup) => cup.served && !cup.retried).length;
+  const served = cups.filter((cup) => cup.served).length;
+  const findings = pointFindings(file.pointCheck);
+  const pointsWrong = findings.length > 0;
+  const live = file.source === "camera";
+  if (!live) findings.push({ what: "This run was made with buttons, not with the camera.", act: "Play Three Cups with the camera on.", look: "nothing to change" });
+  findings.push(...slowFindings({ fps: file.fps, errors: file.errors, camera: { mode: file.camera?.mode, given: file.camera, measuredFps: file.camera?.fpsAtStart } }));
+  for (const error of list(file.errors)) {
+    if (Number(error.code) !== 14) findings.push({ what: `Error ${error.code} during ${error.during || "the run"}: ${error.meaning}`, act: "Do what the sentence says.", look: "src/tracking/failures.mjs words the errors" });
+  }
+  if (live && !pointsWrong) {
+    if (!file.calibration) findings.push({ what: "There is no finished calibration in this file.", act: "Finish the calibration before the first line.", look: at("src/face-engine/engine.mjs", "MIN_SEPARATION") });
+    findings.push(...cups.flatMap(cupFindings));
+  }
+  const good = [`${served} of ${cups.length} cups served, ${first} at the first try.`];
+  if (file.pointCheck?.verdict === "ok") good.push("The face points fit a face.");
+  const average = num(file.fps?.average);
+  if (average != null && average >= MIN_AVERAGE_FPS) good.push(`${average.toFixed(1)} frames per second.`);
+  return { title: `Three Cups: ${file.finished ? "finished" : "not finished"}.`, good, findings };
+}
+
+/** @param {any} file @returns {Explained | null} null for a file from somewhere else */
+export function explain(file) {
+  if (file?.format === RUN_REPORT_FORMAT) return explainRunReport(file);
+  if (file?.format == null && file?.thresholds && file?.brows) return explainCameraTest(file);
+  return null;
+}
+
+/** @param {Explained} result */
+export function asText(result) {
+  const lines = [result.title];
+  for (const line of result.good) lines.push(`  OK: ${line}`);
+  if (result.findings.length === 0) lines.push("", "  Nothing went wrong. Nothing to change.");
+  else if (result.findings.length > 1) lines.push("", "  Start with number 1. It can cause the others.");
+  result.findings.forEach((item, index) => {
+    lines.push("", `  ${index + 1}. ${item.what}`, `     Do: ${item.act}`, `     Look at: ${item.look}.`);
+  });
+  return lines.join("\n");
+}
+
+/** The newest file of each kind, where the save window opens and where a browser puts them. */
+function newestFiles() {
+  const home = homedir();
+  const places = ["Documents", "OneDrive/Documents", "Downloads", "Desktop"].map((name) => join(home, name));
+  /** @type {{ path: string, at: number, kind: string }[]} */
+  const files = [];
+  for (const place of [...places, process.cwd()]) {
+    if (!existsSync(place)) continue;
+    let names;
+    try {
+      names = readdirSync(place);
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      const kind = /^kindib-(camera-test|three-cups)-.*\.json$/.exec(name)?.[1];
+      if (kind) files.push({ path: join(place, name), at: statSync(join(place, name)).mtimeMs, kind });
+    }
+  }
+  files.sort((a, b) => b.at - a.at);
+  return ["camera-test", "three-cups"].flatMap((kind) => files.find((file) => file.kind === kind)?.path ?? []);
+}
+
+/** @param {string[]} args */
+function main(args) {
+  const paths = args.length > 0 ? args : newestFiles();
+  if (paths.length === 0) {
+    console.log("No saved Kindib file was found in Documents, Downloads, or on the Desktop. Give the file: node scripts/read-results.mjs FILE");
+    return 1;
+  }
+  let bad = 0;
+  for (const path of paths) {
+    console.log(`\n${basename(path)}`);
+    /** @type {unknown} */
+    let file;
+    try {
+      file = JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, ""));
+    } catch {
+      console.log("  This file could not be read.");
+      bad = 1;
+      continue;
+    }
+    const result = explain(file);
+    if (result) console.log(asText(result));
+    else {
+      console.log("  This is not a saved Camera test or a Three Cups run report.");
+      bad = 1;
+    }
+  }
+  return bad;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main(process.argv.slice(2));

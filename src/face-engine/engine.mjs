@@ -48,7 +48,7 @@ export const EYE_HOLD_MS = 400;
  * Smallest pose gap that counts as separate from noise.
  * Also used as a floor when the samples themselves are perfectly still.
  */
-const MIN_SEPARATION = 0.02;
+export const MIN_SEPARATION = 0.02;
 
 /** Eye opening below this fraction of the closed limit is treated as closed. */
 const BLINK_OPEN_FRAC = 0.5;

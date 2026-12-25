@@ -22,6 +22,14 @@ Then, in the app:
 
 You need Node.js 20 or newer (`node --version`) and Git. The first `npm.cmd install` takes a few minutes, because Electron is about 100 MB.
 
+**To read the saved files,** in the same folder:
+
+```powershell
+node scripts/read-results.mjs
+```
+
+It finds the newest Camera test and Three Cups files in Documents, Downloads, or on the Desktop, and says what went wrong and which number or file to look at. To read one file, put its path in quotes after the command.
+
 To get a later fix: `git restore package-lock.json`, `git pull`, `npm.cmd install`, `npm.cmd start`.
 
 **If it stops, what it means**

@@ -48,6 +48,7 @@ const files = [
   "electron/sdk-exit.test.mjs",
   "electron/close-guard.test.mjs",
   "scripts/with-app-env.test.mjs",
+  "scripts/read-results.test.mjs",
 ].map((rel) => join(root, rel));
 
 for (const file of files) {

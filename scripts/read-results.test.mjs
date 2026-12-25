@@ -1,0 +1,213 @@
+// @ts-check
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { addBrowFrame, createBrowReader, holdNumbers, pooledSamples } from "../src/camera/brow-reading.mjs";
+import { PROMPT_MS, judgeCameraTest, summarizeBrows, toSavedResult } from "../src/camera/brow-test.mjs";
+import { createPointCheck, createPointMap } from "../src/camera/point-check.mjs";
+import { toRunReport } from "../src/cups/run-report.mjs";
+import { explain } from "./read-results.mjs";
+
+// Every file here is made up. The numbers come from a drawn face, not from a camera.
+
+/** @type {Record<number, [number, number]>} */
+const FACE = {
+  1: [0, 40], 10: [0, -105], 33: [-60, 0], 55: [-17, -24], 105: [-52, -38], 133: [-24, 1], 152: [0, 120], 159: [-42, -6],
+  234: [-95, 20], 263: [60, 0], 285: [17, -24], 334: [52, -38], 362: [24, 1], 386: [42, -6], 454: [95, 20],
+};
+
+/** @param {{ up?: number, squeeze?: number, down?: number, turn?: number, lid?: number }} [move] */
+function face(move = {}) {
+  const points = Array.from({ length: 478 }, (_, index) => ({ x: 320 + (index % 7), y: 240 + (index % 5) }));
+  for (const [key, [x, y]] of Object.entries(FACE)) {
+    const index = Number(key);
+    const brow = [55, 105, 285, 334].includes(index);
+    const lid = [159, 386].includes(index);
+    points[index] = {
+      x: 320 + (index === 55 || index === 285 ? x * (1 - (move.squeeze ?? 0)) : x) + (index === 1 ? (move.turn ?? 0) * 190 : 0),
+      y: 240 + y - (brow ? (move.up ?? 0) - (move.down ?? 0) : 0) + (lid ? (move.lid ?? 0) : 0),
+    };
+  }
+  return points;
+}
+
+const CYCLE = /** @type {const} */ (["neutral", "raise", "neutral", "lower"]);
+const GOOD = { raise: { up: 9 }, lower: { squeeze: 0.1, down: 4 } };
+
+/**
+ * A saved Camera test, made by the same code as the real one.
+ * @param {{ raise?: object, lower?: object, order?: (points: { x: number, y: number }[]) => { x: number, y: number }[], moved?: number, fps?: number, ended?: string, errors?: object[], map?: boolean }} [run]
+ */
+function cameraTest(run = {}) {
+  const reader = createBrowReader();
+  const check = createPointCheck();
+  const map = createPointMap();
+  const size = { width: 640, height: 480 };
+  for (let hold = 0; hold < 22; hold += 1) {
+    const kind = CYCLE[hold % 4];
+    for (let frame = 0; frame < 60; frame += 1) {
+      const move = kind === "raise" ? (run.raise ?? GOOD.raise) : kind === "lower" ? (run.lower ?? GOOD.lower) : {};
+      const turn = kind !== "neutral" ? (run.moved ?? 0) : 0;
+      const points = (run.order ?? ((list) => list))(face({ ...move, turn }));
+      check.add({ points, ...size, units: "pixels" });
+      map.add(kind, points, size);
+      addBrowFrame(reader, hold * PROMPT_MS + 2_000 + frame * 33, kind, points);
+    }
+  }
+  const brows = summarizeBrows(pooledSamples(reader));
+  const ended = run.ended ?? "finished";
+  const errors = run.errors ?? [];
+  const points = check.report();
+  const averageFps = run.fps ?? 29.6;
+  return toSavedResult({
+    ended,
+    fps: { average: averageFps, lowest: 24 },
+    camera: { mode: "vga-30", given: { width: 640, height: 480 }, measuredFps: 29.9 },
+    errors,
+    pointCheck: points,
+    brows: { ...brows, framesLeftOut: [...reader.holds.values()].reduce((sum, hold) => sum + hold.moved, 0), holds: holdNumbers(reader) },
+    judgment: judgeCameraTest({ ended, averageFps, error14: errors.length > 0, browRaisePct: brows.raisePct, browLowerPct: brows.lowerPct, points }),
+    ...(run.map ? { pointMap: map.read() } : {}),
+  });
+}
+
+/** @param {unknown} file */
+function read(file) {
+  const found = explain(JSON.parse(JSON.stringify(file)));
+  assert.ok(found);
+  return { ...found, all: found.findings.map((item) => `${item.what} ${item.act} ${item.look}`).join("\n") };
+}
+
+test("a good camera test has nothing to change", () => {
+  const found = read(cameraTest());
+  assert.equal(found.title, "Camera test: passed.");
+  assert.deepEqual(found.findings, []);
+  assert.equal(found.good.length, 4);
+});
+
+test("wrong points come first, and the map gives the right numbers", () => {
+  const shifted = read(cameraTest({ order: (list) => list.map((_, at) => list[(at + list.length - 3) % list.length]), map: true }));
+  assert.match(shifted.findings[0].what, /wrong places/);
+  assert.match(shifted.findings[0].act, /off by 3: use n plus 3/);
+  assert.match(shifted.findings[0].look, /USED_LANDMARKS in src\/face-engine\/geometry\.mjs, line \d+.*seen\.mjs/);
+  assert.equal(shifted.findings.length, 1, "brow numbers from wrong points are not explained");
+  assert.match(read(cameraTest({ order: (list) => list.slice().reverse(), map: true })).all, /backwards: point n is number 477 minus n/);
+  assert.match(read(cameraTest({ order: (list) => list.slice().reverse() })).all, /with the map box ticked/);
+  assert.match(read(cameraTest({ order: (list) => list.map(({ x, y }) => ({ x: 640 - x, y })) })).all, /Left and right are swapped.*Swap the numbers/);
+});
+
+test("a slow camera is named with its frame rate, and the mark stays", () => {
+  const found = read(cameraTest({ fps: 17.2 }));
+  assert.match(found.findings[0].what, /17\.2 frames per second and needs 25.*started at 29\.9/);
+  assert.match(found.findings[0].look, /camera-mode\.mjs.*vga-30, 640 by 480\. Do not change the 25/);
+  const stopped = read(cameraTest({ ended: "error", errors: [{ code: 14 }], fps: 14 }));
+  assert.match(stopped.findings[0].what, /Error 14/);
+  assert.equal(stopped.title, "Camera test: did not finish.");
+});
+
+test("a weak raise and a weak lowering each name their own number", () => {
+  const raise = read(cameraTest({ raise: { up: 3 } }));
+  assert.equal(raise.findings.length, 1);
+  assert.match(raise.findings[0].what, /raise is weak: \d+\.\d%.*Hold by hold/);
+  assert.match(raise.findings[0].look, /MIN_BROW_RAISE_PCT in src\/camera\/brow-test\.mjs, line \d+/);
+  assert.match(read(cameraTest({ raise: { up: 1, lid: 5 } })).all, /half shut or looking down/);
+  const lower = read(cameraTest({ lower: { squeeze: 0.02, down: 6 } }));
+  assert.equal(lower.findings.length, 1);
+  assert.match(lower.findings[0].what, /lowering is weak: 2\.0%.*did come down by \d+/);
+  assert.match(lower.findings[0].look, /MIN_BROW_LOWER_PCT.*You decide/);
+});
+
+test("a lowering that passes here and is too small for Three Cups is told", () => {
+  const found = read(cameraTest({ lower: { squeeze: 0.06, down: 4 } }));
+  assert.equal(found.title, "Camera test: passed.");
+  assert.match(found.all, /Three Cups asks for more.*MIN_SEPARATION in src\/face-engine\/engine\.mjs, line \d+/s);
+});
+
+test("a moved head says which way", () => {
+  const found = read(cameraTest({ moved: 0.2 }));
+  assert.match(found.findings[0].what, /Your head moved in 1\d of 22 holds.*turned to one side/);
+  assert.match(found.findings[0].look, /MAX_TURN/);
+});
+
+test("a check that did not pass says why", () => {
+  const file = toSavedResult({ ended: "check", check: { items: [{ id: "key", status: "fail", text: "SmartSpectra refused the key." }] } });
+  const found = read(file);
+  assert.equal(found.title, "Camera test: did not start.");
+  assert.match(found.findings[0].what, /refused the key/);
+});
+
+const PROFILE = {
+  medians: { neutralRaise: 0.8, upRaise: 1, loweredRaise: 0.7, neutralInner: 0.28, loweredInner: 0.25, neutralOpening: 0.2, loweredOpening: 0.18 },
+  noise: { raise: 0.01, inner: 0.002, opening: 0.01 },
+  thresholds: { upEnter: 0.92, upExit: 0.87, lowRaiseEnter: 0.74, lowRaiseExit: 0.77, lowInnerEnter: 0.262, lowInnerExit: 0.27 },
+};
+
+/** @param {[number, string | null, object?][]} lines @param {object} [more] */
+function run(lines, more = {}) {
+  return toRunReport({
+    source: "camera",
+    finished: true,
+    reached: 2,
+    camera: { mode: "vga-30", measuredFps: 29.8, given: { width: 640, height: 480 } },
+    averageFps: 29.3,
+    calibration: PROFILE,
+    pointCheck: { verdict: "ok", faults: [] },
+    lines: lines.map(([cup, said, line]) => ({ cup, said, lost: false, reason: "", readings: 110, ...line })),
+    errors: [],
+    ...more,
+  });
+}
+
+test("a good run has nothing to change", () => {
+  const found = read(run([[0, "up"], [1, "lowered"], [2, "shake"]]));
+  assert.equal(found.title, "Three Cups: finished.");
+  assert.deepEqual(found.findings, []);
+  assert.match(found.good[0], /3 of 3 cups served, 3 at the first try/);
+});
+
+test("each cup that went wrong names its number", () => {
+  const weak = { strongest: { up: 0.41, lowered: 0.38, shake: 0.05, nod: 0.03 } };
+  const found = read(run([[0, "neutral", weak], [0, "up"], [1, "neutral", weak], [2, "nod", weak]]));
+  assert.equal(found.findings.length, 3);
+  assert.match(found.findings[0].what, /Abol: the guest needed a brow raise and saw neutral face\. The most you reached was 41%.*takes 60%.*after 2 tries/);
+  assert.match(found.findings[0].look, /ENTER_FRAC in src\/face-engine\/engine\.mjs, line \d+/);
+  assert.match(found.findings[1].what, /Tona.*brow lowering.*38%/);
+  assert.match(found.findings[2].what, /head shake and saw nod\. Your head hardly moved/);
+  const short = read(run([[0, "neutral", { strongest: { up: 0.9, lowered: 0, shake: 0, nod: 0 } }], [1, "lowered"], [2, "shake"]]));
+  assert.match(short.findings[0].what, /big enough \(90%.*did not last 250 ms/);
+});
+
+test("a run with a lost face, a slow camera, or wrong points says that first", () => {
+  assert.match(read(run([[0, null, { lost: true, reason: "I lost the face. Look at the camera." }]])).findings[0].what, /face was lost in 1 of 1 tries/);
+  assert.match(read(run([[0, "neutral"]], { averageFps: 16 })).findings[0].what, /16\.0 frames per second/);
+  const wrong = read(run([[0, "neutral"]], { pointCheck: { verdict: "wrong", faults: ["brows", "sides"] } }));
+  assert.equal(wrong.findings.length, 1);
+  assert.match(wrong.findings[0].what, /wrong places/);
+  assert.match(read(run([[0, "up"]], { source: "buttons" })).findings[0].what, /buttons/);
+});
+
+test("the command reads files from disk and refuses others", () => {
+  const folder = mkdtempSync(join(tmpdir(), "kindib results "));
+  const script = join(dirname(fileURLToPath(import.meta.url)), "read-results.mjs");
+  const ask = (/** @type {string[]} */ ...args) =>
+    spawnSync(process.execPath, [script, ...args], { encoding: "utf8", timeout: 20_000, cwd: folder, env: { ...process.env, HOME: folder, USERPROFILE: folder } });
+  try {
+    assert.equal(ask().status, 1);
+    writeFileSync(join(folder, "kindib-camera-test-1.json"), JSON.stringify(cameraTest({ raise: { up: 3 } })));
+    writeFileSync(join(folder, "kindib-three-cups-1.json"), JSON.stringify(run([[0, "up"], [1, "lowered"], [2, "shake"]])));
+    const both = ask();
+    assert.equal(both.status, 0, both.stderr);
+    assert.match(both.stdout, /Camera test: did not pass\.[\s\S]*raise is weak[\s\S]*Three Cups: finished\.[\s\S]*Nothing went wrong/);
+    writeFileSync(join(folder, "other.json"), "{}");
+    writeFileSync(join(folder, "broken.json"), "{");
+    const other = ask(join(folder, "other.json"), join(folder, "broken.json"));
+    assert.equal(other.status, 1);
+    assert.match(other.stdout, /not a saved Camera test[\s\S]*could not be read/);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
