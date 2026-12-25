@@ -14,8 +14,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { MIN_AVERAGE_FPS, MIN_BROW_LOWER_PCT, MIN_BROW_RAISE_PCT } from "../src/camera/brow-test.mjs";
 import { EXPECTED_POINTS, pointFaults } from "../src/camera/point-check.mjs";
 import { RUN_REPORT_FORMAT } from "../src/cups/run-report.mjs";
-import { ENTER_FRAC, HOLD_MS, MIN_PHASE_SAMPLES, MIN_SEPARATION } from "../src/face-engine/engine.mjs";
+import { ENTER_FRAC, HOLD_MS, MAX_CHIN_UP, METER_SPAN, MIN_FROWN_GAP, MIN_PHASE_SAMPLES, MIN_SEPARATION } from "../src/face-engine/engine.mjs";
 import { raiseWithoutLid } from "../src/face-engine/geometry.mjs";
+import { describeCameraFailure } from "../src/tracking/failures.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -82,6 +83,21 @@ function pointFindings(check, map) {
   ];
 }
 
+/** What makes a frown readable. The same words as on the screen. */
+const FROWN = "Squeeze your brows together and down as if you are angry, with your eyes open, and hold.";
+/** Where the two frown marks are weighed, with the lines to change. */
+const FROWN_MARKS = 'If three runs with a clear frown stay below it, read "The frown mark" in HANDOFF.md before you change a number';
+
+/** An error, and what the app itself says to do about it. @param {any} error @param {string} during @returns {Finding} */
+function errorFinding(error, during) {
+  const failure = describeCameraFailure({ code: error.code });
+  return {
+    what: `Error ${error.code} during ${during}: ${failure.title}`,
+    act: failure.fixes.join(" "),
+    look: "nothing to change. src/tracking/failures.mjs has these words",
+  };
+}
+
 /** @param {any} file @returns {Finding[]} */
 function slowFindings(file) {
   const average = num(file.fps?.average);
@@ -90,11 +106,14 @@ function slowFindings(file) {
   const given = file.camera?.atEnd ?? file.camera?.given ?? {};
   const rate = average == null ? "The frame rate was not measured" : `The camera gave ${average.toFixed(1)} frames per second and needs ${MIN_AVERAGE_FPS}`;
   const start = num(file.camera?.measuredFps);
-  const fell = start != null && average != null && start - average > 4 ? ` It started at ${start.toFixed(1)} and got slower, so the laptop was too busy or too warm.` : "";
+  const fell = start != null && average != null && start - average > 4 ? ` It started at ${start.toFixed(1)} and got slower.` : "";
+  const light = list(file.check?.items).find((item) => item.id === "light" && item.text)?.text ?? "";
   return [
     {
-      what: `The camera is too slow. ${rate}${error14 ? ", and SmartSpectra stopped with Error 14" : ""}.${fell}`,
-      act: "Put a lamp in front of your face, plug in the charger, close Teams, Zoom, and the browser, and run again. Dim light is the usual cause.",
+      what: `The camera is too slow. ${rate}${error14 ? ", and SmartSpectra stopped with Error 14" : ""}.${fell}${light ? ` The 15 second check said: ${light}` : ""}`,
+      act: fell && !light
+        ? "Plug in the charger, close Teams, Zoom, and the browser, and let the laptop cool down. If it is still slow, put a lamp in front of your face."
+        : "Put a lamp in front of your face, plug in the charger, close Teams, Zoom, and the browser, and run again. Dim light is the usual cause.",
       look: `src/camera/camera-mode.mjs chooses the camera mode. This run used ${file.camera?.mode || "an unknown mode"}, ${given.width ?? "?"} by ${given.height ?? "?"}. Do not change the ${MIN_AVERAGE_FPS}, SmartSpectra needs it`,
     },
   ];
@@ -130,10 +149,11 @@ function movedFindings(file, holds) {
     ["tipped up or down", most("nod") / 0.08],
     ["leaned to one shoulder", most("tilt") / 8],
   ]).sort((a, b) => b[1] - a[1]);
+  const during = moved.every((hold) => hold.face === "raise") ? "raise" : moved.every((hold) => hold.face === "lower") ? "frown" : "";
   return [
     {
-      what: `Your head moved in ${moved.length} of ${holds.length} holds, so ${num(file.brows?.framesLeftOut) ?? "many"} frames were left out. Mostly it ${ways[0][0]}.`,
-      act: "Run again. Sit against the back of the chair, look at one spot, and move only your brows.",
+      what: `Your head moved in ${moved.length} of ${holds.length} holds${during ? `, always when you ${during}` : ""}, so ${num(file.brows?.framesLeftOut) ?? "many"} frames were left out. Mostly it ${ways[0][0]}.`,
+      act: `Run again. Sit against the back of the chair, look at one spot, and move only your brows.${during ? ` Your head must stay where it is when you ${during}.` : ""}`,
       look: `If your head was still, look at ${at("src/camera/brow-reading.mjs", "MAX_TURN")} (MAX_NOD and MAX_TILT_DEG are beside it)`,
     },
   ];
@@ -142,7 +162,7 @@ function movedFindings(file, holds) {
 /** @param {ReturnType<typeof holdReadings>} holds @param {"raise" | "closer"} which */
 function eachHold(holds, which) {
   const own = holds.filter((hold) => hold.face === (which === "raise" ? "raise" : "lower") && Number.isFinite(hold[which]));
-  return own.length === 0 ? "" : ` Hold by hold: ${own.map((hold) => pct(hold[which])).join(", ")}.`;
+  return own.length < 2 ? "" : ` Hold by hold: ${own.map((hold) => pct(hold[which])).join(", ")}.`;
 }
 
 /** @param {any} file @param {ReturnType<typeof holdReadings>} holds @returns {Finding[]} */
@@ -165,20 +185,22 @@ function browFindings(file, holds) {
   if (lower != null && lower <= MIN_BROW_LOWER_PCT) {
     found.push({
       what: `The brow lowering is weak: ${pct(lower)}, and the mark is more than ${MIN_BROW_LOWER_PCT}%.${eachHold(holds, "closer")}${down > 5 ? ` Your brows did come down by ${pct(down)}, but they did not come together.` : ""}`,
-      act: "Frown as if you are puzzled: squeeze the inner ends of the brows together and down, and hold.",
-      look: `${at("src/camera/brow-test.mjs", "MIN_BROW_LOWER_PCT")}. Two people in clips also read under it with a frown you could see (FACE_MODEL_CHECK.md), so this mark may be too high. You decide, after more than one run`,
+      act: `${FROWN} Both numbers have to move, and this mark reads how far the inner ends come together.`,
+      look: `${at("src/camera/brow-test.mjs", "MIN_BROW_LOWER_PCT")}. ${FROWN_MARKS}`,
     });
-  } else if (lower != null && gap != null && gap < MIN_SEPARATION) {
+  } else if (lower != null && gap != null && gap < MIN_FROWN_GAP) {
     found.push({
-      what: `The brow lowering passes this test (${pct(lower)}), but Three Cups asks for more. Your inner brows came ${gap.toFixed(3)} closer and its calibration needs ${MIN_SEPARATION}. It may say "Brows lowered" and ask you to try again.`,
-      act: "Frown harder in the calibration.",
-      look: `If it keeps refusing: ${at("src/face-engine/engine.mjs", "MIN_SEPARATION")}`,
+      what: `The brow lowering passes this test (${pct(lower)}), but Three Cups asks for more. Your inner brows came ${gap.toFixed(3)} closer and its calibration needs ${MIN_FROWN_GAP}. It may say that your frown was too small to read.`,
+      act: `In the calibration, frown harder than you did here. ${FROWN}`,
+      look: `${at("src/face-engine/engine.mjs", "MIN_FROWN_GAP")}. ${FROWN_MARKS}`,
     });
   }
   if (raise == null || lower == null) {
+    const own = holds.filter((hold) => (raise == null && hold.face === "raise") || (lower == null && hold.face === "lower"));
+    const moved = own.length > 0 && own.every((hold) => hold.leftOut > 0.9);
     found.push({
-      what: `${raise == null && lower == null ? "The brows were" : raise == null ? "The brow raise was" : "The brow lowering was"} not measured.`,
-      act: "Run the full 3 minutes with your face in the picture.",
+      what: `${raise == null && lower == null ? "The brows were" : raise == null ? "The brow raise was" : "The brow lowering was"} not measured${moved ? ", because your head moved in every one of those holds" : ""}.`,
+      act: moved ? "Keep your chin level and move only your brows. The number then appears." : "Run the full 3 minutes with your face in the picture.",
       look: "nothing to change",
     });
   }
@@ -195,7 +217,7 @@ export function explainCameraTest(file) {
   findings.push(...slowFindings(file));
   for (const error of list(file.errors)) {
     if (Number(error.code) === 14) continue;
-    findings.push({ what: `Error ${error.code}: ${error.meaning}`, act: "Do what the sentence says, and run again.", look: "src/tracking/failures.mjs words the errors" });
+    findings.push(errorFinding(error, error.during === "check" ? "the 15 second check" : "the test"));
   }
   if (file.ended === "check") {
     const known = findings.length > 0;
@@ -244,8 +266,8 @@ const WANTS = {
   "head shake": { key: "shake", name: "head shake" },
 };
 
-/** @param {any} cup @returns {Finding[]} */
-function cupFindings(cup) {
+/** @param {any} cup @param {any} calibration @returns {Finding[]} */
+function cupFindings(cup, calibration) {
   const tries = list(cup.tries);
   const missed = tries.filter((item) => item.detected !== cup.targetFace);
   if (missed.length === 0) return [];
@@ -281,6 +303,30 @@ function cupFindings(cup) {
       },
     ];
   }
+  const raised = want?.key === "up";
+  // The app does not count brows while the chin is up, and the nod number then shows the tip.
+  const tipped = raised && missed.some((item) => (num(item.strongest?.up) ?? 0) < ENTER_FRAC && (num(item.strongest?.nod) ?? 0) > MAX_CHIN_UP / METER_SPAN);
+  if (!enough && tipped) {
+    return [
+      {
+        what: `${what} Your head tipped during the line, and brows do not count while the chin is up.${after}`,
+        act: "Look straight at the camera and lift only your brows.",
+        look: `If your chin was level: ${at("src/face-engine/engine.mjs", "MAX_CHIN_UP")}`,
+      },
+    ];
+  }
+  if (!enough && best < 0.25) {
+    return [
+      {
+        what: `${what} Your brows hardly moved: ${reached}% of the movement you made in the calibration, and it takes ${Math.round(ENTER_FRAC * 100)}%.${after}`,
+        act: raised ? "Lift your brows when the line starts, and hold them up to its end." : `Start when the line starts. ${FROWN}`,
+        look: "nothing to change",
+      },
+    ];
+  }
+  // A calibration with the smaller frown would be refused, so then only a bigger one in the line helps.
+  const frown = (num(calibration?.medians?.neutralInner) ?? NaN) - (num(calibration?.medians?.loweredInner) ?? NaN);
+  const tooSmall = !raised && best * frown < MIN_FROWN_GAP;
   return [
     enough
       ? {
@@ -290,7 +336,11 @@ function cupFindings(cup) {
         }
       : {
           what: `${what} The most you reached was ${reached}% of the movement you made in the calibration, and it takes ${Math.round(ENTER_FRAC * 100)}%.${after}`,
-          act: "Press Recalibrate and make a normal face there, not your biggest one. Then make the same face in the line.",
+          act: raised
+            ? "Press Recalibrate and make a normal raise there, not your biggest one. Then make the same face in the line."
+            : tooSmall
+              ? `Frown harder in the line. A calibration with this smaller frown would be refused. ${FROWN}`
+              : "Press Recalibrate and frown there as you do in the line, not harder. Then frown the same way in the line, brows down and together.",
           look: `If that does not help: ${at("src/face-engine/engine.mjs", "ENTER_FRAC")}`,
         },
   ];
@@ -304,22 +354,22 @@ function refusedFindings(refused, worked) {
   if (samples.some((count) => count == null || count < MIN_PHASE_SAMPLES)) {
     return [{ what: `${head} The last one had too few face readings. The app said: "${last.reason}"`, act: "Add light, close other camera apps, and keep your face in the picture.", look: at("src/face-engine/engine.mjs", "MIN_PHASE_SAMPLES") }];
   }
-  /** @type {[string, unknown, unknown, unknown, string][]} */
+  /** @type {[string, unknown, unknown, unknown, string, string][]} */
   const checks = [
-    ["Your raised brows went up", last.upRaise, last.neutralRaise, last.upNeeds, "Lift your brows higher, without lifting your chin."],
-    ["Your lowered brows came down", last.neutralRaise, last.loweredRaise, last.loweredRaiseNeeds, "Push your brows down harder, with your eyes open."],
-    ["Your inner brows came closer by", last.neutralInner, last.loweredInner, last.innerNeeds, "Squeeze your brows together harder."],
+    ["Your raised brows went up", last.upRaise, last.neutralRaise, last.upNeeds, "Lift your brows higher as if you are surprised, with your chin level.", "MIN_SEPARATION"],
+    ["Your lowered brows came down", last.neutralRaise, last.loweredRaise, last.loweredRaiseNeeds, FROWN, "MIN_SEPARATION"],
+    ["Your inner brows came closer by", last.neutralInner, last.loweredInner, last.innerNeeds, FROWN, "MIN_FROWN_GAP"],
   ];
-  const short = checks.flatMap(([words, high, low, need, act]) => {
+  const short = checks.flatMap(([words, high, low, need, act, mark]) => {
     const [a, b, needs] = [num(high), num(low), num(need)];
     if (a == null || b == null || needs == null || a - b >= needs) return [];
-    // More than the fixed mark means that the readings were shaky.
-    const shaky = needs > MIN_SEPARATION;
+    // Past the fixed mark, only the jumping readings hid the movement.
+    const shaky = a - b >= (mark === "MIN_FROWN_GAP" ? MIN_FROWN_GAP : MIN_SEPARATION);
     return [
       {
         what: `${head} ${words} ${(a - b).toFixed(3)}, and it takes ${needs.toFixed(3)}.${shaky ? " It takes that much because the readings jumped." : ""}`,
-        act: shaky ? `Hold each face still, and add light. ${act}` : act,
-        look: `If it keeps refusing a clear movement: ${at("src/face-engine/engine.mjs", "MIN_SEPARATION")}`,
+        act: shaky ? "Keep your head still, hold each face to the end of its count, and add light." : act,
+        look: shaky ? "nothing to change" : `${at("src/face-engine/engine.mjs", mark)}. ${mark === "MIN_FROWN_GAP" ? FROWN_MARKS : "Change it only if several clear faces stay below it"}`,
       },
     ];
   });
@@ -337,13 +387,13 @@ export function explainRunReport(file) {
   if (!live) findings.push({ what: "This run was made with buttons, not with the camera.", act: "Play Three Cups with the camera on.", look: "nothing to change" });
   findings.push(...slowFindings({ fps: file.fps, errors: file.errors, camera: { mode: file.camera?.mode, given: file.camera, measuredFps: file.camera?.fpsAtStart } }));
   for (const error of list(file.errors)) {
-    if (Number(error.code) !== 14) findings.push({ what: `Error ${error.code} during ${error.during || "the run"}: ${error.meaning}`, act: "Do what the sentence says.", look: "src/tracking/failures.mjs words the errors" });
+    if (Number(error.code) !== 14) findings.push(errorFinding(error, error.during === "line" ? "a line" : error.during || "the run"));
   }
   if (live && !pointsWrong) {
     const refused = list(file.refusedCalibrations);
     if (refused.length > 0) findings.push(...refusedFindings(refused, Boolean(file.calibration)));
     else if (!file.calibration) findings.push({ what: "There is no finished calibration in this file.", act: "Finish the calibration before the first line.", look: at("src/face-engine/engine.mjs", "MIN_SEPARATION") });
-    findings.push(...cups.flatMap(cupFindings));
+    findings.push(...cups.flatMap((cup) => cupFindings(cup, file.calibration)));
   }
   const good = [`${served} of ${cups.length} cups served, ${first} at the first try.`];
   if (file.pointCheck?.verdict === "ok") good.push("The face points fit a face.");

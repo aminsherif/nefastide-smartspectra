@@ -50,6 +50,13 @@ export const EYE_HOLD_MS = 400;
  */
 export const MIN_SEPARATION = 0.02;
 
+/**
+ * The same floor for how much closer the inner brows come in a frown, about 7%.
+ * It has its own line because a frown is the weakest movement. Read "The frown
+ * mark" in HANDOFF.md before you change it.
+ */
+export const MIN_FROWN_GAP = 0.02;
+
 /** Eye opening below this fraction of the closed limit is treated as closed. */
 const BLINK_OPEN_FRAC = 0.5;
 
@@ -210,15 +217,16 @@ function center(samples, pick) {
  * @param {number} poseMad
  * @param {number} neutralMad
  * @param {boolean} expectLower
+ * @param {number} [floor]
  */
-function separated(pose, neutral, poseMad, neutralMad, expectLower) {
+function separated(pose, neutral, poseMad, neutralMad, expectLower, floor) {
   const gap = expectLower ? neutral - pose : pose - neutral;
-  return gap >= needed(poseMad, neutralMad);
+  return gap >= needed(poseMad, neutralMad, floor);
 }
 
-/** Far enough for a still face, so only the jumping readings hid it. @param {number} gap */
-function shaky(gap) {
-  return gap >= MIN_SEPARATION;
+/** Far enough for a still face, so only the jumping readings hid it. @param {number} gap @param {number} [floor] */
+function shaky(gap, floor = MIN_SEPARATION) {
+  return gap >= floor;
 }
 
 /** What to do when a calibration is refused. One thing to change, in words a person can act on. */
@@ -226,9 +234,9 @@ const HOLD_STILL = "The readings jumped. Keep your head still, hold each face, a
 const RAISE_MORE = "Your brows did not go up enough to read. Lift them as if you are surprised, with your chin level, and try again.";
 const FROWN_MORE = "Your frown was too small to read. Squeeze your brows together and down as if you are angry, with your eyes open, and try again.";
 
-/** How far a pose must be from the still face: more when the readings are noisy. @param {number} poseMad @param {number} neutralMad */
-function needed(poseMad, neutralMad) {
-  return Math.max(Math.max(poseMad, neutralMad) * 2, MIN_SEPARATION);
+/** How far a pose must be from the still face: more when the readings are noisy. @param {number} poseMad @param {number} neutralMad @param {number} [floor] */
+function needed(poseMad, neutralMad, floor = MIN_SEPARATION) {
+  return Math.max(Math.max(poseMad, neutralMad) * 2, floor);
 }
 
 /**
@@ -508,7 +516,7 @@ export function createFaceEngine() {
       loweredInner: loweredInner?.median ?? null,
       upNeeds: upRaise && neutralRaise ? needed(upRaise.mad, neutralRaise.mad) : null,
       loweredRaiseNeeds: loweredRaise && neutralRaise ? needed(loweredRaise.mad, neutralRaise.mad) : null,
-      innerNeeds: loweredInner && neutralInner ? needed(loweredInner.mad, neutralInner.mad) : null,
+      innerNeeds: loweredInner && neutralInner ? needed(loweredInner.mad, neutralInner.mad, MIN_FROWN_GAP) : null,
     };
     const fail = (/** @type {string} */ reason) => {
       clearSamples();
@@ -555,6 +563,7 @@ export function createFaceEngine() {
       loweredInner.mad,
       neutralInner.mad,
       true,
+      MIN_FROWN_GAP,
     );
     const lidOk = separated(
       loweredRaise.median,
@@ -564,7 +573,7 @@ export function createFaceEngine() {
       true,
     );
     if (!innerOk || !lidOk) {
-      const still = shaky(neutralInner.median - loweredInner.median) && shaky(neutralRaise.median - loweredRaise.median);
+      const still = shaky(neutralInner.median - loweredInner.median, MIN_FROWN_GAP) && shaky(neutralRaise.median - loweredRaise.median);
       return fail(still ? HOLD_STILL : FROWN_MORE);
     }
     /** @type {CalMedians} */

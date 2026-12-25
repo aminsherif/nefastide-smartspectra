@@ -1,7 +1,7 @@
 // @ts-check
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -10,6 +10,7 @@ import { addBrowFrame, createBrowReader, holdNumbers, pooledSamples } from "../s
 import { PROMPT_MS, judgeCameraTest, summarizeBrows, toSavedResult } from "../src/camera/brow-test.mjs";
 import { createPointCheck, createPointMap } from "../src/camera/point-check.mjs";
 import { toRunReport } from "../src/cups/run-report.mjs";
+import { MIN_FROWN_GAP } from "../src/face-engine/engine.mjs";
 import { explain } from "./read-results.mjs";
 
 // Every file here is made up. The numbers come from a drawn face, not from a camera.
@@ -52,7 +53,7 @@ function cameraTest(run = {}) {
     for (let frame = 0; frame < 60; frame += 1) {
       const move = kind === "raise" ? (run.raise ?? GOOD.raise) : kind === "lower" ? (run.lower ?? GOOD.lower) : {};
       const turn = kind !== "neutral" ? (run.moved ?? 0) : 0;
-      const points = (run.order ?? ((list) => list))(face({ ...move, turn }));
+      const points = (run.order ?? ((list) => list))(face({ turn, ...move }));
       check.add({ points, ...size, units: "pixels" });
       map.add(kind, points, size);
       addBrowFrame(reader, hold * PROMPT_MS + 2_000 + frame * 33, kind, points);
@@ -118,19 +119,37 @@ test("a weak raise and a weak lowering each name their own number", () => {
   const lower = read(cameraTest({ lower: { squeeze: 0.02, down: 6 } }));
   assert.equal(lower.findings.length, 1);
   assert.match(lower.findings[0].what, /lowering is weak: 2\.0%.*did come down by \d+/);
-  assert.match(lower.findings[0].look, /MIN_BROW_LOWER_PCT.*You decide/);
+  assert.match(lower.findings[0].look, /MIN_BROW_LOWER_PCT.*"The frown mark" in HANDOFF\.md/);
+  assert.match(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "HANDOFF.md"), "utf8"), /^#+ .*The frown mark$/m);
 });
 
 test("a lowering that passes here and is too small for Three Cups is told", () => {
   const found = read(cameraTest({ lower: { squeeze: 0.06, down: 4 } }));
   assert.equal(found.title, "Camera test: passed.");
-  assert.match(found.all, /Three Cups asks for more.*MIN_SEPARATION in src\/face-engine\/engine\.mjs, line \d+/s);
+  // The frown comes 0.017 closer here. A lower mark would have nothing to tell.
+  if (MIN_FROWN_GAP <= 0.017) return assert.deepEqual(found.findings, []);
+  assert.match(found.all, /Three Cups asks for more.*MIN_FROWN_GAP in src\/face-engine\/engine\.mjs, line \d+/s);
 });
 
 test("a moved head says which way", () => {
   const found = read(cameraTest({ moved: 0.2 }));
   assert.match(found.findings[0].what, /Your head moved in 1\d of 22 holds.*turned to one side/);
   assert.match(found.findings[0].look, /MAX_TURN/);
+});
+
+test("a brow that was never read because the head moved gets the right advice", () => {
+  const found = read(cameraTest({ raise: { up: 9, turn: 0.2 } }));
+  assert.match(found.findings[0].what, /always when you raise/);
+  assert.match(found.all, /raise was not measured, because your head moved in every one of those holds.*Keep your chin level/s);
+});
+
+test("a dim room and an error say what to do", () => {
+  const file = cameraTest({ fps: 21, errors: [{ code: "camera-silent" }] });
+  const dim = { ...file, check: { items: [{ id: "light", status: "warn", text: "The light is dim, so turn on a lamp in front of your face." }] } };
+  assert.match(read(dim).findings[0].what, /The 15 second check said: The light is dim/);
+  assert.match(read(dim).findings[0].act, /^Put a lamp/);
+  assert.match(read(file).findings[0].act, /^Plug in the charger/);
+  assert.match(read(file).findings[1].act, /Close Teams, Zoom.*restart the laptop.*Restart Camera/);
 });
 
 test("a check that did not pass says why", () => {
@@ -181,6 +200,19 @@ test("each cup that went wrong names its number", () => {
   assert.match(short.findings[0].what, /big enough \(90%.*did not last 250 ms/);
 });
 
+test("a cup is told what helps: a level chin, a frown, or a new calibration", () => {
+  const of = (/** @type {number} */ cup, /** @type {object} */ strongest) =>
+    read(run([[cup, "neutral", { strongest: { up: 0, lowered: 0, shake: 0, nod: 0, ...strongest } }]])).findings.find((item) => /the guest needed/.test(item.what));
+  assert.match(of(0, { up: 0.1, nod: 0.5 })?.act ?? "", /Look straight at the camera/);
+  assert.match(of(0, { up: 0.1 })?.what ?? "", /hardly moved: 10%/);
+  assert.match(of(1, { lowered: 0.1 })?.act ?? "", /Squeeze your brows together and down/);
+  // This calibrated frown is 0.03. Less than half of it would be refused as a calibration.
+  assert.match(of(1, { lowered: 0.4 })?.act ?? "", /Frown harder in the line/);
+  const big = { ...PROFILE, medians: { ...PROFILE.medians, loweredInner: 0.2 } };
+  const again = read(run([[1, "neutral", { strongest: { up: 0, lowered: 0.5, shake: 0, nod: 0 } }]], { calibration: big }));
+  assert.match(again.all, /Press Recalibrate and frown there as you do in the line/);
+});
+
 test("a run with a lost face, a slow camera, or wrong points says that first", () => {
   assert.match(read(run([[0, null, { lost: true, reason: "I lost the face. Look at the camera." }]])).findings[0].what, /face was lost in 1 of 1 tries/);
   assert.match(read(run([[0, "neutral"]], { averageFps: 16 })).findings[0].what, /16\.0 frames per second/);
@@ -197,9 +229,12 @@ test("a calibration that keeps failing says which movement was too small", () =>
   const frown = read(run([], { ...stuck, refused: [refused, refused] }));
   assert.equal(frown.findings.length, 1);
   assert.match(frown.findings[0].what, /refused 2 times\. Your inner brows came closer by 0\.012, and it takes 0\.020\.$/);
-  assert.match(frown.findings[0].look, /MIN_SEPARATION/);
+  assert.match(frown.findings[0].look, /MIN_FROWN_GAP.*"The frown mark" in HANDOFF\.md/);
   const shaky = read(run([], { ...stuck, refused: [{ ...refused, measured: { ...measured, loweredInner: 0.25, upNeeds: 0.2 } }] }));
   assert.match(shaky.findings[0].what, /refused once\. Your raised brows went up 0\.150, and it takes 0\.200\. .*jumped/);
+  assert.match(shaky.findings[0].act, /^Keep your head still/);
+  const both = read(run([], { ...stuck, refused: [{ ...refused, measured: { ...measured, innerNeeds: 0.03 } }] }));
+  assert.match(both.findings[0].act, /^Squeeze your brows/, "a small frown is not blamed on jumping readings");
   const few = read(run([], { ...stuck, refused: [{ reason: "Not enough", measured: { samples: { neutral: 40, up: 3, lowered: 40 } } }] }));
   assert.match(few.findings[0].what, /too few face readings/);
 });
