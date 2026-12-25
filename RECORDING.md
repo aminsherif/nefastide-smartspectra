@@ -21,7 +21,8 @@ Calibrate before you record. Start on the Three Cups screen with the first line 
 - **Voice.** Sign first, and record your voice after. It is hard to talk and hold your brows at the same time.
 - **Wait 3 seconds after each answer** before the next press. A first-time viewer needs that long to read it.
 - Everything here is live, so nothing needs a "simulated" label. The no-camera page is a link in the post, not a scene here.
-- Keep your chin level and face the camera. A head tipped far back can read as raised brows.
+- Keep your chin level and face the camera. Brows do not count while the chin is far up.
+- For **Tona,** frown as if you are angry: brows together and down, eyes open, head still.
 - Move your brows as large as is natural. Your picture is only a quarter of the screen.
 - If a line goes wrong, record the whole cup again. Cut between cups, never inside a line, and never put button footage in a live shot.
 - Film the agreement screen last: close the app and open it again.

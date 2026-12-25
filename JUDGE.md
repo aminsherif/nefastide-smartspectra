@@ -12,8 +12,6 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 
 **What is not proven.** No real camera result, accuracy number, or signer review exists yet, so none is given here. It reads the face only, never the hands.
 
-> **Which version is online?** The [public page](https://aminsherif.github.io/nefastide-smartspectra/replay.html) is built from `main`. Until branch `claude/three-cups-live-guest` is merged, it shows an older version, without the cloth, the sound captions, the new look, or the new share picture (`og.jpg`). The tour below describes this branch.
-
 ## 90-second tour, no camera and no key
 
 1. Open [Three Cups](https://aminsherif.github.io/nefastide-smartspectra/replay.html#three-cups). It says **SIMULATED**, because you pick the face with a button.
@@ -45,5 +43,5 @@ The app asks for your age and your agreement before any camera screen, every tim
 - The lines are ASL in an Ethiopian setting. No signer has reviewed them.
 - Every Ethiopian Sign Language card says **Draft — awaiting signer review**.
 - It has not been tested on a real webcam or a screen reader. Photos and clips of real people were run through the SDK's face model outside SmartSpectra. [That is not a camera result](FACE_MODEL_CHECK.md).
-- A head tipped far back can read as raised brows.
+- Some clear frowns may read as too small. In photos, five of nine did ([numbers](FACE_MODEL_CHECK.md)).
 - On Windows it has only been opened by GitHub, with a fake webcam. The [screen reader checklist](SCREEN_READER_CHECK.md) is ready for a person.

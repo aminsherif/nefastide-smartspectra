@@ -17,7 +17,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 - **Camera and data:** [Consent and data handling](#8-consent-and-data-handling). It asks first, saves no video, and turns SDK telemetry off.
 - **Run it with your webcam:** [Windows setup](#2-windows-setup).
 
-**What is online.** GitHub Pages serves `docs/` from `main`. The live site and its share picture (`og.jpg`) change only after branch `claude/three-cups-live-guest` is merged into `main`. Until then the public page is an older version than this README.
+**What is online.** The [public page](https://aminsherif.github.io/nefastide-smartspectra/) is built from `main` on every push. It has Three Cups with buttons and the replay. It has no camera.
 
 ## 1. What Kindib does
 
@@ -59,13 +59,12 @@ You need Node.js 20 or newer and your own Presage API key. In PowerShell:
 ```powershell
 git clone https://github.com/aminsherif/nefastide-smartspectra.git
 cd nefastide-smartspectra
-git checkout claude/three-cups-live-guest
 Copy-Item .env.example .env
 npm.cmd install
 npm.cmd start
 ```
 
-The `git checkout` line is needed only until that branch is merged into `main`. Use `npm.cmd`, because PowerShell often blocks plain `npm`.
+Use `npm.cmd`, because PowerShell often blocks plain `npm`.
 
 **The key.** Put it in `.env` as `SMARTSPECTRA_API_KEY=your-key`, or paste it in **Settings** in the app. `.env` is read again every time a camera starts, so a corrected key works without a restart. If Notepad saved the file as `.env.txt`, or as Unicode, that works too. Do not commit a real key.
 
@@ -109,7 +108,7 @@ The numbers follow MediaPipe's face mesh, which Presage's [model card](https://p
 | Head shake | Nose 1 along the cheek line 234–454. | Two direction changes, each at least 0.035 of that line, inside 1.6 seconds. The signal ends after 500 ms with no new movement. If a nod is also present, the shake must be more than 1.35 times the nod. |
 | Nod | Nose 1 along the forehead-to-chin line 10–152. | The same 1.6 second window and the same 500 ms quiet end as a shake. |
 
-250 ms is `HOLD_MS`: how long a brow signal must hold before it counts. 500 ms is `HEAD_QUIET_MS`: how long a shake or nod must stay quiet before it ends. The same 500 ms is `TRACK_GAP_MS`: a missing face, too much motion, or a face that is not toward the camera blocks only after it lasts that long. 1.6 seconds is `MOTION_WINDOW_MS` (1600 ms): head reversals outside that window do not count. A closed eye, or a head turned far to one side, may keep the last brow reading for at most 400 ms. After that the brows count as resting. A head tipped far back can still read as raised brows, so keep your chin level.
+250 ms is `HOLD_MS`: how long a brow signal must hold before it counts. 500 ms is `HEAD_QUIET_MS`: how long a shake or nod must stay quiet before it ends. The same 500 ms is `TRACK_GAP_MS`: a missing face, too much motion, or a face that is not toward the camera blocks only after it lasts that long. 1.6 seconds is `MOTION_WINDOW_MS` (1600 ms): head reversals outside that window do not count. A closed eye, a head turned far to one side, or a chin tipped far up may keep the last brow reading for at most 400 ms. After that the brows count as resting. With the chin up, Three Cups asks you to look straight at the camera.
 
 The other points used with these are the forehead 10, chin 152, and cheeks 234 and 454. The camera test lists the same fifteen indexes: 1, 10, 33, 55, 105, 133, 152, 159, 234, 263, 285, 334, 362, 386, 454.
 
@@ -141,7 +140,7 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 - One face. A second person blocks the round at once.
 - It needs usable light and a face near the centre.
 - The point numbers are not yet checked through SmartSpectra on a real face.
-- A head tipped far back can read as raised brows.
+- A frown has to bring the inner brows together. In photos, some clear frowns did not read ([numbers](FACE_MODEL_CHECK.md)).
 - The EthSL cards are drafts, and each one says **Draft — awaiting signer review**. No signer has reviewed the ASL cards either, and the screen says so.
 - The grammar is simplified. The mirror uses five fixed example sentences. Practice checks the named face movement, not the hands.
 
@@ -151,7 +150,7 @@ Camera results: not tested yet.
 
 Self test accuracy: not tested yet.
 
-**Not a camera result:** 348 openly licensed photos and a few clips of real people were run through the SDK's model file, outside SmartSpectra. That found three faults in how Kindib read brows, and one in its check of the points. All four are fixed. One weak spot is left. [FACE_MODEL_CHECK.md](FACE_MODEL_CHECK.md) has the numbers and the sources.
+**Not a camera result:** openly licensed photos and clips of real people were run through the SDK's model file, outside SmartSpectra. That found four faults in how Kindib read brows, and one in its check of the points. All five are fixed. One weak spot is left: some clear frowns read as too small. [FACE_MODEL_CHECK.md](FACE_MODEL_CHECK.md) has the numbers and the sources.
 
 The screens have been checked with automated tests, generated landmarks, and a GitHub Windows machine that opens the app with a fake webcam. These still need a person: a real key with a real webcam, the landmark numbers on a real face, a screen reader, and an ASL and an EthSL signer.
 
@@ -191,7 +190,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 360 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 364 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
 
 Layout:
 

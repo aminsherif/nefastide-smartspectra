@@ -9,7 +9,7 @@ cover_image: "[ACE TO FILL: a real-camera screenshot, or public/og.jpg, which is
 
 <!--
 DRAFT. NOT PUBLISHED. Replace or delete every [ACE TO FILL: ...] before you post, and delete this comment.
-MERGE THE BRANCH INTO main FIRST. The links below point at main and the public page, and both are older until then.
+MERGE THE BRANCH INTO main FIRST, if it has anything new. The links below point at main and the public page. HANDOFF.md lists what is waiting.
 The headings down to "Agent Session" are the official template, in its order. Keep "Consent and Data Handling".
 Deadline: Monday, Dec 28, 2026, 10:59 AM in Addis Ababa. Only the first post you submit counts.
 Everything outside the brackets was checked against the code. If the code changes, check it again.
@@ -120,7 +120,7 @@ An AI coding tool helped write the code, and the commits say so. [ACE TO FILL: o
 - **Face points on a real face:** [ACE TO FILL: did they sit in the right places?]
 - **Three Cups:** [ACE TO FILL: how many tries each cup took]
 
-The 360 automated tests use made-up face points, so they say nothing about a real camera. Before the camera test, 348 openly licensed photos and a few clips of real people were run through the SDK's model file, outside SmartSpectra. That is not a camera result, but it found real faults: a sinking eyelid read as raised brows. The [numbers and sources](https://github.com/aminsherif/nefastide-smartspectra/blob/main/FACE_MODEL_CHECK.md) are in the repository.
+The 364 automated tests use made-up face points, so they say nothing about a real camera. Before the camera test, 348 openly licensed photos and a few clips of real people were run through the SDK's model file, outside SmartSpectra. That is not a camera result, but it found real faults: a sinking eyelid read as raised brows, and so did a head tipped back. The [numbers and sources](https://github.com/aminsherif/nefastide-smartspectra/blob/main/FACE_MODEL_CHECK.md) are in the repository.
 
 ## What it can't do
 
@@ -135,4 +135,4 @@ Signer review comes next, for both languages.
 
 [BrowUp](https://dev.to/ali_hamza_4bd92ee9f67e78702/browup-in-sign-language-your-eyebrows-are-grammar-now-you-can-see-yours-p19), from the November round, also teaches the facial grammar of ASL. It gives a verdict on whether you held a marker for the whole sentence. In Kindib, a guest answers what your face said.
 
-The headings use the [Gabarito](https://github.com/naipefoundry/gabarito) font, under the SIL Open Font License. [ACE TO FILL: the repository began on December 12 as another idea, a breathing companion called NefasTide. Say that in one sentence, and that nothing in it was made before December 9, if that is true.]
+The headings use the [Gabarito](https://github.com/naipefoundry/gabarito) font, under the SIL Open Font License. Kindib began in this repository as another idea, a breathing companion called NefasTide. Both were made inside the entry period, which opened on December 9. The repository keeps the old name.

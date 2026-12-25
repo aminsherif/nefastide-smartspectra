@@ -24,13 +24,13 @@ One entry can win only one prize. So the most likely result, even with a good vi
 
 ## The biggest risks, worst first
 
-1. **It has never read a real face.** This is a smaller risk than yesterday. Presage's own model card links MediaPipe's chart as its numbering reference, and Kindib uses those numbers. On December 25 the same model file read 348 photos and a few clips of real people, outside SmartSpectra, and the numbers fit. That also found faults, now fixed ([FACE_MODEL_CHECK.md](FACE_MODEL_CHECK.md)). It is still not proven through SmartSpectra with a camera, and a frown may be too weak for the marks. The app now checks the points while the camera runs and tells you if they do not fit, and the saved file can hold what is needed to fix them.
+1. **It has never read a real face.** This is a smaller risk than yesterday. Presage's own model card links MediaPipe's chart as its numbering reference, and Kindib uses those numbers. On December 25 the same model file read 348 photos and a few clips of real people, outside SmartSpectra, and the numbers fit. That also found faults, now fixed ([FACE_MODEL_CHECK.md](FACE_MODEL_CHECK.md)). It is still not proven through SmartSpectra with a camera, and a frown is the weakest reading: of nine people with a frown in photos and clips, four pass the 5% mark and two pass the calibration. The app now checks the points while the camera runs and tells you if they do not fit, and the saved file can hold what is needed to fix them.
 2. **The camera or the light is too weak.** The laptop has to hold 25 frames per second. Dim light is the usual cause of failure.
 3. **The same idea was entered in November and did not win.** BrowUp also taught ASL eyebrow grammar, and it is not in the winners' post. The coffee guest is what makes yours different, so lead with the guest, not with the grammar lesson.
 4. **No signer or Deaf person has seen it.** For an accessibility prize this is the weakest point. A judge who signs could find a mistake in a line. The project says openly that nobody has reviewed it, which is right, but it is still a gap.
 5. **The field is large.** I counted 128 posts with the tag on December 24, about 110 of them real entries, for 10 prizes. More will come in the last days. The strongest close rival also uses eyebrows, to set the tone of a typed voice. It had 28 reactions.
 6. **"Expressions".** The rules ask for a live signal "such as pulse, breathing rate, HRV, or expressions". Kindib reads face points and works out the expression itself. Presage's docs list face points in the same group as its expression metrics, so I think it counts, but nobody has confirmed it.
-7. **Judges open `main`.** Until you merge, they see an older app and an older page.
+7. **Judges open `main`.** It has the new app and the new page since 8:41 AM on December 25. The fixes made after that wait on the branch, and HANDOFF.md lists them. Merge once more before you post.
 
 ## The rules, checked line by line on December 25
 
@@ -45,15 +45,15 @@ I read the challenge page, the official rules, and the template. The headings in
 - Consent and Data Handling covers storage, sharing, retention, deletion, telemetry, and AI.
 - AI tools are allowed. The Agent Session is optional.
 
-**Still unclear. Decide or ask**
+**Unclear points. The first is answered**
 
-1. **When the work started.** The rules say development must start during the entry period. The repository was made on December 11 and the first commit is December 12, inside the period. But that commit is a different idea, "NefasTide breathing companion", and the repository still has that name. If any NefasTide or Kindib code existed before the period, or was entered in November, the entry may not be allowed. Only you know. I would say in the post that it began as another idea.
+1. **When the work started: answered.** The rules say development must start during the entry period. Ace confirmed on December 25 that no NefasTide or Kindib code existed before December 9, 2026. The repository was made on December 11 and the first commit is December 12. That commit is a different idea, "NefasTide breathing companion", and the repository still has that name, so the post says that it began as another idea inside the entry period.
 2. **"Expressions".** Risk 6 above.
 3. **How judges run it.** They need their own key and a Windows computer. The rules say they may judge from the video and the repository, so the video has to be enough by itself.
 4. **One entry.** Only the first post you submit counts. Do not publish a test post with the template.
 5. **You.** 18 or older, working alone, and with an active DEV account. Only you can confirm these.
 
-**Gaps that only you can close:** the video, the public link, and the merge into `main`. The GitHub page also has no description and no link. Add them under the gear beside **About**.
+**Gaps that only you can close:** the video, the public link, and one more merge into `main` for the last fixes. The GitHub page also has no description and no link. Add them under the gear beside **About**.
 
 ## What a strict judge would say
 
@@ -80,7 +80,7 @@ All times are Addis Ababa time. The deadline is Monday, December 28, 10:59 AM.
 1. **Friday: the camera test.** Before anything else. Lamp in front of you, charger in, Teams, Zoom, and the browser closed. The commands are at the top of HANDOFF.md. Save the results, also if it fails, and send me the file. Friday is early enough to fix it, Sunday is not.
 2. **Friday: ask one person who signs.** Even ten minutes with one signer helps more than any new feature. Ask only about the three coffee lines. Write down what they said, and name them only if they agree.
 3. **Saturday: record.** Use the script in RECORDING.md, with captions. If a cup goes wrong, record that cup again.
-4. **Saturday evening or Sunday morning: merge, check the public page, and post.** Do not wait for Monday. Ties go to the post with the most positive reactions, so an earlier post helps, and you keep a day for problems.
+4. **Saturday evening or Sunday morning: merge once more, check the public page, and post.** Do not wait for Monday. Ties go to the post with the most positive reactions, so an earlier post helps, and you keep a day for problems.
 5. **Write two or three sentences yourself,** about the coffee ceremony at home or why eyebrows caught you. It is the part no other entry can copy.
 6. **Enter Accessibility first.** Keep the Game category too. It costs nothing, and every entry is considered for Overall anyway.
 
