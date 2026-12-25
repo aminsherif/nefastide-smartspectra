@@ -24,7 +24,7 @@ One entry can win only one prize. So the most likely result, even with a good vi
 
 ## The biggest risks, worst first
 
-1. **It has never read a real face.** This is a smaller risk than yesterday. Presage's own model card links MediaPipe's chart as its numbering reference, and Kindib uses those numbers. It is still not proven on a face. The app now checks the points while the camera runs and tells you if they do not fit, and the saved file can hold what is needed to fix them.
+1. **It has never read a real face.** This is a smaller risk than yesterday. Presage's own model card links MediaPipe's chart as its numbering reference, and Kindib uses those numbers. On December 25 the same model file read 348 photos and a few clips of real people, outside SmartSpectra, and the numbers fit. That also found faults, now fixed ([FACE_MODEL_CHECK.md](FACE_MODEL_CHECK.md)). It is still not proven through SmartSpectra with a camera, and a frown may be too weak for the marks. The app now checks the points while the camera runs and tells you if they do not fit, and the saved file can hold what is needed to fix them.
 2. **The camera or the light is too weak.** The laptop has to hold 25 frames per second. Dim light is the usual cause of failure.
 3. **The same idea was entered in November and did not win.** BrowUp also taught ASL eyebrow grammar, and it is not in the winners' post. The coffee guest is what makes yours different, so lead with the guest, not with the grammar lesson.
 4. **No signer or Deaf person has seen it.** For an accessibility prize this is the weakest point. A judge who signs could find a mistake in a line. The project says openly that nobody has reviewed it, which is right, but it is still a gap.
@@ -66,7 +66,7 @@ I read the challenge page, the official rules, and the template. The headings in
 | The headline was almost the same as BrowUp's title | **Fixed** in the post draft: "Raise your eyebrows, or nobody gets coffee" |
 | The Camera test ended with a formula | **Fixed.** Removed from the screen |
 | Too many side screens: Live mirror, Practice, Self test, Judge mode | **Left.** They work, and removing them now could break something. Do not show them in the video |
-| The replay's plain drawn face looks poorer than the coffee scene | **Left.** The public page opens on the coffee scene |
+| The replay's plain drawn face looked poorer than the coffee scene | **Fixed.** The replay now shows the same guest, moved by the sample's points |
 | The DEV draft is long and careful, and has little of you in it | **For you.** Only you can write why you made this |
 
 I would add no more features before Monday.

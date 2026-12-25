@@ -11,7 +11,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 *From the simulated version, where a button picks the face. No camera was used for this picture.*
 
 - **What SmartSpectra does here:** `FACE_LANDMARKS` draws your brows on the camera picture, lifts the pot, weaves the cloth, and decides what the guest understood. [How each signal is used](#4-how-each-signal-is-used).
-- **What is not proven yet:** no result from a real webcam and a real face, and no review by a signer. [Results](#7-results).
+- **What is not proven yet:** no result from a real webcam and a real face, and no review by a signer. Photos and clips were run through the face model outside SmartSpectra, which is [not a camera result](FACE_MODEL_CHECK.md). [Results](#7-results).
 - **Try it with no camera:** [Three Cups](https://aminsherif.github.io/nefastide-smartspectra/replay.html#three-cups), or the [simulated replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay).
 - **Judging?** [JUDGE.md](JUDGE.md) has a 90-second tour. Kindib is entered for Best Accessibility or Wellbeing Use and Best Game or Interactive Experience.
 - **Camera and data:** [Consent and data handling](#8-consent-and-data-handling). It asks first, saves no video, and turns SDK telemetry off.
@@ -100,16 +100,16 @@ The session asks for two SDK metrics only: `FACE_LANDMARKS` (11) and `TALKING` (
 | `FACE_LANDMARKS` (11) | `x` and `y` for the points below, plus `stable`, `reset`, and a timestamp. |
 | `TALKING` (13) | The latest `detected` flag. The live mirror can show "Voice off: try it with your face only." Talking does not choose the sentence. |
 
-The numbers follow MediaPipe's face mesh, which Presage's [model card](https://presagetech.com/docs/smartspectra-sdk/model-cards-and-limitations) links as its landmark numbering reference. They have not been checked on a real face yet. Camera test and Three Cups look at where the points sit (brows above the eyes, left and right on their sides, the nose between them, the edge around them) and say so in plain words if they do not fit a face.
+The numbers follow MediaPipe's face mesh, which Presage's [model card](https://presagetech.com/docs/smartspectra-sdk/model-cards-and-limitations) links as its landmark numbering reference. They have not been checked through SmartSpectra on a real face yet. The model file from the SDK was run outside it on 348 openly licensed photos, and there the numbers fit ([how](FACE_MODEL_CHECK.md)). Camera test and Three Cups look at where the points sit (brows above the eyes, left and right on their sides, the nose between them, the edge around them) and say so in plain words if they do not fit a face.
 
 | Signal | Points | Rule in the code |
 | --- | --- | --- |
-| Brows up | Brow to upper eyelid: 105–159 and 334–386. Eye width: 33–133 and 362–263. | The average raise ratio must reach 60% of the way from this person's neutral pose to their raised pose, and stay there for 250 ms. |
+| Brows up | Brow to upper eyelid: 105–159 and 334–386. Eye width: 33–133 and 362–263. | The average raise ratio must reach 60% of the way from this person's neutral pose to their raised pose, and stay there for 250 ms. An upper eyelid that sinks does not count as a raise. |
 | Brows lowered | The same raise points, plus inner brows 55–285 divided by the outer eye distance 33–263. | Both the raise ratio and the inner-brow ratio must reach 60% of the way toward the lowered pose, and stay for 250 ms. Inner brows alone do not count. |
 | Head shake | Nose 1 along the cheek line 234–454. | Two direction changes, each at least 0.035 of that line, inside 1.6 seconds. The signal ends after 500 ms with no new movement. If a nod is also present, the shake must be more than 1.35 times the nod. |
 | Nod | Nose 1 along the forehead-to-chin line 10–152. | The same 1.6 second window and the same 500 ms quiet end as a shake. |
 
-250 ms is `HOLD_MS`: how long a brow signal must hold before it counts. 500 ms is `HEAD_QUIET_MS`: how long a shake or nod must stay quiet before it ends. The same 500 ms is `TRACK_GAP_MS`: a missing face, too much motion, or a face that is not toward the camera blocks only after it lasts that long. 1.6 seconds is `MOTION_WINDOW_MS` (1600 ms): head reversals outside that window do not count. A closed eye may keep the last brow reading for at most 400 ms.
+250 ms is `HOLD_MS`: how long a brow signal must hold before it counts. 500 ms is `HEAD_QUIET_MS`: how long a shake or nod must stay quiet before it ends. The same 500 ms is `TRACK_GAP_MS`: a missing face, too much motion, or a face that is not toward the camera blocks only after it lasts that long. 1.6 seconds is `MOTION_WINDOW_MS` (1600 ms): head reversals outside that window do not count. A closed eye, or a head turned far to one side, may keep the last brow reading for at most 400 ms. After that the brows count as resting. A head tipped far back can still read as raised brows, so keep your chin level.
 
 The other points used with these are the forehead 10, chin 152, and cheeks 234 and 454. The camera test lists the same fifteen indexes: 1, 10, 33, 55, 105, 133, 152, 159, 234, 263, 285, 334, 362, 386, 454.
 
@@ -140,7 +140,8 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 
 - One face. A second person blocks the round at once.
 - It needs usable light and a face near the centre.
-- The point numbers are not yet checked on a real face.
+- The point numbers are not yet checked through SmartSpectra on a real face.
+- A head tipped far back can read as raised brows.
 - The EthSL cards are drafts, and each one says **Draft — awaiting signer review**. No signer has reviewed the ASL cards either, and the screen says so.
 - The grammar is simplified. The mirror uses five fixed example sentences. Practice checks the named face movement, not the hands.
 
@@ -149,6 +150,8 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 Camera results: not tested yet.
 
 Self test accuracy: not tested yet.
+
+**Not a camera result:** 348 openly licensed photos and a few clips of real people were run through the SDK's model file, outside SmartSpectra. That found three faults in how Kindib read brows, and one in its check of the points. All four are fixed. One weak spot is left. [FACE_MODEL_CHECK.md](FACE_MODEL_CHECK.md) has the numbers and the sources.
 
 The screens have been checked with automated tests, generated landmarks, and a GitHub Windows machine that opens the app with a fake webcam. These still need a person: a real key with a real webcam, the landmark numbers on a real face, a screen reader, and an ASL and an EthSL signer.
 
@@ -188,7 +191,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 342 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. The Windows workflow runs all of it on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 358 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
 
 Layout:
 

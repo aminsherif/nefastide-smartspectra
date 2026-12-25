@@ -68,11 +68,12 @@ This is the main one. Kindib is for people learning American Sign Language, hear
 - **Nothing depends on hearing.** Sound is off until you turn it on, and every sound has a caption, such as [coffee pours].
 - **Color is never the only sign.** Each movement has its own stitch shape, and the cloth is also described in words.
 - **Keyboard and screen reader.** The app works from the keyboard, and the guest's answers are announced.
+- **Zoom.** At 200% the guest, the words, your picture, and the button still fit in one window.
 - **Reduced motion and high contrast** follow your system settings, or a switch in the app.
 - **A lost face is not a wrong answer.** The guest says they couldn't see you, and you sign the line again.
 - **One problem, one plain message.** The shutter is closed, another app has the camera, the key is wrong: each says what to do.
 
-These were checked with automated tests and an accessibility checker. No Deaf person and no screen reader user has tried it yet. [ACE TO FILL: change this sentence only if one of them has.]
+These were checked with automated tests and an accessibility checker. No Deaf person has tried it yet, and nobody has checked it with a real screen reader. [ACE TO FILL: change this sentence only if someone has.]
 
 ### Best Game or Interactive Experience
 
@@ -119,7 +120,7 @@ An AI coding tool helped write the code, and the commits say so. [ACE TO FILL: o
 - **Face points on a real face:** [ACE TO FILL: did they sit in the right places?]
 - **Three Cups:** [ACE TO FILL: how many tries each cup took]
 
-The 342 automated tests use made-up face points, so they say nothing about a real camera.
+The 358 automated tests use made-up face points, so they say nothing about a real camera. Before the camera test, 348 openly licensed photos and a few clips of real people were run through the SDK's model file, outside SmartSpectra. That is not a camera result, but it found real faults: a sinking eyelid read as raised brows. The [numbers and sources](https://github.com/aminsherif/nefastide-smartspectra/blob/main/FACE_MODEL_CHECK.md) are in the repository.
 
 ## What it can't do
 

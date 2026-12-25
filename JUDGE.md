@@ -22,7 +22,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 4. The sound starts off, and the captions on the wall, such as [coffee pours], tell the same story. Press **Sound off** to turn it on. The captions stay.
 5. Play the other two cups. On the third, try **Nod** first and the guest gets up to leave.
 6. At the end, each cup stands under the part of the cloth it wove. A saved cloth says **Simulated**.
-7. Open [the replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay) and press Play. It says **SIMULATED SAMPLE**. The face points come from a script and run through the same signal rules as the camera.
+7. Open [the replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay) and press Play. It says **SIMULATED SAMPLE**. The same guest shows the face. The face points come from a script and run through the same signal rules as the camera.
 
 ## Live or simulated?
 
@@ -30,7 +30,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 
 ## The two prize categories
 
-**Best Accessibility or Wellbeing Use** (the main one). It is a practice mirror for people learning American Sign Language, about a part of the grammar that is on the face. The sound starts off, and every sound has a caption either way. Each movement has its own stitch shape, so the cloth does not depend on color. A lost face gets "Your guest could not see your face" and another try, not a wrong answer. A closed privacy shutter, an unplugged camera, or a refused key gets one plain message and one main button on every camera screen, and a cup that was served stays served. No Deaf person or screen reader user has tested it yet.
+**Best Accessibility or Wellbeing Use** (the main one). It is a practice mirror for people learning American Sign Language, about a part of the grammar that is on the face. The sound starts off, and every sound has a caption either way. Each movement has its own stitch shape, so the cloth does not depend on color. A lost face gets "Your guest could not see your face" and another try, not a wrong answer. A closed privacy shutter, an unplugged camera, or a refused key gets one plain message and one main button on every camera screen, and a cup that was served stays served. All three cups can be played with the keyboard alone, and at 200% zoom the guest, the words, and the button fit in one window. No Deaf person or screen reader user has tested it yet.
 
 **Best Game or Interactive Experience.** Three Cups is played with your face. Kindib asks the SmartSpectra SDK for face landmarks and a talking flag, and nothing else. A 7.5 second calibration learns your own brow range. Live brow and head movement then lifts the pot, moves the rail on the table edge, decides what the guest understood, and weaves the cloth.
 
@@ -44,4 +44,6 @@ The app asks for your age and your agreement before any camera screen, every tim
 - It does not judge emotion or health, and it is not a medical device.
 - The lines are ASL in an Ethiopian setting. No signer has reviewed them.
 - Every Ethiopian Sign Language card says **Draft — awaiting signer review**.
-- It has not been tested on a real webcam, a real face, or a screen reader. On Windows it has only been opened by GitHub, with a fake webcam. The [screen reader checklist](SCREEN_READER_CHECK.md) is ready for a person.
+- It has not been tested on a real webcam or a screen reader. Photos and clips of real people were run through the SDK's face model outside SmartSpectra. [That is not a camera result](FACE_MODEL_CHECK.md).
+- A head tipped far back can read as raised brows.
+- On Windows it has only been opened by GitHub, with a fake webcam. The [screen reader checklist](SCREEN_READER_CHECK.md) is ready for a person.

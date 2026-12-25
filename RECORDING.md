@@ -21,6 +21,7 @@ Calibrate before you record. Start on the Three Cups screen with the first line 
 - **Voice.** Sign first, and record your voice after. It is hard to talk and hold your brows at the same time.
 - **Wait 3 seconds after each answer** before the next press. A first-time viewer needs that long to read it.
 - Everything here is live, so nothing needs a "simulated" label. The no-camera page is a link in the post, not a scene here.
+- Keep your chin level and face the camera. A head tipped far back can read as raised brows.
 - Move your brows as large as is natural. Your picture is only a quarter of the screen.
 - If a line goes wrong, record the whole cup again. Cut between cups, never inside a line, and never put button footage in a live shot.
 - Film the agreement screen last: close the app and open it again.
@@ -34,7 +35,7 @@ The commands are at the top of [HANDOFF.md](HANDOFF.md). The first two checks ma
 - [ ] **SmartSpectraSDK folder.** After that real run, look in the `SmartSpectraSDK` folder in the app's cache folder (search `%APPDATA%` and `%LOCALAPPDATA%` for the name). `DEV_POST_DRAFT.md` has a bracket for what is in it. Share no file from it.
 - [ ] **Leave while it starts.** On each camera screen, press Start and then Esc at once. The webcam light should be off within a few seconds and stay off.
 - [ ] **Lines on your brows.** In Three Cups, two lines on your picture should sit on the inner half of your brows and move with them. If they sit anywhere else, or a red box says the points are in the wrong places, do not record. Run Camera test and save the results with the map.
-- [ ] **Table-edge rail.** Open Three Cups and calibrate. Raise and lower your brows: the rail should pass the diamond on the correct side. Look away: it should go dashed and say "no face seen".
+- [ ] **Table-edge rail.** Open Three Cups and calibrate. Raise and lower your brows: the rail should pass the diamond on the correct side. Cover the camera with your hand for a moment: it should go dashed and say "no face seen".
 - [ ] **"Guest sees" line.** While you sign, the line under your picture should name the face you are making.
 - [ ] **Tibeb pattern.** The woven trim on the table, shawl, and cups should be even stepped diamonds, not smeared or flickering. Check at the size you will record.
 - [ ] **Third-cup pour.** On Baraka, the pot should lift as you shake your head, and the coffee should land in the third cup, not beside it.
