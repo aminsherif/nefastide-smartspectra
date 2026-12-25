@@ -94,7 +94,7 @@ This is the biggest risk for the video. If the calibration refuses your frown, T
 
 1. The point check says that the points fit, and the dots sat on your brows.
 2. Your head was still: few frames left out.
-3. In at least two runs the lowering is over 5%, and nearly every hold of it is over 5% too.
+3. In three runs the lowering is over 5%, and nearly every hold of it is over 5% too.
 4. Three Cups still refused your frown, and the file says that the inner brows came 0.014 to 0.020 closer.
 
 If the lowering is under 5% with a frown that you can clearly see, do not lower a mark. Send the file to Claude Code: `browToLid` in each hold shows if your brow height moves instead, and then the measure has to change, not the mark.
