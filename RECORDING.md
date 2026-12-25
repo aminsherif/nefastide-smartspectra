@@ -4,7 +4,7 @@ For Ace, before and during the demo video. Judges want [JUDGE.md](JUDGE.md).
 
 ## Demo video script, 78 seconds
 
-Calibrate before you record. Start on the Three Cups screen with the first line up, the camera on, and **LIVE · SMARTSPECTRA** in the header. From the press to the guest's answer takes about 6.5 seconds: a 2 second countdown, 4 seconds of signing, and a short wait. These times were played through once on the real screens with a drawn stand-in face, not with a person.
+Calibrate before you record. Start on the Three Cups screen with the first line up, the camera on, and **LIVE · SMARTSPECTRA** in the header. From the press to the guest's answer takes about 6.5 seconds: a 2 second countdown, 4 seconds of signing, and a short wait. These times were played through on December 25, after the restyle, on the real screens with a drawn stand-in face, not with a person.
 
 | Time | On screen | Say, and put in the captions |
 | --- | --- | --- |
@@ -24,6 +24,8 @@ Calibrate before you record. Start on the Three Cups screen with the first line 
 - Keep your chin level and face the camera. Brows do not count while the chin is far up.
 - For **Tona,** frown as if you are angry: brows together and down, eyes open, head still.
 - Move your brows as large as is natural. Your picture is only a quarter of the screen.
+- **If the calibration refuses your frown:** press **Try again**. After the third time there is also **Go on without the frown**. Then there is no Tona, so leave out 0:32 to 0:43 and go from Abol to Baraka. The video is 67 seconds, and the end says "Two cups were served." Say: "Kindib couldn't read my frown. It doesn't lock me out. It leaves that cup out and says so." Do not film the Tona cup from the no-camera version instead.
+- **Your hands are in the picture.** A judge who signs will look at them first. Check YOU, WANT, COFFEE, SUGAR, WHERE, and NO with a Deaf teacher's video or a signer before you record.
 - If a line goes wrong, record the whole cup again. Cut between cups, never inside a line, and never put button footage in a live shot.
 - Film the agreement screen last: close the app and open it again.
 - Do not say an accuracy number, a frame rate you did not measure, or a quote from a signer.

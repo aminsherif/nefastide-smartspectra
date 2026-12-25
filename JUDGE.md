@@ -8,6 +8,8 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 
 **What SmartSpectra does.** In the desktop app it reads your brows and head from the webcam. You see your own brows drawn on your picture, in the color of the thread they are weaving. The same reading lifts the pot and decides what the guest understood. Without it there is no live version.
 
+**Why not just a webcam?** A webcam alone can show you your face, like a mirror. It cannot tell you what your face said, and you cannot watch a mirror and sign to someone at the same time. SmartSpectra turns the picture into face points, again and again while you sign, and warns when the room is too dark, a second face is there, or you have turned away. Kindib compares those points with your own calibrated face, and the guest answers.
+
 **How to run it live.** You need Windows, a webcam, and your own Presage API key: [Windows setup](README.md#2-windows-setup). There is no account and no login.
 
 **What is not proven.** No real camera result, accuracy number, or signer review exists yet, so none is given here. It reads the face only, never the hands.
@@ -28,7 +30,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 
 ## The two prize categories
 
-**Best Accessibility or Wellbeing Use** (the main one). It is a practice mirror for people learning American Sign Language, about a part of the grammar that is on the face. The sound starts off, and every sound has a caption either way. Each movement has its own stitch shape, so the cloth does not depend on color. A lost face gets "Your guest could not see your face" and another try, not a wrong answer. A closed privacy shutter, an unplugged camera, or a refused key gets one plain message and one main button on every camera screen, and a cup that was served stays served. All three cups can be played with the keyboard alone, and at 200% zoom the guest, the words, and the button fit in one window. No Deaf person or screen reader user has tested it yet.
+**Best Accessibility or Wellbeing Use** (the main one). It is a practice mirror for people learning American Sign Language, about a part of the grammar that is on the face. The sound starts off, and every sound has a caption either way. Each movement has its own stitch shape, so the cloth does not depend on color. If your frown cannot be read, you can still play the other two cups. A lost face gets "Your guest could not see your face" and another try, not a wrong answer. A closed privacy shutter, an unplugged camera, or a refused key gets one plain message and one main button on every camera screen, and a cup that was served stays served. All three cups can be played with the keyboard alone, and at 200% zoom the guest, the words, and the button fit in one window. No Deaf person or screen reader user has tested it yet.
 
 **Best Game or Interactive Experience.** Three Cups is played with your face. Kindib asks the SmartSpectra SDK for face landmarks and a talking flag, and nothing else. A 7.5 second calibration learns your own brow range. Live brow and head movement then lifts the pot, moves the rail on the table edge, decides what the guest understood, and weaves the cloth.
 
@@ -43,5 +45,5 @@ The app asks for your age and your agreement before any camera screen, every tim
 - The lines are ASL in an Ethiopian setting. No signer has reviewed them.
 - Every Ethiopian Sign Language card says **Draft — awaiting signer review**.
 - It has not been tested on a real webcam or a screen reader. Photos and clips of real people were run through the SDK's face model outside SmartSpectra. [That is not a camera result](FACE_MODEL_CHECK.md).
-- Some clear frowns may read as too small. In photos, five of nine did ([numbers](FACE_MODEL_CHECK.md)).
+- Some clear frowns may read as too small. In photos and clips, five of nine did ([numbers](FACE_MODEL_CHECK.md)). After three tries Three Cups lets you go on without the frown: Tona is left out, and the screen, the cloth, and the report say so.
 - On Windows it has only been opened by GitHub, with a fake webcam. The [screen reader checklist](SCREEN_READER_CHECK.md) is ready for a person.

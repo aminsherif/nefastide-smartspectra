@@ -1,6 +1,6 @@
 # Kindib
 
-In American Sign Language, YOU WANT COFFEE can be a statement or a question. The signs are the same. Your eyebrows make the difference, and you can't see your own eyebrows.
+In American Sign Language, YOU WANT COFFEE can be a statement or a question. The signs are the same. Your eyebrows make the difference, and you can't see your own eyebrows. A [study of ASL questions](https://mavmatrix.uta.edu/linguistics_tesol_dissertations/73/) measured this on six native Deaf signers, and says that ASL courses do not teach the face well enough.
 
 In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ceremony in sign language, and a drawn guest answers what your eyebrows and head said. Presage SmartSpectra reads them from your webcam.
 
@@ -11,6 +11,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 *From the simulated version, where a button picks the face. No camera was used for this picture.*
 
 - **What SmartSpectra does here:** `FACE_LANDMARKS` draws your brows on the camera picture, lifts the pot, weaves the cloth, and decides what the guest understood. [How each signal is used](#4-how-each-signal-is-used).
+- **Why not just a webcam?** A webcam alone can show you your face, like a mirror. It cannot tell you what your face said, and you cannot watch a mirror and sign to someone at the same time. SmartSpectra turns the picture into face points, again and again while you sign, and warns when the room is too dark, a second face is there, or you have turned away. Kindib compares those points with your own calibrated face, and the guest answers. Without SmartSpectra there is no live version.
 - **What is not proven yet:** no result from a real webcam and a real face, and no review by a signer. Photos and clips were run through the face model outside SmartSpectra, which is [not a camera result](FACE_MODEL_CHECK.md). [Results](#7-results).
 - **Try it with no camera:** [Three Cups](https://aminsherif.github.io/nefastide-smartspectra/replay.html#three-cups), or the [simulated replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay).
 - **Judging?** [JUDGE.md](JUDGE.md) has a 90-second tour. Kindib is entered for Best Accessibility or Wellbeing Use and Best Game or Interactive Experience.
@@ -122,7 +123,7 @@ Personal thresholds come from a 7.5 second calibration: neutral, then brows up, 
 - **Tona,** SUGAR WHERE, needs lowered brows.
 - **Baraka,** NO, needs a head shake. A nod sends the guest home.
 
-Your brows are drawn on your camera picture from the points SmartSpectra sends, in the color of the thread your face is weaving. The table edge shows how close you are to your own mark. **Show me the face** makes the guest act out the face to copy. There is no score, and a face the camera lost gets another try, not a wrong answer. At the end you can save the cloth as a picture. It holds movement only.
+Your brows are drawn on your camera picture from the points SmartSpectra sends, in the color of the thread your face is weaving. The table edge shows how close you are to your own mark. **Show me the face** makes the guest act out the face to copy. There is no score, and a face the camera lost gets another try, not a wrong answer. If the calibration cannot read your frown three times, **Go on without the frown** leaves Tona out. The screen, the cloth, and the run report say so, and that cup never counts as served. At the end you can save the cloth as a picture. It holds movement only.
 
 The sound starts off. Every sound has a caption on the wall, such as [coffee pours], either way.
 
@@ -140,7 +141,7 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 - One face. A second person blocks the round at once.
 - It needs usable light and a face near the centre.
 - The point numbers are not yet checked through SmartSpectra on a real face.
-- A frown has to bring the inner brows together. In photos, some clear frowns did not read ([numbers](FACE_MODEL_CHECK.md)).
+- A frown has to bring the inner brows together. In photos, some clear frowns did not read ([numbers](FACE_MODEL_CHECK.md)). After three tries Three Cups lets you go on without it. The other camera screens still ask for it.
 - The EthSL cards are drafts, and each one says **Draft — awaiting signer review**. No signer has reviewed the ASL cards either, and the screen says so.
 - The grammar is simplified. The mirror uses five fixed example sentences. Practice checks the named face movement, not the hands.
 
@@ -190,7 +191,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 364 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 370 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
 
 Layout:
 

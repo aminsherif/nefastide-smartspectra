@@ -24,7 +24,7 @@ One entry can win only one prize. So the most likely result, even with a good vi
 
 ## The biggest risks, worst first
 
-1. **It has never read a real face.** This is a smaller risk than yesterday. Presage's own model card links MediaPipe's chart as its numbering reference, and Kindib uses those numbers. On December 25 the same model file read 348 photos and a few clips of real people, outside SmartSpectra, and the numbers fit. That also found faults, now fixed ([FACE_MODEL_CHECK.md](FACE_MODEL_CHECK.md)). It is still not proven through SmartSpectra with a camera, and a frown is the weakest reading: of nine people with a frown in photos and clips, four pass the 5% mark and two pass the calibration. The app now checks the points while the camera runs and tells you if they do not fit, and the saved file can hold what is needed to fix them.
+1. **It has never read a real face.** This is a smaller risk than yesterday. Presage's own model card links MediaPipe's chart as its numbering reference, and Kindib uses those numbers. On December 25 the same model file read 348 photos and a few clips of real people, outside SmartSpectra, and the numbers fit. That also found faults, now fixed ([FACE_MODEL_CHECK.md](FACE_MODEL_CHECK.md)). It is still not proven through SmartSpectra with a camera, and a frown is the weakest reading: of nine people with a frown in photos and clips, four pass the 5% mark and two pass the calibration. If the frown is refused three times, Three Cups now goes on without that cup. The app also checks the points while the camera runs and tells you if they do not fit, and the saved file can hold what is needed to fix them.
 2. **The camera or the light is too weak.** The laptop has to hold 25 frames per second. Dim light is the usual cause of failure.
 3. **The same idea was entered in November and did not win.** BrowUp also taught ASL eyebrow grammar, and it is not in the winners' post. The coffee guest is what makes yours different, so lead with the guest, not with the grammar lesson.
 4. **No signer or Deaf person has seen it.** For an accessibility prize this is the weakest point. A judge who signs could find a mistake in a line. The project says openly that nobody has reviewed it, which is right, but it is still a gap.
@@ -55,23 +55,33 @@ I read the challenge page, the official rules, and the template. The headings in
 
 **Gaps that only you can close:** the video, the public link, and one more merge into `main` for the last fixes. The GitHub page also has no description and no link. Add them under the gear beside **About**.
 
-## What a strict judge would say
+## Why it would lose
 
-| Weak point | Now |
-| --- | --- |
-| You could not see what SmartSpectra reads while you play | **Fixed.** Your brows are drawn on a larger camera picture, in the color of the thread you are weaving |
-| Small print under every scene, explaining words the player never asked about | **Fixed.** Cut to two short sentences |
-| README and JUDGE.md were walls of text, with internal to-do lists. That reads as AI made | **Fixed.** Each is about half as long |
-| The video spent nine seconds on a simulated replay and more on a report file | **Fixed** in the script. Every second is now live, except the agreement screen |
-| The headline was almost the same as BrowUp's title | **Fixed** in the post draft: "Raise your eyebrows, or nobody gets coffee" |
-| The Camera test ended with a formula | **Fixed.** Removed from the screen |
-| Too many side screens: Live mirror, Practice, Self test, Judge mode | **Left.** They work, and removing them now could break something. Do not show them in the video |
-| The replay's plain drawn face looked poorer than the coffee scene | **Fixed.** The replay now shows the same guest, moved by the sample's points |
-| The DEV draft is long and careful, and has little of you in it | **For you.** Only you can write why you made this |
+Written on December 25 as a tired judge who has seen thirty others and reads only the post, the README, JUDGE.md, and the public page. Worst first.
+
+**Best Accessibility**
+
+| Reason | Where a judge sees it | Now |
+| --- | --- | --- |
+| 1. No proof that it reads a real face | README, section 7: "Camera results: not tested yet." | **Only you.** The camera test and the video |
+| 2. Nobody it is for has tried it: no Deaf person, no signer, no learner | JUDGE.md and the post say so | **Only you.** One signer and one learner, even for ten minutes. Saying it openly is right, but it does not replace it |
+| 3. It could shut out the people it is for | Three Cups did not start if the frown was not read, and in photos and clips that is five of nine people | **Fixed for the frown.** After three tries you go on without it. **Left:** a person who cannot raise their brows can only play the version with buttons |
+| 4. The need was only claimed | No source anywhere said that learners get this wrong | **Fixed.** The README and the post link a study that measured it. I read its summary in search results, not the whole study. Open the link once yourself |
+| 5. It teaches very little: three lines, one face each, and never the hands | The Three Cups screen, and "What it can't do" in the post | **Left.** That is the size of it. Say "practice for one part of the grammar", never "learn ASL" |
+
+**Best Overall**
+
+| Reason | Where a judge sees it | Now |
+| --- | --- | --- |
+| 1. No live signal on video | The Demo section is empty | **Only you.** The rules ask for it |
+| 2. "Any face tracker could do this" | It uses one kind of signal, the face points. No pulse and no breathing | **Partly fixed.** README, JUDGE.md, and the post now say what SmartSpectra does that a plain webcam cannot. It is still true that another face tracker could give points too. Do not claim that it couldn't |
+| 3. The idea is not new | BrowUp did ASL eyebrow grammar in November, and the post credits it | **Left.** The guest, the coffee, and the cloth are the difference. Lead with them |
+| 4. It is short, and it is hard to run | Two minutes of play. Live needs Windows and a key | **Left.** So the video has to be enough by itself |
+| 5. It reads like careful software, not like a person | The post was long, with three headings that the template does not have | **Partly fixed.** The post is shorter and has only the template's headings. The two or three sentences about your own home are still missing, and only you can write them |
 
 I would add no more features before Monday.
 
-**Played again at video size on December 25,** with the stand-in face and the sound off. The first two cups are clear without sound. The third was not: the wall said "Tell your guest no" and never said what the guest had asked. Now it does. The answers stay on the wall long enough to read, if you wait 3 seconds before the next press.
+**Played again at video size on December 25,** with the stand-in face and the sound off. The first two cups are clear without sound. The third was not: the wall said "Tell your guest no" and never said what the guest had asked. Now it does. After the restyle the script was played again: 78 seconds, and every shot was looked at 680 pixels wide. The small words under the guest's answer were hard to read there, and are now larger. The answers stay on the wall long enough to read, if you wait 3 seconds before the next press.
 
 ## What to change in the plan
 
