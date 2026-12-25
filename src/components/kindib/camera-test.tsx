@@ -1108,7 +1108,7 @@ export function CameraTestScreen({
     judgment && (result?.ended === "finished" || result?.ended === "error")
       ? [
           judgment.overall === "pass" ? "The camera test passed" : judgment.overall === "fail" ? "The camera test failed" : "The camera test is not complete",
-          ...judgment.items.filter((item) => item.status !== "pass").map((item) => [`${item.label}: ${item.detail}`, item.fix].filter(Boolean).join(" ")),
+          ...judgment.items.filter((item) => item.status !== "pass" || item.fix).map((item) => [`${item.label}: ${item.detail}`, item.fix].filter(Boolean).join(" ")),
           ...[onlyTheFrown(judgment)].filter(Boolean),
           "Press Save results to keep the numbers",
         ].join(". ").replaceAll("..", ".")

@@ -251,6 +251,7 @@ function shaky(gap, floor = MIN_SEPARATION) {
 const HOLD_STILL = "The readings jumped. Keep your head still, hold each face, and try again.";
 const RAISE_MORE = "Your brows did not go up enough to read. Lift them as if you are surprised, with your chin level, and try again.";
 const FROWN_MORE = "Your frown was too small to read. Squeeze your brows together and down as if you are angry, with your eyes open, and try again.";
+const FROWN_DOWN = "Your frown was too small to read. Your brows came together, but not down enough. Squeeze them together and down, close to your open eyes, and try again.";
 const FROWN_OPEN = "Your eyes closed while you frowned, and that hides the frown. Keep them open, squeeze only your brows together and down, and try again.";
 const COME_CLOSER = "Come closer to the camera too, because your face is small in the picture.";
 
@@ -626,9 +627,10 @@ export function createFaceEngine() {
       opening: neutralOpening.mad,
     };
     if (!innerOk || !lidOk) {
-      const still = shaky(neutralInner.median - loweredInner.median, MIN_FROWN_GAP) && shaky(neutralRaise.median - loweredRaise.median);
+      const together = shaky(neutralInner.median - loweredInner.median, MIN_FROWN_GAP);
+      const down = shaky(neutralRaise.median - loweredRaise.median);
       const small = measured.eyeSteps != null && measured.eyeSteps < FINE_EYES;
-      const why = eyesNarrow(medians.loweredOpening, medians.neutralOpening) ? FROWN_OPEN : still ? HOLD_STILL : FROWN_MORE;
+      const why = eyesNarrow(medians.loweredOpening, medians.neutralOpening) ? FROWN_OPEN : together && down ? HOLD_STILL : together ? FROWN_DOWN : FROWN_MORE;
       const refused = fail(small ? `${why} ${COME_CLOSER}` : why);
       withoutFrown = { medians, noise, thresholds, noFrown: true };
       return /** @type {CalResult} */ ({ ...refused, onlyFrown: true });

@@ -1039,7 +1039,7 @@ export function ThreeCupsScreen({
           {(mode === "ready" || inLine) && !wall ? (
             <p className="text-lg font-semibold leading-snug text-ink">
               {inLine ? "" : frownNote}
-              {chinUp && cup.reads === "brows" ? CHIN_UP : eyesShut && mode === "sign" ? EYES_OPEN : inLine ? "Your face weaves the cloth while you sign." : `The table edge follows your ${cup.reads === "brows" ? "brows" : "head"}. ${story.noFrown === true && cup.reads === "brows" ? "The diamond is your mark." : "The diamonds are your marks."}`}
+              {chinUp && cup.reads === "brows" ? CHIN_UP : eyesShut && mode === "sign" ? EYES_OPEN : inLine ? "Your face weaves the cloth while you sign." : `${cup.wants === "lowered" ? "Frown as hard as in the calibration." : `The table edge follows your ${cup.reads === "brows" ? "brows" : "head"}.`} ${story.noFrown === true && cup.reads === "brows" ? "The diamond is your mark." : "The diamonds are your marks."}`}
             </p>
           ) : null}
       <div className="action-row mt-3">

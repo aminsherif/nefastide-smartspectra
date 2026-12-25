@@ -483,7 +483,7 @@ test("calibration fails when brows lowered move only one way", () => {
   const result = calibrate(engine, { lowLift: 0, pinch: 8 });
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.match(result.reason, /frown was too small.*together and down/);
+  assert.match(result.reason, /frown was too small.*came together, but not down enough.*together and down/);
   assert.match(result.reason, /try again/i);
   const retry = calibrate(engine);
   assert.equal(retry.ok, true);
