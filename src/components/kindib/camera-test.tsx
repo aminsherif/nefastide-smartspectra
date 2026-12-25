@@ -22,12 +22,15 @@ import {
   addBrowFrame,
   captureElapsed,
   createBrowReader,
+  eyesShutNow,
   faceWidthShare,
   forgetHeadPosition,
   holdNumbers,
+  narrowFrowns,
   noisyReadings,
   pooledSamples,
   readingNoise,
+  readingSteps,
 } from "@/camera/brow-reading.mjs";
 import {
   ADVICE_FPS_MS,
@@ -59,9 +62,11 @@ import { useSilenceWatch } from "./silence-watch";
 import { useAway } from "./use-away";
 import { CameraChoice, type CameraInUse } from "./camera-choice";
 import { lookAt } from "./look-at";
+import { faceSeat, type FaceSeat } from "@/camera/face-place.mjs";
 import { lensCovered, type PictureLight } from "@/camera/picture.mjs";
 import { useFocusHeading } from "./focus-heading";
 import { FacePortrait } from "./cup-scene";
+import { readLargePicture } from "./prefs";
 import { StatusLine, Wordmark, buttonClass } from "./screen";
 import { saveOnDesktop } from "./bridge";
 import { useScreenOpen } from "./use-screen-open";
@@ -109,6 +114,7 @@ type CheckSeen = {
   codes: { at: number; value: unknown }[];
   faceTimes: number[];
   faceShares: { at: number; value: number }[];
+  seats: { at: number; value: FaceSeat }[];
 };
 
 type Point = { x: number; y: number } | null;
@@ -144,7 +150,7 @@ function emptySamples(): Samples {
 }
 
 function emptyCheck(startMs: number): CheckSeen {
-  return { startMs, answered: false, lights: [], codes: [], faceTimes: [], faceShares: [] };
+  return { startMs, answered: false, lights: [], codes: [], faceTimes: [], faceShares: [], seats: [] };
 }
 
 /**
@@ -173,6 +179,8 @@ function browResult(samples: Samples, retry: Reading[]) {
     raiseSpreadPct: readingNoise(reader, "raise", main).spreadPct,
     lowerSpreadPct: readingNoise(reader, "lower", main).spreadPct,
     framesLeftOut,
+    eyeSteps: readingSteps(reader),
+    frowns: narrowFrowns(reader),
     holds: holdNumbers(reader),
     retry: rows,
   };
@@ -426,6 +434,8 @@ export function CameraTestScreen({
       phone: cameraRef.current?.phone,
       browRaisePct: brows.raisePct,
       browLowerPct: brows.lowerPct,
+      frowns: brows.frowns,
+      eyeSteps: brows.eyeSteps,
       points: pointCheckRef.current.now(),
     });
     const durationMs = startedAtRef.current > 0 ? performance.now() - startedAtRef.current : 0;
@@ -508,7 +518,8 @@ export function CameraTestScreen({
       const next = nextAfterCheck(outcome, { checkedMs: now - seen.startMs, wasCovered: coveredRef.current });
       if (outcome.items.some((item) => item.id === "picture" && item.status === "fail")) coveredRef.current = true;
       if (next === "wait") {
-        setAdvice(`${outcome.problems.join(" ")} The test starts by itself after that.`);
+        const seat = outcome.ready ? outcome.items.find((item) => item.id === "seat")?.text : "";
+        setAdvice(seat ? `${seat} The test starts when that is good, or in a few seconds without it.` : `${outcome.problems.join(" ")} The test starts by itself after that.`);
         return;
       }
       if (next === "reopen") {
@@ -576,6 +587,7 @@ export function CameraTestScreen({
           lights: seen.lights.slice(-1).map((item) => item.value),
           codes: seen.codes.slice(-1).map((item) => item.value),
           faceTimes: seen.faceTimes.slice(-1),
+          seats: seen.seats.slice(-12).map((item) => item.value),
         });
       }
       if (phaseRef.current === "connect") {
@@ -648,6 +660,7 @@ export function CameraTestScreen({
           takenFps: sessionRef.current?.speedNow?.().takenFps,
           phone: cameraRef.current?.phone,
           moved: wall - lastFrameMovedRef.current < 700,
+          eyesShut: eyesShutNow(samplesRef.current.reader),
           raisePct: brows.raisePct,
           lowerPct: brows.lowerPct,
         });
@@ -890,6 +903,8 @@ export function CameraTestScreen({
               checkRef.current.faceTimes.push(performance.now());
               const share = faceWidthShare(points, frame.width);
               if (share != null) checkRef.current.faceShares.push({ at: performance.now(), value: share });
+              const seat = faceSeat(points, frame.width, frame.height);
+              if (seat) checkRef.current.seats.push({ at: performance.now(), value: seat });
             }
             samples.faceFrames += 1;
             if (frame.stable) samples.steadyFrames += 1;
@@ -986,6 +1001,7 @@ export function CameraTestScreen({
       const opened = await session.start({
         apiKey,
         deviceId: cameraId,
+        largePicture: readLargePicture(),
         adultConfirmed: true,
         cameraConsent: true,
         freshCamera: true,

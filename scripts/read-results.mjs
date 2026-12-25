@@ -16,6 +16,7 @@ import { EXPECTED_POINTS, pointFaults } from "../src/camera/point-check.mjs";
 import { RUN_REPORT_FORMAT } from "../src/cups/run-report.mjs";
 import { ENTER_FRAC, HOLD_MS, MAX_CHIN_UP, METER_SPAN, MIN_FROWN_GAP, MIN_PHASE_SAMPLES, MIN_SEPARATION } from "../src/face-engine/engine.mjs";
 import { raiseWithoutLid } from "../src/face-engine/geometry.mjs";
+import { FINE_EYES, eyesNarrow } from "../src/face-engine/steady.mjs";
 import { slowSide } from "../src/camera/speed.mjs";
 import { FASTER_COMPUTER, describeCameraFailure, fasterCamera } from "../src/tracking/failures.mjs";
 
@@ -240,9 +241,15 @@ function browFindings(file, holds) {
   const down = middle(lowers.map((hold) => -hold.raise).filter(Number.isFinite)) ?? 0;
   const gap = middle(lowers.map((hold) => hold.gap).filter(Number.isFinite));
   if (lower != null && lower <= MIN_BROW_LOWER_PCT) {
+    // The same line as in the app: under 65% of the resting opening is half shut.
+    const shut = lowers.filter((hold) => eyesNarrow(100 - hold.lid, 100)).length;
+    const steps = num(file.brows?.eyeSteps);
+    const small = steps != null && steps < FINE_EYES;
+    const eyes = shut > 0 ? ` Your eyes were half shut in ${shut} of ${lowers.length} frowns, and that hides a frown.` : "";
+    const size = small ? ` Your face was small: ${Math.round(steps)} pixels between the outer eye corners, and ${FINE_EYES} is good. One pixel was about ${pct(100 / (steps * 0.29))} of the distance between your brows.` : "";
     found.push({
-      what: `The brow lowering is weak: ${pct(lower)}, and the mark is more than ${MIN_BROW_LOWER_PCT}%.${eachHold(holds, "closer")}${down > 5 ? ` Your brows did come down by ${pct(down)}, but they did not come together.` : ""}`,
-      act: `${FROWN} Both numbers have to move, and this mark reads how far the inner ends come together.`,
+      what: `The brow lowering is weak: ${pct(lower)}, and the mark is more than ${MIN_BROW_LOWER_PCT}%.${eachHold(holds, "closer")}${eyes}${size}${down > 5 ? ` Your brows did come down by ${pct(down)}, but they did not come together.` : ""}`,
+      act: `${small ? "Come closer until the check says that your face is large enough. " : ""}${shut > 0 ? "Keep your eyes open, and squeeze only your brows. " : ""}${FROWN} This mark reads how far the inner ends come together.`,
       look: `${at("src/camera/brow-test.mjs", "MIN_BROW_LOWER_PCT")}. ${FROWN_MARKS}`,
     });
   } else if (lower != null && gap != null && gap < MIN_FROWN_GAP) {

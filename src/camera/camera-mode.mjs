@@ -56,6 +56,9 @@ export const CAMERA_MODES = Object.freeze([
   { id: "1280x720", width: 1280, height: 720, minFrameRate: 25 },
 ]);
 
+/** When the person asked for the larger picture. A camera that is slow or cannot do it falls back to the usual ones. */
+const LARGE_FIRST = Object.freeze([CAMERA_MODES[2], CAMERA_MODES[0], CAMERA_MODES[1]]);
+
 /**
  * @param {unknown} value
  * @returns {Record<string, unknown> | null}
@@ -269,6 +272,7 @@ function pause(ms) {
  *   getUserMedia: (constraints: unknown) => Promise<unknown>,
  *   stopStream: (stream: unknown) => void,
  *   deviceId?: string,
+ *   large?: boolean,
  *   measure?: (stream: unknown) => Promise<number | null>,
  *   wait?: (ms: number) => Promise<unknown>,
  *   cancelled?: () => boolean,
@@ -282,6 +286,9 @@ export async function openCamera(options) {
   const measure = options.measure ?? measureStreamRate;
   const wait = options.wait ?? pause;
   const cancelled = options.cancelled ?? (() => false);
+  const modes = options.large === true ? LARGE_FIRST : CAMERA_MODES;
+  /** Every camera can do this one, so an error here is the camera itself. */
+  const plain = CAMERA_MODES[0];
   let deviceId = typeof options.deviceId === "string" ? options.deviceId.trim() : "";
   let usedDefaultCamera = false;
   let busyRetries = 0;
@@ -340,7 +347,7 @@ export async function openCamera(options) {
     return {
       stream,
       report: {
-        requested: { width: CAMERA_MODES[0].width, height: CAMERA_MODES[0].height, frameRate: 30 },
+        requested: { width: modes[0].width, height: modes[0].height, frameRate: 30 },
         mode,
         given: readTrackMode(stream),
         measuredFps: fps,
@@ -374,12 +381,12 @@ export async function openCamera(options) {
   let current = null;
   /** @type {ModeAttempt | null} */
   let live = null;
-  for (const mode of CAMERA_MODES) {
+  for (const mode of modes) {
     if (current) stopStream(current);
     try {
       current = await open(mode);
     } catch (error) {
-      if (mode === CAMERA_MODES[0] || cancelled()) throw error;
+      if (mode === plain || cancelled()) throw error;
       current = null;
       live = null;
       continue;
@@ -391,7 +398,7 @@ export async function openCamera(options) {
     if (best == null || live.fps > (best.fps ?? 0)) best = live;
     if (live.fps >= GOOD_RATE) break;
     // Another size does not make the Wi-Fi faster, and each new start can lose the phone.
-    if (looksLikePhone(current)) break;
+    if (looksLikePhone(current) && mode === plain) break;
     if (await applyToCamera(current, shortExposureConstraints(current))) {
       live = await rate(current, mode, true);
       if (live.fps == null || cancelled()) return done(current, mode.id, true, live.fps);
@@ -411,8 +418,8 @@ export async function openCamera(options) {
     stream = await open(mode);
   } catch (error) {
     // A camera that gave a slow picture a moment ago is still worth more than none.
-    if (cancelled() || mode === CAMERA_MODES[0]) throw error;
-    return done(await open(CAMERA_MODES[0]), CAMERA_MODES[0].id, false, attempts[0].fps);
+    if (cancelled() || mode === plain) throw error;
+    return done(await open(plain), plain.id, false, attempts.find((attempt) => attempt.mode === plain.id)?.fps ?? null);
   }
   if (winner.shortExposure) await applyToCamera(stream, shortExposureConstraints(stream));
   else await releaseStuckExposure(stream);

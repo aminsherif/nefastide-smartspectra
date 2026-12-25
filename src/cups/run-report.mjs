@@ -110,7 +110,7 @@ function strongestPart(value) {
   return { up: round(src.up), lowered: round(src.lowered), shake: round(src.shake), nod: round(src.nod) };
 }
 
-const MEASURED = ["neutralRaise", "upRaise", "loweredRaise", "neutralInner", "loweredInner", "upNeeds", "loweredRaiseNeeds", "innerNeeds"];
+const MEASURED = ["neutralRaise", "upRaise", "loweredRaise", "neutralInner", "loweredInner", "upNeeds", "loweredRaiseNeeds", "innerNeeds", "neutralOpening", "loweredOpening", "eyeSteps"];
 
 /** One refused calibration: the sentence on the screen, and the numbers behind it. @param {unknown} value */
 function refusedPart(value) {

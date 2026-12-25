@@ -15,6 +15,8 @@ export type Prefs = {
   /** False until someone picks a theme, so the system may still ask for more contrast. */
   themeChosen: boolean;
   soundOn: boolean;
+  /** Ask the camera for 1280 by 720. Nobody has tried it with SmartSpectra yet, so it starts off. */
+  largePicture: boolean;
 } & Comfort;
 
 const EMPTY: Prefs = {
@@ -24,6 +26,7 @@ const EMPTY: Prefs = {
   theme: DEFAULT_THEME,
   themeChosen: false,
   soundOn: false,
+  largePicture: false,
   shortcutsOn: true,
   calmMotion: false,
 };
@@ -109,6 +112,19 @@ export function writeSoundPref(soundOn: boolean) {
     writePrefs({ ...readPrefs(), soundOn });
   } catch {
     /* the sound itself is already switched */
+  }
+}
+
+/** Used by the next start of the camera, on every screen. */
+export function readLargePicture() {
+  return readPrefs().largePicture === true;
+}
+
+export function writeLargePicture(largePicture: boolean) {
+  try {
+    writePrefs({ ...readPrefs(), largePicture });
+  } catch {
+    /* the usual picture stays */
   }
 }
 

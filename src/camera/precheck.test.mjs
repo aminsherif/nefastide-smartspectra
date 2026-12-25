@@ -119,11 +119,11 @@ function words(rows) {
 
 test("nothing is called tested before it was measured", () => {
   const before = preflightRows();
-  assert.deepEqual(before.map((row) => row.label), ["Camera", "Privacy shutter", "Light", "Your face", "Presage signal", "Frame rate"]);
+  assert.deepEqual(before.map((row) => row.label), ["Camera", "Privacy shutter", "Light", "Your face", "Face size and place", "Presage signal", "Frame rate"]);
   assert.ok(before.every((row) => row.state === "not-tested" && row.word === "Not tested"));
   const noKey = words(preflightRows({ check: judgePrecheck({ failureId: "key-missing" }) }));
   assert.equal(noKey.key, "fix: No key");
-  for (const id of ["camera", "picture", "light", "face", "fps"]) assert.equal(noKey[id], "not-tested: Not tested", id);
+  for (const id of ["camera", "picture", "light", "face", "seat", "fps"]) assert.equal(noKey[id], "not-tested: Not tested", id);
   // With no picture and no code there was no light to read, and that is not a pass.
   const blind = words(preflightRows({ check: judgePrecheck({ ...good(), lights: [], codes: [] }) }));
   assert.equal(blind.light, "not-tested: Not tested");
@@ -131,7 +131,7 @@ test("nothing is called tested before it was measured", () => {
 });
 
 test("the finished check names the shutter, the light, the face and the signal in plain words", () => {
-  const passed = preflightRows({ check: judgePrecheck(good()) });
+  const passed = preflightRows({ check: judgePrecheck({ ...good(), seats: [{ steps: 120, place: "" }] }) });
   assert.ok(passed.every((row) => row.state === "ok"));
   const shut = words(preflightRows({ check: judgePrecheck({ ...good(), lights: [{ mean: 3, spread: 2 }] }) }));
   assert.equal(shut.picture, "fix: Closed or covered");

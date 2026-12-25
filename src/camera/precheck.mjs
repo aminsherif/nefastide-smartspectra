@@ -6,6 +6,8 @@
  */
 import { VALIDATION, validationName } from "../tracking/guard.mjs";
 import { DIM_MEAN, PICTURE_WORDS, lensCovered, pictureFault, pictureWords } from "./picture.mjs";
+import { EYES_OPEN } from "../face-engine/steady.mjs";
+import { SEAT_WAIT_MS, seatWord, seatWords, usualSeat } from "./face-place.mjs";
 import { slowSide } from "./speed.mjs";
 import { MIN_AVERAGE_FPS, MIN_BROW_LOWER_PCT, MIN_BROW_RAISE_PCT, fpsStats } from "./brow-test.mjs";
 
@@ -154,6 +156,7 @@ function slowText(fps, phone = false) {
  *   cameraStamps?: number[],
  *   faceTimes?: number[],
  *   faceShares?: number[],
+ *   seats?: import("./face-place.mjs").FaceSeat[],
  *   lights?: import("./picture.mjs").PictureLight[],
  *   codes?: unknown[],
  *   answered?: boolean,
@@ -169,7 +172,7 @@ function slowText(fps, phone = false) {
  */
 export function judgePrecheck(seen) {
   /** @type {CheckItem[]} */
-  const items = ["key", "camera", "picture", "light", "face", "fps"].map((id) => ({
+  const items = ["key", "camera", "picture", "light", "face", "seat", "fps"].map((id) => ({
     id,
     label:
       {
@@ -178,6 +181,7 @@ export function judgePrecheck(seen) {
         picture: "Picture",
         light: "Light",
         face: "Face",
+        seat: "Face size and place",
         fps: "Frame rate",
       }[id] ?? id,
     status: "not-checked",
@@ -195,7 +199,7 @@ export function judgePrecheck(seen) {
   const fps = seen.failureId ? (seen.cameraFps ?? null) : fpsStats(seen.cameraStamps ?? []).average;
   const finish = () => ({
     fps,
-    ready: items.every((item) => item.status === "ok" || item.status === "warn"),
+    ready: items.every((item) => item.status === "ok" || item.status === "warn" || item.id === "seat"),
     items,
     problems: items.filter((item) => item.text).map((item) => item.text),
   });
@@ -265,7 +269,13 @@ export function judgePrecheck(seen) {
     set("face", "fail", reason ?? (share > 0 ? FIX.lostFace : FIX.noFace));
   } else if (reason) set("face", "warn", reason);
   else if (size != null && size < SMALL_FACE_SHARE) set("face", "warn", FIX.small);
-  else set("face", "ok");
+  else {
+    set("face", "ok");
+    // Only one thing to do at a time, so this waits until SmartSpectra itself has nothing to say about the face.
+    const seats = seen.seats ?? [];
+    const words = seatWords(usualSeat(seats));
+    if (seats.length > 0) set("seat", words ? "warn" : "ok", words);
+  }
   return finish();
 }
 
@@ -288,6 +298,7 @@ const RECENT_MS = 8_000;
  *   cameraStamps: number[],
  *   faceTimes: number[],
  *   faceShares: Timed<number>[],
+ *   seats?: Timed<import("./face-place.mjs").FaceSeat>[],
  *   lights: Timed<import("./picture.mjs").PictureLight>[],
  *   codes: Timed<unknown>[],
  * }} seen
@@ -304,6 +315,7 @@ export function latestCheck(seen, nowMs) {
     cameraStamps: seen.cameraStamps.filter((at) => at >= startMs && at <= nowMs),
     faceTimes: seen.faceTimes,
     faceShares: values(seen.faceShares),
+    seats: values(seen.seats ?? []),
     lights: values(seen.lights),
     codes: values(seen.codes),
   };
@@ -322,7 +334,11 @@ export function nextAfterCheck(result, so) {
   const broken = result.items.filter((item) => item.status === "fail").map((item) => item.id);
   const covered = broken.includes("picture");
   if (so.wasCovered && !covered) return "reopen";
-  if (result.ready) return "test";
+  if (result.ready) {
+    // A small face can still pass, so the test waits a little for the person and then starts anyway.
+    const seated = result.items.every((item) => item.id !== "seat" || item.status !== "warn");
+    return seated || so.checkedMs >= CHECK_MS + SEAT_WAIT_MS ? "test" : "wait";
+  }
   const canWait = broken.every((id) => id === "picture" || id === "face");
   return canWait && so.checkedMs < CHECK_MS + WAIT_MS ? "wait" : "stop";
 }
@@ -358,7 +374,7 @@ const ADVICE_AFTER_MS = 64_000;
 /**
  * One line of help during the 3 minutes, while there is still time to use it.
  * It never changes a number or a pass mark.
- * @param {{ elapsedMs: number, kind: string, recentFps: number | null, takenFps?: number | null, phone?: boolean, moved: boolean, raisePct: number | null, lowerPct: number | null }} now
+ * @param {{ eyesShut?: boolean, elapsedMs: number, kind: string, recentFps: number | null, takenFps?: number | null, phone?: boolean, moved: boolean, raisePct: number | null, lowerPct: number | null }} now
  */
 export function testAdvice(now) {
   if (now.recentFps != null && now.recentFps < MIN_AVERAGE_FPS) {
@@ -369,6 +385,9 @@ export function testAdvice(now) {
     slowSide({ cameraFps: now.recentFps, takenFps: now.takenFps }) === "computer"
       ? `The camera is fast enough, but SmartSpectra keeps up with only ${Math.floor(now.takenFps ?? 0)} pictures a second on this computer. Close other apps, and set Power mode to Best performance.`
       : "";
+  if (now.kind === "lower" && now.eyesShut && !(now.lowerPct != null && now.lowerPct > MIN_BROW_LOWER_PCT)) {
+    return `${EYES_OPEN} Half shut eyes hide it. Squeeze only your brows.`;
+  }
   if (now.elapsedMs < ADVICE_AFTER_MS) return busy;
   if (now.kind === "raise" && now.raisePct != null && now.raisePct <= MIN_BROW_RAISE_PCT) {
     return `So far your brows rise ${Math.max(0, Math.floor(now.raisePct))}%, and the test needs more than ${MIN_BROW_RAISE_PCT}%. Lift them higher, without lifting your chin.`;
@@ -388,6 +407,7 @@ const PREFLIGHT = Object.freeze([
   { id: "picture", label: "Privacy shutter", good: "Open", bad: "Closed or covered" },
   { id: "light", label: "Light", good: "Bright enough", bad: "Needs a change" },
   { id: "face", label: "Your face", good: "Found", bad: "Not found" },
+  { id: "seat", label: "Face size and place", good: "Good for a frown", bad: "Come closer" },
   { id: "key", label: "Presage signal", good: "Answering", bad: "No answer" },
   { id: "fps", label: "Frame rate", good: "Fast enough", bad: "Too slow" },
 ]);
@@ -410,6 +430,7 @@ const PREFLIGHT = Object.freeze([
  *     lights?: { mean: number, spread: number }[],
  *     codes?: unknown[],
  *     faceTimes?: number[],
+ *     seats?: import("./face-place.mjs").FaceSeat[],
  *   } | null,
  * }} [input]
  * @returns {PreflightRow[]}
@@ -424,7 +445,7 @@ export function preflightRows(input = {}) {
       if (item?.status === "fail") return { ...row, state: "fix", word: part.id === "key" ? keyWord(item.text) : part.id === "fps" ? fpsWord(item.text) : part.bad };
       // A warning with nothing to say means there was nothing to read.
       if (item?.status === "warn" && item.text) {
-        return { ...row, state: "look", word: part.id === "face" ? "Found, but move" : part.id === "fps" ? fpsWord(item.text) : part.bad };
+        return { ...row, state: "look", word: part.id === "face" ? "Found, but move" : part.id === "seat" ? (/small/.test(item.text) ? "Small, so come closer" : "Near the edge") : part.id === "fps" ? fpsWord(item.text) : part.bad };
       }
       return { ...row, state: "not-tested", word: "Not tested" };
     }
@@ -447,13 +468,14 @@ function keyWord(text) {
 
 /**
  * @param {string} id
- * @param {{ nowMs: number, opened?: boolean, answered?: boolean, lights?: { mean: number, spread: number }[], codes?: unknown[], faceTimes?: number[] }} live
+ * @param {{ nowMs: number, opened?: boolean, answered?: boolean, lights?: { mean: number, spread: number }[], codes?: unknown[], faceTimes?: number[], seats?: import("./face-place.mjs").FaceSeat[] }} live
  */
 function liveWord(id, live) {
   const light = live.lights?.at(-1);
   if (id === "camera") return live.opened ? "Picture arriving" : "Opening";
   if (id === "key") return live.answered ? "Answering" : "Waiting for an answer";
   if (id === "fps") return live.opened ? "Counting" : "Waiting";
+  if (id === "seat") return live.seats?.length ? seatWord(usualSeat(live.seats)) : "Waiting";
   if (id === "face") {
     if (!live.answered) return "Waiting";
     const last = live.faceTimes?.at(-1);

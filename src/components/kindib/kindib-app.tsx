@@ -42,8 +42,8 @@ export function KindibApp() {
 
   function update(next: Prefs) {
     setPrefs(next);
-    // The theme, sound, and comfort switches save themselves, so the stored choices are the newer.
-    writePrefs({ ...next, soundOn: readPrefs().soundOn, ...readComfort(), ...readThemeChoice() });
+    // The theme, sound, picture size, and comfort switches save themselves, so the stored choices are the newer.
+    writePrefs({ ...next, soundOn: readPrefs().soundOn, largePicture: readPrefs().largePicture, ...readComfort(), ...readThemeChoice() });
   }
 
   function pickCamera(cameraId: string) {

@@ -305,3 +305,33 @@ test("the measured rate counts delivered frames and is null when it cannot count
     delete (/** @type {any} */ (globalThis).MediaStreamTrackProcessor);
   }
 });
+
+test("the larger picture is tried first when asked for, and a slow or refusing camera goes back to the usual one", async () => {
+  /** @param {{ fps: Record<number, number>, refuses?: boolean, label?: string }} camera */
+  const run = async ({ fps, refuses, label = "Webcam" }) => {
+    /** @type {number[]} */
+    const asked = [];
+    const { report } = await openCamera({
+      large: true,
+      stopStream() {},
+      getUserMedia: async (/** @type {any} */ constraints) => {
+        const width = constraints.video.width.ideal;
+        asked.push(width);
+        if (refuses && width === 1280) throw named("OverconstrainedError");
+        return { getVideoTracks: () => [{ label, getSettings: () => ({ width }) }] };
+      },
+      measure: async (/** @type {any} */ stream) => fps[stream.getVideoTracks()[0].getSettings().width],
+    });
+    return { asked, report };
+  };
+  const fast = await run({ fps: { 1280: 30, 640: 30 } });
+  assert.deepEqual(fast.asked, [1280]);
+  assert.equal(fast.report.mode, "1280x720");
+  assert.equal(fast.report.requested.width, 1280);
+  const slow = await run({ fps: { 1280: 12, 640: 30 } });
+  assert.equal(slow.report.mode, "640x480");
+  const refused = await run({ fps: { 640: 30 }, refuses: true });
+  assert.equal(refused.report.mode, "640x480");
+  const phone = await run({ fps: { 1280: 12, 640: 29 }, label: "Phone (Windows Virtual Camera)" });
+  assert.equal(phone.report.mode, "640x480");
+});

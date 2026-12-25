@@ -46,6 +46,7 @@ import { mayShortcut } from "@/design/comfort.mjs";
 import { useComfort } from "./use-comfort";
 import { focusTitle, useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
+import { readLargePicture } from "./prefs";
 import { StatusLine, Wordmark, SignalMeter, buttonClass } from "./screen";
 import { PREVIEW_GAP_MS, fitCanvas } from "./fit-canvas";
 import { saveOnDesktop } from "./bridge";
@@ -659,6 +660,7 @@ export function SelfTestScreen({
       const opened = await session.start({
         apiKey,
         deviceId: cameraId,
+        largePicture: readLargePicture(),
         adultConfirmed: true,
         cameraConsent: true,
       });

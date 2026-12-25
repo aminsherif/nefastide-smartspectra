@@ -15,7 +15,7 @@ test("shortcuts start on and motion follows the system, and a choice is kept", (
   const kept = prefsWithTheme({ shortcutsOn: false, calmMotion: true }, "forest");
   assert.equal(kept.shortcutsOn, false);
   assert.equal(kept.calmMotion, true);
-  assert.match(screen("kindib-app.tsx"), /writePrefs\(\{ \.\.\.next, soundOn: readPrefs\(\)\.soundOn, \.\.\.readComfort\(\), \.\.\.readThemeChoice\(\) \}\)/);
+  assert.match(screen("kindib-app.tsx"), /writePrefs\(\{ \.\.\.next, soundOn: readPrefs\(\)\.soundOn, largePicture: readPrefs\(\)\.largePicture, \.\.\.readComfort\(\), \.\.\.readThemeChoice\(\) \}\)/);
 });
 
 test("a single key works only with the switch on and no Ctrl, Alt, or Cmd", () => {

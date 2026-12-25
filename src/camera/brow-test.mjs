@@ -1,6 +1,6 @@
 // @ts-check
 import { classifySdkError } from "../stability-gate.mjs";
-import { steadyMiddle } from "../face-engine/steady.mjs";
+import { FINE_EYES, steadyMiddle } from "../face-engine/steady.mjs";
 import { describeCameraFailure, fasterCamera } from "../tracking/failures.mjs";
 import { pointFaultText, savedPointCheck, savedPointMap } from "./point-check.mjs";
 import { CAMERA_FPS, savedComputer, savedErrorSpeed, savedSpeed } from "./speed.mjs";
@@ -38,7 +38,7 @@ const CYCLE = Object.freeze([
   { kind: "neutral", text: "Neutral face" },
   { kind: "raise", text: "Raise your eyebrows and hold" },
   { kind: "neutral", text: "Back to neutral" },
-  { kind: "lower", text: "Frown: pull your eyebrows down and together" },
+  { kind: "lower", text: "Frown: pull your eyebrows down and together, eyes open" },
 ]);
 
 /**
@@ -262,6 +262,16 @@ function finiteOrNull(value) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+/** What to do about a weak frown, from what the test saw. @param {{ frowns?: { narrow: number, of: number }, eyeSteps?: number | null }} input */
+function frownFix({ frowns, eyeSteps }) {
+  const shut = frowns != null && frowns.narrow > 0 && frowns.narrow >= frowns.of / 2;
+  const small = eyeSteps != null && eyeSteps < FINE_EYES;
+  const squeeze = shut
+    ? `Your eyes were half shut in ${frowns.narrow} of ${frowns.of} frowns, and that hides them. Keep your eyes open and squeeze only your brows.`
+    : "Squeeze your brows together and down as if you are angry, with your eyes open, and hold.";
+  return small ? `${squeeze} Come closer too, your face was small.` : squeeze;
+}
+
 /**
  * Decide the camera test. Missing numbers are never a pass.
  * Ending early is "not complete", even when the numbers would have passed.
@@ -272,6 +282,8 @@ function finiteOrNull(value) {
  *   phone?: unknown,
  *   browRaisePct?: unknown,
  *   browLowerPct?: unknown,
+ *   frowns?: { narrow: number, of: number },
+ *   eyeSteps?: number | null,
  *   points?: { verdict: string, faults: readonly string[] } | null,
  * }} input
  * @returns {Judgment}
@@ -395,7 +407,7 @@ export function judgeCameraTest(input) {
         "Brow lowering",
         "fail",
         `${lower.toFixed(1)}% closer than neutral. Need above ${MIN_BROW_LOWER_PCT}%.`,
-        wrongPoints ? notYourBrows : "Squeeze your brows together and down as if you are angry, with your eyes open, and hold.",
+        wrongPoints ? notYourBrows : frownFix(input),
       ),
     );
   }
@@ -655,6 +667,9 @@ export function toSavedResult(input) {
       raiseSpreadPct: savedNumber(brows.raiseSpreadPct),
       lowerSpreadPct: savedNumber(brows.lowerSpreadPct),
       framesLeftOut: savedNumber(brows.framesLeftOut),
+      // Whole pixels between the outer eye corners. Null when the points are finer than that. 100 or more is good for a frown.
+      eyeSteps: savedNumber(brows.eyeSteps),
+      frownsWithNarrowEyes: savedNumber(recordOf(brows.frowns).narrow),
       retry: savedRetry(brows.retry),
       holdsDefinition: HOLDS_DEFINITION,
       holds: savedHolds(brows.holds),

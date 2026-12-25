@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { readLargePicture, writeLargePicture } from "./prefs";
 import { PHONE_HELP, cameraInUse, cameraList, cameraNote, listChange } from "@/camera/camera-list.mjs";
 
 type Camera = { id: string; name: string };
@@ -63,6 +64,7 @@ export function CameraChoice({
 }) {
   const running = inUse != null;
   const { cameras, failed, news } = useCameras(running);
+  const [large, setLarge] = useState(readLargePicture);
   const selectRef = useRef<HTMLSelectElement>(null);
   const goToList = useRef(false);
   useEffect(() => {
@@ -110,6 +112,18 @@ export function CameraChoice({
               ))}
               {known ? null : <option value={cameraId}>The camera you chose, not connected</option>}
             </select>
+          </label>
+          <label className="mt-1 flex min-h-11 items-center gap-3 text-ink">
+            <input
+              type="checkbox"
+              checked={large}
+              disabled={busy}
+              onChange={(event) => {
+                writeLargePicture(event.target.checked);
+                setLarge(event.target.checked);
+              }}
+            />
+            Larger picture, 1280 by 720. Not tested yet: it may read small brows better, or be too slow.
           </label>
           {note ? <p className="mt-1 font-semibold text-ink">{note}</p> : null}
           {phoneHelp && cameras && !cameras.some((camera) => /virtual camera/i.test(camera.name)) ? <p className="mt-1 text-muted">{PHONE_HELP}</p> : null}

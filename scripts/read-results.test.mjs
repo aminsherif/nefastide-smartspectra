@@ -285,3 +285,14 @@ test("the command reads files from disk and refuses others", () => {
     rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test("a weak frown with half shut eyes on a small face says both, also when the file is from an older version", () => {
+  const file = cameraTest({ lower: { squeeze: 0.02, lid: 6 } });
+  const old = read(file);
+  assert.match(old.all, /half shut in \d of \d frowns/);
+  assert.match(old.all, /Keep your eyes open, and squeeze only your brows/);
+  assert.doesNotMatch(old.all, /face was small/);
+  const small = read({ ...file, brows: { ...file.brows, eyeSteps: 74 } });
+  assert.match(small.all, /74 pixels between the outer eye corners, and 100 is good/);
+  assert.match(small.all, /Come closer/);
+});

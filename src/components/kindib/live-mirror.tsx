@@ -26,6 +26,7 @@ import { DraftMark, FacePair } from "./face-pair";
 import type { FaceSaid } from "@/cups/story.mjs";
 import { focusTitle, useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
+import { readLargePicture } from "./prefs";
 import { SignalMeter, StatusLine, Wordmark, buttonClass } from "./screen";
 import { useCalm } from "./use-calm";
 import { PREVIEW_GAP_MS, fitCanvas } from "./fit-canvas";
@@ -521,6 +522,7 @@ export function LiveMirrorScreen({
       const opened = await session.start({
         apiKey,
         deviceId: cameraId,
+        largePicture: readLargePicture(),
         adultConfirmed: true,
         cameraConsent: true,
       });

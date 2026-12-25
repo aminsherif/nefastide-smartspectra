@@ -69,7 +69,7 @@ export const SDK_RUNNING = 3;
  *   computerLoad?: () => Promise<import("./speed.mjs").ComputerLoad | null | undefined> | undefined,
  * }} FaceSessionOptions
  * @typedef {{
- *   start: (opts: { apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }) => Promise<{ ok: boolean, message?: string }>,
+ *   start: (opts: { apiKey?: string, deviceId?: string, largePicture?: boolean, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }) => Promise<{ ok: boolean, message?: string }>,
  *   stop: () => Promise<void>,
  *   status: () => string,
  *   cameraNow?: () => import("./camera-mode.mjs").TrackMode | null,
@@ -510,7 +510,7 @@ const RELEASE_MS = 4_000;
 /**
  * Camera settings that worked, kept while the app is open so later starts are
  * quick. Error 14 clears them.
- * @type {{ deviceId: string, mode: string, shortExposure: boolean } | null}
+ * @type {{ deviceId: string, large: boolean, mode: string, shortExposure: boolean } | null}
  */
 let workingMode = null;
 
@@ -801,7 +801,7 @@ export function createFaceSession(options = {}) {
   }
 
   /**
-   * @param {{ apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }} opts
+   * @param {{ apiKey?: string, deviceId?: string, largePicture?: boolean, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }} opts
    * @param {number} seen
    */
   async function startBody(opts, seen) {
@@ -831,11 +831,13 @@ export function createFaceSession(options = {}) {
       if (cancelled(seen) || phase !== "starting") return { ok: false, message: "stopped" };
       keepAwake(true);
       const deviceId = typeof opts.deviceId === "string" ? opts.deviceId.trim() : "";
-      if (opts.freshCamera === true || workingMode?.deviceId !== deviceId) forgetCameraMode();
+      const large = opts.largePicture === true;
+      if (opts.freshCamera === true || workingMode?.deviceId !== deviceId || workingMode.large !== large) forgetCameraMode();
       const camera = await openCamera({
         getUserMedia: openWithin,
         stopStream: stopStreamTracks,
         deviceId,
+        large,
         measure: options.measureRate,
         wait: options.wait,
         cancelled: () => cancelled(seen) || phase !== "starting",
@@ -856,7 +858,7 @@ export function createFaceSession(options = {}) {
       if (trackEnded(localStream)) throw coded("camera-busy", publicLine("camera-busy"));
       const { report } = camera;
       if (report.measuredFps != null && report.measuredFps >= GOOD_RATE) {
-        workingMode = { deviceId, mode: report.mode, shortExposure: report.shortExposure };
+        workingMode = { deviceId, large, mode: report.mode, shortExposure: report.shortExposure };
       }
       watchTrack(localStream);
       options.onCamera?.(report);
@@ -950,7 +952,7 @@ export function createFaceSession(options = {}) {
   }
 
   /**
-   * @param {{ apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }} opts
+   * @param {{ apiKey?: string, deviceId?: string, largePicture?: boolean, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }} opts
    */
   function start(opts) {
     if (phase !== "idle" || pendingStart) {

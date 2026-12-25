@@ -125,6 +125,9 @@ test("a refused calibration is in the file with its numbers and nothing else", (
     upNeeds: null,
     loweredRaiseNeeds: null,
     innerNeeds: 0.02,
+    neutralOpening: null,
+    loweredOpening: null,
+    eyeSteps: null,
   });
   assert.deepEqual(toRunReport(RUN).refusedCalibrations, []);
 });

@@ -123,7 +123,7 @@ export function calibrationCue(elapsedMs) {
   if (elapsedMs < third * 2) {
     return { phase: "up", text: "Raise your eyebrows and hold.", leftMs };
   }
-  return { phase: "lowered", text: "Frown: pull your eyebrows down and together, and hold.", leftMs };
+  return { phase: "lowered", text: "Frown: pull your eyebrows down and together, eyes open, and hold.", leftMs };
 }
 
 /**

@@ -23,16 +23,16 @@ const MESH = /** @type {Record<number, [number, number, number]>} */ ({
 
 /**
  * That face in the picture. The points Kindib does not read sit in the middle.
- * @param {{ yaw?: number, pitch?: number, roll?: number, lift?: number, frown?: number, scale?: number }} [pose] angles in degrees
+ * @param {{ yaw?: number, pitch?: number, roll?: number, lift?: number, frown?: number, squint?: number, scale?: number }} [pose] angles in degrees
  */
-export function face({ yaw = 0, pitch = 0, roll = 0, lift = 0, frown = 0, scale = 13 } = {}) {
+export function face({ yaw = 0, pitch = 0, roll = 0, lift = 0, frown = 0, squint = 0, scale = 13 } = {}) {
   const rad = Math.PI / 180;
   const points = Array.from({ length: EXPECTED_POINTS }, () => ({ x: 320, y: 240 }));
   for (const [key, [x0, y0, z0]] of Object.entries(MESH)) {
     const index = Number(key);
     const brow = [55, 105, 285, 334].includes(index);
     const x1 = x0 - (brow ? Math.sign(x0) * frown * 0.4 : 0);
-    const y1 = y0 + (brow ? lift - frown : 0);
+    const y1 = y0 + (brow ? lift - frown : index === 159 || index === 386 ? -squint : 0);
     const x2 = x1 * Math.cos(yaw * rad) + z0 * Math.sin(yaw * rad);
     const z2 = z0 * Math.cos(yaw * rad) - x1 * Math.sin(yaw * rad);
     const y3 = y1 * Math.cos(pitch * rad) - z2 * Math.sin(pitch * rad);

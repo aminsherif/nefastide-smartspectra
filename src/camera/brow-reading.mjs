@@ -209,9 +209,14 @@ export function narrowFrowns(reader) {
   return { narrow: narrow.length, of: frowns.length };
 }
 
-/** How far the eyes are open at rest, so far. @param {BrowReader} reader */
-export function restingEyes(reader) {
-  return neutralOpening(reader, 0, Infinity);
+/** Half a second of readings, so a blink does not count. */
+const EYE_FRAMES = 15;
+
+/** Are the eyes half shut in the frown that is held right now? @param {BrowReader} reader */
+export function eyesShutNow(reader) {
+  const hold = [...reader.holds.values()].at(-1);
+  if (hold?.kind !== "lower" || hold.frames.length < EYE_FRAMES) return false;
+  return eyesNarrow(median(hold.frames.slice(-EYE_FRAMES).map((frame) => frame.eyeOpening)), neutralOpening(reader, 0, Infinity));
 }
 
 /**

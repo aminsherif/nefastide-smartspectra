@@ -37,6 +37,7 @@ import { FaceIcon, FacePortrait } from "./cup-scene";
 import { DraftMark, FacePair } from "./face-pair";
 import { focusTitle, useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
+import { readLargePicture } from "./prefs";
 import { SignalMeter, StatusLine, Wordmark, buttonClass } from "./screen";
 import { PREVIEW_GAP_MS, fitCanvas } from "./fit-canvas";
 import { useScreenOpen } from "./use-screen-open";
@@ -567,6 +568,7 @@ export function PracticeScreen({
       const opened = await session.start({
         apiKey,
         deviceId: cameraId,
+        largePicture: readLargePicture(),
         adultConfirmed: true,
         cameraConsent: true,
       });
