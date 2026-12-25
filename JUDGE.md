@@ -22,7 +22,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 4. The sound starts off, and the captions on the wall, such as [coffee pours], tell the same story. Press **Sound off** to turn it on. The captions stay.
 5. Play the other two cups. On the third, try **Nod** first and the guest gets up to leave.
 6. At the end, each cup stands under the part of the cloth it wove. A saved cloth says **Simulated**.
-7. Open [the replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay) and press Play. It says **SIMULATED SAMPLE**. The same guest shows the face. The face points come from a script and run through the same signal rules as the camera.
+7. Open [the replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay) and press Play. It says **SIMULATED SAMPLE**. **Colors, keys, and motion** at the bottom has the other themes, High contrast too. The same guest shows the face. The face points come from a script and run through the same signal rules as the camera.
 
 ## Live or simulated?
 

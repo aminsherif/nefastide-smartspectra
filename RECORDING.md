@@ -4,12 +4,12 @@ For Ace. Your phone is Kindib's camera, and Windows records the laptop screen. T
 
 ## 1. Get ready (15 minutes)
 
-1. Lay the phone **sideways at eye level, just above the laptop screen**, on a stand. Charger in, screen on. **Lamp in front of your face, sit close, and put your face in the middle of the picture.** In the test you sat too high, so lower your chair or tilt the phone up. Rename the phone if its name has your name in it, because Kindib shows it.
+1. Lay the phone **sideways at eye level, just above the laptop screen**, on a stand. Charger in, screen on. **Lamp in front of your face, sit close, and put your face in the middle of the picture.** You sat too high in the test. Rename the phone if your name is in its name, because Kindib shows it.
 2. Laptop: charger in, Power mode on **Best performance**, notifications off, every other app closed.
 3. Windows **Settings, Gaming, Captures**: 30 frames a second, microphone off, background recording off.
 4. Check the six signs (YOU, WANT, COFFEE, SUGAR, WHERE, NO) with a signer or a Deaf teacher's video.
-5. Open Kindib, press **3**, pick the phone, start the camera, and calibrate. **Frown harder than in the Camera test**: brows together and down, really angry, eyes open. Move only your brows, and keep your head and shoulders still. Pick a frown you can hold for 4 seconds, because the line needs the same one.
-6. Press **F11**. The header must say **LIVE · SMARTSPECTRA**, and the two lines must sit on your brows.
+5. Open Kindib, press **3**, pick the phone, start the camera, and calibrate. **Frown harder than in the Camera test**: brows together and down, really angry, eyes open. Keep your head still. Pick a frown you can hold for 4 seconds, because the line needs the same one.
+6. The app should be green. If not: **Settings, Forest**. Press **F11**. The header must say **LIVE · SMARTSPECTRA**, and the two lines must sit on your brows.
 
 **Which script?** If the calibration takes your frown, use **three cups**. If it refuses it, press **Try again**, as often as you like. No luck after ten minutes? Press **Go on without the frown** and use **two cups**.
 

@@ -150,7 +150,7 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 - **Self test** (T): 24 prompts. It measures how well Kindib reads your face, not your signing.
 - **Judge mode** (J): a simulated sample through the same signal rules. No camera and no key.
 
-**Settings** has four themes, one of them high contrast, and switches for reduced motion and single-key shortcuts.
+**Settings** has the color themes: Forest (the default), Paper, Slate, and High contrast. If your system asks for more contrast, High contrast is on by itself until you pick a theme. It also has switches for reduced motion and single-key shortcuts.
 
 ## 6. Limits
 
@@ -224,7 +224,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 418 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes, `upright-smoke.mjs` a phone held upright, and `two-cups-smoke.mjs` the whole ceremony for a frown that cannot be read. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. Each of them needs the `vite build` line above it first, and takes from half a minute to four. The Windows workflow runs the tests and all the smoke scripts on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 419 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes, `upright-smoke.mjs` a phone held upright, and `two-cups-smoke.mjs` the whole ceremony for a frown that cannot be read. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. Each of them needs the `vite build` line above it first, and takes from half a minute to four. The Windows workflow runs the tests and all the smoke scripts on a GitHub Windows machine.
 
 Layout:
 
