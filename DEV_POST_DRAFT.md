@@ -120,7 +120,7 @@ An AI coding tool helped write the code, and the commits say so. [ACE TO FILL: o
 - **Face points on a real face:** [ACE TO FILL: did they sit in the right places?]
 - **Three Cups:** [ACE TO FILL: how many tries each cup took]
 
-The 358 automated tests use made-up face points, so they say nothing about a real camera. Before the camera test, 348 openly licensed photos and a few clips of real people were run through the SDK's model file, outside SmartSpectra. That is not a camera result, but it found real faults: a sinking eyelid read as raised brows. The [numbers and sources](https://github.com/aminsherif/nefastide-smartspectra/blob/main/FACE_MODEL_CHECK.md) are in the repository.
+The 360 automated tests use made-up face points, so they say nothing about a real camera. Before the camera test, 348 openly licensed photos and a few clips of real people were run through the SDK's model file, outside SmartSpectra. That is not a camera result, but it found real faults: a sinking eyelid read as raised brows. The [numbers and sources](https://github.com/aminsherif/nefastide-smartspectra/blob/main/FACE_MODEL_CHECK.md) are in the repository.
 
 ## What it can't do
 

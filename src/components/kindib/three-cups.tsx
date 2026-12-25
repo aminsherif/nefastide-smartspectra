@@ -43,6 +43,7 @@ export type CupsRun = {
   cloth: Panel[];
   lines: LineLog[];
   errors: ErrorLog[];
+  refused: unknown[];
   meter: ReturnType<typeof createFrameMeter>;
   camera: unknown;
   points: unknown;
@@ -101,6 +102,8 @@ export function ThreeCupsScreen({
   const readingsRef = useRef<Reading[]>([]);
   const linesRef = useRef<LineLog[]>(kept?.lines ?? []);
   const errorsRef = useRef<ErrorLog[]>(kept?.errors ?? []);
+  /** Every calibration that was refused, for the run report. */
+  const refusedRef = useRef<unknown[]>(kept?.refused ?? []);
   const meterRef = useRef(kept?.meter ?? createFrameMeter());
   const cameraRef = useRef<unknown>(kept?.camera ?? null);
   /** Do the points SmartSpectra sends fit a face? One check for each camera start. */
@@ -325,6 +328,7 @@ export function ThreeCupsScreen({
       pointCheck: pointReportRef.current,
       calibration: calibrationRef.current,
       averageFps: meterRef.current.average(),
+      refused: refusedRef.current,
       lines: linesRef.current,
       errors: errorsRef.current,
     };
@@ -340,6 +344,7 @@ export function ThreeCupsScreen({
   function startOver() {
     linesRef.current = [];
     errorsRef.current = [];
+    refusedRef.current = [];
     meterRef.current.clear();
     setSavedLine("");
     noteUnsaved(false);
@@ -437,8 +442,11 @@ export function ThreeCupsScreen({
         setLeftMs(cue.leftMs);
       }
       if (elapsed < CALIBRATION_MS) return;
-      const view = mirrorAfterCalibration(engineRef.current.finishCalibration());
+      const result = engineRef.current.finishCalibration();
+      const view = mirrorAfterCalibration(result);
       if (!view.calibrated) {
+        refusedRef.current.push(result);
+        setSavedLine("");
         setNote(view.message);
         setPhase("retry");
         return;
@@ -510,6 +518,7 @@ export function ThreeCupsScreen({
               story: storyRef.current,
               cloth: clothRef.current,
               lines: linesRef.current,
+              refused: refusedRef.current,
               errors: errorsRef.current,
               meter,
               camera: cameraRef.current,
@@ -956,7 +965,7 @@ export function ThreeCupsScreen({
             Start over
           </button>
         ) : null}
-        {mode === "over" || failure || (mode === "idle" && begun && !busy) ? (
+        {mode === "over" || mode === "retry" || failure || (mode === "idle" && begun && !busy) ? (
           <button type="button" className={buttonClass("secondary")} onClick={() => void saveReport()}>
             Save run report
           </button>

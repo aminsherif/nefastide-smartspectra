@@ -451,6 +451,8 @@ test("a pose with too few settled readings is refused", () => {
   const result = engine.finishCalibration();
   assert.equal(result.ok, false);
   assert.match(result.reason, /Not enough brows-up samples/);
+  assert.ok(!result.ok && result.measured.samples.neutral >= 10 && result.measured.samples.up < 10);
+  assert.ok(!result.ok && Number(result.measured.neutralRaise) > 0);
 });
 
 test("calibration shorter than its full length fails and does not pretend", () => {

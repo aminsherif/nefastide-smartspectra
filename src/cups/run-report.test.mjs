@@ -103,3 +103,27 @@ test("the frame rate is measured after a warm-up, on every camera start", () => 
   meter.clear();
   assert.equal(meter.average(), null);
 });
+
+test("a refused calibration is in the file with its numbers and nothing else", () => {
+  const refused = (/** @type {number} */ at) => ({
+    ok: false,
+    reason: `Try ${at}`,
+    points: [1, 2],
+    measured: { samples: { neutral: 40, up: 41, lowered: 42 }, neutralInner: 0.281234, loweredInner: 0.27, innerNeeds: 0.02, secret: 1 },
+  });
+  const report = toRunReport({ ...RUN, lines: [], refused: [1, 2, 3, 4, 5, 6].map(refused) });
+  assert.deepEqual(report.refusedCalibrations.map((item) => item.reason), ["Try 2", "Try 3", "Try 4", "Try 5", "Try 6"]);
+  assert.deepEqual(report.refusedCalibrations[0], {
+    reason: "Try 2",
+    samples: { neutral: 40, up: 41, lowered: 42 },
+    neutralRaise: null,
+    upRaise: null,
+    loweredRaise: null,
+    neutralInner: 0.2812,
+    loweredInner: 0.27,
+    upNeeds: null,
+    loweredRaiseNeeds: null,
+    innerNeeds: 0.02,
+  });
+  assert.deepEqual(toRunReport(RUN).refusedCalibrations, []);
+});

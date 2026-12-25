@@ -108,6 +108,21 @@ function strongestPart(value) {
   return { up: round(src.up), lowered: round(src.lowered), shake: round(src.shake), nod: round(src.nod) };
 }
 
+const MEASURED = ["neutralRaise", "upRaise", "loweredRaise", "neutralInner", "loweredInner", "upNeeds", "loweredRaiseNeeds", "innerNeeds"];
+
+/** One refused calibration: the sentence on the screen, and the numbers behind it. @param {unknown} value */
+function refusedPart(value) {
+  const src = recordOf(value);
+  const measured = recordOf(src.measured);
+  const samples = recordOf(measured.samples);
+  const round = (/** @type {unknown} */ part) => (number(part) == null ? null : Math.round(Number(part) * 10_000) / 10_000);
+  return {
+    reason: text(src.reason, 160),
+    samples: { neutral: number(samples.neutral), up: number(samples.up), lowered: number(samples.lowered) },
+    ...Object.fromEntries(MEASURED.map((key) => [key, round(measured[key])])),
+  };
+}
+
 /** @param {LineLog} line */
 function tryPart(line) {
   const seen = FACES.includes(/** @type {FaceSaid} */ (line.said));
@@ -162,6 +177,8 @@ export function toRunReport(input) {
     fps: { average: number(src.averageFps), definition: FPS_DEFINITION },
     pointCheck: savedPointCheck(src.pointCheck),
     calibration: profileFrom(src.calibration),
+    // The last five. A calibration that keeps failing is then in the file too.
+    refusedCalibrations: listOf(src.refused).slice(-5).map(refusedPart),
     secondsPerLine: SIGN_MS / 1000,
     cups,
     errors: listOf(src.errors)

@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { MIN_AVERAGE_FPS, MIN_BROW_LOWER_PCT, MIN_BROW_RAISE_PCT } from "../src/camera/brow-test.mjs";
 import { EXPECTED_POINTS, pointFaults } from "../src/camera/point-check.mjs";
 import { RUN_REPORT_FORMAT } from "../src/cups/run-report.mjs";
-import { ENTER_FRAC, HOLD_MS, MIN_SEPARATION } from "../src/face-engine/engine.mjs";
+import { ENTER_FRAC, HOLD_MS, MIN_PHASE_SAMPLES, MIN_SEPARATION } from "../src/face-engine/engine.mjs";
 import { raiseWithoutLid } from "../src/face-engine/geometry.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -296,6 +296,36 @@ function cupFindings(cup) {
   ];
 }
 
+/** Which of the three movements was too small in the last refused calibration. @param {any[]} refused @param {boolean} worked @returns {Finding[]} */
+function refusedFindings(refused, worked) {
+  const last = refused[refused.length - 1];
+  const head = `The calibration was refused ${refused.length === 1 ? "once" : `${refused.length} times`}${worked ? ", but one also worked" : ""}.`;
+  const samples = Object.values(last.samples ?? {}).map(num);
+  if (samples.some((count) => count == null || count < MIN_PHASE_SAMPLES)) {
+    return [{ what: `${head} The last one had too few face readings. The app said: "${last.reason}"`, act: "Add light, close other camera apps, and keep your face in the picture.", look: at("src/face-engine/engine.mjs", "MIN_PHASE_SAMPLES") }];
+  }
+  /** @type {[string, unknown, unknown, unknown, string][]} */
+  const checks = [
+    ["Your raised brows went up", last.upRaise, last.neutralRaise, last.upNeeds, "Lift your brows higher, without lifting your chin."],
+    ["Your lowered brows came down", last.neutralRaise, last.loweredRaise, last.loweredRaiseNeeds, "Push your brows down harder, with your eyes open."],
+    ["Your inner brows came closer by", last.neutralInner, last.loweredInner, last.innerNeeds, "Squeeze your brows together harder."],
+  ];
+  const short = checks.flatMap(([words, high, low, need, act]) => {
+    const [a, b, needs] = [num(high), num(low), num(need)];
+    if (a == null || b == null || needs == null || a - b >= needs) return [];
+    // More than the fixed mark means that the readings were shaky.
+    const shaky = needs > MIN_SEPARATION;
+    return [
+      {
+        what: `${head} ${words} ${(a - b).toFixed(3)}, and it takes ${needs.toFixed(3)}.${shaky ? " It takes that much because the readings jumped." : ""}`,
+        act: shaky ? `Hold each face still, and add light. ${act}` : act,
+        look: `If it keeps refusing a clear movement: ${at("src/face-engine/engine.mjs", "MIN_SEPARATION")}`,
+      },
+    ];
+  });
+  return short.length > 0 ? short : [{ what: `${head} The app said: "${last.reason}"`, act: "Press Try again.", look: at("src/face-engine/engine.mjs", "finishCalibration") }];
+}
+
 /** @param {any} file @returns {Explained} */
 export function explainRunReport(file) {
   const cups = list(file.cups);
@@ -310,7 +340,9 @@ export function explainRunReport(file) {
     if (Number(error.code) !== 14) findings.push({ what: `Error ${error.code} during ${error.during || "the run"}: ${error.meaning}`, act: "Do what the sentence says.", look: "src/tracking/failures.mjs words the errors" });
   }
   if (live && !pointsWrong) {
-    if (!file.calibration) findings.push({ what: "There is no finished calibration in this file.", act: "Finish the calibration before the first line.", look: at("src/face-engine/engine.mjs", "MIN_SEPARATION") });
+    const refused = list(file.refusedCalibrations);
+    if (refused.length > 0) findings.push(...refusedFindings(refused, Boolean(file.calibration)));
+    else if (!file.calibration) findings.push({ what: "There is no finished calibration in this file.", act: "Finish the calibration before the first line.", look: at("src/face-engine/engine.mjs", "MIN_SEPARATION") });
     findings.push(...cups.flatMap(cupFindings));
   }
   const good = [`${served} of ${cups.length} cups served, ${first} at the first try.`];

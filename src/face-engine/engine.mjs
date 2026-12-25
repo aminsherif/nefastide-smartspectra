@@ -126,7 +126,18 @@ export const METER_SPAN = 0.25;
  *   medians: CalMedians,
  *   noise: { raise: number, inner: number, opening: number },
  *   thresholds: CalThresholds,
- * } | { ok: false, reason: string }} CalResult
+ * } | { ok: false, reason: string, measured: CalMeasured }} CalResult
+ * @typedef {{
+ *   samples: { neutral: number, up: number, lowered: number },
+ *   neutralRaise: number | null,
+ *   upRaise: number | null,
+ *   loweredRaise: number | null,
+ *   neutralInner: number | null,
+ *   loweredInner: number | null,
+ *   upNeeds: number | null,
+ *   loweredRaiseNeeds: number | null,
+ *   innerNeeds: number | null,
+ * }} CalMeasured
  * @typedef {{
  *   medians: CalMedians,
  *   noise: { raise: number, inner: number, opening: number },
@@ -191,8 +202,12 @@ function center(samples, pick) {
  */
 function separated(pose, neutral, poseMad, neutralMad, expectLower) {
   const gap = expectLower ? neutral - pose : pose - neutral;
-  const need = Math.max(Math.max(poseMad, neutralMad) * 2, MIN_SEPARATION);
-  return gap >= need;
+  return gap >= needed(poseMad, neutralMad);
+}
+
+/** How far a pose must be from the still face: more when the readings are noisy. @param {number} poseMad @param {number} neutralMad */
+function needed(poseMad, neutralMad) {
+  return Math.max(Math.max(poseMad, neutralMad) * 2, MIN_SEPARATION);
 }
 
 /**
@@ -450,11 +465,33 @@ export function createFaceEngine() {
     const neutral = samples.neutral;
     const up = samples.up;
     const lowered = samples.lowered;
+    const neutralInner = center(neutral, (sample) => sample.lowerRatio);
+    const loweredInner = center(lowered, (sample) => sample.lowerRatio);
+    const neutralOpening = center(neutral, (sample) => sample.openingRatio);
+    // The same lid rule as the live reading. A frown often narrows the eyes too.
+    const openAt = neutralOpening?.median ?? 0;
+    const raiseOf = (/** @type {CalSample} */ sample) => raiseWithoutLid(sample.raiseRatio, sample.openingRatio, openAt);
+    const neutralRaise = center(neutral, raiseOf);
+    const upRaise = center(up, raiseOf);
+    const loweredRaise = center(lowered, raiseOf);
+    const loweredOpening = center(lowered, (sample) => sample.openingRatio);
+    // A refused calibration says what it measured, so a saved report can show why.
+    const measured = {
+      samples: { neutral: neutral.length, up: up.length, lowered: lowered.length },
+      neutralRaise: neutralRaise?.median ?? null,
+      upRaise: upRaise?.median ?? null,
+      loweredRaise: loweredRaise?.median ?? null,
+      neutralInner: neutralInner?.median ?? null,
+      loweredInner: loweredInner?.median ?? null,
+      upNeeds: upRaise && neutralRaise ? needed(upRaise.mad, neutralRaise.mad) : null,
+      loweredRaiseNeeds: loweredRaise && neutralRaise ? needed(loweredRaise.mad, neutralRaise.mad) : null,
+      innerNeeds: loweredInner && neutralInner ? needed(loweredInner.mad, neutralInner.mad) : null,
+    };
     const fail = (/** @type {string} */ reason) => {
       clearSamples();
       profile = null;
       reset();
-      return /** @type {CalResult} */ ({ ok: false, reason });
+      return /** @type {CalResult} */ ({ ok: false, reason, measured });
     };
     if (neutral.length < MIN_PHASE_SAMPLES) {
       return fail("Not enough neutral samples. Try again.");
@@ -467,16 +504,6 @@ export function createFaceEngine() {
     if (!(span >= CALIBRATION_MS)) {
       return fail(`Calibration was shorter than ${CALIBRATION_MS / 1000} seconds. Try again.`);
     }
-    const neutralInner = center(neutral, (sample) => sample.lowerRatio);
-    const loweredInner = center(lowered, (sample) => sample.lowerRatio);
-    const neutralOpening = center(neutral, (sample) => sample.openingRatio);
-    // The same lid rule as the live reading. A frown often narrows the eyes too.
-    const openAt = neutralOpening?.median ?? 0;
-    const raiseOf = (/** @type {CalSample} */ sample) => raiseWithoutLid(sample.raiseRatio, sample.openingRatio, openAt);
-    const neutralRaise = center(neutral, raiseOf);
-    const upRaise = center(up, raiseOf);
-    const loweredRaise = center(lowered, raiseOf);
-    const loweredOpening = center(lowered, (sample) => sample.openingRatio);
     if (
       !neutralRaise ||
       !upRaise ||

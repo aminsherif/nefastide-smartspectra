@@ -190,6 +190,20 @@ test("a run with a lost face, a slow camera, or wrong points says that first", (
   assert.match(read(run([[0, "up"]], { source: "buttons" })).findings[0].what, /buttons/);
 });
 
+test("a calibration that keeps failing says which movement was too small", () => {
+  const measured = { samples: { neutral: 40, up: 40, lowered: 40 }, neutralRaise: 0.8, upRaise: 0.95, loweredRaise: 0.7, neutralInner: 0.28, loweredInner: 0.268, upNeeds: 0.02, loweredRaiseNeeds: 0.02, innerNeeds: 0.02 };
+  const refused = { reason: "Brows lowered needs more.", measured };
+  const stuck = { finished: false, reached: 0, calibration: null };
+  const frown = read(run([], { ...stuck, refused: [refused, refused] }));
+  assert.equal(frown.findings.length, 1);
+  assert.match(frown.findings[0].what, /refused 2 times\. Your inner brows came closer by 0\.012, and it takes 0\.020\.$/);
+  assert.match(frown.findings[0].look, /MIN_SEPARATION/);
+  const shaky = read(run([], { ...stuck, refused: [{ ...refused, measured: { ...measured, loweredInner: 0.25, upNeeds: 0.2 } }] }));
+  assert.match(shaky.findings[0].what, /refused once\. Your raised brows went up 0\.150, and it takes 0\.200\. .*jumped/);
+  const few = read(run([], { ...stuck, refused: [{ reason: "Not enough", measured: { samples: { neutral: 40, up: 3, lowered: 40 } } }] }));
+  assert.match(few.findings[0].what, /too few face readings/);
+});
+
 test("the command reads files from disk and refuses others", () => {
   const folder = mkdtempSync(join(tmpdir(), "kindib results "));
   const script = join(dirname(fileURLToPath(import.meta.url)), "read-results.mjs");
