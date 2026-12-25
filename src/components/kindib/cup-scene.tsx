@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { CHEEK, CHIN, COLLAR, CURLS, EARS, FACE_SHADE, FACE_SHAPE, HAIR, HAIR_SHAPE, NECK, NOSE, REST_MOUTH } from "./guest-shape";
 import type { Panel } from "@/cups/weave.mjs";
 import { ClothPanel, Tibeb, TibebRing } from "./cloth";
 import { CEREMONY_LINE, CUPS, CUPS_NOTE, ROUNDS_TITLE, FACES, FACE_NAME, endingLine, everyAnswer, startStory, twoMeanings, cupCue, type Cup, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
@@ -30,7 +31,7 @@ const POSTURE: Record<Mood, { left: number; right: number; head: string }> = {
 const STILL = POSTURE.waiting;
 
 const MOUTH = {
-  rest: "M479 197 Q490 199 500 198 Q510 199 521 197 Q510 203 500 203 Q490 203 479 197 Z",
+  rest: REST_MOUTH,
   ask: "M487 196 Q493 190 500 192 Q507 190 513 196 Q510 210 500 210 Q490 210 487 196 Z",
   smile: "M470 189 Q485 195 500 195 Q515 195 530 189 Q524 214 500 215 Q476 214 470 189 Z",
   twist: "M480 203 Q489 194 500 198 Q511 202 522 193 Q513 207 500 204 Q489 201 480 203 Z",
@@ -103,11 +104,6 @@ function Basket() {
 
 const SASH = "M434 264 C456 312 520 340 604 356 L640 368";
 
-/** Curls along the edge of the hair. */
-const HAIR = [[431, 128], [427, 106], [432, 84], [443, 64], [459, 48], [479, 38], [501, 34], [523, 37], [543, 47], [558, 63], [569, 83], [573, 106], [569, 128]];
-const CURLS =
-  "M450 92 q5 -9 13 -5 M462 68 q7 -8 14 -2 M488 54 q8 -6 14 1 M516 57 q9 -4 13 4 M538 74 q9 -1 10 8 M441 112 q3 -8 10 -6 M549 100 q8 2 7 10 M474 84 q6 -6 12 -1 M506 76 q8 -4 12 3";
-
 function Eye() {
   return (
     <>
@@ -143,28 +139,28 @@ function Guest({ mood, shows }: { mood: Mood; shows?: FaceSaid | null }) {
         <path className="cup-body" d={`M384 ${306 + left} C374 322 368 336 368 350`} />
         <path className="cup-body" d={`M590 ${290 + right / 2} C606 308 614 330 614 350`} />
       </g>
-      <path d="M473 208 L471 256 Q500 292 529 256 L527 208 Z" fill="var(--s-skin-shade)" />
+      <path d={NECK} fill="var(--s-skin-shade)" />
       <path d="M473 226 Q500 262 527 226 L527 208 L473 208 Z" fill="var(--s-skin-line)" opacity="0.45" />
       <path d={SASH} fill="none" stroke="var(--s-berry)" strokeWidth="24" strokeLinecap="butt" />
       <Tibeb d={SASH} size={15} color="var(--s-cloth)" />
-      <path d="M467 246 Q500 298 533 246 L548 257 Q504 318 450 258 Z" fill="var(--s-cloth)" />
+      <path d={COLLAR} fill="var(--s-cloth)" />
       <path d="M450 258 Q504 318 548 257" fill="none" stroke="var(--s-cloth-fold)" strokeWidth="2.5" />
       <g className={`cup-head${turn}`}>
         <g className="cup-tilt" style={{ transform: head }}>
           <Inked>
-            <path d="M428 146 C414 60 452 34 500 34 C548 34 586 60 572 146 C568 172 560 184 552 190 L448 190 C440 184 432 172 428 146 Z" fill="var(--s-hair)" />
+            <path d={HAIR_SHAPE} fill="var(--s-hair)" />
             {HAIR.map(([x, y]) => (
               <circle key={`${x}-${y}`} cx={x} cy={y} r="12" fill="var(--s-hair)" />
             ))}
           </Inked>
           <path d={CURLS} fill="none" stroke="var(--s-hair-light)" strokeWidth="2.5" />
-          <path d="M446 144 Q432 136 432 152 Q433 170 447 172 Z M554 144 Q568 136 568 152 Q567 170 553 172 Z" fill="var(--s-skin-shade)" />
+          <path d={EARS} fill="var(--s-skin-shade)" />
           <path
-            d="M444 134 C446 96 468 80 500 80 C532 80 554 96 556 134 C558 168 550 198 532 220 C520 235 510 240 500 240 C490 240 480 235 468 220 C450 198 442 168 444 134 Z"
+            d={FACE_SHAPE}
             fill="var(--s-skin)"
           />
-          <path d="M540 98 C552 108 556 120 556 134 C558 168 550 198 532 220 C520 235 510 240 500 240 C528 222 548 176 540 98 Z" fill="var(--s-skin-shade)" />
-          <path d="M453 180 Q458 198 470 210" fill="none" stroke="var(--s-skin-light)" strokeWidth="5" />
+          <path d={FACE_SHADE} fill="var(--s-skin-shade)" />
+          <path d={CHEEK} fill="none" stroke="var(--s-skin-light)" strokeWidth="5" />
           {look.eyes === "wide" ? (
             <path d="M472 92 Q500 86 528 92 M480 100 Q500 95 520 100" fill="none" stroke="var(--s-skin-line)" strokeWidth="2.5" />
           ) : null}
@@ -186,9 +182,9 @@ function Guest({ mood, shows }: { mood: Mood; shows?: FaceSaid | null }) {
           <g transform={mirror}>
             <path className="cup-brow" style={{ transform: look.move[1] }} d={look.brows[1]} fill="var(--s-hair)" />
           </g>
-          <path d="M497 152 Q495 166 488 174 Q487 180 494 180 Q500 184 506 180 Q513 180 512 174" fill="none" stroke="var(--s-skin-line)" strokeWidth="2.5" />
+          <path d={NOSE} fill="none" stroke="var(--s-skin-line)" strokeWidth="2.5" />
           <path d={MOUTH[look.mouth]} fill={smile ? "var(--s-cloth)" : "var(--s-skin-line)"} stroke="var(--s-skin-line)" strokeWidth="2.5" />
-          <path d="M491 219 Q500 223 509 219" fill="none" stroke="var(--s-skin-shade)" strokeWidth="2.5" />
+          <path d={CHIN} fill="none" stroke="var(--s-skin-shade)" strokeWidth="2.5" />
         </g>
       </g>
       {mood === "leaving" ? null : <Hands />}

@@ -562,7 +562,7 @@ test("Space plays only when focus is not a button or link", () => {
   const screen = readFileSync(join(root, "src/components/kindib/judge-screen.tsx"), "utf8");
   assert.match(screen, /spaceAction/);
   assert.match(screen, /SIMULATED SAMPLE|played\.label/);
-  assert.match(screen, /fillText\("No face"/);
+  assert.match(readFileSync(join(root, "src/components/kindib/guest-canvas.ts"), "utf8"), /fillText\("No face"/);
   assert.match(screen, /aria-label="Sample sections"/);
   assert.match(screen, /sr-only">Sections</);
   assert.match(screen, /onBack \? "Esc goes home\. " : ""/);

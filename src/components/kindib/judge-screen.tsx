@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { mayShortcut } from "@/design/comfort.mjs";
-import { USED_LANDMARKS } from "@/camera/brow-test.mjs";
 import { spaceAction, timelineDirection } from "@/judge/controls.mjs";
 import {
   PLAYBACK_SPEEDS,
@@ -17,6 +16,7 @@ import { GRAMMAR_CONTRAST, grammarSignalForSentence, meterMarks, spokenSentence 
 import { ASL_NOTE, FACE_ONLY_NOTE, cardsFor } from "@/practice/cards.mjs";
 import type { shapeSignalChart } from "@/practice/signal-chart.mjs";
 import { DraftMark } from "./face-pair";
+import { drawGuestFace } from "./guest-canvas";
 import { ShortcutSwitch } from "./comfort";
 import { useComfort, useTheme, useThemePick } from "./use-comfort";
 import { useFocusHeading } from "./focus-heading";
@@ -24,12 +24,10 @@ import { writeThemePref } from "./prefs";
 import { SignalMeter, ThemePicker, Wordmark, buttonClass } from "./screen";
 import { SignalChart } from "./signal-chart";
 import { useCalm } from "./use-calm";
-import { readCanvasColors } from "@/design/themes.mjs";
 
 const MARKS = meterMarks();
 const LOADING_LINE = "Loading the sample.";
 const EMPTY_LINE = "Nothing to play.";
-const USED = new Set<number>(USED_LANDMARKS);
 
 type Chart = ReturnType<typeof shapeSignalChart>;
 type Meters = { up: number; lowered: number; shake: number; nod: number };
@@ -44,11 +42,6 @@ type View = {
   meters: Meters;
 };
 
-const OUTLINE = [10, 454, 152, 234];
-const LEFT_EYE = [33, 159, 133];
-const RIGHT_EYE = [362, 386, 263];
-const LEFT_BROW = [105, 55];
-const RIGHT_BROW = [334, 285];
 const METER_ROWS = [
   ["up", "Brows up"],
   ["lowered", "Brows lowered"],
@@ -92,166 +85,6 @@ function clock(ms: number) {
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
-}
-
-function drawFace(canvas: HTMLCanvasElement, points: View["points"], showNumbers = false) {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const colors = readCanvasColors(canvas);
-  const width = canvas.width;
-  const height = canvas.height;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = colors.bg;
-  ctx.fillRect(0, 0, width, height);
-  const at = (index: number) => points[index] ?? null;
-  const outline = OUTLINE.map(at);
-  if (outline.some((point) => !point)) {
-    ctx.fillStyle = colors.ink;
-    ctx.font = "600 48px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("No face", width / 2, height / 2);
-    return;
-  }
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const point of outline) {
-    if (!point) continue;
-    minX = Math.min(minX, point.x);
-    maxX = Math.max(maxX, point.x);
-    minY = Math.min(minY, point.y);
-    maxY = Math.max(maxY, point.y);
-  }
-  const spanX = maxX - minX || 1;
-  const spanY = maxY - minY || 1;
-  const pad = 36;
-  const scale = Math.min((width - pad * 2) / spanX, (height - pad * 2) / spanY);
-  const originX = (width - spanX * scale) / 2;
-  const originY = (height - spanY * scale) / 2;
-  const map = (point: { x: number; y: number }) => [
-    originX + (point.x - minX) * scale,
-    originY + (point.y - minY) * scale,
-  ];
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  const mapped = outline.map((point) => (point ? map(point) : [0, 0]));
-  const topP = mapped[0] ?? [0, 0];
-  const rightP = mapped[1] ?? [0, 0];
-  const bottomP = mapped[2] ?? [0, 0];
-  const leftP = mapped[3] ?? [0, 0];
-  const cx = (leftP[0] + rightP[0]) / 2;
-  const cy = (topP[1] + bottomP[1]) / 2;
-  const rx = Math.max(1, Math.abs(rightP[0] - leftP[0]) / 2);
-  const ry = Math.max(1, Math.abs(bottomP[1] - topP[1]) / 2);
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-  ctx.strokeStyle = colors.ink;
-  ctx.lineWidth = 3.5;
-  ctx.stroke();
-  for (const eye of [LEFT_EYE, RIGHT_EYE]) {
-    const pts = eye.map(at);
-    if (pts.some((point) => !point)) continue;
-    const [outer, lid, inner] = pts;
-    if (!outer || !lid || !inner) continue;
-    const [x0, y0] = map(outer);
-    const [x1, y1] = map(lid);
-    const [x2, y2] = map(inner);
-    const midX = (x0 + x2) / 2;
-    const midY = (y0 + y2) / 2;
-    const eyeW = Math.hypot(x2 - x0, y2 - y0) || 1;
-    let liftX = x1 - midX;
-    let liftY = y1 - midY;
-    const lift = Math.hypot(liftX, liftY);
-    const minLift = eyeW * 0.42;
-    if (lift < minLift) {
-      if (lift < 0.01) {
-        liftX = 0;
-        liftY = -minLift;
-      } else {
-        liftX = (liftX / lift) * minLift;
-        liftY = (liftY / lift) * minLift;
-      }
-    }
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.quadraticCurveTo(midX + liftX, midY + liftY, x2, y2);
-    ctx.quadraticCurveTo(midX - liftX * 0.35, midY - liftY * 0.35, x0, y0);
-    ctx.fillStyle = colors.ink;
-    ctx.fill();
-    ctx.strokeStyle = colors.ink;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(midX, midY + liftY * 0.15, Math.max(2.5, eyeW * 0.14), 0, Math.PI * 2);
-    ctx.fillStyle = colors.bg;
-    ctx.fill();
-  }
-  ctx.strokeStyle = colors.accent;
-  ctx.lineWidth = 8;
-  for (const brow of [LEFT_BROW, RIGHT_BROW]) {
-    const [a, b] = brow.map(at);
-    if (!a || !b) continue;
-    const [x0, y0] = map(a);
-    const [x1, y1] = map(b);
-    const dx = x1 - x0;
-    const dy = y1 - y0;
-    ctx.beginPath();
-    ctx.moveTo(x0 - dx * 0.25, y0 - dy * 0.25);
-    ctx.lineTo(x1 + dx * 0.25, y1 + dy * 0.25);
-    ctx.stroke();
-  }
-  const nose = at(1);
-  if (nose) {
-    const [x, y] = map(nose);
-    ctx.beginPath();
-    ctx.moveTo(x, y - 10);
-    ctx.quadraticCurveTo(x + 8, y + 6, x, y + 16);
-    ctx.quadraticCurveTo(x - 8, y + 6, x, y - 10);
-    ctx.strokeStyle = colors.ink;
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-  }
-  ctx.fillStyle = colors.accent;
-  for (const point of points) {
-    if (!point) continue;
-    const [x, y] = map(point);
-    ctx.beginPath();
-    ctx.arc(x, y, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  if (!showNumbers) return;
-  // The points around the eyes are too close for readable numbers, so the numbers stand at the sides, each with a line to its point.
-  const size = (14 * width) / (canvas.clientWidth || width);
-  const row = size * 1.25;
-  ctx.font = `${size}px sans-serif`;
-  ctx.textBaseline = "middle";
-  ctx.lineWidth = 1.5;
-  const marks = [...USED].flatMap((index) => {
-    const point = points[index];
-    if (!point) return [];
-    const [x, y] = map(point);
-    return [{ index, x, y }];
-  });
-  for (const side of ["left", "right"] as const) {
-    const column = marks.filter((mark) => mark.x < cx === (side === "left")).sort((a, b) => a.y - b.y);
-    const edge = side === "left" ? size * 2.2 : width - size * 2.2;
-    ctx.textAlign = side === "left" ? "right" : "left";
-    let next = row / 2;
-    column.forEach((mark, at) => {
-      const last = height - row * (column.length - at - 0.5);
-      const y = Math.min(last, Math.max(next, mark.y - (row * (column.length - 1)) / 4));
-      next = y + row;
-      ctx.fillStyle = colors.ink;
-      ctx.fillText(String(mark.index), edge, y);
-      ctx.strokeStyle = colors.muted;
-      ctx.beginPath();
-      ctx.moveTo(edge + (side === "left" ? 6 : -6), y);
-      ctx.lineTo(mark.x, mark.y);
-      ctx.stroke();
-    });
-  }
 }
 
 function Meters({ meters }: { meters: Meters }) {
@@ -478,7 +311,7 @@ export function JudgeScreen({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !view) return;
-    drawFace(canvas, view.points, showNumbers);
+    drawGuestFace(canvas, view.points, showNumbers);
   }, [view, showNumbers, shownTheme]);
 
   useEffect(() => {
@@ -753,12 +586,12 @@ export function JudgeScreen({
             width={640}
             height={480}
             role="img"
-            className="mx-auto aspect-[4/3] w-full max-w-[300px] lg:h-[250px] lg:w-auto lg:max-w-none"
+            className="cup-colors mx-auto aspect-[4/3] w-full max-w-[300px] lg:h-[250px] lg:w-auto lg:max-w-none"
             aria-label={
               faceOn
                 ? showNumbers
-                  ? "Line face drawn from face points with landmark numbers. Not a photo."
-                  : "Line face drawn from face points. Not a photo."
+                  ? "Drawing of a face, moved by face points, with landmark numbers. Not a photo."
+                  : "Drawing of a face, moved by face points. Not a photo."
                 : "No face"
             }
           />

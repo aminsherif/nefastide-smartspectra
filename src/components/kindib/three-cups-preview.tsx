@@ -135,7 +135,11 @@ export function ThreeCupsPreview({
             <span className="max-sm:hidden"> · you pick the face</span>
           </p>
           {liveUrl ? (
-            <p className="whitespace-nowrap text-sm text-muted max-lg:hidden">In the desktop app, SmartSpectra reads yours.</p>
+            <p className="whitespace-nowrap text-sm leading-snug text-muted max-lg:hidden">
+              Practice for sign language learners.
+              <br />
+              In the desktop app, SmartSpectra reads your face.
+            </p>
           ) : null}
         </div>
         <div className="action-row">
@@ -149,7 +153,7 @@ export function ThreeCupsPreview({
         <div className="cup-claim">
           <p className="cup-caption">In sign language, <span>your eyebrows ask the question.</span></p>
           <p className="cup-scope">{SCOPE_NOTE}</p>
-          <p className="cup-scope cup-scope-phone">{CEREMONY_LINE}</p>
+          <p className="cup-scope cup-scope-phone">{liveUrl ? "Practice for sign language learners. " : ""}{CEREMONY_LINE}</p>
         </div>
       )}
       <section className={`cup-stage cup-time-${story.index}${story.over ? " cup-stage-end" : ""}`}>
