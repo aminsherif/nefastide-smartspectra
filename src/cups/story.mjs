@@ -149,7 +149,7 @@ export const CUPS = [
     order: "Third cup",
     round: "third, the blessing",
     rule: "A head shake says no.",
-    goal: "There is one more cup. Tell your guest no.",
+    goal: "Your guest asks if the coffee is finished. Tell them no.",
     line: "NO",
     wants: "shake",
     reads: "head",
