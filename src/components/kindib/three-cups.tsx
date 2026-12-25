@@ -18,7 +18,7 @@ import type { CameraFailure } from "./camera-problem";
 import { CupEnding, CupHeading, CupNote, CupRounds, CupScene, FaceIcon, GuestReply, SameSigns } from "./cup-scene";
 import { fitCanvas } from "./fit-canvas";
 import { CeremonyRecord } from "./cloth";
-import { useFocusHeading } from "./focus-heading";
+import { focusTitle, useFocusHeading } from "./focus-heading";
 import { SoundCaption, SoundSwitch } from "./sound-switch";
 import { useTableSound } from "./use-table-sound";
 import { NextButton } from "./next-button";
@@ -337,7 +337,7 @@ export function ThreeCupsScreen({
     setSpoken(!storyRef.current.over && leftOut(storyRef.current, storyRef.current.index - 1) ? FROWN_CUP_OUT : "");
     setPhase(storyRef.current.over ? "over" : "ready");
     // At the end the focus rests on the title. On a button, a second Enter would clear the run.
-    if (storyRef.current.over) headingRef.current?.focus({ preventScroll: true });
+    if (storyRef.current.over) focusTitle(headingRef.current);
   }
 
   async function saveReport() {
@@ -759,7 +759,7 @@ export function ThreeCupsScreen({
       setWatchGen((value) => value + 1);
       runningRef.current = true;
       setRunning(true);
-      headingRef.current?.focus({ preventScroll: true });
+      focusTitle(headingRef.current);
     } catch (error) {
       const record = error && typeof error === "object" ? (error as { code?: unknown; message?: unknown; name?: unknown }) : {};
       // The session has usually reported this already.

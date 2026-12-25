@@ -753,6 +753,18 @@ input[type="checkbox"] {
   line-height: 1.12;
 }
 
+/* In a small demo video, the words under the answer are the ones that get lost. */
+@media (min-width: 1200px) {
+  .cup-news p:not(.cup-quote),
+  .cup-pair {
+    font-size: 1.0625rem;
+  }
+
+  .cup-pair dd {
+    font-size: 1.3rem;
+  }
+}
+
 .cup-camera {
   position: absolute;
   top: 4%;
@@ -1234,6 +1246,24 @@ input[type="checkbox"] {
 }
 
 /* Two lines are enough for every line under the table, and one for the line above the two faces. */
+/* The same 200% zoom without a camera: the answer stands beside the guest, above the faces that asked for it. */
+@media (min-width: 560px) and (max-width: 860px) and (max-height: 560px) {
+  .cup-page-play .cup-stage:not(.cup-stage-end) {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    align-items: center;
+  }
+
+  .cup-page-play .cup-stage:not(.cup-stage-end) .cup-scene {
+    height: 100%;
+    min-height: 9rem;
+  }
+
+  .cup-page-play .face-choice .face-tile {
+    height: 2.25rem;
+  }
+}
+
 @media (max-width: 380px) and (max-height: 900px) {
   .cup-page-play .cup-why {
     font-size: 0.875rem;
@@ -1570,6 +1600,14 @@ input[type="checkbox"] {
     right: auto;
     bottom: 0.55rem;
     left: calc(69.5% + 0.6rem);
+    max-width: none;
+    font-size: 0.875rem;
+  }
+
+  .cup-page-play .cup-stage:not(.cup-stage-end) .sound-caption {
+    top: 0.5rem;
+    right: 0.75rem;
+    left: auto;
     max-width: none;
     font-size: 0.875rem;
   }
@@ -2854,6 +2892,18 @@ input[type="checkbox"] {
     --s-wood-light: CanvasText;
     --s-fire: transparent;
     --s-hem: #5b4636;
+  }
+
+  /* The dashed edge is not enough here: a button that cannot be pressed has to look different. */
+  button:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  /* The system draws an edge around these, so the words need room. */
+  .home-row,
+  .home-link {
+    padding-inline: 0.5rem;
   }
 
   :root[data-theme] .cup-foot,

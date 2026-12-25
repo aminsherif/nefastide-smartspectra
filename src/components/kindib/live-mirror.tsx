@@ -23,7 +23,7 @@ import { FacePortrait } from "./cup-scene";
 import { FaceGuide } from "./face-guide";
 import { DraftMark, FacePair } from "./face-pair";
 import type { FaceSaid } from "@/cups/story.mjs";
-import { useFocusHeading } from "./focus-heading";
+import { focusTitle, useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
 import { SignalMeter, StatusLine, Wordmark, buttonClass } from "./screen";
 import { useCalm } from "./use-calm";
@@ -201,7 +201,7 @@ export function LiveMirrorScreen({
     setPrompt("");
     setReused(true);
     setNote("");
-    headingRef.current?.focus({ preventScroll: true });
+    focusTitle(headingRef.current);
     return true;
   }
 
@@ -306,7 +306,7 @@ export function LiveMirrorScreen({
       setCalLine(calibrationSummary(profile));
       setNote("");
       setPrompt("");
-      headingRef.current?.focus({ preventScroll: true });
+      focusTitle(headingRef.current);
       return;
     }
     if (recordingRef.current && typeof frame.tMs === "number" && Number.isFinite(frame.tMs)) {
@@ -528,7 +528,7 @@ export function LiveMirrorScreen({
       missing.open(performance.now());
       runningRef.current = true;
       setRunning(true);
-      headingRef.current?.focus({ preventScroll: true });
+      focusTitle(headingRef.current);
     } catch (error) {
       const record =
         error && typeof error === "object"
@@ -802,7 +802,7 @@ export function LiveMirrorScreen({
                     clearRecent();
                     setNote(CLEARED_NOTE);
                     // This button goes away with the list, so the focus waits on the title.
-                    headingRef.current?.focus({ preventScroll: true });
+                    focusTitle(headingRef.current);
                   }}
                 >
                   Clear

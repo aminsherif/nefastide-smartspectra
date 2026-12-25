@@ -34,7 +34,7 @@ import { useAway } from "./use-away";
 import { SignalChart } from "./signal-chart";
 import { FaceIcon, FacePortrait } from "./cup-scene";
 import { DraftMark, FacePair } from "./face-pair";
-import { useFocusHeading } from "./focus-heading";
+import { focusTitle, useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
 import { SignalMeter, StatusLine, Wordmark, buttonClass } from "./screen";
 import { fitCanvas } from "./fit-canvas";
@@ -184,7 +184,7 @@ export function PracticeScreen({
     setBlockText("");
     // A card that was open waits for the camera.
     if (!place.resume()) setPhase("pick");
-    headingRef.current?.focus({ preventScroll: true });
+    focusTitle(headingRef.current);
     return true;
   }
 
@@ -388,7 +388,7 @@ export function PracticeScreen({
       setNote("");
       setReused(false);
       goToPlace();
-      headingRef.current?.focus({ preventScroll: true });
+      focusTitle(headingRef.current);
       return;
     }
     if (blocked || modeRef.current !== "sign") return;
@@ -576,7 +576,7 @@ export function PracticeScreen({
       runningRef.current = true;
       setRunning(true);
       if (modeRef.current === "idle") goToPlace();
-      headingRef.current?.focus({ preventScroll: true });
+      focusTitle(headingRef.current);
     } catch (error) {
       const record =
         error && typeof error === "object"
@@ -630,7 +630,7 @@ export function PracticeScreen({
     setLeftMs(3000 + SIGN_MS);
     setPhase("count");
     // The button that started the round is about to go, so the focus waits on the title.
-    headingRef.current?.focus({ preventScroll: true });
+    focusTitle(headingRef.current);
   }
 
   function showAllCards() {
@@ -649,7 +649,7 @@ export function PracticeScreen({
     setQueue(null);
     queueRef.current = null;
     setPhase("pick");
-    headingRef.current?.focus({ preventScroll: true });
+    focusTitle(headingRef.current);
   }
 
   function nextCard() {
@@ -664,7 +664,7 @@ export function PracticeScreen({
       if (deck.startsWith("contrast")) {
         place.leave();
         setPhase("summary");
-        headingRef.current?.focus({ preventScroll: true });
+        focusTitle(headingRef.current);
         return;
       }
       const first = list[0];

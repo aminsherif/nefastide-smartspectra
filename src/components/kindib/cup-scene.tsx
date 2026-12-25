@@ -539,7 +539,7 @@ export function GuestReply({ story, reaction }: { story: Story; reaction: Reacti
       <p className="cup-quote">“{reaction.guest}”</p>
       {twoMeanings(story) ? null : (
         <p className="mt-2 text-sm leading-snug text-muted">
-          Your guest understood: <span className="font-semibold text-ink">{reaction.heard}</span>
+          Your guest understood: <span className="inline-block font-semibold text-ink">{reaction.heard}</span>
         </p>
       )}
       <p className="mt-1 text-sm font-semibold text-accent">{cupCue(story)}</p>

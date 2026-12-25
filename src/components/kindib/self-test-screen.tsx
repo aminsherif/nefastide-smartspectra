@@ -43,7 +43,7 @@ import { FacePortrait } from "./cup-scene";
 import { FaceGuide } from "./face-guide";
 import { mayShortcut } from "@/design/comfort.mjs";
 import { useComfort } from "./use-comfort";
-import { useFocusHeading } from "./focus-heading";
+import { focusTitle, useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
 import { StatusLine, Wordmark, SignalMeter, buttonClass } from "./screen";
 import { fitCanvas } from "./fit-canvas";
@@ -288,7 +288,7 @@ export function SelfTestScreen({
   function showResults(trials: Trial[]) {
     setReport(scoreTrials(trials));
     setPhase("result");
-    headingRef.current?.focus({ preventScroll: true });
+    focusTitle(headingRef.current);
     releaseCamera();
   }
 
@@ -713,7 +713,7 @@ export function SelfTestScreen({
     startPromptClock();
     setPhase("run");
     // Begin is about to go. On the title, Space still pauses.
-    headingRef.current?.focus({ preventScroll: true });
+    focusTitle(headingRef.current);
   }
 
   function beginFirst() {
