@@ -967,7 +967,12 @@ export function ThreeCupsScreen({
               {eyesShut || seatLine ? <p className="mt-1 text-base font-semibold leading-snug text-ink">{eyesShut ? EYES_OPEN : seatLine}</p> : null}
             </>
           ) : null}
-          {mode === "retry" ? <p className="text-lg font-semibold leading-snug text-ink">{note}</p> : null}
+          {mode === "retry" ? (
+            <>
+              <p className="text-lg font-semibold leading-snug text-ink">{note.replace(FROWN_OFFER, "").trim()}</p>
+              {note.includes(FROWN_OFFER) ? <p className="mt-3 text-base leading-snug text-ink">{FROWN_OFFER}</p> : null}
+            </>
+          ) : null}
           <div id="cup-line">{(mode === "ready" || inLine) && !wall ? <CupHeading story={story} /> : null}</div>
           {inLine && !wall ? (
             <p className="cup-cue" aria-hidden="true">
@@ -1012,7 +1017,7 @@ export function ThreeCupsScreen({
         {mode === "calibrate" ? (seating ? `${seatLine} ${SEAT_ANYWAY}` : eyesShut ? EYES_OPEN : prompt) : mode === "retry" ? note : mode === "count" ? "Get ready." : mode === "sign" ? "Sign now." : ""}
       </p>
       {running && !story.over && mode !== "calibrate" && mode !== "retry" ? (
-        <TableMeter cup={cup} meters={meters} seen={faceHere} />
+        <TableMeter cup={cup} meters={meters} seen={faceHere} noFrown={story.noFrown === true} />
       ) : null}
 
       {mode === "over" ? <CeremonyRecord story={story} panels={cloth} picked={false} /> : null}
@@ -1034,7 +1039,7 @@ export function ThreeCupsScreen({
           {(mode === "ready" || inLine) && !wall ? (
             <p className="text-lg font-semibold leading-snug text-ink">
               {inLine ? "" : frownNote}
-              {chinUp && cup.reads === "brows" ? CHIN_UP : eyesShut && mode === "sign" ? EYES_OPEN : inLine ? "Your face weaves the cloth while you sign." : `The table edge follows your ${cup.reads === "brows" ? "brows" : "head"}. The diamonds are your marks.`}
+              {chinUp && cup.reads === "brows" ? CHIN_UP : eyesShut && mode === "sign" ? EYES_OPEN : inLine ? "Your face weaves the cloth while you sign." : `The table edge follows your ${cup.reads === "brows" ? "brows" : "head"}. ${story.noFrown === true && cup.reads === "brows" ? "The diamond is your mark." : "The diamonds are your marks."}`}
             </p>
           ) : null}
       <div className="action-row mt-3">

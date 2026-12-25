@@ -296,3 +296,9 @@ test("a weak frown with half shut eyes on a small face says both, also when the 
   assert.match(small.all, /74 pixels between the outer eye corners, and 100 is good/);
   assert.match(small.all, /Come closer/);
 });
+
+test("a run in which only the frown failed says that Three Cups still works", () => {
+  const weak = read(cameraTest({ lower: { squeeze: 0.005 } }));
+  assert.match(weak.all, /did not pass\. A weak frown alone does not stop Three Cups/);
+  assert.doesNotMatch(read(cameraTest({ lower: { squeeze: 0.005 }, raise: { up: 1 } })).all, /does not stop Three Cups/);
+});

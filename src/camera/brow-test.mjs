@@ -262,6 +262,14 @@ function finiteOrNull(value) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+/** Said under a failed test in which only the frown was weak. @param {{ items: { id: string, status: string }[] } | null | undefined} judgment */
+export function onlyTheFrown(judgment) {
+  const failed = (judgment?.items ?? []).filter((item) => item.status !== "pass");
+  return failed.length === 1 && failed[0].id === "lower" && failed[0].status === "fail"
+    ? "The test did not pass. A weak frown alone does not stop Three Cups: if it refuses your frown three times, you can go on without it, and Tona is left out."
+    : "";
+}
+
 /** What to do about a weak frown, from what the test saw. @param {{ frowns?: { narrow: number, of: number }, eyeSteps?: number | null }} input */
 function frownFix({ frowns, eyeSteps }) {
   const shut = frowns != null && frowns.narrow > 0 && frowns.narrow >= frowns.of / 2;

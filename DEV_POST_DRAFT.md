@@ -9,7 +9,7 @@ cover_image: "[ACE TO FILL 7: a real-camera screenshot, or public/og.jpg, which 
 DRAFT. NOT PUBLISHED. Delete this comment before you post.
 
 THE GAPS, IN THE ORDER TO FILL THEM. Search for "ACE TO FILL" to find each one.
- 1. Camera paragraph B holds the test of December 25: the speed held, the raise passed, the frown did not, so it is not a pass. If a later full test passes, use A. If not, put your newest numbers in B. Fill the gaps from your saved files, and delete the other paragraph.
+ 1. Camera paragraph B holds the tests of December 25: the speed held in two of three, the raise passed, the frown did not, so it is not a pass. If a later full test passes, use A. If not, put your newest numbers in B. Fill the gaps from your saved files, and delete the other paragraph.
  2. After the camera test: what is in the SmartSpectraSDK folder, or delete that sentence.
  3. After a signer has looked, if one does: change the two sentences that say nobody has. If nobody has, just delete the two brackets.
  4. Two or three sentences of your own: why you made this, and coffee at your home.
@@ -84,7 +84,7 @@ You see the reading while it happens. Your brows are drawn on your camera pictur
 
 **B. If it failed or only partly worked**
 
-**On my own laptop** [ACE TO FILL 1: the model], with my phone as the camera, the 3 minute camera test did not pass. The speed held: SmartSpectra read 29.2 pictures a second on average, with no errors. My brows rose 26.1%, over the 15% mark. My frown did not pass: 3.2%, and the mark is 5%. I did not lower the mark. [ACE TO FILL 1: if you ran it again, the newest numbers in place of these.] This part did work live: [ACE TO FILL 1: what the video really shows]. [ACE TO FILL 1: keep this sentence only if it is true: "Kindib could not read my frown, so it left the Tona cup out and said so, as it does for anyone."] That is one person in one room.
+**On my own laptop** [ACE TO FILL 1: the model], with my phone as the camera, the 3 minute camera test has not passed yet. The first try stopped because the computer was too slow. Two later ones ran the full 3 minutes, and the speed held: 29 pictures a second read by SmartSpectra, with no errors. My brows rose 26.1% in both, over the 15% mark. My frown did not pass: 3.2%, then 0.5%, and the mark is 5%. I do not know why yet, and I did not lower the mark. [ACE TO FILL 1: if you ran it again, the newest numbers in place of these.] This part did work live: [ACE TO FILL 1: what the video really shows]. [ACE TO FILL 1: keep this sentence only if it is true: "Kindib could not read my frown, so it left the Tona cup out and said so, as it does for anyone."] That is one person in one room.
 
 <!-- END OF THE CAMERA PARAGRAPH -->
 

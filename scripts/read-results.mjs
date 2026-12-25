@@ -11,7 +11,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { MIN_AVERAGE_FPS, MIN_BROW_LOWER_PCT, MIN_BROW_RAISE_PCT } from "../src/camera/brow-test.mjs";
+import { MIN_AVERAGE_FPS, MIN_BROW_LOWER_PCT, MIN_BROW_RAISE_PCT, onlyTheFrown } from "../src/camera/brow-test.mjs";
 import { EXPECTED_POINTS, pointFaults } from "../src/camera/point-check.mjs";
 import { RUN_REPORT_FORMAT } from "../src/cups/run-report.mjs";
 import { ENTER_FRAC, HOLD_MS, MAX_CHIN_UP, METER_SPAN, MIN_FROWN_GAP, MIN_PHASE_SAMPLES, MIN_SEPARATION } from "../src/face-engine/engine.mjs";
@@ -311,6 +311,9 @@ export function explainCameraTest(file) {
       findings.push({ what: "The point check could not decide.", act: "Look straight at the camera for a few seconds at the start.", look: "src/camera/point-check.mjs" });
     }
     findings.push(...movedFindings(file, holds), ...browFindings(file, holds));
+    const alone = onlyTheFrown(file.judgment);
+    const last = findings.at(-1);
+    if (alone && last) last.act = `${last.act} ${alone} RECORDING.md has a script for two cups.`;
     if (file.pointCheck?.verdict === "ok") good.push("The face points fit a face.");
     const raise = num(file.brows?.raisePct);
     const lower = num(file.brows?.lowerPct);

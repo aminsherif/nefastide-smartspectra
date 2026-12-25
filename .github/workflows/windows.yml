@@ -57,13 +57,13 @@ jobs:
         timeout-minutes: 7
         env:
           KINDIB_SMOKE_SHOTS: smoke-shots
-      - name: Play a small face that frowns with half shut eyes, and an upright phone
+      - name: Play a small face, an upright phone, and a frown that cannot be read
         run: |
-          foreach ($script in "frown-smoke", "upright-smoke") {
+          foreach ($script in "frown-smoke", "upright-smoke", "two-cups-smoke") {
             npx.cmd electron scripts/$script.mjs
             if ($LASTEXITCODE -ne 0) { throw "$script ended with $LASTEXITCODE" }
           }
-        timeout-minutes: 5
+        timeout-minutes: 9
         env:
           KINDIB_SMOKE_SHOTS: smoke-shots
       - name: Open the desktop app the way a person does

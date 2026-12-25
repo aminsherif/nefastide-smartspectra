@@ -25,11 +25,28 @@ Calibrate before you record. Start on the Three Cups screen with the first line 
 - **Sit close.** Run Camera test first until **Face size and place** says "Good for a frown". Three Cups asks for the same before the calibration.
 - For **Tona,** frown as if you are angry: brows together and down, eyes open, head still.
 - Move your brows as large as is natural. Your picture is only a quarter of the screen.
-- **If the calibration refuses your frown:** press **Try again**. After the third time there is also **Go on without the frown**. Then there is no Tona, so leave out 0:32 to 0:43 and go from Abol to Baraka. The video is 67 seconds, and the end says "Two cups were served." Say: "Kindib couldn't read my frown. It doesn't lock me out. It leaves that cup out and says so." Do not film the Tona cup from the no-camera version instead.
+- **If the calibration refuses your frown three times,** press **Go on without the frown** and use the script for two cups below. Do not film the Tona cup from the no-camera version instead.
 - **Your hands are in the picture.** A judge who signs will look at them first. Check YOU, WANT, COFFEE, SUGAR, WHERE, and NO with a Deaf teacher's video or a signer before you record.
 - If a line goes wrong, record the whole cup again. Cut between cups, never inside a line, and never put button footage in a live shot.
 - Film the agreement screen last: close the app and open it again.
 - Do not say an accuracy number, a frame rate you did not measure, or a quote from a signer.
+
+## Without the frown: two cups, 70 seconds
+
+Your frown did not read in the camera tests of December 25, so this may be the one you film. It is a good story too: the app says what it cannot read, and nobody is locked out.
+
+Before you record: calibrate three times, press **Go on without the frown**, and wait for "Abol, first" on the wall. The left end of the rail then says "frown not read". Everything on screen is live, and everything above about sound, captions, and hands is the same.
+
+| Time | On screen | Say, and put in the captions |
+| --- | --- | --- |
+| 0:00–0:09 | Raise your brows, let them rest, raise them again. The lines on your brows and the right half of the rail follow. Do not frown here. | "In sign language, your eyebrows ask the question. Presage SmartSpectra reads mine, live, from this webcam." |
+| 0:09–0:20 | **Abol.** Press **Sign the line** at 0:10. Sign YOU WANT COFFEE with a neutral face. "Oh, do I?" The cup stays empty. | "Ethiopian coffee comes in three rounds. Round one: I forget my eyebrows." After the answer: "So I told my guest. I didn't ask." |
+| 0:20–0:32 | Press **Ask again** at 0:21, with raised brows. The lines and the cloth turn green. The pot pours. | "Same signs, eyebrows up. Now it's a question." |
+| 0:32–0:44 | **Baraka.** Press **Next cup**, wait 2 seconds so people can read the question, then **Sign the line** at 0:34. Shake your head. The guest stays. | "My guest asks if the coffee is finished. I shake my head: no. So they stay for the last cup." |
+| 0:44–0:57 | **Finish.** "Two cups were served." The cloth has a bare piece in the middle. Press **Save the cloth**. | "Kindib couldn't read my frown, so it left that cup out, and says so. It didn't lock me out. My face wove this cloth, and it is never a picture of me." |
+| 0:57–1:10 | Cut to the agreement screen with its two boxes. | "It asks before it uses my camera, and it saves no video. It reads the face, not the hands. No signer has reviewed it yet. That comes next." |
+
+Do not say that three cups were served, and do not say that the frown works. These times were played on December 25 on the real screens with drawn points, not with a person.
 
 ## With the phone as Kindib's camera, 78 seconds
 

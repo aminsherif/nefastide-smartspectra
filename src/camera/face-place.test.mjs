@@ -6,7 +6,7 @@ import { face } from "./made-face.mjs";
 import { VALIDATION } from "../tracking/guard.mjs";
 import { awayNotice } from "../cups/flow.mjs";
 import { CHECK_MS, judgePrecheck, nextAfterCheck, preflightRows, testAdvice } from "./precheck.mjs";
-import { MIN_BROW_LOWER_PCT, judgeCameraTest, promptAt } from "./brow-test.mjs";
+import { MIN_BROW_LOWER_PCT, judgeCameraTest, onlyTheFrown, promptAt } from "./brow-test.mjs";
 
 /** A made-up face in whole pixels. Its outer eye corners are 8.9 times the scale apart. @param {number} scale @param {number} [down] @param {number} [right] */
 const whole = (scale, down = 0, right = 0) => face({ scale }).map(({ x, y }) => ({ x: Math.round(x + right), y: Math.round(y + down) }));
@@ -132,4 +132,15 @@ test("Three Cups asks for the phone to be turned before the calibration, and goe
   assert.match(add(0)?.text ?? "", TURN);
   turned = true;
   assert.deepEqual(add(1_000), { ready: true, text: SEAT_GOOD });
+});
+
+test("a weak frown alone is said not to stop Three Cups, and the test still fails", () => {
+  const run = (/** @type {any} */ more) => judgeCameraTest({ ended: "finished", averageFps: 29, browRaisePct: 26, browLowerPct: 0.5, points: { verdict: "ok", faults: [] }, ...more });
+  assert.equal(run({}).overall, "fail");
+  assert.match(onlyTheFrown(run({})), /did not pass\. A weak frown alone does not stop Three Cups/);
+  assert.equal(onlyTheFrown(run({ browRaisePct: 5 })), "");
+  assert.equal(onlyTheFrown(run({ averageFps: 12 })), "");
+  assert.equal(onlyTheFrown(run({ browLowerPct: 9 })), "");
+  assert.equal(onlyTheFrown(run({ browLowerPct: null })), "", "a frown that was not measured is not a weak one");
+  assert.equal(onlyTheFrown(null), "");
 });

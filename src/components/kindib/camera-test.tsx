@@ -10,6 +10,7 @@ import {
   faceShare,
   fpsStats,
   judgeCameraTest,
+  onlyTheFrown,
   promptAt,
   stampsFromPlayback,
   summarizeBrows,
@@ -1108,6 +1109,7 @@ export function CameraTestScreen({
       ? [
           judgment.overall === "pass" ? "The camera test passed" : judgment.overall === "fail" ? "The camera test failed" : "The camera test is not complete",
           ...judgment.items.filter((item) => item.status !== "pass").map((item) => [`${item.label}: ${item.detail}`, item.fix].filter(Boolean).join(" ")),
+          ...[onlyTheFrown(judgment)].filter(Boolean),
           "Press Save results to keep the numbers",
         ].join(". ").replaceAll("..", ".")
       : "";
@@ -1204,6 +1206,7 @@ export function CameraTestScreen({
                   </li>
                 ))}
               </ul>
+              {onlyTheFrown(judgment) ? <p className="mt-2 text-sm font-semibold leading-snug text-ink">{onlyTheFrown(judgment)}</p> : null}
             </section>
           ) : null}
 

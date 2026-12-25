@@ -150,7 +150,7 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 
 ## 7. Results
 
-Camera results: no passed Camera test yet. On December 25 a full 3 minute test on one laptop, with a phone as the camera, held its speed and passed the brow raise, but the frown was under its mark. An earlier one stopped because the computer was too slow.
+Camera results: no passed Camera test yet. On December 25 two full 3 minute tests on one laptop, with a phone as the camera, held their speed and passed the brow raise, but the frown was under its mark both times, and why is not known. An earlier one stopped because the computer was too slow.
 
 Self test accuracy: not tested yet.
 
@@ -196,7 +196,7 @@ npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 415 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes, and `upright-smoke.mjs` a phone held upright. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 417 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes, `upright-smoke.mjs` a phone held upright, and `two-cups-smoke.mjs` the whole ceremony for a frown that cannot be read. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
 
 Layout:
 
