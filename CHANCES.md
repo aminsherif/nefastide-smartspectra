@@ -34,7 +34,7 @@ One entry can win only one prize. So the most likely result, even with a good vi
 
 ## The rules, checked line by line on December 25
 
-I read the challenge page, the official rules, and the template. The headings in the draft are the template's, in its order.
+I read the challenge page, the official rules, and the template. The headings in the draft are the template's, in its order. The table of every requirement is in HANDOFF.md, section 7.
 
 **Fine**
 
@@ -66,7 +66,7 @@ Written on December 25 as a tired judge who has seen thirty others and reads onl
 | 1. No proof that it reads a real face | README, section 7: "no passed Camera test yet" | **Only you.** The camera test and the video |
 | 2. Nobody it is for has tried it: no Deaf person, no signer, no learner | JUDGE.md and the post say so | **Only you.** One signer and one learner, even for ten minutes. Saying it openly is right, but it does not replace it |
 | 3. It could shut out the people it is for | Three Cups did not start if the frown was not read, and in photos and clips that is five of nine people | **Fixed for the frown.** After three tries you go on without it. **Left:** a person who cannot raise their brows can only play the version with buttons |
-| 4. The need was only claimed | No source anywhere said that learners get this wrong | **Fixed.** The README and the post link a study that measured it. I read its summary in search results, not the whole study. Open the link once yourself |
+| 4. The need was only claimed | No source anywhere said that learners get this wrong | **Fixed.** The README and the post link a study that measured eyebrows in 270 signed sentences and says that courses do not teach this well enough. I read its summary in search results, not the whole study. Open the link once yourself |
 | 5. It teaches very little: three lines, one face each, and never the hands | The Three Cups screen, and "What it can't do" in the post | **Left.** That is the size of it. Say "practice for one part of the grammar", never "learn ASL" |
 
 **Best Overall**
