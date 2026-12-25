@@ -75,7 +75,7 @@ export function ThemeChoice() {
   const systemContrast = useSyncExternalStore(onTheme, systemWantsContrast);
   return (
     <div>
-      <ThemePicker value={pick} onChange={writeThemePref} cards />
+      <ThemePicker value={pick} onChange={writeThemePref} />
       <p role="status" className="text-sm leading-snug text-muted [&:not(:empty)]:mt-2">
         {systemColors
           ? "Your system's contrast colors are on, so the page uses those. The theme you pick here shows when they are off."

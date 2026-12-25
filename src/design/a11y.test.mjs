@@ -45,7 +45,7 @@ test("every theme meets the text and control contrast bars", () => {
     assert.ok(contrast(theme.canvasAccent, theme.canvasBg) >= 3, `${id} canvas accent`);
     assert.match(styles, new RegExp(`\\[data-theme="${id}"\\]`));
   }
-  assert.equal(normalizeTheme("nope"), "paper");
+  assert.equal(normalizeTheme("nope"), "forest");
   assert.equal(normalizeTheme("forest"), "forest");
   const fake = {
     documentElement: { dataset: /** @type {Record<string, string>} */ ({}), style: { colorScheme: "" } },
@@ -54,7 +54,7 @@ test("every theme meets the text and control contrast bars", () => {
   assert.equal(applyTheme("contrast", /** @type {Document} */ (/** @type {unknown} */ (fake))), "contrast");
   assert.equal(fake.documentElement.dataset.theme, "contrast");
   assert.equal(fake.documentElement.style.colorScheme, "dark");
-  assert.equal(applyTheme("missing", undefined), "paper");
+  assert.equal(applyTheme("missing", undefined), "forest");
 });
 
 test("every text color a screen uses has a 4.5:1 rule on every surface", () => {
@@ -88,7 +88,7 @@ test("a theme write keeps consent and camera choice", () => {
   assert.equal(next.cameraId, "cam-1");
   assert.equal("extra" in next, false);
   const fallback = prefsWithTheme(next, "nope");
-  assert.equal(fallback.theme, "paper");
+  assert.equal(fallback.theme, "forest");
   assert.equal(fallback.cameraId, "cam-1");
   assert.equal(fallback.adultConfirmed, true);
   const screen = readFileSync(join(root, "src/components/kindib/prefs.ts"), "utf8");

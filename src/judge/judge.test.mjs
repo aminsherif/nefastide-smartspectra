@@ -554,6 +554,7 @@ test("Space plays only when focus is not a button or link", () => {
   assert.equal(spaceAction("button"), "native");
   assert.equal(spaceAction("A"), "native");
   assert.equal(spaceAction("a"), "native");
+  assert.equal(spaceAction("SUMMARY"), "native", "Space opens the Colors control on the public page");
   assert.equal(spaceAction("INPUT"), "ignore");
   assert.equal(spaceAction("TEXTAREA"), "ignore");
   assert.equal(spaceAction("BODY"), "play");

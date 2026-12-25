@@ -28,7 +28,33 @@
   --font-serif: "Gabarito Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
 }
 
+/* The default. It stands first, so a picked theme wins over :root. */
 :root,
+[data-theme="forest"] {
+  --paper: #0e1f18;
+  --panel: #142a20;
+  --raised: #1d382b;
+  --ink: #f3efdd;
+  --muted: #b9c7b1;
+  --accent: #b4d489;
+  --accent-ink: #13260f;
+  --line: #74927e;
+  --line-subtle: #2a4637;
+  --track: #243d30;
+  --ok: #b4d489;
+  --warn: #f2cb63;
+  --danger: #ff9a86;
+  --canvas-bg: #142a20;
+  --canvas-ink: #f3efdd;
+  --canvas-accent: #b4d489;
+  --canvas-muted: #b9c7b1;
+  --color-canvas-bg: #142a20;
+  --color-canvas-ink: #f3efdd;
+  --color-canvas-accent: #b4d489;
+  --color-canvas-muted: #b9c7b1;
+  color-scheme: dark;
+}
+
 [data-theme="paper"] {
   --paper: #faf4e6;
   --panel: #fffcf4;
@@ -76,31 +102,6 @@
   --color-canvas-ink: #f6eee0;
   --color-canvas-accent: #efb765;
   --color-canvas-muted: #c3bdc4;
-  color-scheme: dark;
-}
-
-[data-theme="forest"] {
-  --paper: #0e1f18;
-  --panel: #142a20;
-  --raised: #1d382b;
-  --ink: #f3efdd;
-  --muted: #b9c7b1;
-  --accent: #b4d489;
-  --accent-ink: #13260f;
-  --line: #74927e;
-  --line-subtle: #2a4637;
-  --track: #243d30;
-  --ok: #b4d489;
-  --warn: #f2cb63;
-  --danger: #ff9a86;
-  --canvas-bg: #142a20;
-  --canvas-ink: #f3efdd;
-  --canvas-accent: #b4d489;
-  --canvas-muted: #b9c7b1;
-  --color-canvas-bg: #142a20;
-  --color-canvas-ink: #f3efdd;
-  --color-canvas-accent: #b4d489;
-  --color-canvas-muted: #b9c7b1;
   color-scheme: dark;
 }
 
@@ -371,24 +372,24 @@ input[type="checkbox"] {
 /* forest: the first cup, afternoon */
 [data-theme="forest"] .cup-stage,
 [data-theme="forest"] .cup-colors {
-  --s-wall: #486e54;
+  --s-wall: #436951;
   --s-wall-low: #3b5c46;
   --s-light: #749a6a;
   --s-contour: #07130d;
   --s-say: #fffaea;
-  --s-say-soft: #e9f1e2;
+  --s-say-soft: #eef5e8;
   --s-steam: #f8f4e4;
   --s-basket: #d3a53f;
 }
 
 /* forest: the second cup, low sun */
 [data-theme="forest"] .cup-time-1 {
-  --s-wall: #776c33;
-  --s-wall-low: #655b28;
+  --s-wall: #6a602b;
+  --s-wall-low: #5c5224;
   --s-light: #c0a44c;
-  --s-contour: #171204;
+  --s-contour: #100c02;
   --s-say: #fff9e4;
-  --s-say-soft: #f5eed6;
+  --s-say-soft: #f8f2de;
   --s-steam: #ffeabb;
   --s-basket: #d9a83f;
 }

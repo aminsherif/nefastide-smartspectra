@@ -279,7 +279,7 @@ function createWindow(origin) {
     minWidth: 360,
     minHeight: 640,
     title: "Kindib",
-    backgroundColor: "#0d171c",
+    backgroundColor: "#0e1f18",
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(here, "preload.cjs"),

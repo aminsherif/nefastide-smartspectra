@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 import { CUPS } from "../cups/story.mjs";
 import { applyMotion, comfortFrom, mayShortcut, motionIsCalm } from "./comfort.mjs";
-import { MORE_CONTRAST, THEME_IDS, choiceFromPick, pickFromChoice, prefsWithTheme, themeToShow } from "./themes.mjs";
+import { DEFAULT_THEME, MORE_CONTRAST, THEMES, THEME_IDS, choiceFromPick, pickFromChoice, prefsWithTheme, themeToShow } from "./themes.mjs";
 
 const folder = new URL("../components/kindib/", import.meta.url);
 const screen = (/** @type {string} */ name) => readFileSync(new URL(name, folder), "utf8");
@@ -78,14 +78,14 @@ test("the public page and Settings offer the four themes, and keep the choice", 
   const comfort = screen("comfort.tsx");
   assert.match(comfort.split("export function ComfortDetails")[1], /<ThemeChoice \/>/);
   assert.match(screen("settings-panel.tsx"), /<ThemeChoice \/>/);
-  assert.match(comfort, /<ThemePicker value=\{pick\} onChange=\{writeThemePref\} cards \/>/);
+  assert.match(comfort, /<ThemePicker value=\{pick\} onChange=\{writeThemePref\} \/>/);
   assert.match(screen("prefs.ts"), /themeChoice = choiceFromPick\(pick\);[\s\S]*applyTheme\(readThemePref\(\), document\);[\s\S]*writePrefs\(\{ \.\.\.readPrefs\(\), \.\.\.themeChoice \}\)/);
 });
 
 test("High contrast is the default when the system asks for more contrast, and a picked theme stays", () => {
   const untouched = prefsWithTheme({}, undefined);
   assert.equal(untouched.themeChosen, false);
-  assert.equal(themeToShow(untouched, false), "paper");
+  assert.equal(themeToShow(untouched, false), "forest");
   assert.equal(themeToShow(untouched, true), "contrast");
   for (const theme of THEME_IDS) {
     const picked = prefsWithTheme({ themeChosen: true }, theme);
@@ -96,10 +96,28 @@ test("High contrast is the default when the system asks for more contrast, and a
   assert.deepEqual(MORE_CONTRAST, ["(prefers-contrast: more)", "(forced-colors: active)"]);
 });
 
+test("Forest is the default, and a saved choice from before it stays", () => {
+  assert.equal(DEFAULT_THEME, "forest");
+  // Paper was the default before. Nobody picked it here, so the new default shows.
+  for (const old of [{ theme: "paper", themeChosen: false }, { theme: "paper" }]) {
+    assert.deepEqual([prefsWithTheme(old, "paper").theme, prefsWithTheme(old, "paper").themeChosen], ["forest", false]);
+  }
+  for (const theme of THEME_IDS) assert.equal(prefsWithTheme({ theme, themeChosen: true }, theme).theme, theme);
+  assert.equal(prefsWithTheme({ theme: "slate" }, "slate").theme, "slate");
+  // Before the script runs, the page already has the default colors.
+  const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(styles, /:root,\n\[data-theme="forest"\] \{/);
+  assert.ok(styles.indexOf(":root,\n") < styles.indexOf('[data-theme="paper"] {'), "a picked theme wins over :root");
+  for (const page of ["desktop.html", "replay.html"]) {
+    assert.ok(readFileSync(new URL(`../../${page}`, import.meta.url), "utf8").includes(`name="theme-color" content="${THEMES.forest.paper}"`), page);
+  }
+});
+
 test("a stored theme counts as picked only when a person must have picked it", () => {
   // Files from before the field hold Paper for everyone, so Paper alone says nothing.
   assert.equal(prefsWithTheme({ theme: "paper" }, "paper").themeChosen, false);
   assert.equal(prefsWithTheme({ theme: "forest" }, "forest").themeChosen, true);
+  assert.equal(prefsWithTheme({ theme: "nope" }, "nope").themeChosen, false);
   assert.equal(prefsWithTheme({ themeChosen: "yes" }, "paper").themeChosen, false);
   // Other choices write everything again, and must not turn the automatic theme into a picked one.
   const later = prefsWithTheme({ ...prefsWithTheme({}, "paper"), soundOn: true, calmMotion: true }, "paper");
@@ -132,23 +150,26 @@ test("Follow system gives any picked theme back to the system setting, and keeps
     const following = afterReload(picked, "system");
     assert.equal(pickFromChoice(following), "system");
     assert.equal(themeToShow(following, true), "contrast");
-    assert.equal(themeToShow(following, false), "paper");
+    assert.equal(themeToShow(following, false), "forest");
     assert.deepEqual({ ...following, theme: 0, themeChosen: 0 }, { ...picked, theme: 0, themeChosen: 0 });
   }
 });
 
-test("both pickers offer Follow system, and show it as pressed while it decides", () => {
+test("the picker offers Follow system, and shows it as pressed while it decides", () => {
   const picker = screen("screen.tsx").split("export function ThemePicker")[1].split("export function SignalMeter")[0];
   assert.match(picker, /aria-pressed=\{value === "system"\}[\s\S]*onChange\("system"\)[\s\S]*>Follow system</);
-  assert.match(picker, /const picks: ThemePick\[\] = \[\.\.\.THEME_IDS, "system"\];/);
   // The pick, not the theme on the page: automatic High contrast must not look like a picked one.
   assert.match(screen("comfort.tsx"), /const pick = useThemePick\(\);/);
-  assert.match(screen("judge-screen.tsx"), /<ThemePicker value=\{themePick\} onChange=\{writeThemePref\} \/>/);
+  // Nowhere in a top bar: only Settings, and one closed control on the public page.
+  const holds = (/** @type {RegExp} */ what) => readdirSync(folder).filter((file) => file.endsWith(".tsx") && what.test(screen(file)));
+  assert.deepEqual(holds(/<ThemePicker /), ["comfort.tsx"]);
+  assert.deepEqual(holds(/<ThemeChoice /), ["comfort.tsx", "settings-panel.tsx"]);
+  assert.deepEqual(holds(/<ComfortDetails /).sort(), ["judge-screen.tsx", "three-cups-preview.tsx"]);
+  assert.match(screen("judge-screen.tsx"), /onThreeCups \? <ComfortDetails \/>/);
 });
 
-test("buttons, links that act as buttons, and the theme pickers are at least 44 px high", () => {
+test("buttons and links that act as buttons are at least 44 px high", () => {
   assert.match(screen("screen.tsx"), /const base =\s+"min-h-11 /);
-  assert.match(screen("screen.tsx"), /className=\{`min-h-11 min-w-11 border-b-2/);
   const styles = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   for (const name of ["home-link", "text-link", "deck-choice", "face-choice"]) {
     const height = new RegExp(`^\\.${name} \\{[^}]*min-height: (\\d+)px`, "m").exec(styles);
