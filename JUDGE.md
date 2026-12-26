@@ -12,7 +12,7 @@ In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ce
 
 **How to run it live.** You need Windows, a webcam, and your own Presage API key: [Windows setup](README.md#2-windows-setup). There is no account and no login.
 
-**What is not proven.** One camera test has passed, by one person on one laptop. It has no nod in it, and the nod in Three Cups has only been tried with made-up faces. No accuracy number and no signer review exists yet, so none is given here. It reads the face only, never the hands.
+**What is not proven.** One camera test has passed, by one person on one laptop. It has no nod in it, and the nod in Three Cups was missed in its first real run. It was rebuilt with made-up faces, and not tried on a camera since. No accuracy number and no signer review exists yet, so none is given here. It reads the face only, never the hands.
 
 ## 90-second tour, no camera and no key
 

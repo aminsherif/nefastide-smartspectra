@@ -19,7 +19,7 @@ Light, face size, and face points were all good. Kindib said "Move down a little
 
 **Three Cups does not use the brow lowering any more.** Its second cup reads a nod.
 
-## Tonight: try the nod (two minutes)
+## Before you film: try the nod again (two minutes)
 
 1. Update Kindib with the commands below. Lamp in front, sit close. Phone just above the top right corner of the screen, at eye level, **on a stand**: in a hand it can look like a head shake.
 2. Press **3**, start, and calibrate. It is 5 seconds now: a still face, then brows up. No frown.
@@ -27,7 +27,7 @@ Light, face size, and face points were all good. Kindib said "Move down a little
 4. Three tries, with **Answer again** between them:
    - **Still face.** The guest should say "Sugar? Is that a yes?"
    - **One nod.** The same answer, and under the table "Kindib saw one nod."
-   - **Two clear nods**, chin down and up. Beside your picture it says "Once more" and then "Good". The guest should say "Good. I like it sweet."
+   - **Two nods**, as you nod naturally. Beside your picture it says "Once more" and then "Good". The guest should say "Good. I like it sweet."
 5. Do the two nods four more times with **Try another face**. **Four or five of five read right: film it.** Then play the third cup with a head shake.
 6. At the end press **Save run report**. If the nod was missed, send that file to Claude Code: it holds the nods counted and the size of each try.
 
@@ -115,8 +115,8 @@ It finds the newest files in Documents, Downloads, or on the Desktop.
 - **The calibration of Three Cups is 5 seconds**, not 7.5. The frown step, "Go on without the frown", and the two cup version are gone. Raised brows and the head shake keep their measures and marks.
 - **Practice, Live mirror, Self test, and Camera test** still read the frown, with `MIN_BROW_LOWER_PCT` and `MIN_FROWN_GAP` unchanged. Three Cups shares no calibration with them.
 - The guest, the cloth, the rail, the run report, the words for a screen reader, the keyboard version, and the public page all follow the nod.
-- **Not tried on a real camera.** How it was set: "The nod mark" below.
-- **If you do not like it:** the whole change is one commit. `git revert --no-edit ":/^Three Cups: a nod"` takes it out. The words beside your picture stay.
+- **Tried once on a real camera, December 26: the nod for SUGAR was missed.** The counter was rebuilt after that, and the new one has not been tried on a camera yet. See "The nod mark" below.
+- **To take it out:** `git revert --no-edit ":/^Nod counter"` takes out only the new counter. After that, `git revert --no-edit ":/^Three Cups: a nod"` takes out the nod. The words beside your picture stay.
 
 **The words beside your picture, December 25 at night**
 
@@ -205,35 +205,44 @@ It finds the newest files in Documents, Downloads, or on the Desktop.
 
 ### The nod mark
 
-Three Cups counts a nod when the head goes down and comes back, twice (`src/face-engine/nod.mjs`). **All numbers here come from made-up heads. No real face or camera was used.**
+Three Cups counts a nod when the head goes down and comes back, twice (`src/face-engine/nod.mjs`).
 
-**What is measured.** The nose along the line from forehead to chin, the same number as before. Moving the camera, or the whole body, does not change it much. A head goes down by about 0.003 of that line for each degree.
+**The first try with a real camera, December 26, on `30a4b1c`.** From your run report: raised brows and the head shake were read on the first try. SUGAR was not. The nod meter was full (1.00) and the count was 0. On the third cup a nod was read, with 3 counted, and one head shake counted 1 nod. Camera and SmartSpectra were healthy.
 
-**The rules, and why**
+**Why it was missed.** The report has no record of the movement, so the exact cause is not proven. The old counter was played with made-up heads that move as you did in the video, 100 of each:
 
-- **Down by 0.04, and 60% of the way back.** A slow lean, a slump, and a look at the keyboard that stays do not come back.
-- **Twice, at most 1.2 seconds apart.** A glance down is one.
-- **Each takes 0.25 to 1.3 seconds.** Quicker is a jaw in speech, slower is a lean.
-- **The low point is 0.028 under your own neutral position** from the calibration. An opening mouth goes the other way.
-- **The larger of nod and shake wins,** measured in degrees. A shake with a little dip in it stays a shake.
+| | Old counter | New counter |
+| --- | --- | --- |
+| Two quick nods, 0.18 to 0.24 seconds each | 0% | 99% |
+| Two deep nods, only 35 to 50% of the way up between | 0% | 99% |
+| Two nods that begin just before **Sign** | 59% | 97% |
+| Two nods with the chin higher than in the calibration | 65% | 100% |
+| Two nods of 9 to 11 degrees | 90% | 98% |
 
-**How often it is right.** 300 made-up people for each row, at 24 and at 30 pictures a second, with uneven gaps. The phone is above and beside the screen, the points are whole pixels, and each trembles by about one.
+**All rates here come from made-up heads. They do not show that the new counter reads your nod.**
+
+**The rules now**
+
+- **Down by 0.026 from its own highest point** (0.04 before), and a third of the way back up, at least 0.012. It no longer has to pass under the neutral position of the calibration, so sitting a little differently does no harm.
+- **The nose also goes down from the eyes,** by at least 0.022 and 40% of the whole. An opening mouth moves only the chin. This replaces the limit of 0.25 seconds that threw away quick nods.
+- **Twice, at most 1.2 seconds apart, each at most 1.3 seconds.** A glance down is one, a lean is none.
+- **A second reading must be down too,** so one jumping reading is no nod.
+- **No nod is counted while the head turns more than it dips.** The dips of a head shake no longer count.
+
+**How often it is right.** 150 made-up people for each row, at 30 and at 24 pictures a second. The phone is above and beside the screen, the points are whole pixels, and each trembles by about one.
 
 | What the person does | Read as a nod |
 | --- | --- |
 | Two or three nods of 12 to 25 degrees | 100% |
-| Two small nods of 8 to 12 degrees | 75 to 78%, so about 1 in 4 is missed |
-| Still, one nod, one glance down, a slow lean, a head shake, raised brows | 0% |
-| Talking | 0.3%, one person of 300 |
-| A phone that moves in the hand | 0%, **but 32% were read as a head shake** |
+| Two small nods of 8 to 12 degrees | 94 to 95% |
+| Two quick nods | 99% at 30 a second, 90% at 24 |
+| Still, one nod, one glance down, a slow lean, a head shake (also one that dips), raised brows | 0% |
+| Talking, with a head that bobs up to 7 degrees | about 1% |
+| A phone that moves in the hand | 1 to 2%, **and 31 to 42% were read as a head shake** |
 
-All head shakes were read as a shake, and no nod was. The shake mark was not touched, so the hand held phone is an old weakness: use a stand.
+All head shakes were read as a shake. The shake mark was not touched, so the hand held phone is an old weakness: use a stand.
 
-**When the camera stalls** (3 pictures in 100 come 0.15 to 0.4 seconds late), up to 3 of 50 nods were missed. The guest then asks again. None became another answer.
-
-**Why 0.04.** At 0.03, 15% of the talking people said yes, and at 0.035 it was 12%. At 0.04 it was 8%, and the three last rules above brought that under 1%. A higher mark would miss more small nods.
-
-`node src/cups/nod-sim.mjs 300 30` prints the table. It takes about two minutes.
+`node src/cups/nod-sim.mjs 150 30` prints the table. It takes about two minutes.
 
 **Is a nod right in ASL?** Yes, as far as the sources go. Lifeprint (ASL University) says that affirmative sentences are signed with a nodding of the head and negative ones with a shaking of the head ([sentence types](https://www.lifeprint.com/asl101/topics/sentencetypes.htm)), and that a head nod can mean yes by itself ([nonmanual markers](https://www.lifeprint.com/asl101/topics/nonmanual-signs-versus-nonmanual-markers.htm)). An open textbook writes affirmation as repeated head nods ([chapter 4.8](https://pressbooks.openedmb.ca/wordandsentencestructures/chapter/glossing-signed-language-data/)). **This session could not open these pages and read them only in search results. Open them once.** No signer has reviewed SUGAR with a nod. The EthSL cards stay drafts.
 
@@ -278,7 +287,7 @@ It moves only the frown in the calibration. The raise keeps `MIN_SEPARATION`. Th
 
 **How to frown so that it reads:** squeeze your brows together and down as if you are angry, with your eyes open and your head still. The app now says this too. The 15% raise mark looks right: a clear raise was 21.9%, no raise 4.4%.
 
-**How it was checked.** 432 tests, typecheck, and lint, the three builds, and the desktop smoke script on Linux with a fake webcam. That computer cannot reach SmartSpectra, so only the Windows check sees a refused key. The Windows check is started by hand on the last commit of this branch that changes the app: see [Actions](https://github.com/aminsherif/nefastide-smartspectra/actions/workflows/windows.yml). Earlier the same day, a stand-in SDK with a drawn face ran three full 3 minute tests in Chromium: good movement passed, weak brows failed on the raise, and points in reverse order failed as wrong points. The whole video script was also played against the clock. **None of this is a real camera, a real key, or a real face in front of one.**
+**How it was checked.** 435 tests, typecheck, and lint, the three builds, and the desktop smoke script on Linux with a fake webcam. That computer cannot reach SmartSpectra, so only the Windows check sees a refused key. The Windows check is started by hand on the last commit of this branch that changes the app: see [Actions](https://github.com/aminsherif/nefastide-smartspectra/actions/workflows/windows.yml). Earlier the same day, a stand-in SDK with a drawn face ran three full 3 minute tests in Chromium: good movement passed, weak brows failed on the raise, and points in reverse order failed as wrong points. The whole video script was also played against the clock. **None of this is a real camera, a real key, or a real face in front of one.**
 
 **What changed on December 24**
 
@@ -309,7 +318,7 @@ It moves only the frown in the calibration. The raise keeps `MIN_SEPARATION`. Th
 - The public page opens on Three Cups. `#replay` opens the face signal replay. Its first screen says "In sign language, your eyebrows ask the question.", is labeled SIMULATED, and shows an example cloth until the first face is picked. `public/og.jpg` is the share card. `scripts/share-picture.mjs` draws it from the built Home screen: build the desktop page, run `npx electron scripts/share-picture.mjs`, then `npm run pages`.
 - Themes: Forest (default), Paper, Slate, and High contrast, in `src/design/themes.mjs` and `src/styles.css`. Screens use the theme tokens, with no hex colors in `src/components/` or `src/lib/`. Text is at least 4.5:1, and control borders are at least 3:1, in all four. Unavailable buttons get a dashed border and muted text instead of fading.
 - Live mirror shows a "Camera on" status label with a dot while the camera session runs. On every screen with meters, the mark is a diamond. Live mirror and Self test use the same preview column on desktop. On a phone width the preview sits below the controls.
-- On this Linux checkout, `npm run check` is 432 tests and passes. `scripts/run-tests.mjs` stops if a test file is not listed. `src/judge/provenance.test.mjs` holds the source labels. `npm run build`, `npm run pages`, and `npx vite build --config vite.desktop.config.ts` pass. A Chromium layout check at 1280×720, 390×844, and 360×740 covered every screen in all four themes, including running and camera-error states. That check was before the coffee scene redesign. After it, consent, Home, Three Cups, and the public page were checked again. It used generated landmarks and a stand-in camera session, not the SDK. The later art pass (one ink outline, a room for each theme, an hour for each cup) was checked the same way in all four themes, in grayscale, and with reduced motion. The later pass on Practice, Live mirror, Camera test, and Self test was checked the same way, plus the focus ring with Tab in each theme. `CONTRAST_PAIRS` in `src/design/contrast.mjs` lists the color pairs the tests hold: 4.5 for words, 3 for edges and marks. The **Live** label, the sample source line, and the saved cloth were looked at on Judge mode and Three Cups at 1280×720 and 360×740, with the same stand-in session. The Windows workflow (`.github/workflows/windows.yml`) runs the tests, loads the SDK, opens the app with a fake webcam and a made-up key, closes it with the camera and a sound on, and checks that `npm start` shows a window. It runs on pull requests to `main`, on `main`, and by hand. Its latest pass on this branch is run 17 (`51663339547`) on `feded57`: `success`, 2026-12-24, 11:40 to 11:43 PM EAT (20:40 to 20:43Z). It covers Rounds 21 to 24. Run 16 (`51646762640`) had passed on `2f0cea6`. Run 15 (`51644455727`) had passed on `8a62aff`. Run 14 (`51642006823`) had passed on `a32496f` and run 13 (`51637052093`) on `2e3cbc2`. No Windows run covers Round 25 (sound failures, a camera unplugged as it opens, and a key that cannot be saved). Run 12 (`51622727047`) had passed on `44c1083`. Run 10, on `1f6b96a`, had failed on the second of five openings, and run 11, on `39ad4e5`, was the first one with the fix. The app was right in run 10: the made-up key was refused, and Three Cups said so. The script looked for the camera picture every 250 ms, the SDK holds the main process while it checks the key, and that refusal came 231 ms after the click, so the picture was gone before the next look. In the runs that passed, it came after 255 ms or more. The page now counts the pictures itself. The script also checks the refused-key message, its three buttons, and where they lead. The refusal was replayed on Linux with a stand-in error, because the cloud checkout cannot reach SmartSpectra. `pages.yml` also moved to the Node 24 versions of its actions, but it runs only for `main`, so that change has not been run yet. No real webcam, real face, screen reader, or signer review has been done.
+- On this Linux checkout, `npm run check` is 435 tests and passes. `scripts/run-tests.mjs` stops if a test file is not listed. `src/judge/provenance.test.mjs` holds the source labels. `npm run build`, `npm run pages`, and `npx vite build --config vite.desktop.config.ts` pass. A Chromium layout check at 1280×720, 390×844, and 360×740 covered every screen in all four themes, including running and camera-error states. That check was before the coffee scene redesign. After it, consent, Home, Three Cups, and the public page were checked again. It used generated landmarks and a stand-in camera session, not the SDK. The later art pass (one ink outline, a room for each theme, an hour for each cup) was checked the same way in all four themes, in grayscale, and with reduced motion. The later pass on Practice, Live mirror, Camera test, and Self test was checked the same way, plus the focus ring with Tab in each theme. `CONTRAST_PAIRS` in `src/design/contrast.mjs` lists the color pairs the tests hold: 4.5 for words, 3 for edges and marks. The **Live** label, the sample source line, and the saved cloth were looked at on Judge mode and Three Cups at 1280×720 and 360×740, with the same stand-in session. The Windows workflow (`.github/workflows/windows.yml`) runs the tests, loads the SDK, opens the app with a fake webcam and a made-up key, closes it with the camera and a sound on, and checks that `npm start` shows a window. It runs on pull requests to `main`, on `main`, and by hand. Its latest pass on this branch is run 17 (`51663339547`) on `feded57`: `success`, 2026-12-24, 11:40 to 11:43 PM EAT (20:40 to 20:43Z). It covers Rounds 21 to 24. Run 16 (`51646762640`) had passed on `2f0cea6`. Run 15 (`51644455727`) had passed on `8a62aff`. Run 14 (`51642006823`) had passed on `a32496f` and run 13 (`51637052093`) on `2e3cbc2`. No Windows run covers Round 25 (sound failures, a camera unplugged as it opens, and a key that cannot be saved). Run 12 (`51622727047`) had passed on `44c1083`. Run 10, on `1f6b96a`, had failed on the second of five openings, and run 11, on `39ad4e5`, was the first one with the fix. The app was right in run 10: the made-up key was refused, and Three Cups said so. The script looked for the camera picture every 250 ms, the SDK holds the main process while it checks the key, and that refusal came 231 ms after the click, so the picture was gone before the next look. In the runs that passed, it came after 255 ms or more. The page now counts the pictures itself. The script also checks the refused-key message, its three buttons, and where they lead. The refusal was replayed on Linux with a stand-in error, because the cloud checkout cannot reach SmartSpectra. `pages.yml` also moved to the Node 24 versions of its actions, but it runs only for `main`, so that change has not been run yet. No real webcam, real face, screen reader, or signer review has been done.
 - Screen reader and focus wiring: announcements go into regions that are on the page before they fill (`StatusLine` in `screen.tsx`, `CameraProblem`). `useCalm` keeps fast changes to one message at a time. `useFocusHeading` moves focus to the page title when the control that had it goes away, and `NextButton` takes focus only when nothing else has it (`src/design/a11y.mjs`). `spokenSentence` says the face with the sentence, because a statement and a question can differ only by punctuation. Checked in Chromium with generated landmarks and axe-core, not with a screen reader. The checklist for a person is in `SCREEN_READER_CHECK.md`.
 - Three Cups on the public page was measured at 320×568, 320×660, 360×660, 390×660, and 1280×720 in all four themes, the narrow sizes with and without a desktop scrollbar. The Simulated label stays at least 8 px from the sound button, **Next cup** is at least 5 px above the fold at every one of them, and the face buttons do not move after an answer. No words on a page are smaller than 14 px, and a test checks the stylesheet and the screens. The exception is the landmark numbers on the live camera pictures, which are drawn at 12 px in the picture. The two `max-width: 340px` blocks in `src/styles.css` do this at 320 px.
 - Every button made with `buttonClass`, the theme pickers, the link buttons, and the replay controls are at least 44×44 px at every width, and tests hold the shared classes to it. The replay timeline has a 44 px box that starts at the top of the colored bar, so a press on the bar seeks too. Its nine section buttons stand in rows of five below 500 px. Smaller on purpose: text links inside a sentence, such as **Source repository** (24 px). The agreement screen has **Reduce motion** in its header (`QuickMotionSwitch`), and it still fits 1280×720. The landmark numbers on the camera pictures stay 12 px.
@@ -335,7 +344,7 @@ It moves only the frown in the calibration. The raise keeps `MIN_SEPARATION`. Th
   - the better advice in `scripts/read-results.mjs`
   - the new README, JUDGE, CHANCES, post draft, RECORDING, FACE_MODEL_CHECK, and this file. The post links to them on `main`
   - anything changed after your own camera test
-- One Camera test has passed, the fifth, on `7908ec8`, with a lowering of 5.8% (see the top). Three Cups has not been reported from a real camera yet, and neither has the nod. The Windows check runs on GitHub with a fake webcam.
+- One Camera test has passed, the fifth, on `7908ec8`, with a lowering of 5.8% (see the top). Three Cups ran once on a real camera on December 26: brows up and the head shake were read, the nod for SUGAR was not. The new nod counter has not been tried there yet. The Windows check runs on GitHub with a fake webcam.
 - Judge mode's built-in file is still generated data from `src/judge/generate.mjs` (`src/judge/sample-data.json`). **Load sample** can play a recorded file, but no real face clip has been saved.
 - EthSL cards are drafts. No ASL or EthSL signer has reviewed the app.
 - The desktop app keeps the camera choice, theme, sound, and switches between launches now. The page is served on port 43117 (`PAGE_PORT` in `electron/static-server.mjs`), and on a free one when that is taken, and then the choices start over for that launch. The agreement is kept apart in session storage, so it is still asked at every launch. Checked with two launches on Linux with one profile. If the port is taken, nothing else changes.

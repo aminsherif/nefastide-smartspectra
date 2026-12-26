@@ -8,7 +8,7 @@ For Ace. Your phone is Kindib's camera, and Windows records the laptop screen. T
 2. Laptop: charger in, Power mode on **Best performance**, notifications off, every other app closed.
 3. Windows **Settings, Gaming, Captures**: 30 frames a second, microphone off, background recording off.
 4. **Learn the three lines by heart first**: YOU WANT COFFEE with brows up, SUGAR with two nods, NO with a head shake. Check the signs with a signer.
-5. Open Kindib, press **3**, pick the phone, start the camera, and calibrate: a still face, then brows up, 5 seconds in all. **Then practice the nod**: chin clearly down and up again, twice, at an easy speed. Not small, not one slow bow.
+5. Open Kindib, press **3**, pick the phone, start the camera, and calibrate: a still face, then brows up, 5 seconds in all. **Then practice the nod**: chin clearly down and up again, twice, at an easy speed. Not one slow bow.
 6. The app should be green. If not: **Settings, Forest**. Press **F11**. The header must say **LIVE · SMARTSPECTRA**, and the two lines must sit on your brows.
 
 ## 2. Record (30 minutes)
@@ -43,7 +43,7 @@ For Ace. Your phone is Kindib's camera, and Windows records the laptop screen. T
 
 - **If the recorder is too heavy.** Stop it. Use the laptop's own camera in Kindib, and film the laptop screen with the phone on a stand, level with the screen, brightness a little down, focus locked. Then the first line is "live, from this webcam". Recording and SmartSpectra at the same time was never measured on your laptop.
 - **"Come closer" or "Turn your phone sideways"** on the screen: do that before you calibrate.
-- **"Sugar? Is that a yes?"** The nod was not read. "Kindib saw one nod" means that the second was missing. Press **Answer again**, start when **Sign** appears, and nod lower.
+- **"Sugar? Is that a yes?"** The nod was not read. "Kindib saw one nod" means that the second was missing. Press **Answer again**, start when **Sign** appears, and nod twice without a pause.
 - **The guest says you shook your head,** and you did not: the phone moved. Put it on the stand.
 - **Your brows are up but nothing happens.** Keep your chin level. Brows do not count while the chin is far up.
 - **Wide empty edges.** Press Ctrl and + until the table fills the width, but stop before your picture leaves the top right corner. The size of the words matters most on a small video.

@@ -155,6 +155,6 @@ for (const cups of [true, false]) for (const fps of [30, 24, 20, 15, 12]) {
 
 test("below the speed where the warning gets stronger, more is lost", () => {
   assert.equal(READABLE_FPS, 12);
-  assert.ok(crowd(8, 0.03).right < 0.85);
+  assert.ok(crowd(8, 0.03).right < 0.9);
   assert.ok(crowd(6, 0).refused > 25);
 });

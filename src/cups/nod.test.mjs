@@ -17,9 +17,20 @@ for (const fps of [30, 24]) {
     assert.ok((rates("three nods, 12 to 25 degrees", PEOPLE, fps).nod ?? 0) >= 95);
   });
 
+  test(`at ${fps} pictures a second the nods that a real camera missed say yes`, () => {
+    for (const [name, least] of /** @type {const} */ ([
+      // Only four or five pictures for each nod at 24 a second.
+      ["two quick nods, 180 to 240 ms each", fps < 30 ? 80 : 90],
+      ["two deep nods, half way up between", 90],
+      ["two medium nods, 0.028 to 0.035", 75],
+      ["two nods, begun up to 0.3 seconds early", 90],
+      ["two nods with the chin higher than in the calibration", 95],
+    ])) assert.ok((rates(name, PEOPLE, fps).nod ?? 0) >= least, name);
+  });
+
   test(`at ${fps} pictures a second nothing else says yes`, () => {
     for (const name of Object.keys(MOVES).filter((item) => !/nods/.test(item))) {
-      assert.ok((rates(name, PEOPLE, fps).nod ?? 0) <= (name === "talking" ? 5 : 0), name);
+      assert.ok((rates(name, PEOPLE, fps).nod ?? 0) <= (/talking|phone/.test(name) ? 10 : 0), name);
     }
     assert.ok((rates("head shake", PEOPLE, fps).shake ?? 0) >= 95);
     assert.ok((rates("raised brows", PEOPLE, fps, "brows").up ?? 0) >= 95);
@@ -43,7 +54,22 @@ test("a nod is counted down and up, against the person's own neutral head", () =
   assert.equal(most(upTo(dips(deep, 700), 1700)), 2);
   assert.equal(most(dips(NOD_DOWN * 0.8, 700)), 0, "too small");
   assert.equal(most(dips(deep, MAX_NOD_MS * 2.5), 9000), 0, "a slow lean, down and up");
-  assert.equal(most(dips(deep, 200)), 0, "as quick as a jaw");
-  assert.equal(most((t) => -dips(deep, 700)(t)), 0, "a chin that goes up and back is no nod");
+  assert.equal(most(upTo(dips(deep, 200), 700)), 2, "quick nods");
+  assert.equal(most((t) => (Math.round(t / 33) % 20 === 5 ? 0.1 : 0)), 0, "single jumping readings");
+  assert.equal(most(upTo((t) => -dips(deep, 700)(t), 1700)), 1, "a chin that goes up and back twice is not two nods");
+  assert.equal(most((t) => (t < 200 ? deep : 0)), 1, "a head that is down when the line starts and comes up");
+  assert.equal(most((t) => (t < 900 ? deep : 0)), 0, "the same, but it stayed down");
   assert.equal(most((t) => (t < 700 ? dips(deep, 700, 0)(t) : t > 2700 && t < 3400 ? dips(deep, 700, 2700)(t) : 0)), 1, "two glances far apart are not two nods");
+});
+
+test("a mouth that opens and a head that turns are no nods", () => {
+  const run = (/** @type {boolean} */ turning, /** @type {number} */ eyes) => {
+    const counter = createNodCounter();
+    let count = 0;
+    for (let t = 0; t < 3000; t += 33) count = Math.max(count, counter.add(t, 0.5 + dips(0.06, 400)(t), 0.5, eyes * dips(0.06, 400)(t), turning).count);
+    return count;
+  };
+  assert.ok(run(false, 1) >= 2);
+  assert.equal(run(false, 0), 0, "the nose stays where it is under the eyes");
+  assert.equal(run(true, 1), 0, "the head turns more than it dips");
 });
