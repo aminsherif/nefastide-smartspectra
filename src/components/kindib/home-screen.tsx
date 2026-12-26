@@ -101,15 +101,17 @@ export function HomeScreen({
           </button>
         </div>
       </header>
-      <section className="cup-stage">
+      <section className="cup-stage cup-stage-home">
         <CupScene story={STORY} mood="asking" cloth={SAMPLE_CLOTH} />
         <div className="cup-hero">
           <h1 ref={headingRef} tabIndex={-1}>
             In sign language, your eyebrows ask the question.
           </h1>
-          <p>Host coffee for a guest who answers your eyebrows and head. For people learning American Sign Language.</p>
-          <button type="button" onClick={onThreeCups}>
-            Play Three Cups {shortcutsOn ? <Kbd>3</Kbd> : null}
+          <p>A coffee game for people learning American Sign Language.</p>
+          <button type="button" className="play-tag" aria-keyshortcuts={shortcutsOn ? "3" : undefined} onClick={onThreeCups}>
+            Play Three Cups
+            {/* The key is in aria-keyshortcuts, so the name stays "Play Three Cups". */}
+            <span aria-hidden="true">{shortcutsOn ? <Kbd>3</Kbd> : null}</span>
           </button>
         </div>
         <CupRounds place="wall" />

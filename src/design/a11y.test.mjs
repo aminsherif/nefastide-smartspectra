@@ -45,7 +45,7 @@ test("every theme meets the text and control contrast bars", () => {
     assert.ok(contrast(theme.canvasAccent, theme.canvasBg) >= 3, `${id} canvas accent`);
     assert.match(styles, new RegExp(`\\[data-theme="${id}"\\]`));
   }
-  assert.equal(normalizeTheme("nope"), "paper");
+  assert.equal(normalizeTheme("nope"), "forest");
   assert.equal(normalizeTheme("forest"), "forest");
   const fake = {
     documentElement: { dataset: /** @type {Record<string, string>} */ ({}), style: { colorScheme: "" } },
@@ -54,7 +54,7 @@ test("every theme meets the text and control contrast bars", () => {
   assert.equal(applyTheme("contrast", /** @type {Document} */ (/** @type {unknown} */ (fake))), "contrast");
   assert.equal(fake.documentElement.dataset.theme, "contrast");
   assert.equal(fake.documentElement.style.colorScheme, "dark");
-  assert.equal(applyTheme("missing", undefined), "paper");
+  assert.equal(applyTheme("missing", undefined), "forest");
 });
 
 test("every text color a screen uses has a 4.5:1 rule on every surface", () => {
@@ -88,7 +88,7 @@ test("a theme write keeps consent and camera choice", () => {
   assert.equal(next.cameraId, "cam-1");
   assert.equal("extra" in next, false);
   const fallback = prefsWithTheme(next, "nope");
-  assert.equal(fallback.theme, "paper");
+  assert.equal(fallback.theme, "forest");
   assert.equal(fallback.cameraId, "cam-1");
   assert.equal(fallback.adultConfirmed, true);
   const screen = readFileSync(join(root, "src/components/kindib/prefs.ts"), "utf8");
@@ -195,7 +195,7 @@ test("headings take focus and shortcuts open as a dialog", () => {
   assert.match(styles, /input\[type="checkbox"\][\s\S]{0,120}1\.5rem/);
   const settings = readFileSync(join(root, "src/components/kindib/settings-panel.tsx"), "utf8");
   const back = settings.indexOf("onClick={onBack}");
-  const camera = settings.indexOf('htmlFor="camera"');
+  const camera = settings.indexOf("<CameraChoice");
   const heading = settings.indexOf("tabIndex={-1}");
   assert.ok(heading > 0 && heading < back);
   assert.ok(back > 0 && back < camera);
@@ -424,6 +424,26 @@ test("words and outlines can be read in every room at every hour", () => {
       assert.ok(contrast(read("contour"), read("wall")) >= 3, `${id} ${hour} contour/wall`);
     }
   }
+});
+
+test("the button into the game can be read in every theme, at rest and under the pointer", () => {
+  const styles = readFileSync(join(root, "src/styles.css"), "utf8");
+  const from = styles.slice(styles.indexOf("/* The button into the game."));
+  const colors = [...from.matchAll(/--s-go: (#[0-9a-f]{6});\s+--s-go-lit: (#[0-9a-f]{6});\s+--s-go-ink: (#[0-9a-f]{6});/g)].slice(0, 3);
+  assert.equal(colors.length, 3);
+  for (const [, go, lit, ink] of colors) {
+    assert.ok(contrast(ink, go) >= 4.5, go);
+    assert.ok(contrast(ink, lit) >= 4.5, lit);
+  }
+  // It has to stand out from the wall behind it too: Paper, then Forest and Slate, then High contrast.
+  for (const [at, id] of [[0, "paper"], [1, "forest"], [1, "slate"], [2, "contrast"]]) {
+    const wall = /--s-wall: (#[0-9a-f]{6});/.exec(styles.slice(styles.indexOf(`/* ${id}: the first cup`)))?.[1] ?? "";
+    assert.ok(contrast(colors[Number(at)][1], wall) >= 3, `${id} button on the wall`);
+  }
+  const rule = styles.slice(styles.indexOf(".play-tag {"), styles.indexOf(".home-row {"));
+  assert.doesNotMatch(rule, /animation|underline/);
+  const home = readFileSync(join(root, "src/components/kindib/home-screen.tsx"), "utf8");
+  assert.match(home, /className="play-tag" aria-keyshortcuts=\{shortcutsOn \? "3" : undefined\}/);
 });
 
 test("the scene is drawn with one outline and a few line weights", () => {

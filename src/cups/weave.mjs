@@ -73,7 +73,7 @@ export function pickedMeters(face, column) {
 }
 
 /** A cloth to look at before anyone has signed. @type {Panel[]} */
-export const SAMPLE_CLOTH = [pickedPanel("up"), pickedPanel("lowered"), pickedPanel("shake")];
+export const SAMPLE_CLOTH = [pickedPanel("up"), pickedPanel("nod"), pickedPanel("shake")];
 
 /** The scene color each tone borrows. Red is used twice, so color is never the only sign. @type {Record<Tone, string>} */
 export const TONE_COLORS = {

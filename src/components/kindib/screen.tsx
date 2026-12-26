@@ -75,87 +75,54 @@ export function buttonClass(kind: "primary" | "secondary" | "ghost" = "primary")
 export function ThemePicker({
   value,
   onChange,
-  cards = false,
 }: {
   value: ThemePick;
   onChange: (pick: ThemePick) => void;
-  cards?: boolean;
 }) {
   const blurbs: Record<ThemeId, string> = {
+    forest: "Highland green",
     paper: "Cream and espresso ink",
     slate: "Dusk, with lamplight",
-    forest: "Highland green",
     contrast: "Black, white and one yellow",
   };
-  if (cards) {
-    const cardClass = (selected: boolean) =>
-      selected
-        ? "rounded-xl border border-accent bg-raised p-3 text-left"
-        : "rounded-xl border border-line bg-panel p-3 text-left hover:border-accent hover:bg-raised";
-    return (
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Color theme">
-        {THEME_IDS.map((id) => {
-          const theme = THEMES[id];
-          const selected = value === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={selected}
-              className={cardClass(selected)}
-              onClick={() => onChange(id)}
-            >
-              <span className="flex items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-ink">{theme.label}</span>
-                <span className="own-colors flex gap-1" aria-hidden="true">
-                  <span className="h-3 w-3 rounded-full border border-line ring-1 ring-ink/35" style={{ background: theme.paper }} />
-                  <span className="h-3 w-3 rounded-full border border-line ring-1 ring-ink/35" style={{ background: theme.panel }} />
-                  <span className="h-3 w-3 rounded-full border border-line ring-1 ring-ink/35" style={{ background: theme.accent }} />
-                </span>
-              </span>
-              <span className="mt-1 block text-sm text-muted">{blurbs[id]}</span>
-            </button>
-          );
-        })}
-        <button
-          type="button"
-          aria-pressed={value === "system"}
-          className={`${cardClass(value === "system")} sm:col-span-2`}
-          onClick={() => onChange("system")}
-        >
-          <span className="block text-sm font-semibold text-ink">Follow system</span>
-          <span className="mt-1 block text-sm text-muted">Paper, or High contrast when your system asks</span>
-        </button>
-      </div>
-    );
-  }
-  const words: Record<ThemePick, string> = {
-    paper: THEMES.paper.label,
-    slate: THEMES.slate.label,
-    forest: THEMES.forest.label,
-    contrast: "Contrast",
-    system: "System",
-  };
-  const picks: ThemePick[] = [...THEME_IDS, "system"];
+  const cardClass = (selected: boolean) =>
+    selected
+      ? "rounded-xl border border-accent bg-raised p-3 text-left"
+      : "rounded-xl border border-line bg-panel p-3 text-left hover:border-accent hover:bg-raised";
   return (
-    <div className="flex min-w-0 flex-wrap gap-x-3 max-sm:gap-x-1" role="group" aria-label="Color theme">
-      {picks.map((id) => {
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Color theme">
+      {THEME_IDS.map((id) => {
+        const theme = THEMES[id];
         const selected = value === id;
         return (
           <button
             key={id}
             type="button"
             aria-pressed={selected}
-            title={id === "system" ? "Follow the system's contrast setting" : THEMES[id].note}
-            className={`min-h-11 min-w-11 border-b-2 px-1 py-1 text-sm max-sm:px-0.5 ${
-              selected ? "border-accent font-semibold text-ink" : "border-line text-muted hover:text-ink"
-            }`}
+            className={cardClass(selected)}
             onClick={() => onChange(id)}
           >
-            {words[id]}
+            <span className="flex items-center justify-between gap-3">
+              <span className="text-sm font-semibold text-ink">{theme.label}</span>
+              <span className="own-colors flex gap-1" aria-hidden="true">
+                <span className="h-3 w-3 rounded-full border border-line ring-1 ring-ink/35" style={{ background: theme.paper }} />
+                <span className="h-3 w-3 rounded-full border border-line ring-1 ring-ink/35" style={{ background: theme.panel }} />
+                <span className="h-3 w-3 rounded-full border border-line ring-1 ring-ink/35" style={{ background: theme.accent }} />
+              </span>
+            </span>
+            <span className="mt-1 block text-sm text-muted">{blurbs[id]}</span>
           </button>
         );
       })}
+      <button
+        type="button"
+        aria-pressed={value === "system"}
+        className={`${cardClass(value === "system")} sm:col-span-2`}
+        onClick={() => onChange("system")}
+      >
+        <span className="block text-sm font-semibold text-ink">Follow system</span>
+        <span className="mt-1 block text-sm text-muted">Forest, or High contrast when your system asks</span>
+      </button>
     </div>
   );
 }

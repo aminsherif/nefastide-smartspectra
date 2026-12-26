@@ -76,13 +76,18 @@ test("bad light, distance, centre, tuning, and low frame rate use SDK codes", ()
     [VALIDATION.kFaceTooClose, /too close/],
     [VALIDATION.kFaceTooFar, /too far/],
     [VALIDATION.kFaceNotCentered, /centre/],
-    [VALIDATION.kFrameRateTooLow, /too slow/],
   ];
   for (const [code, pattern] of cases) {
     const step = stepGuard(createGuardState(), { tMs: 0, usable: true, code });
     assert.equal(step.status, "blocked");
     assert.match(step.reason, pattern);
   }
+  // Few pictures do not hide a face that is still being read. With no face it blocks at once.
+  const slow = { tMs: 0, code: VALIDATION.kFrameRateTooLow };
+  assert.equal(stepGuard(createGuardState(), { ...slow, usable: true }).status, "ok");
+  const lost = stepGuard(createGuardState(), { ...slow, usable: false });
+  assert.equal(lost.status, "blocked");
+  assert.match(lost.reason, /too few pictures/);
 });
 
 test("a blocked card stays not scored and is never right or wrong", () => {
@@ -118,7 +123,14 @@ test("a block freezes the round clock and recovery continues it", () => {
 
 test("each camera failure has its own words and does not reconnect", () => {
   const slow = describeCameraFailure({ code: 14 });
-  assert.equal(slow.title, "The camera is running too slowly");
+  assert.equal(slow.title, "SmartSpectra stopped, because it got too few pictures.");
+  assert.equal(describeCameraFailure({ code: 14, cameraFps: 13 }).title, "The camera is running too slowly.");
+  assert.match(describeCameraFailure({ code: 14, cameraFps: 13 }).fixes.join(" "), /lamp/);
+  assert.match(describeCameraFailure({ code: 14, cameraFps: 13, phone: true }).fixes.join(" "), /Wi-Fi/);
+  const busy = describeCameraFailure({ code: 14, cameraFps: 29.4, phone: true });
+  assert.equal(busy.title, "This computer is too slow for SmartSpectra right now.");
+  assert.match(busy.fixes.join(" "), /camera is fast enough.*Best performance.*close other apps.*Restart Camera/);
+  assert.doesNotMatch(busy.fixes.join(" "), /lamp|light|router/);
   assert.equal(slow.autoReconnect, false);
   assert.equal(slow.action, "restart");
   assert.equal(slow.actionLabel, "Restart Camera");

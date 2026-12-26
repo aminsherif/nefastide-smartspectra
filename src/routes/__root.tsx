@@ -14,7 +14,7 @@ export const Route = createRootRoute({
         content:
           "A webcam practice mirror for learning American Sign Language and Ethiopian Sign Language that reads only the face.",
       },
-      { name: "theme-color", content: "#faf4e6" },
+      { name: "theme-color", content: "#0e1f18" },
       { name: "color-scheme", content: "light dark" },
       { name: "referrer", content: "no-referrer" },
     ],

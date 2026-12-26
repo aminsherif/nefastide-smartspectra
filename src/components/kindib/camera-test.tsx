@@ -10,6 +10,7 @@ import {
   faceShare,
   fpsStats,
   judgeCameraTest,
+  onlyTheFrown,
   promptAt,
   stampsFromPlayback,
   summarizeBrows,
@@ -22,12 +23,15 @@ import {
   addBrowFrame,
   captureElapsed,
   createBrowReader,
+  eyesShutNow,
   faceWidthShare,
   forgetHeadPosition,
   holdNumbers,
+  narrowFrowns,
   noisyReadings,
   pooledSamples,
   readingNoise,
+  readingSteps,
 } from "@/camera/brow-reading.mjs";
 import {
   ADVICE_FPS_MS,
@@ -35,10 +39,8 @@ import {
   CONNECT_MS,
   judgePrecheck,
   latestCheck,
-  lensCovered,
   needsSettings,
   nextAfterCheck,
-  pictureLight,
   preflightRows,
   slowStartLine,
   testAdvice,
@@ -55,18 +57,24 @@ import {
 } from "@/tracking/guard.mjs";
 import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
-import { fitCanvas } from "./fit-canvas";
+import { PREVIEW_GAP_MS, fitCanvas } from "./fit-canvas";
 import { AwayNotice } from "./away-notice";
 import { useSilenceWatch } from "./silence-watch";
 import { useAway } from "./use-away";
+import { CameraChoice, type CameraInUse } from "./camera-choice";
+import { lookAt } from "./look-at";
+import { faceSeat, type FaceSeat } from "@/camera/face-place.mjs";
+import { lensCovered, type PictureLight } from "@/camera/picture.mjs";
 import { useFocusHeading } from "./focus-heading";
 import { FacePortrait } from "./cup-scene";
+import { readLargePicture } from "./prefs";
 import { StatusLine, Wordmark, buttonClass } from "./screen";
 import { saveOnDesktop } from "./bridge";
 import { useScreenOpen } from "./use-screen-open";
 
 const USED = new Set<number>(USED_LANDMARKS);
 
+const NOISY_NOTE = "A brow reading was noisy. One extra round will read it again.";
 const RETRY_LABEL = "Stop and start again";
 const AWAY_WORDS = kindibWords("The clock keeps running, and no brow reading is taken without a face.", RETRY_LABEL);
 
@@ -76,8 +84,8 @@ const RETRY_HOLD = 24;
 /** How long one line of advice stays. */
 const ADVICE_HOLD_MS = 4_000;
 
-/** Session errors that a fresh start can clear. Error 14 is one of them. */
-const RESTARTABLE = new Set([5, 6, 7, 8, 9, 10, 11, 14]);
+/** Session errors that a fresh start can clear. After Error 14 the next start would be as slow, so the person is told first. */
+const RESTARTABLE = new Set([5, 6, 7, 8, 9, 10, 11]);
 
 type Ended = "finished" | "stopped" | "error" | "check";
 
@@ -90,15 +98,24 @@ type LiveCheck = NonNullable<NonNullable<Parameters<typeof preflightRows>[0]>["l
 type Reading = "raise" | "lower";
 
 /** `during` keeps an error in the check apart from one in the 3 minutes. */
-type SessionError = { code: unknown; meaning: string; during: "check" | "test" };
+type SessionError = {
+  code: unknown;
+  meaning: string;
+  during: "check" | "test";
+  atSecond: number;
+  cameraFps?: number | null;
+  offeredFps?: number | null;
+  takenFps?: number | null;
+};
 
 type CheckSeen = {
   startMs: number;
   answered: boolean;
-  lights: { at: number; value: { mean: number; spread: number } }[];
+  lights: { at: number; value: PictureLight }[];
   codes: { at: number; value: unknown }[];
   faceTimes: number[];
   faceShares: { at: number; value: number }[];
+  seats: { at: number; value: FaceSeat }[];
 };
 
 type Point = { x: number; y: number } | null;
@@ -134,7 +151,7 @@ function emptySamples(): Samples {
 }
 
 function emptyCheck(startMs: number): CheckSeen {
-  return { startMs, answered: false, lights: [], codes: [], faceTimes: [], faceShares: [] };
+  return { startMs, answered: false, lights: [], codes: [], faceTimes: [], faceShares: [], seats: [] };
 }
 
 /**
@@ -163,6 +180,8 @@ function browResult(samples: Samples, retry: Reading[]) {
     raiseSpreadPct: readingNoise(reader, "raise", main).spreadPct,
     lowerSpreadPct: readingNoise(reader, "lower", main).spreadPct,
     framesLeftOut,
+    eyeSteps: readingSteps(reader),
+    frowns: narrowFrowns(reader),
     holds: holdNumbers(reader),
     retry: rows,
   };
@@ -216,6 +235,7 @@ function pushCap(list: number[], value: number) {
 
 export function CameraTestScreen({
   cameraId,
+  onCameraId,
   draftKey,
   adultConfirmed,
   cameraConsent,
@@ -226,10 +246,12 @@ export function CameraTestScreen({
   draftKey: string;
   adultConfirmed: boolean;
   cameraConsent: boolean;
+  onCameraId: (cameraId: string) => void;
   onBack: () => void;
   onSettings: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [inUse, setInUse] = useState<CameraInUse | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const sessionRef = useRef<ReturnType<typeof createFaceSession> | null>(null);
   const isOpen = useScreenOpen();
@@ -259,7 +281,9 @@ export function CameraTestScreen({
   const keyFromRef = useRef("");
   const lastFrameMovedRef = useRef(0);
   const adviceAtRef = useRef(0);
-  const cameraRef = useRef<unknown>(null);
+  const cameraRef = useRef<{ phone?: boolean } | null>(null);
+  const cameraOnAtRef = useRef(0);
+  const usedDefaultRef = useRef(false);
   const frameSizeRef = useRef({ width: 640, height: 480 });
   const pointCheckRef = useRef(createPointCheck());
   const pointMapRef = useRef(createPointMap());
@@ -290,7 +314,7 @@ export function CameraTestScreen({
   const [showNumbers, setShowNumbers] = useState(false);
   const [highlightUsed, setHighlightUsed] = useState(true);
   const [failure, setFailure] = useState<CameraFailure | null>(null);
-  const missing = useAway(AWAY_WORDS);
+  const missing = useAway(AWAY_WORDS, videoRef);
   const [liveBlocks, setLiveBlocks] = useState(0);
   const [blockReason, setBlockReason] = useState("");
   const [spoken, setSpoken] = useState("");
@@ -321,10 +345,12 @@ export function CameraTestScreen({
     if (stream instanceof MediaStream) {
       video.srcObject = stream;
       void video.play().catch(() => undefined);
+      setInUse({ name: stream.getVideoTracks()[0]?.label ?? "", usedDefault: usedDefaultRef.current });
       return;
     }
     video.pause();
     video.srcObject = null;
+    setInUse(null);
   }
 
   function noteReading(wallMs: number, reading: { usable: boolean; code: unknown } | null) {
@@ -366,12 +392,14 @@ export function CameraTestScreen({
     noteRef.current(wallMs, null);
   });
 
-  function showFailure(info: { code?: unknown; message?: unknown; name?: unknown }) {
+  function showFailure(info: { code?: unknown; message?: unknown; name?: unknown; cameraFps?: unknown; phone?: unknown }) {
     setFailure(
       describeCameraFailure({
         code: info.code,
         message: typeof info.message === "string" ? info.message : "",
         name: typeof info.name === "string" ? info.name : "",
+        cameraFps: info.cameraFps,
+        phone: info.phone,
       }),
     );
   }
@@ -382,6 +410,7 @@ export function CameraTestScreen({
     runningRef.current = false;
     missing.clear();
     setAdvice("");
+    setNote((now) => (now === NOISY_NOTE ? "" : now));
     setLive(null);
     setRunning(false);
     setPhase("idle");
@@ -403,8 +432,11 @@ export function CameraTestScreen({
       ended,
       averageFps: camera.average,
       error14: hadError14,
+      phone: cameraRef.current?.phone,
       browRaisePct: brows.raisePct,
       browLowerPct: brows.lowerPct,
+      frowns: brows.frowns,
+      eyeSteps: brows.eyeSteps,
       points: pointCheckRef.current.now(),
     });
     const durationMs = startedAtRef.current > 0 ? performance.now() - startedAtRef.current : 0;
@@ -432,6 +464,7 @@ export function CameraTestScreen({
         lowest: camera.lowest,
         sdkPerSecond: fpsStats(samples.sentStamps).average,
       },
+      speed: sessionRef.current?.speedReport?.(),
       faceReadings: { perSecond: face.average },
       errors: samples.errors,
       brows,
@@ -477,12 +510,17 @@ export function CameraTestScreen({
   function concludeCheck() {
     const seen = checkRef.current;
     const now = performance.now();
-    const outcome = judgePrecheck(latestCheck({ ...seen, cameraStamps: cameraTimes(samplesRef.current) }, now));
+    const outcome = judgePrecheck({
+      ...latestCheck({ ...seen, cameraStamps: cameraTimes(samplesRef.current) }, now),
+      takenFps: sessionRef.current?.speedNow?.().takenFps,
+      phone: cameraRef.current?.phone,
+    });
     if (phaseRef.current === "check") {
       const next = nextAfterCheck(outcome, { checkedMs: now - seen.startMs, wasCovered: coveredRef.current });
       if (outcome.items.some((item) => item.id === "picture" && item.status === "fail")) coveredRef.current = true;
       if (next === "wait") {
-        setAdvice(`${outcome.problems.join(" ")} The test starts by itself after that.`);
+        const seat = outcome.ready ? outcome.items.find((item) => item.id === "seat")?.text : "";
+        setAdvice(seat ? `${seat} The test starts when that is good, or in a few seconds without it.` : `${outcome.problems.join(" ")} The test starts by itself after that.`);
         return;
       }
       if (next === "reopen") {
@@ -533,10 +571,6 @@ export function CameraTestScreen({
 
   useEffect(() => {
     if (!running) return undefined;
-    const tiny = document.createElement("canvas");
-    tiny.width = 32;
-    tiny.height = 24;
-    const light = tiny.getContext("2d", { willReadFrequently: true });
     let tick = 0;
     const timer = window.setInterval(() => {
       tick += 1;
@@ -554,6 +588,7 @@ export function CameraTestScreen({
           lights: seen.lights.slice(-1).map((item) => item.value),
           codes: seen.codes.slice(-1).map((item) => item.value),
           faceTimes: seen.faceTimes.slice(-1),
+          seats: seen.seats.slice(-12).map((item) => item.value),
         });
       }
       if (phaseRef.current === "connect") {
@@ -564,7 +599,7 @@ export function CameraTestScreen({
           judgedAtRef.current = 0;
           setPhase("check");
         } else {
-          setSlowLine(slowStartLine("connect", wall - seen.startMs));
+          setSlowLine(slowStartLine("connect", wall - seen.startMs, cameraTimes(samplesRef.current).length > 0));
         }
         if (!seen.answered && wall - seen.startMs >= CONNECT_MS) {
           setSlowLine("");
@@ -573,10 +608,9 @@ export function CameraTestScreen({
         return;
       }
       if (phaseRef.current === "check") {
-        const video = videoRef.current;
-        if (tick % 2 === 0 && light && video && video.readyState >= 2) {
-          light.drawImage(video, 0, 0, tiny.width, tiny.height);
-          const read = pictureLight(light.getImageData(0, 0, tiny.width, tiny.height).data);
+        if (tick % 2 === 0) {
+          // How sharp the picture is only matters while nobody is found in it.
+          const read = lookAt(videoRef.current, wall - (seen.faceTimes.at(-1) ?? 0) > 1000);
           if (read) seen.lights.push({ at: wall, value: read });
         }
         setLeftMs(Math.max(0, CHECK_MS - (wall - seen.startMs)));
@@ -593,7 +627,7 @@ export function CameraTestScreen({
         extraRef.current = true;
         retryRef.current = noisyReadings(samplesRef.current.reader);
         if (retryRef.current.length > 0) forgetHeadPosition(samplesRef.current.reader);
-        if (retryRef.current.length > 0) setNote("A brow reading was noisy. One extra round will read it again.");
+        if (retryRef.current.length > 0) setNote(NOISY_NOTE);
       }
       const extra = retryRef.current.length > 0;
       const total = extra ? TEST_MS + RETRY_MS : TEST_MS;
@@ -624,7 +658,10 @@ export function CameraTestScreen({
           elapsedMs: elapsed,
           kind: step?.kind ?? "",
           recentFps: elapsed > ADVICE_FPS_MS && spanMs > ADVICE_FPS_MS / 2 ? ((recent.length - 1) * 1000) / spanMs : null,
+          takenFps: sessionRef.current?.speedNow?.().takenFps,
+          phone: cameraRef.current?.phone,
           moved: wall - lastFrameMovedRef.current < 700,
+          eyesShut: eyesShutNow(samplesRef.current.reader),
           raisePct: brows.raisePct,
           lowerPct: brows.lowerPct,
         });
@@ -658,7 +695,7 @@ export function CameraTestScreen({
     let last = 0;
     const draw = (time: number) => {
       frame = window.requestAnimationFrame(draw);
-      if (time - last < 1000 / 30) return;
+      if (time - last < PREVIEW_GAP_MS) return;
       last = time;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
@@ -836,6 +873,8 @@ export function CameraTestScreen({
         onStream: attachStream,
         onCamera(report) {
           cameraRef.current = report;
+          usedDefaultRef.current = report.usedDefaultCamera;
+          cameraOnAtRef.current = performance.now();
         },
         onProcessing(status) {
           if (status === SDK_RUNNING) checkRef.current.answered = true;
@@ -865,6 +904,8 @@ export function CameraTestScreen({
               checkRef.current.faceTimes.push(performance.now());
               const share = faceWidthShare(points, frame.width);
               if (share != null) checkRef.current.faceShares.push({ at: performance.now(), value: share });
+              const seat = faceSeat(points, frame.width, frame.height);
+              if (seat) checkRef.current.seats.push({ at: performance.now(), value: seat });
             }
             samples.faceFrames += 1;
             if (frame.stable) samples.steadyFrames += 1;
@@ -915,8 +956,12 @@ export function CameraTestScreen({
           const samples = samplesRef.current;
           samples.errors.push({
             code: info.code,
-            meaning: errorMeaning(info.code),
+            meaning: errorMeaning(info.code, info.cameraFps),
             during: phaseRef.current === "test" ? "test" : "check",
+            atSecond: cameraOnAtRef.current > 0 ? Math.round((performance.now() - cameraOnAtRef.current) / 1000) : 0,
+            cameraFps: info.cameraFps,
+            offeredFps: info.offeredFps,
+            takenFps: info.takenFps,
           });
           if (samples.errors.length > 20) samples.errors.splice(0, samples.errors.length - 20);
           setErrors(samples.errors.slice());
@@ -927,12 +972,14 @@ export function CameraTestScreen({
             restartAlone("The camera stopped during the check. Starting it again.");
             return;
           }
-          const described = describeCameraFailure({ code: info.code });
+          const described = describeCameraFailure({ code: info.code, cameraFps: info.cameraFps, phone: info.phone });
           if (phaseRef.current !== "test") {
             const outcome = judgePrecheck({
               failureId: described.id,
               failureCode: info.code,
               keyFrom: keyFromRef.current,
+              cameraFps: info.cameraFps,
+              phone: info.phone,
               covered: checkRef.current.lights.slice(-1).some((item) => lensCovered(item.value)),
             });
             checkResultRef.current = outcome;
@@ -945,6 +992,7 @@ export function CameraTestScreen({
         },
         onQuality(code) {
           qualityCodeRef.current = code;
+          missing.reading(performance.now());
           checkRef.current.answered = true;
           if (phaseRef.current === "check") checkRef.current.codes.push({ at: performance.now(), value: code });
         },
@@ -954,6 +1002,7 @@ export function CameraTestScreen({
       const opened = await session.start({
         apiKey,
         deviceId: cameraId,
+        largePicture: readLargePicture(),
         adultConfirmed: true,
         cameraConsent: true,
         freshCamera: true,
@@ -1054,6 +1103,17 @@ export function CameraTestScreen({
                 : "Ready when you are";
   const showReasons = result != null && result.ended !== "check" && result.failReasons.length > 0;
 
+  /** The verdict and what failed, for a screen reader. The whole list is on the page. */
+  const spokenResult =
+    judgment && (result?.ended === "finished" || result?.ended === "error")
+      ? [
+          judgment.overall === "pass" ? "The camera test passed" : judgment.overall === "fail" ? "The camera test failed" : "The camera test is not complete",
+          ...judgment.items.filter((item) => item.status !== "pass" || item.fix).map((item) => [`${item.label}: ${item.detail}`, item.fix].filter(Boolean).join(" ")),
+          ...[onlyTheFrown(judgment)].filter(Boolean),
+          "Press Save results to keep the numbers",
+        ].join(". ").replaceAll("..", ".")
+      : "";
+
   const checking = phase === "connect" || phase === "check";
   // The numbers belong to the 3 minutes. Before that there is nothing to show.
   const tested = phase === "test" || (result?.durationMs ?? 0) > 0;
@@ -1082,7 +1142,9 @@ export function CameraTestScreen({
         {spoken}
       </p>
       <p className="sr-only" aria-live="polite">
-        {running || busy || result ? [promptText, ...(phase === "test" ? [] : (check?.problems ?? []))].join(". ") : ""}
+        {running || busy || result
+          ? [promptText, spokenResult, ...(phase === "test" || spokenResult ? [] : (check?.problems ?? []))].filter(Boolean).join(". ")
+          : ""}
       </p>
       <div className="camera-grid">
         <div className="min-w-0">
@@ -1144,10 +1206,11 @@ export function CameraTestScreen({
                   </li>
                 ))}
               </ul>
+              {onlyTheFrown(judgment) ? <p className="mt-2 text-sm font-semibold leading-snug text-ink">{onlyTheFrown(judgment)}</p> : null}
             </section>
           ) : null}
 
-          {phase === "test" ? <p className="mt-3 text-sm text-muted">From the 15 second check:</p> : null}
+          {tested ? <p className="mt-3 text-sm text-muted">From the 15 second check:</p> : null}
           <dl className="preflight" aria-label={check ? "Result of the 15 second check" : "The 15 second check"}>
             {rows.map((row) => (
               <div key={row.id} className={`preflight-${row.state}`}>
@@ -1208,6 +1271,13 @@ export function CameraTestScreen({
               Save sample
             </button>
           </div>
+          <CameraChoice
+            cameraId={cameraId}
+            onChange={onCameraId}
+            inUse={inUse}
+            onStop={() => finish("stopped")}
+            busy={busy}
+          />
           <StatusLine text={savedPath ? `Saved: ${savedPath}` : ""} className="text-sm text-ink" />
           <StatusLine text={note} />
           <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void back(onSettings)} />

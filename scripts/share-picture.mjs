@@ -23,7 +23,7 @@ app.commandLine.appendSwitch("force-prefers-reduced-motion");
 const CSS = `
   html { scrollbar-gutter: auto !important; overflow: hidden !important; }
   .cup-stage { position: fixed !important; inset: 0; z-index: 9; aspect-ratio: auto !important; max-height: none !important; border-radius: 0 !important; }
-  .cup-window { display: none; }
+  .cup-window, .cup-rounds { display: none !important; }
   .cup-hero { top: 40px !important; left: 56px !important; width: 480px !important; }
   .cup-hero > * { display: none !important; }
   .cup-hero > .share { display: block !important; margin: 0; color: var(--ink); font-family: var(--font-serif); }

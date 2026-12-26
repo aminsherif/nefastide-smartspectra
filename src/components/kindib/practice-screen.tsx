@@ -30,14 +30,16 @@ import {
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { AwayNotice } from "./away-notice";
 import { useSilenceWatch } from "./silence-watch";
+import { useSlow } from "./use-slow";
 import { useAway } from "./use-away";
 import { SignalChart } from "./signal-chart";
 import { FaceIcon, FacePortrait } from "./cup-scene";
 import { DraftMark, FacePair } from "./face-pair";
-import { useFocusHeading } from "./focus-heading";
+import { focusTitle, useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
+import { readLargePicture } from "./prefs";
 import { SignalMeter, StatusLine, Wordmark, buttonClass } from "./screen";
-import { fitCanvas } from "./fit-canvas";
+import { PREVIEW_GAP_MS, fitCanvas } from "./fit-canvas";
 import { useScreenOpen } from "./use-screen-open";
 
 const ETHIOPIC_FONT =
@@ -134,7 +136,7 @@ export function PracticeScreen({
   const [result, setResult] = useState<Summary | null>(null);
   const [blockText, setBlockText] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
-  const missing = useAway(AWAY_WORDS);
+  const missing = useAway(AWAY_WORDS, videoRef);
   const headingRef = useFocusHeading();
   const [spoken, setSpoken] = useState("");
   const [liveMeters, setLiveMeters] = useState<{ up: number; lowered: number; shake: number; nod: number } | null>(null);
@@ -184,7 +186,7 @@ export function PracticeScreen({
     setBlockText("");
     // A card that was open waits for the camera.
     if (!place.resume()) setPhase("pick");
-    headingRef.current?.focus({ preventScroll: true });
+    focusTitle(headingRef.current);
     return true;
   }
 
@@ -388,7 +390,7 @@ export function PracticeScreen({
       setNote("");
       setReused(false);
       goToPlace();
-      headingRef.current?.focus({ preventScroll: true });
+      focusTitle(headingRef.current);
       return;
     }
     if (blocked || modeRef.current !== "sign") return;
@@ -425,6 +427,7 @@ export function PracticeScreen({
   }
 
   useSilenceWatch(running, watchGen, watchRef, onTick);
+  const slowLine = useSlow(running, sessionRef);
 
   useEffect(() => {
     bindVideo();
@@ -473,7 +476,7 @@ export function PracticeScreen({
     let last = 0;
     const draw = (time: number) => {
       frameId = window.requestAnimationFrame(draw);
-      if (time - last < 1000 / 30) return;
+      if (time - last < PREVIEW_GAP_MS) return;
       last = time;
       const ctx = canvas.getContext("2d");
       if (!ctx || video.readyState < 2) return;
@@ -548,6 +551,8 @@ export function PracticeScreen({
         },
         onQuality(code) {
           qualityRef.current = code;
+          // An answer without a face is an answer too.
+          if (runningRef.current) missing.reading(performance.now());
         },
         onError(info) {
           missing.clear();
@@ -563,6 +568,7 @@ export function PracticeScreen({
       const opened = await session.start({
         apiKey,
         deviceId: cameraId,
+        largePicture: readLargePicture(),
         adultConfirmed: true,
         cameraConsent: true,
       });
@@ -576,7 +582,7 @@ export function PracticeScreen({
       runningRef.current = true;
       setRunning(true);
       if (modeRef.current === "idle") goToPlace();
-      headingRef.current?.focus({ preventScroll: true });
+      focusTitle(headingRef.current);
     } catch (error) {
       const record =
         error && typeof error === "object"
@@ -630,7 +636,7 @@ export function PracticeScreen({
     setLeftMs(3000 + SIGN_MS);
     setPhase("count");
     // The button that started the round is about to go, so the focus waits on the title.
-    headingRef.current?.focus({ preventScroll: true });
+    focusTitle(headingRef.current);
   }
 
   function showAllCards() {
@@ -649,7 +655,7 @@ export function PracticeScreen({
     setQueue(null);
     queueRef.current = null;
     setPhase("pick");
-    headingRef.current?.focus({ preventScroll: true });
+    focusTitle(headingRef.current);
   }
 
   function nextCard() {
@@ -664,7 +670,7 @@ export function PracticeScreen({
       if (deck.startsWith("contrast")) {
         place.leave();
         setPhase("summary");
-        headingRef.current?.focus({ preventScroll: true });
+        focusTitle(headingRef.current);
         return;
       }
       const first = list[0];
@@ -974,6 +980,7 @@ export function PracticeScreen({
             ) : null}
           </div>
           <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
+          <StatusLine text={running && !away ? slowLine : ""} />
           <StatusLine text={mode === "retry" ? "" : note} />
         </div>
         {showPreview ? (

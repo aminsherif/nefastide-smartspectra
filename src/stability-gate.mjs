@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Camera choice, readiness words, and SDK error mapping.
- * Face landmarks and talking are the only metrics this app asks for.
+ * Face landmarks and, in Live mirror only, talking are all this app asks for.
  */
 
 /** MetricType.FACE_LANDMARKS. Blinking and expressions are not requested. */
@@ -11,10 +11,13 @@ export const FACE_LANDMARKS_METRIC = 11;
 export const TALKING_METRIC = 13;
 
 /**
+ * Talking only shows a hint in Live mirror. The other screens do not ask for it,
+ * because Presage says that fewer metrics are less work for the computer.
+ * @param {boolean} [talking]
  * @returns {number[]}
  */
-export function faceMetricIds() {
-  return [FACE_LANDMARKS_METRIC, TALKING_METRIC];
+export function faceMetricIds(talking = false) {
+  return talking ? [FACE_LANDMARKS_METRIC, TALKING_METRIC] : [FACE_LANDMARKS_METRIC];
 }
 
 /**

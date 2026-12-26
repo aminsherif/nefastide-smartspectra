@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { resolveStaticPath, startStaticServer } from "./static-server.mjs";
+import { PAGE_PORT, resolveStaticPath, startStaticServer } from "./static-server.mjs";
 
 test("static paths cannot leave the bundle folder", () => {
   const root = path.join(tmpdir(), "kindib-static-root");
@@ -58,4 +58,26 @@ test("the desktop server answers from the built folder on loopback", async () =>
   } finally {
     await server.close();
   }
+});
+
+test("the page gets the same address each time, and another one only when that is taken", async () => {
+  const root = mkdtempSync(path.join(tmpdir(), "kindib-port-"));
+  writeFileSync(path.join(root, "index.html"), "placeholder");
+  // Any free port, so that a Kindib that is open during the tests does no harm.
+  const probe = await startStaticServer(root);
+  const port = Number(new URL(probe.origin).port);
+  await probe.close();
+  const first = await startStaticServer(root, port);
+  const second = await startStaticServer(root, port);
+  try {
+    assert.equal(first.origin, `http://127.0.0.1:${port}`);
+    assert.notEqual(second.origin, first.origin);
+    assert.equal((await fetch(second.origin)).status, 200);
+  } finally {
+    await first.close();
+    await second.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+  // Windows gives out the ports from 49152 by itself.
+  assert.ok(PAGE_PORT > 1024 && PAGE_PORT < 49152);
 });

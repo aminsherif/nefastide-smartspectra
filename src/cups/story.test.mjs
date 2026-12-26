@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   CEREMONY_LINE,
   CUPS,
-  FACES,
+  CUP_FACES,
   MIN_LINE_FRAMES,
   cupCue,
   currentCup,
@@ -19,7 +19,7 @@ import {
   storyRecord,
   twoMeanings,
 } from "./story.mjs";
-import { createFaceEngine, CALIBRATION_MS } from "../face-engine/engine.mjs";
+import { createFaceEngine, CALIBRATION_MS, CUPS_CALIBRATION_MS } from "../face-engine/engine.mjs";
 import { calibrationCue, poseForPrompt } from "../mirror/sentence.mjs";
 
 /** @param {string} name @param {number} startMs @param {number | null} endMs */
@@ -31,12 +31,12 @@ function held(name, startMs, endMs) {
 const read = (events, reads = "brows") => faceSaid({ reads, events, frames: 90, lineMs: 4000 });
 
 test("every cup has a reaction for every face, and exactly one serves it", () => {
-  assert.deepEqual(CUPS.map((cup) => cup.wants), ["up", "lowered", "shake"]);
+  assert.deepEqual(CUPS.map((cup) => cup.wants), ["up", "nod", "shake"]);
   for (const cup of CUPS) {
-    assert.deepEqual(Object.keys(cup.reactions).sort(), [...FACES].sort());
-    const pleased = FACES.filter((face) => cup.reactions[face].mood === "pleased");
+    assert.deepEqual(Object.keys(cup.reactions).sort(), [...CUP_FACES].sort());
+    const pleased = CUP_FACES.filter((face) => cup.reactions[face].mood === "pleased");
     assert.deepEqual(pleased, [cup.wants]);
-    for (const face of FACES) {
+    for (const face of CUP_FACES) {
       const reaction = cup.reactions[face];
       assert.ok(reaction.heard && reaction.guest && reaction.why);
       assert.doesNotMatch(Object.values(reaction).join(" "), /correct|incorrect|score|%/i);
@@ -55,16 +55,17 @@ test("no movement is a neutral face, and an unseen face is not", () => {
 
 test("the signal held longest is what the guest saw", () => {
   assert.equal(read(held("up", 500, null)), "up");
-  assert.equal(read([...held("lowered", 0, 400), ...held("up", 900, 3900)]), "up");
-  assert.equal(read([...held("up", 0, 300), ...held("lowered", 500, null)]), "lowered");
-  assert.equal(read([...held("up", 0, 600), ...held("lowered", 700, 1600), ...held("up", 1700, 2500)]), "up");
+  assert.equal(read([...held("shake", 0, 400), ...held("nod", 900, 3900)], "head"), "nod");
+  assert.equal(read([...held("nod", 0, 300), ...held("shake", 500, null)], "head"), "shake");
+  assert.equal(read([...held("nod", 0, 600), ...held("shake", 700, 1600), ...held("nod", 1700, 2500)], "head"), "nod");
+  assert.equal(read(held("lowered", 0, null)), "neutral", "lowered brows are not part of this game");
 });
 
 test("a question is read from the brows and an answer from the head", () => {
   const both = [...held("up", 0, 1500), ...held("nod", 200, 3000)];
   assert.equal(read(both, "brows"), "up");
   assert.equal(read(both, "head"), "nod");
-  const no = [...held("lowered", 0, null), ...held("shake", 500, 1800)];
+  const no = [...held("up", 0, null), ...held("shake", 500, 1800)];
   assert.equal(read(no, "head"), "shake");
   assert.equal(read(held("shake", 0, 900), "brows"), "shake");
 });
@@ -86,6 +87,7 @@ test("a nod sends the guest away and a head shake keeps them", () => {
   assert.equal(speak(last, "nod").reaction?.mood, "leaving");
   assert.equal(speak(last, "shake").served, true);
   assert.equal(guestMood(last, null), "asking");
+  assert.equal(guestMood(nextCup(startStory()), null), "asking", "the second cup is a question from the guest too");
   assert.equal(guestMood(nextCup(speak(last, "nod").story), null), "leaving");
   assert.equal(guestMood(nextCup(speak(last, "shake").story), null), "pleased");
   assert.equal(guestMood(nextCup(last), null), "waiting");
@@ -95,7 +97,7 @@ test("the guest looks up while you sign but never leaves before the line ends", 
   for (let story = startStory(); !story.over; story = nextCup(story)) {
     const { wants } = currentCup(story);
     assert.equal(liveMood(story, "neutral"), guestMood(story, null));
-    for (const face of FACES) {
+    for (const face of CUP_FACES) {
       if (face !== "neutral") assert.equal(liveMood(story, face), face === wants ? "pleased" : "puzzled");
     }
   }
@@ -175,11 +177,11 @@ function points(move) {
 }
 
 test("made-up faces go through the real face engine to the right guest", () => {
-  const engine = createFaceEngine();
+  const engine = createFaceEngine({ cups: true });
   let tMs = 0;
   const poses = { neutral: {}, up: { raise: 0.3 }, lowered: { raise: -0.2, lower: 0.12 } };
-  for (; tMs < CALIBRATION_MS + 40; tMs += 40) {
-    const cue = calibrationCue(Math.min(tMs, CALIBRATION_MS));
+  for (; tMs < CUPS_CALIBRATION_MS + 40; tMs += 40) {
+    const cue = calibrationCue(Math.min(tMs, CUPS_CALIBRATION_MS), CUPS_CALIBRATION_MS);
     if (cue) engine.calibrate({ tMs, points: points(poses[cue.phase]), stable: true, reset: false }, cue.phase);
   }
   assert.equal(engine.finishCalibration().ok, true);
@@ -201,7 +203,7 @@ test("made-up faces go through the real face engine to the right guest", () => {
   const swing = (/** @type {number} */ at) => 0.08 * Math.sin((at / 600) * 2 * Math.PI);
   assert.equal(line(() => ({}), "brows"), "neutral");
   assert.equal(line((at) => (at > 600 && at < 3000 ? poses.up : {}), "brows"), "up");
-  assert.equal(line((at) => (at > 600 ? poses.lowered : {}), "brows"), "lowered");
+  assert.equal(line((at) => (at > 600 ? poses.lowered : {}), "brows"), "neutral");
   assert.equal(line((at) => (at > 500 && at < 2300 ? { turn: swing(at) } : {}), "head"), "shake");
   assert.equal(line((at) => (at > 500 && at < 2300 ? { nod: swing(at) } : {}), "head"), "nod");
 });
@@ -225,13 +227,13 @@ test("every sound has words that say the same thing", () => {
 test("the ending keeps each cup's faces and the guest's answer, with nothing made up", () => {
   let story = startStory();
   for (const face of /** @type {const} */ (["neutral", "neutral", null, "up"])) story = speak(story, face).story;
-  story = nextCup(speak(nextCup(story), "nod").story);
+  story = nextCup(speak(nextCup(story), "shake").story);
   const [abol, tona, baraka] = storyRecord(nextCup(story));
   assert.equal(abol.tries, 4);
   assert.deepEqual(abol.faces, ["neutral", null, "up"]);
   assert.equal(abol.answer, CUPS[0].reactions.up.guest);
   assert.equal(tona.served, false);
-  assert.equal(tona.answer, CUPS[1].reactions.nod.guest);
+  assert.equal(tona.answer, CUPS[1].reactions.shake.guest);
   assert.deepEqual([baraka.tries, baraka.faces, baraka.answer], [0, [], ""]);
   const after = speak(speak(startStory(), "up").story, "nod").story;
   assert.equal(storyRecord(after)[0].answer, CUPS[0].reactions.up.guest);
@@ -247,10 +249,10 @@ test("the room kept for the guest's answer covers every answer a player can get"
   };
   const kept = new Set(everyAnswer().map(({ story }) => words(story)));
   for (let index = 0; index < CUPS.length; index += 1) {
-    for (const one of FACES) {
+    for (const one of CUP_FACES) {
       const first = speak({ ...startStory(), index }, one);
       assert.ok(kept.has(words(first.story)), `${index} ${one}`);
-      for (const two of FACES) {
+      for (const two of CUP_FACES) {
         const second = speak(first.story, two).story;
         // Two wrong faces show no pair, so the last one reads like a first one.
         assert.ok(kept.has(words(second)), `${index} ${one} ${two}`);
@@ -263,6 +265,17 @@ test("every cup says which round it is and which face rule it stands for", () =>
   assert.match(CEREMONY_LINE, /three rounds/);
   assert.match(CEREMONY_LINE, /third is part of being a good guest/);
   assert.deepEqual(CUPS.map((cup) => cup.round), ["first", "second", "third, the blessing"]);
-  const words = { up: /^Raised brows .*yes or no question/, lowered: /^Lowered brows .*WHERE/, shake: /^A head shake .*no\.$/, nod: /never/ };
+  const words = { up: /^Raised brows .*yes or no question/, shake: /^A head shake .*no\.$/, nod: /^A nod .*yes\.$/ };
   for (const cup of CUPS) assert.match(cup.rule, words[cup.wants]);
+});
+
+test("the second cup needs a nod: a still face says nothing, and a shake says no", () => {
+  const tona = nextCup(startStory());
+  assert.deepEqual([currentCup(tona).line, currentCup(tona).reads], ["SUGAR", "head"]);
+  const still = speak(tona, "neutral");
+  assert.deepEqual([still.served, still.reaction?.guest], [false, "Sugar? Is that a yes?"]);
+  assert.equal(speak(tona, "shake").reaction?.heard, "No sugar.");
+  assert.equal(speak(tona, "nod").served, true);
+  assert.deepEqual(twoMeanings(speak(tona, "nod").story)?.rows.map((row) => row.face), ["shake", "nod"]);
+  assert.doesNotMatch(JSON.stringify(CUPS), /frown|lowered|WHERE/i);
 });

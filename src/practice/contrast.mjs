@@ -40,7 +40,7 @@ function aslContrast() {
   return [
     step("asl-contrast-neutral", "ASL", NEUTRAL_SENTENCE, "A neutral face is a statement.", "neutral", "Hold a neutral face.", false),
     step("asl-contrast-up", "ASL", UP_SENTENCE, "Yes/no question.", "up", "Raise your eyebrows and hold.", false),
-    step("asl-contrast-lowered", "ASL", LOWERED_SENTENCE, "Wh-question.", "lowered", "Lower your eyebrows and hold.", false),
+    step("asl-contrast-lowered", "ASL", LOWERED_SENTENCE, "Wh-question.", "lowered", "Frown: pull your eyebrows down and together, and hold.", false),
     step("asl-contrast-shake", "ASL", SHAKE_SENTENCE, "Negation.", "shake", "Shake your head.", false),
     step("asl-contrast-nod", "ASL", NOD_SENTENCE, "Affirmation.", "nod", "Nod your head.", false),
   ];
@@ -64,7 +64,7 @@ function ethContrast() {
       true,
     ),
     fromCard(coffee, "Raise your eyebrows and hold."),
-    fromCard(name, "Lower your eyebrows and hold."),
+    fromCard(name, "Frown: pull your eyebrows down and together, and hold."),
     fromCard(understand, "Shake your head."),
     fromCard(ready, "Nod your head."),
   ];

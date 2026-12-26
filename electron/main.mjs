@@ -1,7 +1,8 @@
-import { app, BrowserWindow, dialog, ipcMain, powerSaveBlocker, session, shell, systemPreferences } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, powerMonitor, powerSaveBlocker, session, shell, systemPreferences } from "electron";
 import { spawn } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { toSavedResult } from "../src/camera/brow-test.mjs";
@@ -15,7 +16,7 @@ import { CLOSE_QUESTION, createCloseGuard } from "./close-guard.mjs";
 import { CAMERA_PERMISSIONS_POLICY, allowPagePermission } from "./page-guard.mjs";
 import { applySaveKey, pickSessionKey, saveDialogTitle } from "./save-choice.mjs";
 import { allowedDocUrl, consentAccepted } from "./session-policy.mjs";
-import { startStaticServer } from "./static-server.mjs";
+import { PAGE_PORT, startStaticServer } from "./static-server.mjs";
 import { quitAfter, trackSessions } from "./sdk-exit.mjs";
 
 const require = createRequire(import.meta.url);
@@ -96,7 +97,7 @@ async function startManagedServer() {
   if (staticServer && serverOrigin) return serverOrigin;
   try {
     if (!(await ensureBuilt())) return "";
-    staticServer = await startStaticServer(desktopDir);
+    staticServer = await startStaticServer(desktopDir, PAGE_PORT);
   } catch (error) {
     console.error("The page server did not start.", error);
     return "";
@@ -240,6 +241,37 @@ function setAwake(on) {
   }
 }
 
+/** What Windows says about holding the processor back. Below 100 it does. Null until it says something. */
+let speedLimit = null;
+
+/** Processor use of the app's parts since the last question. SmartSpectra runs in this process. */
+function computerLoad() {
+  const parts = app.getAppMetrics();
+  const share = (type) => {
+    const own = parts.filter((part) => part.type === type);
+    return own.length === 0 ? null : Math.round(own.reduce((sum, part) => sum + part.cpu.percentCPUUsage, 0) * 10) / 10;
+  };
+  return {
+    sdkCpu: share("Browser"),
+    pageCpu: share("Tab"),
+    gpuCpu: share("GPU"),
+    onBattery: powerMonitor.isOnBatteryPower(),
+    speedLimit,
+  };
+}
+
+/** For the saved file only. */
+function computerKind() {
+  const cpus = os.cpus();
+  return {
+    processor: cpus[0]?.model ?? "",
+    threads: cpus.length,
+    memoryGb: Math.round(os.totalmem() / 2 ** 30),
+    system: `${process.platform} ${os.release()}`,
+    graphics: String(app.getGPUFeatureStatus()?.gpu_compositing ?? ""),
+  };
+}
+
 function createWindow(origin) {
   const win = new BrowserWindow({
     width: 1100,
@@ -247,7 +279,7 @@ function createWindow(origin) {
     minWidth: 360,
     minHeight: 640,
     title: "Kindib",
-    backgroundColor: "#0d171c",
+    backgroundColor: "#0e1f18",
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(here, "preload.cjs"),
@@ -350,6 +382,17 @@ app.whenReady().then(async () => {
       return { ok: false, message: "unknown" };
     }
   });
+  powerMonitor.on("speed-limit-change", (event) => {
+    speedLimit = typeof event?.limit === "number" ? event.limit : null;
+  });
+  ipcMain.handle("kindib:computer-load", (event) => {
+    if (!trustedSender(event)) return null;
+    try {
+      return computerLoad();
+    } catch {
+      return null;
+    }
+  });
   ipcMain.handle("kindib:unsaved-run", (event, on) => {
     if (!trustedSender(event)) return { ok: false, message: "rejected" };
     closeGuard.setUnsaved(on === true);
@@ -367,12 +410,12 @@ app.whenReady().then(async () => {
       payload && typeof payload === "object" && payload.format === SELF_TEST_FORMAT;
     const run = payload && typeof payload === "object" && payload.format === RUN_REPORT_FORMAT;
     const body = run
-      ? toRunReport({ ...payload.run, appVersion, sdkVersion, savedAt: new Date().toISOString() })
+      ? toRunReport({ ...payload.run, computer: computerKind(), appVersion, sdkVersion, savedAt: new Date().toISOString() })
       : sample
       ? toSavedSample(payload)
       : selfTest
         ? toSelfTestExport(payload)
-        : toSavedResult(payload);
+        : toSavedResult({ ...payload, computer: computerKind() });
     const text = JSON.stringify(body, null, 2);
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     const filename = run

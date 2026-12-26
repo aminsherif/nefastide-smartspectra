@@ -154,7 +154,7 @@ test("landmark scale follows the SDK float type and does not assume a count", ()
   assert.equal(MetricType.FACE_LANDMARKS, 11);
   assert.equal(MetricType.TALKING, 13);
   assert.equal(SmartSpectraErrorCode.kSustainedLowFrameRate, 14);
-  assert.deepEqual(faceMetricIds(), [MetricType.FACE_LANDMARKS, MetricType.TALKING]);
+  assert.deepEqual(faceMetricIds(true), [MetricType.FACE_LANDMARKS, MetricType.TALKING]);
   assert.deepEqual(scaleLandmarkPoints([{ x: 0.5, y: 0.25 }], 640, 480), [{ x: 320, y: 120 }]);
   assert.deepEqual(scaleLandmarkPoints([{ x: 100, y: 200 }], 640, 480), [{ x: 100, y: 200 }]);
   assert.deepEqual(scaleLandmarkPoints([], 640, 480), []);
@@ -327,7 +327,7 @@ test("capture asks for 640x480 at 30 fps and passes the stream before start", as
     },
   });
   assert.equal(created.length, 1);
-  assert.deepEqual(created[0].requestedMetrics, [11, 13]);
+  assert.deepEqual(created[0].requestedMetrics, [11]);
   assert.equal(created[0].requestedMetrics.includes(12), false);
   assert.equal(created[0].requestedMetrics.includes(14), false);
   assert.equal(created[0].enableTelemetry, false);
@@ -456,7 +456,7 @@ test("error 14 releases all tracks and starts again only when start is called", 
   assert.equal(session.status(), "idle");
   assert.equal(builds, 1);
   assert.equal(errors.at(-1)?.reconnect, false);
-  assert.equal(errors.at(-1)?.message, "The camera is running too slowly");
+  assert.equal(errors.at(-1)?.message, "SmartSpectra stopped, because it got too few pictures.");
   assert.equal(String(errors.at(-1)?.message).includes("super-secret-key"), false);
   streamIndex = 1;
   await session.start(consent);

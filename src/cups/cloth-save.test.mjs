@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { clothSaveLine, downloadResult, savePicture } from "./cloth-save.mjs";
-import { CUPS, FACES, cupCue, speak, startStory } from "./story.mjs";
+import { CUPS, CUP_FACES, cupCue, speak, startStory } from "./story.mjs";
 import { SOUND_CAPTIONS } from "./sound.mjs";
 
 const source = (/** @type {string} */ file) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
@@ -72,7 +72,7 @@ test("every sound says nothing that the spoken answer leaves out", () => {
   // The captions are hidden from screen readers. The guest's answer is not, and it has the same news.
   assert.match(source("src/components/kindib/sound-switch.tsx"), /className="sound-caption" aria-hidden="true"/);
   for (let index = 0; index < CUPS.length; index += 1) {
-    for (const face of FACES) {
+    for (const face of CUP_FACES) {
       const { story } = speak({ ...startStory(), index }, face);
       const right = face === CUPS[index].wants;
       assert.match(cupCue(story), right ? /^Coffee poured\./ : /^No coffee poured\./);

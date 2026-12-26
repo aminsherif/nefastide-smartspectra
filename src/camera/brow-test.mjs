@@ -1,7 +1,9 @@
 // @ts-check
 import { classifySdkError } from "../stability-gate.mjs";
-import { describeCameraFailure } from "../tracking/failures.mjs";
+import { FINE_EYES, steadyMiddle } from "../face-engine/steady.mjs";
+import { describeCameraFailure, fasterCamera } from "../tracking/failures.mjs";
 import { pointFaultText, savedPointCheck, savedPointMap } from "./point-check.mjs";
+import { CAMERA_FPS, savedComputer, savedErrorSpeed, savedSpeed } from "./speed.mjs";
 
 export { USED_LANDMARKS, measureBrows } from "../face-engine/geometry.mjs";
 
@@ -20,7 +22,8 @@ export const FPS_WARMUP_MS = 2_000;
 /** Lowest frame rate uses full windows of this length after the warm-up. */
 const FPS_WINDOW_MS = 1_000;
 
-export const MIN_AVERAGE_FPS = 25;
+/** Presage asks for a camera that does not fall below about 25. */
+export const MIN_AVERAGE_FPS = CAMERA_FPS;
 export const MIN_BROW_RAISE_PCT = 15;
 export const MIN_BROW_LOWER_PCT = 5;
 const MIN_FACE_READINGS = 15;
@@ -35,7 +38,7 @@ const CYCLE = Object.freeze([
   { kind: "neutral", text: "Neutral face" },
   { kind: "raise", text: "Raise your eyebrows and hold" },
   { kind: "neutral", text: "Back to neutral" },
-  { kind: "lower", text: "Frown: pull your eyebrows down and together" },
+  { kind: "lower", text: "Frown: pull your eyebrows down and together, eyes open" },
 ]);
 
 /**
@@ -90,13 +93,15 @@ export function percentDown(baseline, next) {
 }
 
 /**
- * @param {{ neutralRaise?: unknown, neutralLower?: unknown, raise?: unknown, lower?: unknown, lowerEyelid?: unknown }} samples
+ * @param {{ neutralRaise?: unknown, neutralLower?: unknown, raise?: unknown, lower?: unknown, lowerEyelid?: unknown, steps?: number | null }} samples
  */
 export function summarizeBrows(samples) {
   const neutralRaise = median(samples?.neutralRaise);
-  const neutralLower = median(samples?.neutralLower);
+  // Whole pixels: see src/face-engine/steady.mjs.
+  const inner = (/** @type {unknown} */ values) => steadyMiddle((Array.isArray(values) ? values : []).filter(Number.isFinite), samples?.steps);
+  const neutralLower = inner(samples?.neutralLower);
   const raised = median(samples?.raise);
-  const lowered = median(samples?.lower);
+  const lowered = inner(samples?.lower);
   const lowerEyelid = median(samples?.lowerEyelid);
   return {
     raisePct: percentUp(neutralRaise, raised),
@@ -209,9 +214,10 @@ export function faceReadingNote(perSecond) {
 
 /**
  * @param {unknown} code
+ * @param {unknown} [cameraFps] what the camera gave just before the error
  */
-export function errorMeaning(code) {
-  const described = describeCameraFailure({ code });
+export function errorMeaning(code, cameraFps) {
+  const described = describeCameraFailure({ code, cameraFps });
   if (Number(code) === 14 || described.id === "error14") return described.title;
   if (
     described.id === "key-rejected" ||
@@ -256,6 +262,32 @@ function finiteOrNull(value) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+/** Said under a failed test in which only the frown was weak. @param {{ items: { id: string, status: string }[] } | null | undefined} judgment */
+export function onlyTheFrown(judgment) {
+  const failed = (judgment?.items ?? []).filter((item) => item.status !== "pass");
+  return failed.length === 1 && failed[0].id === "lower" && failed[0].status === "fail"
+    ? "The test did not pass. Three Cups does not need the frown, so you can still play it. Practice and Live mirror do."
+    : "";
+}
+
+/**
+ * The calibration of Practice and Live mirror wants a larger frown than this test: `MIN_FROWN_GAP`
+ * is 6 to 8% of the space between the brows, by the face. This is no mark. Under it
+ * a passed test only says so, because a person would not expect a refusal then.
+ */
+const CUPS_FROWN_PCT = 8;
+const FROWN_AHEAD = "That is enough here. Practice and Live mirror need a stronger frown, so press your brows together and down harder there, with your eyes open.";
+
+/** What to do about a weak frown, from what the test saw. @param {{ frowns?: { narrow: number, of: number }, eyeSteps?: number | null }} input */
+function frownFix({ frowns, eyeSteps }) {
+  const shut = frowns != null && frowns.narrow > 0 && frowns.narrow >= frowns.of / 2;
+  const small = eyeSteps != null && eyeSteps < FINE_EYES;
+  const squeeze = shut
+    ? `Your eyes were half shut in ${frowns.narrow} of ${frowns.of} frowns, and that hides them. Keep your eyes open and squeeze only your brows.`
+    : "Squeeze your brows together and down as if you are angry, with your eyes open, and hold.";
+  return small ? `${squeeze} Come closer too, your face was small.` : squeeze;
+}
+
 /**
  * Decide the camera test. Missing numbers are never a pass.
  * Ending early is "not complete", even when the numbers would have passed.
@@ -263,8 +295,11 @@ function finiteOrNull(value) {
  *   ended?: unknown,
  *   averageFps?: unknown,
  *   error14?: unknown,
+ *   phone?: unknown,
  *   browRaisePct?: unknown,
  *   browLowerPct?: unknown,
+ *   frowns?: { narrow: number, of: number },
+ *   eyeSteps?: number | null,
  *   points?: { verdict: string, faults: readonly string[] } | null,
  * }} input
  * @returns {Judgment}
@@ -299,21 +334,14 @@ export function judgeCameraTest(input) {
         "Average camera frame rate",
         "fail",
         `${fps.toFixed(1)} frames per second. Need at least ${MIN_AVERAGE_FPS}.`,
-        "Close other camera apps and keep the camera near 30 frames per second.",
+        fasterCamera(input?.phone === true),
       ),
     );
   }
 
   if (error14) {
-    items.push(
-      judgeItem(
-        "error14",
-        "Error 14",
-        "fail",
-        "The camera is running too slowly.",
-        "Press Restart Camera and try again.",
-      ),
-    );
+    const slow = describeCameraFailure({ code: 14, cameraFps: fps, phone: input?.phone });
+    items.push(judgeItem("error14", "Error 14", "fail", slow.title, slow.fixes.join(" ")));
   } else if (ended !== "finished") {
     items.push(
       judgeItem(
@@ -381,12 +409,12 @@ export function judgeCameraTest(input) {
         "Brow lowering",
         "not-measured",
         "Not measured.",
-        "Hold a neutral face, then lower both eyebrows during the prompts.",
+        "Hold a neutral face, then frown during the prompts.",
       ),
     );
   } else if (lower > MIN_BROW_LOWER_PCT) {
     items.push(
-      judgeItem("lower", "Brow lowering", "pass", `${lower.toFixed(1)}% closer than neutral.`, ""),
+      { ...judgeItem("lower", "Brow lowering", "pass", `${lower.toFixed(1)}% closer than neutral.`, ""), fix: lower < CUPS_FROWN_PCT ? FROWN_AHEAD : "" },
     );
   } else {
     items.push(
@@ -395,7 +423,7 @@ export function judgeCameraTest(input) {
         "Brow lowering",
         "fail",
         `${lower.toFixed(1)}% closer than neutral. Need above ${MIN_BROW_LOWER_PCT}%.`,
-        wrongPoints ? notYourBrows : "Pull the inner eyebrows down and together, and hold still.",
+        wrongPoints ? notYourBrows : frownFix(input),
       ),
     );
   }
@@ -451,7 +479,7 @@ function recordOf(value) {
 
 /**
  * Every reason the test did not pass, in plain sentences. Empty after a pass.
- * @param {{ judgment?: Judgment | null, problems?: string[], errors?: { code: unknown }[], ended?: unknown }} input
+ * @param {{ judgment?: Judgment | null, problems?: string[], errors?: { code: unknown, cameraFps?: unknown }[], ended?: unknown }} input
  * @returns {string[]}
  */
 export function failReasons(input) {
@@ -467,7 +495,7 @@ export function failReasons(input) {
   for (const error of input?.errors ?? []) {
     // The judgment below already has a line for Error 14.
     if (judged && Number(error.code) === 14) continue;
-    reasons.push(`Error ${String(error.code)}: ${errorMeaning(error.code)}`);
+    reasons.push(`Error ${String(error.code)}: ${errorMeaning(error.code, error.cameraFps)}`);
   }
   if (input?.ended !== "check" && input?.ended !== "stopped") {
     for (const item of input?.judgment?.items ?? []) {
@@ -509,6 +537,8 @@ function savedCamera(value) {
     measuredFps: savedNumber(camera.measuredFps),
     shortExposure: camera.shortExposure === true,
     usedDefaultCamera: camera.usedDefaultCamera === true,
+    // True when Windows calls it a virtual camera, as it does with a phone. The name is not kept.
+    virtualCamera: camera.phone === true,
     busyRetries: savedNumber(camera.busyRetries),
     attempts: (Array.isArray(camera.attempts) ? camera.attempts : []).slice(0, 8).map((item) => {
       const attempt = recordOf(item);
@@ -619,6 +649,7 @@ export function toSavedResult(input) {
       minBrowRaisePct: MIN_BROW_RAISE_PCT,
       minBrowLowerPct: MIN_BROW_LOWER_PCT,
     },
+    computer: savedComputer(src.computer),
     camera: savedCamera(src.camera),
     check: savedCheck(src.check),
     restarts: savedNumber(src.restarts),
@@ -630,13 +661,17 @@ export function toSavedResult(input) {
       windowMs: FPS_WINDOW_MS,
       definition: FPS_DEFINITION,
     },
+    speed: savedSpeed(src.speed),
     errors: errors.slice(0, 20).map((error) => {
       const record =
         error && typeof error === "object" ? /** @type {Record<string, unknown>} */ (error) : {};
       return {
         code: typeof record.code === "number" || typeof record.code === "string" ? record.code : "",
-        meaning: errorMeaning(record.code),
+        meaning: errorMeaning(record.code, record.cameraFps),
         during: record.during === "check" ? "check" : "test",
+        // Seconds since this camera start.
+        atSecond: savedNumber(record.atSecond),
+        ...savedErrorSpeed(record),
       };
     }),
     pointCheck: savedPointCheck(src.pointCheck),
@@ -648,6 +683,9 @@ export function toSavedResult(input) {
       raiseSpreadPct: savedNumber(brows.raiseSpreadPct),
       lowerSpreadPct: savedNumber(brows.lowerSpreadPct),
       framesLeftOut: savedNumber(brows.framesLeftOut),
+      // Whole pixels between the outer eye corners. Null when the points are finer than that. 100 or more is good for a frown.
+      eyeSteps: savedNumber(brows.eyeSteps),
+      frownsWithNarrowEyes: savedNumber(recordOf(brows.frowns).narrow),
       retry: savedRetry(brows.retry),
       holdsDefinition: HOLDS_DEFINITION,
       holds: savedHolds(brows.holds),

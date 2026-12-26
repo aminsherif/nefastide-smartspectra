@@ -1,23 +1,24 @@
 # Kindib
 
-In American Sign Language, YOU WANT COFFEE can be a statement or a question. The signs are the same. Your eyebrows make the difference, and you can't see your own eyebrows.
+In American Sign Language, YOU WANT COFFEE can be a statement or a question. The signs are the same. Your eyebrows make the difference, and you can't see your own eyebrows. A [study of ASL questions](https://mavmatrix.uta.edu/linguistics_tesol_dissertations/73/) measured eyebrows in 270 signed sentences, and says that ASL courses do not teach the face well enough.
 
 In Kindib (ቅንድብ, Amharic for "eyebrow"), you host an Ethiopian coffee ceremony in sign language, and a drawn guest answers what your eyebrows and head said. Presage SmartSpectra reads them from your webcam.
 
-**Why three cups?** In Ethiopia, coffee is served in three rounds: abol (first), tona (second), and baraka (third, the blessing). Staying for the third is part of being a good guest. In Kindib each round is one rule of facial grammar: raised brows for a yes or no question, lowered brows for WHERE, a head shake for no.
+**Why three cups?** In Ethiopia, coffee is served in three rounds: abol (first), tona (second), and baraka (third, the blessing). Staying for the third is part of being a good guest. In Kindib each round is one rule of facial grammar: raised brows for a yes or no question, a nod for yes, a head shake for no.
 
 ![The same line, YOU WANT COFFEE, signed with two faces. With a neutral face the guest frowns, says "Oh, do I?" and the cup stays empty. With raised brows the guest smiles, says "Yes, please!" and coffee is in the cup.](media/same-signs-two-faces.png)
 
 *From the simulated version, where a button picks the face. No camera was used for this picture.*
 
 - **What SmartSpectra does here:** `FACE_LANDMARKS` draws your brows on the camera picture, lifts the pot, weaves the cloth, and decides what the guest understood. [How each signal is used](#4-how-each-signal-is-used).
-- **What is not proven yet:** no result from a real webcam and a real face, and no review by a signer. Photos and clips were run through the face model outside SmartSpectra, which is [not a camera result](FACE_MODEL_CHECK.md). [Results](#7-results).
+- **Why not just a webcam?** A webcam alone can show you your face, like a mirror. It cannot tell you what your face said, and you cannot watch a mirror and sign to someone at the same time. SmartSpectra turns the picture into face points, again and again while you sign, and warns when the room is too dark, a second face is there, or you have turned away. Kindib compares those points with your own calibrated face, and the guest answers. Without SmartSpectra there is no live version.
+- **What is not proven yet:** no review by a signer, and no accuracy number. One Camera test with a real face has passed, on one laptop, and its frown only just did. Photos and clips were run through the face model outside SmartSpectra, which is [not a camera result](FACE_MODEL_CHECK.md). [Results](#7-results).
 - **Try it with no camera:** [Three Cups](https://aminsherif.github.io/nefastide-smartspectra/replay.html#three-cups), or the [simulated replay](https://aminsherif.github.io/nefastide-smartspectra/replay.html#replay).
 - **Judging?** [JUDGE.md](JUDGE.md) has a 90-second tour. Kindib is entered for Best Accessibility or Wellbeing Use and Best Game or Interactive Experience.
 - **Camera and data:** [Consent and data handling](#8-consent-and-data-handling). It asks first, saves no video, and turns SDK telemetry off.
 - **Run it with your webcam:** [Windows setup](#2-windows-setup).
 
-**What is online.** GitHub Pages serves `docs/` from `main`. The live site and its share picture (`og.jpg`) change only after branch `claude/three-cups-live-guest` is merged into `main`. Until then the public page is an older version than this README.
+**What is online.** The [public page](https://aminsherif.github.io/nefastide-smartspectra/) is built from `main` on every push. It has Three Cups with buttons and the replay. It has no camera.
 
 ## 1. What Kindib does
 
@@ -31,7 +32,7 @@ Kindib is a practice mirror for people learning American Sign Language, with dra
 
 ```mermaid
 flowchart LR
-  webcam[Webcam] --> sdk["SmartSpectra SDK FACE_LANDMARKS 11 and TALKING 13"]
+  webcam[Webcam] --> sdk["SmartSpectra SDK FACE_LANDMARKS 11, and TALKING 13 in Live mirror"]
   sdk --> engine["Face engine: calibration, brow and head signals"]
   engine --> mirror[Live mirror]
   engine --> practice[Practice]
@@ -54,24 +55,36 @@ A loaded file that does not say its source is refused.
 
 ## 2. Windows setup
 
-You need Node.js 20 or newer and your own Presage API key. In PowerShell:
+**You need** Windows 11, a webcam, about 1 GB of free disk space, and:
+
+- [Git](https://git-scm.com/downloads/win)
+- [Node.js](https://nodejs.org) 22 or 24. Some of the tools do not support 20 any more
+- your own Presage API key, from the [developer portal](https://physiology.presagetech.com/auth/register)
+
+Open PowerShell and paste these lines one at a time:
 
 ```powershell
 git clone https://github.com/aminsherif/nefastide-smartspectra.git
 cd nefastide-smartspectra
-git checkout claude/three-cups-live-guest
 Copy-Item .env.example .env
 npm.cmd install
 npm.cmd start
 ```
 
-The `git checkout` line is needed only until that branch is merged into `main`. Use `npm.cmd`, because PowerShell often blocks plain `npm`.
+Use `npm.cmd`, because PowerShell often blocks plain `npm`. The install takes the longest, a few minutes on a slow connection. It may end with warnings about old packages. That is fine if there is no line that starts with `npm error`. `npm.cmd start` builds the page and opens the Kindib window. Keep PowerShell open while you play, and close the Kindib window to stop.
 
-**The key.** Put it in `.env` as `SMARTSPECTRA_API_KEY=your-key`, or paste it in **Settings** in the app. `.env` is read again every time a camera starts, so a corrected key works without a restart. If Notepad saved the file as `.env.txt`, or as Unicode, that works too. Do not commit a real key.
+**The key.** The easiest way is to paste it in **Settings** in the app. Or put it in `.env` as `SMARTSPECTRA_API_KEY=your-key`. `.env` is read again every time a camera starts, so a corrected key works without a restart. If Notepad saved the file as `.env.txt`, or as Unicode, that works too. Do not commit a real key.
 
 If `npm.cmd start` says Electron is missing, it downloads it by itself, about 100 MB. npm 12 can skip that step during the install.
 
-**First run.** Confirm your age, agree to the webcam, and run **Camera test** (press C) before you play.
+**First run**
+
+1. Tick the two boxes and press **Continue**.
+2. Open **Settings**, paste the key, press **Save key**, and go back.
+3. Press 3 for **Three Cups**, then **Start**. It learns your face in 5 seconds, and then you sign the first line.
+4. If something reads wrong, press C for **Camera test**. It takes about 4 minutes and says what to change.
+
+**Only Windows was checked.** SmartSpectra also has packages for macOS on Apple chips and for Linux, but nobody has run Kindib live there. No camera or key? Use the [public page](https://aminsherif.github.io/nefastide-smartspectra/).
 
 ## 3. If the camera does not work
 
@@ -84,43 +97,48 @@ Every camera screen shows one plain message and one main button.
 | Windows blocks the camera | Names the Windows privacy setting to change |
 | Another app has the camera | Tries three times, then names Teams, Zoom, and the browser |
 | The camera never answers | Stops waiting after 20 seconds and says so. Esc works at once |
-| Shutter closed, or no face for 5 seconds | Says it can't see you and names the privacy shutter |
-| Too slow (Error 14) | Says to add a lamp, plug in the charger, and close other camera apps |
+| Shutter closed, or no face for 5 seconds | Says it can't see you, and names the bright window, the dark, the smeared lens, or the shutter when the picture shows one |
+| The camera sends no picture, or it stalls | Says so, and goes on by itself when the picture comes back |
+| The camera you chose is not connected | Uses the default one and says which. A camera that is connected later shows up in the list by itself |
+| SmartSpectra is slow to answer | Says why it waits, and asks for a restart only when SmartSpectra has given up |
+| Too slow (Error 14) | Says which part is slow. The camera: a lamp, or for a phone, better Wi-Fi. The computer: Power mode on Best performance, and other apps closed |
 
-**Camera test** first checks the key, camera, shutter, light, face, and frame rate for 15 seconds. If your face is not there yet, it waits up to a minute more. Then it runs for 3 minutes and tells you while it runs if the picture is slow, your head has moved, or your brows need to move more.
+**Camera test** first checks the key, camera, shutter, light, face, and frame rate for 15 seconds. If your face is small in the picture it asks you to come closer, because a frown is only a few pixels then. If your face is not there yet, it waits up to a minute more. Then it runs for 3 minutes and tells you while it runs if the camera or the computer is slow, your head has moved, your eyes close while you frown, or your brows need to move more.
 
 It passes only if all 3 minutes finish, the average is at least 25 frames per second, Error 14 did not happen, the face points fit a face, your brows rise more than 15%, and they lower more than 5%. If the holds disagree with each other, one extra round reads them again. **Save results** writes the numbers to a file, with no picture and no key. If the dots were in the wrong place, tick **Add a map of my face points** first. It adds a dot outline of your face to that file, so the right point numbers can be found from it.
 
 ## 4. How each signal is used
 
-The session asks for two SDK metrics only: `FACE_LANDMARKS` (11) and `TALKING` (13). Blinking and expression metrics are not requested.
+The session asks for `FACE_LANDMARKS` (11). Live mirror also asks for `TALKING` (13). Blinking and expression metrics are not requested.
 
 | Metric | What the app does with it |
 | --- | --- |
 | `FACE_LANDMARKS` (11) | `x` and `y` for the points below, plus `stable`, `reset`, and a timestamp. |
-| `TALKING` (13) | The latest `detected` flag. The live mirror can show "Voice off: try it with your face only." Talking does not choose the sentence. |
+| `TALKING` (13) | The latest `detected` flag, in Live mirror only. It can show "Voice off: try it with your face only." Talking does not choose the sentence. |
 
-The numbers follow MediaPipe's face mesh, which Presage's [model card](https://presagetech.com/docs/smartspectra-sdk/model-cards-and-limitations) links as its landmark numbering reference. They have not been checked through SmartSpectra on a real face yet. The model file from the SDK was run outside it on 348 openly licensed photos, and there the numbers fit ([how](FACE_MODEL_CHECK.md)). Camera test and Three Cups look at where the points sit (brows above the eyes, left and right on their sides, the nose between them, the edge around them) and say so in plain words if they do not fit a face.
+The numbers follow MediaPipe's face mesh, which Presage's [model card](https://presagetech.com/docs/smartspectra-sdk/model-cards-and-limitations) links as its landmark numbering reference. In the test of December 25 the app's own check said that they fit a real face. That is one face. The model file from the SDK was run outside it on 348 openly licensed photos, and there the numbers fit ([how](FACE_MODEL_CHECK.md)). Camera test and Three Cups look at where the points sit (brows above the eyes, left and right on their sides, the nose between them, the edge around them) and say so in plain words if they do not fit a face.
 
 | Signal | Points | Rule in the code |
 | --- | --- | --- |
 | Brows up | Brow to upper eyelid: 105–159 and 334–386. Eye width: 33–133 and 362–263. | The average raise ratio must reach 60% of the way from this person's neutral pose to their raised pose, and stay there for 250 ms. An upper eyelid that sinks does not count as a raise. |
 | Brows lowered | The same raise points, plus inner brows 55–285 divided by the outer eye distance 33–263. | Both the raise ratio and the inner-brow ratio must reach 60% of the way toward the lowered pose, and stay for 250 ms. Inner brows alone do not count. |
 | Head shake | Nose 1 along the cheek line 234–454. | Two direction changes, each at least 0.035 of that line, inside 1.6 seconds. The signal ends after 500 ms with no new movement. If a nod is also present, the shake must be more than 1.35 times the nod. |
-| Nod | Nose 1 along the forehead-to-chin line 10–152. | The same 1.6 second window and the same 500 ms quiet end as a shake. |
+| Nod | Nose 1 along the forehead-to-chin line 10–152. | **In Three Cups:** two times down and up again, with at most 1.2 seconds between them. Each has to go down by 0.04 of that line, come 60% of the way back, take 0.25 to 1.3 seconds, and pass clearly under the person's own neutral position. One nod, a glance down, or a lean does not count. **In the other screens:** the same 1.6 second window and the same 500 ms quiet end as a shake. |
 
-250 ms is `HOLD_MS`: how long a brow signal must hold before it counts. 500 ms is `HEAD_QUIET_MS`: how long a shake or nod must stay quiet before it ends. The same 500 ms is `TRACK_GAP_MS`: a missing face, too much motion, or a face that is not toward the camera blocks only after it lasts that long. 1.6 seconds is `MOTION_WINDOW_MS` (1600 ms): head reversals outside that window do not count. A closed eye, or a head turned far to one side, may keep the last brow reading for at most 400 ms. After that the brows count as resting. A head tipped far back can still read as raised brows, so keep your chin level.
+250 ms is `HOLD_MS`: how long a brow signal must hold before it counts. 500 ms is `HEAD_QUIET_MS`: how long a shake or nod must stay quiet before it ends. The same 500 ms is `TRACK_GAP_MS`: a missing face, too much motion, or a face that is not toward the camera blocks only after it lasts that long. 1.6 seconds is `MOTION_WINDOW_MS` (1600 ms): head reversals outside that window do not count. A closed eye, a head turned far to one side, or a chin tipped far up may keep the last brow reading for at most 400 ms. After that the brows count as resting. With the chin up, Three Cups asks you to look straight at the camera.
+
+Why a nod for yes: Lifeprint (ASL University) says that affirmative sentences are signed with a nodding of the head and negative ones with a shaking of the head ([sentence types](https://www.lifeprint.com/asl101/topics/sentencetypes.htm)), and that a head nod can mean yes by itself ([nonmanual markers](https://www.lifeprint.com/asl101/topics/nonmanual-signs-versus-nonmanual-markers.htm)). Both were read in search results, not in full, and no signer has reviewed the line.
 
 The other points used with these are the forehead 10, chin 152, and cheeks 234 and 454. The camera test lists the same fifteen indexes: 1, 10, 33, 55, 105, 133, 152, 159, 234, 263, 285, 334, 362, 386, 454.
 
-Personal thresholds come from a 7.5 second calibration: neutral, then brows up, then brows lowered, 2.5 seconds each. The first 0.85 seconds of each are left out, because that is when the face is still moving, and each needs at least 10 readings after that. The last good calibration stays in memory for Live mirror, Three Cups, Practice, and Self test until you quit the app or change the chosen camera. It is not written to disk. **Recalibrate** runs the calibration again.
+Personal thresholds come from a calibration of 2.5 seconds for each face. Three Cups asks for two, neutral and brows up. The other screens ask for a third, brows lowered. The first 0.85 seconds of each are left out, because that is when the face is still moving, and each needs at least 10 readings after that. The last good calibration of three faces stays in memory for Live mirror, Practice, and Self test, and that of Three Cups for Three Cups, until you quit the app or change the chosen camera. It is not written to disk. **Recalibrate** runs the calibration again.
 
 ## 5. Screens
 
 **Three Cups** (press 3) is the main one. You sign one short line for each cup, and the guest answers what your face said.
 
 - **Abol,** YOU WANT COFFEE, needs raised brows. A neutral face gets "Oh, do I?" and an empty cup.
-- **Tona,** SUGAR WHERE, needs lowered brows.
+- **Tona,** SUGAR, needs a nod for yes, twice down and up. With a still face the guest asks "Sugar? Is that a yes?"
 - **Baraka,** NO, needs a head shake. A nod sends the guest home.
 
 Your brows are drawn on your camera picture from the points SmartSpectra sends, in the color of the thread your face is weaving. The table edge shows how close you are to your own mark. **Show me the face** makes the guest act out the face to copy. There is no score, and a face the camera lost gets another try, not a wrong answer. At the end you can save the cloth as a picture. It holds movement only.
@@ -134,26 +152,39 @@ The sound starts off. Every sound has a caption on the wall, such as [coffee pou
 - **Self test** (T): 24 prompts. It measures how well Kindib reads your face, not your signing.
 - **Judge mode** (J): a simulated sample through the same signal rules. No camera and no key.
 
-**Settings** has four themes, one of them high contrast, and switches for reduced motion and single-key shortcuts.
+**Settings** has the color themes: Forest (the default), Paper, Slate, and High contrast. If your system asks for more contrast, High contrast is on by itself until you pick a theme. It also has switches for reduced motion and single-key shortcuts.
 
 ## 6. Limits
 
 - One face. A second person blocks the round at once.
 - It needs usable light and a face near the centre.
-- The point numbers are not yet checked through SmartSpectra on a real face.
-- A head tipped far back can read as raised brows.
+- The point numbers were checked through SmartSpectra on one real face only.
+- A frown has to bring the inner brows together. In photos, some clear frowns did not read ([numbers](FACE_MODEL_CHECK.md)). Practice and Live mirror need a stronger frown than the Camera test, about 7% against 5%, so a person can pass the test and still be refused there. Three Cups needs no frown.
+- The nod in Three Cups was set with made-up faces and has not been tried on a real camera yet. A small nod can be missed. A phone held in the hand can look like a head shake, so put it on a stand.
 - The EthSL cards are drafts, and each one says **Draft — awaiting signer review**. No signer has reviewed the ASL cards either, and the screen says so.
 - The grammar is simplified. The mirror uses five fixed example sentences. Practice checks the named face movement, not the hands.
 
 ## 7. Results
 
-Camera results: not tested yet.
+**One Camera test has passed**, on December 25 at 4:40 PM. One person, one laptop, one room, with a phone as the camera. The numbers were read from the screen by the person who ran it.
+
+| Measured in that test | Result | Mark |
+| --- | --- | --- |
+| Camera, average and lowest | 29.6 and 28 a second | average of 25 |
+| Face readings from SmartSpectra | 29.0 a second, no Error 14 | |
+| Frames with a face | 100% | |
+| Brow raise | 32.7% | over 15% |
+| Brow lowering | **5.8%, only just over** | over 5% |
+
+Four tests before it did not pass. The first stopped because the computer was too slow. The next two held their speed and passed the raise: in one the lowering was 3.2%, and in the other the frown was not a real try. The fourth, in dim light, reached 4.2%. No mark was changed. What made the last one pass is not known, because the light, the distance, and the version all changed.
+
+**The frown is not used in Three Cups.** Practice and Live mirror still use it, and ask for a stronger one than this. In [a simulation](FACE_MODEL_CHECK.md) a steady 5.8% was almost always refused.
 
 Self test accuracy: not tested yet.
 
-**Not a camera result:** 348 openly licensed photos and a few clips of real people were run through the SDK's model file, outside SmartSpectra. That found three faults in how Kindib read brows, and one in its check of the points. All four are fixed. One weak spot is left. [FACE_MODEL_CHECK.md](FACE_MODEL_CHECK.md) has the numbers and the sources.
+**Not a camera result:** openly licensed photos and clips of real people were run through the SDK's model file, outside SmartSpectra. That found four faults in how Kindib read brows, and one in its check of the points. All five are fixed. One weak spot is left: some clear frowns read as too small. [FACE_MODEL_CHECK.md](FACE_MODEL_CHECK.md) has the numbers and the sources.
 
-The screens have been checked with automated tests, generated landmarks, and a GitHub Windows machine that opens the app with a fake webcam. These still need a person: a real key with a real webcam, the landmark numbers on a real face, a screen reader, and an ASL and an EthSL signer.
+The screens have been checked with automated tests, generated landmarks, and a GitHub Windows machine that opens the app with a fake webcam. These still need a person: a Camera test with other people, a screen reader, and an ASL and an EthSL signer.
 
 ## 8. Consent and data handling
 
@@ -164,7 +195,7 @@ The screens have been checked with automated tests, generated landmarks, and a G
 - No webcam video or photo is ever saved.
 - **The key.** One you type stays in memory. One you choose to remember is encrypted with Electron `safeStorage` in `kindib-key.bin`, and is not saved if the computer cannot encrypt it. **Remove saved key** deletes it. A key in `.env` is plain text.
 - **Files you save yourself:** the cloth picture, the run report, the camera test, the self test, and a recorded clip. Two of them can hold face points, and only when you ask: a recorded clip has 15 points for each frame, with times and your calibration numbers, and a camera test has one map of every point for three faces if you tick its box. That is still data about your face, so share it with care.
-- **Choices** such as the theme are in local storage, and the next launch does not read them.
+- **Choices** such as the theme, the sound, and the camera are in local storage, and the next launch uses them. Your agreement is not kept: the app asks again every time.
 - Your calibration and the current run stay in memory until you close the app.
 
 Delete the saved files yourself. Nothing is deleted by a timer. Withdrawing agreement clears the typed key, not saved files or a saved key.
@@ -187,11 +218,16 @@ npm.cmd run build
 npm.cmd run pages
 npx.cmd vite build --config vite.desktop.config.ts
 npx.cmd electron scripts/desktop-smoke.mjs
+npx.cmd electron scripts/slow-smoke.mjs
+npx.cmd electron scripts/camera-smoke.mjs
+npx.cmd electron scripts/frown-smoke.mjs
+npx.cmd electron scripts/upright-smoke.mjs
+npx.cmd electron scripts/nod-smoke.mjs
 npm.cmd run dev
 npm.cmd start
 ```
 
-`npm run check` is the typecheck, then lint, then the 360 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. The Windows workflow runs the tests and the desktop smoke script on a GitHub Windows machine.
+`npm run check` is the typecheck, then lint, then the 432 tests. `npm run pages` writes the public page into `docs/`. `desktop-smoke.mjs` opens the desktop app with a fake webcam and a made-up key, and checks that the refusal is one clear message. `slow-smoke.mjs` does the same with a slow stand-in for SmartSpectra, and checks that a slow computer is not called a slow camera. `camera-smoke.mjs` plays cameras that come late, stall, and leave. `frown-smoke.mjs` plays a small face that comes closer and frowns with half shut eyes, `upright-smoke.mjs` a phone held upright, and `nod-smoke.mjs` the whole ceremony, with a nod for the second cup. `node scripts/read-results.mjs` reads a saved Camera test or Three Cups report and says in plain words what went wrong. Each of them needs the `vite build` line above it first, and takes from half a minute to four. The Windows workflow runs the tests and all the smoke scripts on a GitHub Windows machine.
 
 Layout:
 

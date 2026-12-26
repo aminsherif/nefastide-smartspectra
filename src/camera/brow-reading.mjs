@@ -11,6 +11,7 @@
  * pass mark is a real result and never earns another round.
  */
 import { measurePose, raiseWithoutLid } from "../face-engine/geometry.mjs";
+import { eyeSteps, eyesNarrow, steadyMiddle } from "../face-engine/steady.mjs";
 import {
   MIN_BROW_LOWER_PCT,
   MIN_BROW_RAISE_PCT,
@@ -44,7 +45,7 @@ const MIN_HOLD_FRAMES = 30;
 /**
  * @typedef {"neutral" | "raise" | "lower"} HoldKind
  * @typedef {{ browToLid: number, innerBrows: number, eyeOpening: number, headTurn: number, headNod: number, headTilt: number }} BrowFrame
- * @typedef {{ kind: HoldKind, raise: number[], lower: number[], open: number[], seen: number, moved: number, frames: BrowFrame[] }} Hold
+ * @typedef {{ kind: HoldKind, raise: number[], lower: number[], open: number[], steps: number[], seen: number, moved: number, frames: BrowFrame[] }} Hold
  * @typedef {{ turn: number, nod: number, tilt: number }} Home
  * @typedef {{ holds: Map<number, Hold>, turn: number[], nod: number[], tilt: number[], settling: number, first: Home | null, home: Home | null }} BrowReader
  */
@@ -130,10 +131,12 @@ export function addBrowFrame(reader, elapsedMs, kind, points) {
   const index = Math.floor(elapsedMs / PROMPT_MS);
   let hold = reader.holds.get(index);
   if (!hold) {
-    hold = { kind, raise: [], lower: [], open: [], seen: 0, moved: 0, frames: [] };
+    hold = { kind, raise: [], lower: [], open: [], steps: [], seen: 0, moved: 0, frames: [] };
     reader.holds.set(index, hold);
   }
   hold.seen += 1;
+  const steps = eyeSteps(points);
+  if (steps != null) hold.steps.push(steps);
   const head = { turn: pose.shakePos, nod: pose.nodPos, tilt };
   hold.frames.push({
     browToLid: pose.raiseRatio,
@@ -187,6 +190,36 @@ function neutralOpening(reader, from, to) {
 }
 
 /**
+ * How finely the brows could be read: the usual distance between the outer eye
+ * corners in whole steps. Null when the points are finer than whole pixels.
+ * @param {BrowReader} reader
+ */
+export function readingSteps(reader) {
+  return median([...reader.holds.values()].flatMap((hold) => hold.steps));
+}
+
+/**
+ * In how many of the frowns the eyes were half shut.
+ * @param {BrowReader} reader
+ */
+export function narrowFrowns(reader) {
+  const resting = neutralOpening(reader, 0, Infinity);
+  const frowns = [...reader.holds.values()].filter((hold) => hold.kind === "lower" && hold.frames.length > 0);
+  const narrow = frowns.filter((hold) => eyesNarrow(median(hold.frames.map((frame) => frame.eyeOpening)), resting));
+  return { narrow: narrow.length, of: frowns.length };
+}
+
+/** Half a second of readings, so a blink does not count. */
+const EYE_FRAMES = 15;
+
+/** Are the eyes half shut in the frown that is held right now? @param {BrowReader} reader */
+export function eyesShutNow(reader) {
+  const hold = [...reader.holds.values()].at(-1);
+  if (hold?.kind !== "lower" || hold.frames.length < EYE_FRAMES) return false;
+  return eyesNarrow(median(hold.frames.slice(-EYE_FRAMES).map((frame) => frame.eyeOpening)), neutralOpening(reader, 0, Infinity));
+}
+
+/**
  * The brow heights of one hold, without what a sinking eyelid adds to them.
  * Three Cups reads the brows the same way.
  * @param {Hold} hold
@@ -204,8 +237,8 @@ function raiseReadings(hold, openAt) {
 export function pooledSamples(reader, range = {}) {
   const from = range.from ?? 0;
   const to = range.to ?? Infinity;
-  /** @type {{ neutralRaise: number[], neutralLower: number[], raise: number[], lower: number[], lowerEyelid: number[] }} */
-  const out = { neutralRaise: [], neutralLower: [], raise: [], lower: [], lowerEyelid: [] };
+  /** @type {{ neutralRaise: number[], neutralLower: number[], raise: number[], lower: number[], lowerEyelid: number[], steps: number | null }} */
+  const out = { neutralRaise: [], neutralLower: [], raise: [], lower: [], lowerEyelid: [], steps: readingSteps(reader) };
   const openAt = neutralOpening(reader, from, to);
   for (const [index, hold] of reader.holds) {
     if (index < from || index >= to) continue;
@@ -267,7 +300,8 @@ export function readingNoise(reader, kind, range = {}) {
   const from = range.from ?? 0;
   const to = range.to ?? Infinity;
   const pool = pooledSamples(reader, range);
-  const base = median(kind === "raise" ? pool.neutralRaise : pool.neutralLower);
+  const middleOf = (/** @type {number[]} */ values) => (kind === "raise" ? median(values) : steadyMiddle(values, pool.steps));
+  const base = middleOf(kind === "raise" ? pool.neutralRaise : pool.neutralLower);
   const compare = kind === "raise" ? percentUp : percentDown;
   /** @type {number[]} */
   const results = [];
@@ -280,7 +314,7 @@ export function readingNoise(reader, kind, range = {}) {
     moved += hold.moved;
     const values = kind === "raise" ? raiseReadings(hold, openAt) : hold.lower;
     if (values.length < MIN_HOLD_FRAMES) continue;
-    const pct = compare(base, median(values));
+    const pct = compare(base, middleOf(values));
     if (pct != null) results.push(pct);
   }
   if (results.length === 0) {

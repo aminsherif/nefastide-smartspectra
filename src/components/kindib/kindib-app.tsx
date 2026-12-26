@@ -32,6 +32,7 @@ export function KindibApp() {
 
   useEffect(() => {
     setCalibration(null);
+    if (cupsRun.current) cupsRun.current.calibration = null;
   }, [prefs.cameraId]);
 
   function openJudge() {
@@ -41,8 +42,12 @@ export function KindibApp() {
 
   function update(next: Prefs) {
     setPrefs(next);
-    // The theme, sound, and comfort switches save themselves, so the stored choices are the newer.
-    writePrefs({ ...next, soundOn: readPrefs().soundOn, ...readComfort(), ...readThemeChoice() });
+    // The theme, sound, picture size, and comfort switches save themselves, so the stored choices are the newer.
+    writePrefs({ ...next, soundOn: readPrefs().soundOn, largePicture: readPrefs().largePicture, ...readComfort(), ...readThemeChoice() });
+  }
+
+  function pickCamera(cameraId: string) {
+    update({ ...prefs, cameraId });
   }
 
   if (screen === "judge") {
@@ -98,6 +103,7 @@ export function KindibApp() {
     return (
       <ThreeCupsScreen
         cameraId={prefs.cameraId}
+        onCameraId={pickCamera}
         draftKey={draftKey}
         adultConfirmed={prefs.adultConfirmed}
         cameraConsent={prefs.cameraConsent}
@@ -145,6 +151,7 @@ export function KindibApp() {
     return (
       <CameraTestScreen
         cameraId={prefs.cameraId}
+        onCameraId={pickCamera}
         draftKey={draftKey}
         adultConfirmed={prefs.adultConfirmed}
         cameraConsent={prefs.cameraConsent}

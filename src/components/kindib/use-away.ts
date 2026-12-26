@@ -1,16 +1,24 @@
 import { useRef, useState } from "react";
+import { pictureWords } from "@/camera/picture.mjs";
 import { createAwayWatch, type AwayNotice, type AwayWords } from "@/cups/flow.mjs";
+import { lookAt } from "./look-at";
 
 /** The timed message for a face, a picture, or an answer that is missing. It clears by itself. */
-export function useAway(words: AwayWords) {
-  const [watch] = useState(() => createAwayWatch(words));
+export function useAway(words: AwayWords | undefined, videoRef: { current: HTMLVideoElement | null }) {
+  const [watch] = useState(() =>
+    createAwayWatch(words, () => {
+      const light = lookAt(videoRef.current);
+      return { picture: light != null, cause: pictureWords(light) };
+    }),
+  );
   const [away, setAway] = useState<AwayNotice | null>(null);
   const shown = useRef("");
 
   function show(next: AwayNotice | null) {
-    const id = next?.id ?? "";
-    if (shown.current === id) return;
-    shown.current = id;
+    // The cause can change while the face is still away.
+    const words = next ? `${next.id} ${next.detail}` : "";
+    if (shown.current === words) return;
+    shown.current = words;
     setAway(next);
   }
 

@@ -10,10 +10,11 @@ import {
   selectCamera,
 } from "./stability-gate.mjs";
 
-test("the session asks for face landmarks and talking only", () => {
+test("the session asks for face landmarks, and for talking only in Live mirror", () => {
   assert.equal(FACE_LANDMARKS_METRIC, 11);
   assert.equal(TALKING_METRIC, 13);
-  assert.deepEqual(faceMetricIds(), [11, 13]);
+  assert.deepEqual(faceMetricIds(), [11]);
+  assert.deepEqual(faceMetricIds(true), [11, 13]);
   assert.equal(faceMetricIds().includes(12), false);
   assert.equal(faceMetricIds().includes(14), false);
 });

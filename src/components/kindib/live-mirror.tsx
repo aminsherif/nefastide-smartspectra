@@ -18,16 +18,18 @@ import { armWatch, observeReading, tickWatch } from "@/tracking/watchdog.mjs";
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { AwayNotice } from "./away-notice";
 import { useSilenceWatch } from "./silence-watch";
+import { useSlow } from "./use-slow";
 import { useAway } from "./use-away";
 import { FacePortrait } from "./cup-scene";
 import { FaceGuide } from "./face-guide";
 import { DraftMark, FacePair } from "./face-pair";
 import type { FaceSaid } from "@/cups/story.mjs";
-import { useFocusHeading } from "./focus-heading";
+import { focusTitle, useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
+import { readLargePicture } from "./prefs";
 import { SignalMeter, StatusLine, Wordmark, buttonClass } from "./screen";
 import { useCalm } from "./use-calm";
-import { fitCanvas } from "./fit-canvas";
+import { PREVIEW_GAP_MS, fitCanvas } from "./fit-canvas";
 import { useScreenOpen } from "./use-screen-open";
 
 const USED = new Set<number>(USED_LANDMARKS);
@@ -111,7 +113,7 @@ export function LiveMirrorScreen({
   const [note, setNote] = useState("");
   const [blockText, setBlockText] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
-  const missing = useAway(AWAY_WORDS);
+  const missing = useAway(AWAY_WORDS, videoRef);
   const [reused, setReused] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordMs, setRecordMs] = useState(0);
@@ -201,7 +203,7 @@ export function LiveMirrorScreen({
     setPrompt("");
     setReused(true);
     setNote("");
-    headingRef.current?.focus({ preventScroll: true });
+    focusTitle(headingRef.current);
     return true;
   }
 
@@ -306,7 +308,7 @@ export function LiveMirrorScreen({
       setCalLine(calibrationSummary(profile));
       setNote("");
       setPrompt("");
-      headingRef.current?.focus({ preventScroll: true });
+      focusTitle(headingRef.current);
       return;
     }
     if (recordingRef.current && typeof frame.tMs === "number" && Number.isFinite(frame.tMs)) {
@@ -356,6 +358,7 @@ export function LiveMirrorScreen({
   }
 
   useSilenceWatch(running, watchGen, watchRef, onTick);
+  const slowLine = useSlow(running, sessionRef);
 
   useEffect(() => {
     return () => {
@@ -388,7 +391,7 @@ export function LiveMirrorScreen({
     let last = 0;
     const draw = (time: number) => {
       frameId = window.requestAnimationFrame(draw);
-      if (time - last < 1000 / 30) return;
+      if (time - last < PREVIEW_GAP_MS) return;
       last = time;
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
@@ -407,10 +410,10 @@ export function LiveMirrorScreen({
       ctx.textAlign = "left";
       ctx.textBaseline = "bottom";
       const points = pointsRef.current;
+      const colors = readCanvasColors(canvas);
       for (let index = 0; index < points.length; index += 1) {
         const point = points[index];
         if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
-        const colors = readCanvasColors(canvas);
         const used = USED.has(index);
         const x = width - (point.x * width) / frameSizeRef.current.width;
         const y = (point.y * height) / frameSizeRef.current.height;
@@ -484,6 +487,7 @@ export function LiveMirrorScreen({
       recentLines.restart();
       if (forceNew || !beginReused()) beginCalibration();
       const session = createFaceSession({
+        talking: true,
         onStream: attachStream,
         onFrame(frame) {
           if (!runningRef.current) return;
@@ -500,6 +504,8 @@ export function LiveMirrorScreen({
         },
         onQuality(code) {
           qualityRef.current = code;
+          // An answer without a face is an answer too.
+          if (runningRef.current) missing.reading(performance.now());
           const key = cueFromValidation(code, "");
           setCue(key ? cueLabel(key) : "");
         },
@@ -516,6 +522,7 @@ export function LiveMirrorScreen({
       const opened = await session.start({
         apiKey,
         deviceId: cameraId,
+        largePicture: readLargePicture(),
         adultConfirmed: true,
         cameraConsent: true,
       });
@@ -528,7 +535,7 @@ export function LiveMirrorScreen({
       missing.open(performance.now());
       runningRef.current = true;
       setRunning(true);
-      headingRef.current?.focus({ preventScroll: true });
+      focusTitle(headingRef.current);
     } catch (error) {
       const record =
         error && typeof error === "object"
@@ -802,7 +809,7 @@ export function LiveMirrorScreen({
                     clearRecent();
                     setNote(CLEARED_NOTE);
                     // This button goes away with the list, so the focus waits on the title.
-                    headingRef.current?.focus({ preventScroll: true });
+                    focusTitle(headingRef.current);
                   }}
                 >
                   Clear
@@ -861,6 +868,7 @@ export function LiveMirrorScreen({
       {recording ? (
         <p className="mt-2 text-sm text-ink">Recording points only ({Math.floor(recordMs / 1000)} s). No video. Judge mode will label it Recorded.</p>
       ) : null}
+      <StatusLine text={running && !away ? slowLine : ""} />
       <StatusLine text={mode === "live" || !running ? note : ""} />
       {mode === "live" && running && (reused || calLine) ? (
         <p className="mt-2 text-sm text-muted">{reused ? REUSED_NOTE : calLine}</p>

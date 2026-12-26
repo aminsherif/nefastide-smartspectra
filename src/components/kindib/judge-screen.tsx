@@ -22,10 +22,10 @@ import { FaceTile } from "./cup-scene";
 import { DraftMark } from "./face-pair";
 import { drawGuestFace } from "./guest-canvas";
 import { ShortcutSwitch } from "./comfort";
-import { useComfort, useTheme, useThemePick } from "./use-comfort";
+import { ComfortDetails } from "./comfort";
+import { useComfort, useTheme } from "./use-comfort";
 import { useFocusHeading } from "./focus-heading";
-import { writeThemePref } from "./prefs";
-import { SignalMeter, ThemePicker, Wordmark, buttonClass } from "./screen";
+import { SignalMeter, Wordmark, buttonClass } from "./screen";
 import { SignalChart } from "./signal-chart";
 import { useCalm } from "./use-calm";
 
@@ -172,7 +172,6 @@ export function JudgeScreen({
   onThreeCups?: () => void;
 }) {
   const shownTheme = useTheme();
-  const themePick = useThemePick();
   const [sample, setSample] = useState<unknown>(null);
   const [builtin, setBuiltin] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -555,7 +554,6 @@ export function JudgeScreen({
               Three Cups
             </button>
           ) : null}
-          <ThemePicker value={themePick} onChange={writeThemePref} />
         </div>
       </header>
       <h1 ref={headingRef} tabIndex={-1} className={`mt-3 sm:mt-2 ${heroClass}`}>
@@ -797,6 +795,8 @@ export function JudgeScreen({
           Source repository
         </a>
       </p>
+      {/* The public page has no Settings, and neither does this screen for someone who has not agreed to the camera. */}
+      {onThreeCups ? <ComfortDetails /> : null}
       </div>
       {helpOpen ? (
         <div

@@ -1,8 +1,10 @@
 import { FACE_NAME, type Cup, type FaceSaid } from "@/cups/story.mjs";
+import { NOD_DOWN, NOD_SPAN } from "@/face-engine/nod.mjs";
 import { meterMarks } from "@/mirror/sentence.mjs";
 import { FaceIcon } from "./cup-scene";
 
-const MARKS = meterMarks();
+/** A nod for yes has its own mark here. */
+const MARKS = { ...meterMarks(), nod: NOD_DOWN / NOD_SPAN };
 
 type Side = { face: FaceSaid; value: number; mark: number };
 
@@ -45,17 +47,17 @@ export function TableMeter({
   seen: boolean;
   simulated?: boolean;
 }) {
-  const [a, b] = cup.reads === "brows" ? (["lowered", "up"] as const) : (["shake", "nod"] as const);
-  const left: Side = { face: a, value: meters[a], mark: MARKS[a] };
-  const right: Side = { face: b, value: meters[b], mark: MARKS[b] };
+  // A raise grows along the whole rail. The head has a no on the left and a yes on the right.
+  const brows = cup.reads === "brows";
+  const right: Side = brows ? { face: "up", value: meters.up, mark: MARKS.up } : { face: "nod", value: meters.nod, mark: MARKS.nod };
   return (
     <section className={`cup-colors table-edge${seen ? "" : " table-edge-rest"}${simulated ? " table-edge-short" : ""}`} aria-label={simulated ? "What your guest sees, simulated" : "What your guest sees"}>
       <span className="table-name" aria-hidden="true">
-        <FaceIcon face={left.face} />
-        <span>{FACE_NAME[left.face]}</span>
+        <FaceIcon face={brows ? "neutral" : "shake"} />
+        <span>{FACE_NAME[brows ? "neutral" : "shake"]}</span>
       </span>
-      <div className="table-rail">
-        <Half side={left} at="left" seen={seen} />
+      <div className={brows ? "table-rail table-rail-one" : "table-rail"}>
+        {brows ? null : <Half side={{ face: "shake", value: meters.shake, mark: MARKS.shake }} at="left" seen={seen} />}
         <Half side={right} at="right" seen={seen} />
         {seen ? null : <span className="table-rest">no face seen</span>}
       </div>

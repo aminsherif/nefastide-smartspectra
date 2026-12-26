@@ -17,6 +17,8 @@ export const GOOD_RATE = 27;
 /** Automatic exposure and white balance need about a second to settle. */
 const SETTLE_RATE_MS = 1_200;
 const MEASURE_RATE_MS = 1_000;
+/** A phone over Wi-Fi can need several seconds for its first picture. */
+const FIRST_PICTURE_MS = 8_000;
 
 /** Exposure time is in units of 100 microseconds. 312 is about 1/32 second. */
 export const FRAME_SAFE_EXPOSURE = 312;
@@ -41,6 +43,7 @@ const BUSY_WAITS_MS = Object.freeze([500, 1_500]);
  *   measuredFps: number | null,
  *   shortExposure: boolean,
  *   usedDefaultCamera: boolean,
+ *   phone: boolean,
  *   busyRetries: number,
  *   attempts: ModeAttempt[],
  * }} CameraReport
@@ -52,6 +55,9 @@ export const CAMERA_MODES = Object.freeze([
   { id: "640x360", width: 640, height: 360, minFrameRate: 25 },
   { id: "1280x720", width: 1280, height: 720, minFrameRate: 25 },
 ]);
+
+/** When the person asked for the larger picture. A camera that is slow or cannot do it falls back to the usual ones. */
+const LARGE_FIRST = Object.freeze([CAMERA_MODES[2], CAMERA_MODES[0], CAMERA_MODES[1]]);
 
 /**
  * @param {unknown} value
@@ -179,7 +185,7 @@ export async function releaseStuckExposure(stream) {
  * Frames per second the camera delivers, counted before any drawing.
  * Null when this page cannot count them.
  * @param {unknown} stream
- * @param {{ settleMs?: number, spanMs?: number }} [options]
+ * @param {{ settleMs?: number, spanMs?: number, firstMs?: number }} [options]
  * @returns {Promise<number | null>}
  */
 export async function measureStreamRate(stream, options = {}) {
@@ -191,22 +197,32 @@ export async function measureStreamRate(stream, options = {}) {
   const copy = /** @type {any} */ (track.clone());
   let first = 0;
   let last = 0;
+  let opened = 0;
   let count = 0;
   /** @type {any} */
   let reader = null;
-  let timer = null;
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer;
   try {
     reader = new Processor({ track: copy }).readable.getReader();
     // A camera that opens but never sends a frame must not hang the start.
-    timer = setTimeout(() => {
-      void reader.cancel().catch(() => undefined);
-    }, settleMs + spanMs + 1_500);
-    const opened = performance.now();
+    const limit = (/** @type {number} */ ms) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        void reader.cancel().catch(() => undefined);
+      }, ms);
+    };
+    limit(options.firstMs ?? FIRST_PICTURE_MS);
     for (;;) {
       const next = await reader.read();
       if (next.done) break;
       next.value?.close?.();
       const at = performance.now();
+      if (opened === 0) {
+        // The camera settles from its first picture on, not from the moment it was opened.
+        opened = at;
+        limit(settleMs + spanMs + 1_500);
+      }
       if (at - opened < settleMs) continue;
       if (count === 0) first = at;
       last = at;
@@ -216,7 +232,7 @@ export async function measureStreamRate(stream, options = {}) {
   } catch {
     return null;
   } finally {
-    if (timer != null) clearTimeout(timer);
+    clearTimeout(timer);
     try {
       void reader?.cancel().catch(() => undefined);
     } catch {
@@ -226,6 +242,16 @@ export async function measureStreamRate(stream, options = {}) {
   }
   if (count < 2 || !(last > first)) return 0;
   return ((count - 1) * 1000) / (last - first);
+}
+
+/**
+ * Windows shows a phone over Wi-Fi as a virtual camera, and says so in the name.
+ * Only this yes or no is kept. The name itself can hold a person's name.
+ * @param {unknown} stream
+ */
+export function looksLikePhone(stream) {
+  const label = videoTrack(stream)?.label;
+  return typeof label === "string" && /virtual camera/i.test(label);
 }
 
 /** @param {unknown} error */
@@ -246,6 +272,7 @@ function pause(ms) {
  *   getUserMedia: (constraints: unknown) => Promise<unknown>,
  *   stopStream: (stream: unknown) => void,
  *   deviceId?: string,
+ *   large?: boolean,
  *   measure?: (stream: unknown) => Promise<number | null>,
  *   wait?: (ms: number) => Promise<unknown>,
  *   cancelled?: () => boolean,
@@ -259,6 +286,9 @@ export async function openCamera(options) {
   const measure = options.measure ?? measureStreamRate;
   const wait = options.wait ?? pause;
   const cancelled = options.cancelled ?? (() => false);
+  const modes = options.large === true ? LARGE_FIRST : CAMERA_MODES;
+  /** Every camera can do this one, so an error here is the camera itself. */
+  const plain = CAMERA_MODES[0];
   let deviceId = typeof options.deviceId === "string" ? options.deviceId.trim() : "";
   let usedDefaultCamera = false;
   let busyRetries = 0;
@@ -317,12 +347,13 @@ export async function openCamera(options) {
     return {
       stream,
       report: {
-        requested: { width: CAMERA_MODES[0].width, height: CAMERA_MODES[0].height, frameRate: 30 },
+        requested: { width: modes[0].width, height: modes[0].height, frameRate: 30 },
         mode,
         given: readTrackMode(stream),
         measuredFps: fps,
         shortExposure,
         usedDefaultCamera,
+        phone: looksLikePhone(stream),
         busyRetries,
         attempts,
       },
@@ -350,12 +381,12 @@ export async function openCamera(options) {
   let current = null;
   /** @type {ModeAttempt | null} */
   let live = null;
-  for (const mode of CAMERA_MODES) {
+  for (const mode of modes) {
     if (current) stopStream(current);
     try {
       current = await open(mode);
     } catch (error) {
-      if (mode === CAMERA_MODES[0] || cancelled()) throw error;
+      if (mode === plain || cancelled()) throw error;
       current = null;
       live = null;
       continue;
@@ -366,6 +397,8 @@ export async function openCamera(options) {
     if (live.fps == null || cancelled()) return done(current, mode.id, false, live.fps);
     if (best == null || live.fps > (best.fps ?? 0)) best = live;
     if (live.fps >= GOOD_RATE) break;
+    // Another size does not make the Wi-Fi faster, and each new start can lose the phone.
+    if (looksLikePhone(current) && mode === plain) break;
     if (await applyToCamera(current, shortExposureConstraints(current))) {
       live = await rate(current, mode, true);
       if (live.fps == null || cancelled()) return done(current, mode.id, true, live.fps);
@@ -380,7 +413,14 @@ export async function openCamera(options) {
   }
   if (current) stopStream(current);
   const mode = CAMERA_MODES.find((item) => item.id === winner.mode) ?? CAMERA_MODES[0];
-  const stream = await open(mode);
+  let stream;
+  try {
+    stream = await open(mode);
+  } catch (error) {
+    // A camera that gave a slow picture a moment ago is still worth more than none.
+    if (cancelled() || mode === plain) throw error;
+    return done(await open(plain), plain.id, false, attempts.find((attempt) => attempt.mode === plain.id)?.fps ?? null);
+  }
   if (winner.shortExposure) await applyToCamera(stream, shortExposureConstraints(stream));
   else await releaseStuckExposure(stream);
   return done(stream, winner.mode, winner.shortExposure, winner.fps);

@@ -29,7 +29,7 @@ export function AwayNotice({
           </div>
         ) : null}
       </div>
-      {away ? (
+      {away && away.id !== "waiting" ? (
         <NextButton key={away.id} describedBy="away-notice" className="mt-3" onClick={onRestart}>
           {label}
         </NextButton>

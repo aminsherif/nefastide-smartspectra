@@ -5,3 +5,9 @@ export function fitCanvas(canvas: HTMLCanvasElement, video: HTMLVideoElement) {
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
 }
+
+/**
+ * The time between two drawings of the camera picture, about 20 a second. The picture is only for the person.
+ * SmartSpectra gets its own from the camera, and needs the processor more.
+ */
+export const PREVIEW_GAP_MS = 45;

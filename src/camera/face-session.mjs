@@ -11,6 +11,7 @@ import {
   shortExposureConstraints,
   videoTrack,
 } from "./camera-mode.mjs";
+import { createSpeedMeter } from "./speed.mjs";
 
 /**
  * Landmark scale. The SDK's own coordinates still need a check on a real face.
@@ -53,7 +54,7 @@ export const SDK_RUNNING = 3;
  *   now?: () => number,
  *   onFrame?: (frame: FaceFrame) => void,
  *   onQuality?: (code: unknown, tMs?: number | null) => void,
- *   onError?: (info: { code: unknown, message: string, reconnect: false }) => void,
+ *   onError?: (info: { code: unknown, message: string, reconnect: false, cameraFps?: number | null, offeredFps?: number | null, takenFps?: number | null, phone?: boolean, answered?: boolean }) => void,
  *   onFps?: (fps: number) => void,
  *   onStatus?: (status: string) => void,
  *   onStream?: (stream: unknown) => void,
@@ -64,12 +65,16 @@ export const SDK_RUNNING = 3;
  *   wait?: (ms: number) => Promise<unknown>,
  *   releaseMs?: number,
  *   openLimitMs?: number,
+ *   talking?: boolean,
+ *   computerLoad?: () => Promise<import("./speed.mjs").ComputerLoad | null | undefined> | undefined,
  * }} FaceSessionOptions
  * @typedef {{
- *   start: (opts: { apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }) => Promise<{ ok: boolean, message?: string }>,
+ *   start: (opts: { apiKey?: string, deviceId?: string, largePicture?: boolean, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }) => Promise<{ ok: boolean, message?: string }>,
  *   stop: () => Promise<void>,
  *   status: () => string,
  *   cameraNow?: () => import("./camera-mode.mjs").TrackMode | null,
+ *   speedNow?: () => import("./speed.mjs").Speed,
+ *   speedReport?: () => unknown,
  * }} FaceSession
  */
 
@@ -372,6 +377,22 @@ function streamSize(media) {
   };
 }
 
+/** The browser counts the camera's own pictures. Null where it cannot. @param {unknown} media */
+function cameraFrames(media) {
+  return finiteNumber(asRecord(asRecord(videoTrack(media))?.stats)?.totalFrames);
+}
+
+/** How busy the computer is. Only the desktop app can tell. */
+function defaultLoad() {
+  return /** @type {any} */ (globalThis).kindib?.computerLoad?.();
+}
+
+/** How often the page looks if it is late itself, and how many looks make a second. */
+const LAG_MS = 100;
+const LOOKS = 10;
+/** Asking about the processor is work too, so it is asked every few seconds only. */
+const LOAD_EVERY = 5;
+
 /**
  * @param {unknown} code
  */
@@ -441,8 +462,8 @@ export function preloadSdk() {
 /**
  * The renderer SDK posts this object, including the API key, to main.
  * Telemetry stays on unless `enableTelemetry` is false. Omitting
- * `requestedMetrics` selects the SDK's default bundle, so the two face ids
- * are always passed.
+ * `requestedMetrics` selects the SDK's default bundle, so the face ids are
+ * always passed.
  * @param {{ apiKey: string, requestedMetrics: number[], enableTelemetry: false }} options
  */
 async function defaultCreateSdk(options) {
@@ -489,7 +510,7 @@ const RELEASE_MS = 4_000;
 /**
  * Camera settings that worked, kept while the app is open so later starts are
  * quick. Error 14 clears them.
- * @type {{ deviceId: string, mode: string, shortExposure: boolean } | null}
+ * @type {{ deviceId: string, large: boolean, mode: string, shortExposure: boolean } | null}
  */
 let workingMode = null;
 
@@ -571,6 +592,13 @@ export function createFaceSession(options = {}) {
   /** @type {number | null} */
   let lastEmittedMs = null;
   let keyInUse = "";
+  let meter = createSpeedMeter();
+  let phone = false;
+  /** @type {ReturnType<typeof setInterval> | undefined} */
+  let meterTimer;
+  /** @type {import("./speed.mjs").ComputerLoad | null} */
+  let load = null;
+  let worstLag = 0;
   /** @type {((buf: Uint8Array) => unknown) | null} */
   let decoder = typeof options.decodeMetrics === "function" ? options.decodeMetrics : null;
 
@@ -610,12 +638,56 @@ export function createFaceSession(options = {}) {
     });
   }
 
+  function countSecond() {
+    meter.tick({ atMs: now(), cameraFrames: cameraFrames(stream), lagMs: worstLag, load });
+    load = null;
+    worstLag = 0;
+  }
+
+  /** @param {number | null} startedFps */
+  function startMeter(startedFps) {
+    stopMeter();
+    meter = createSpeedMeter(startedFps ?? undefined);
+    countSecond();
+    let looks = 0;
+    let last = now();
+    meterTimer = setInterval(() => {
+      const at = now();
+      worstLag = Math.max(worstLag, at - last - LAG_MS);
+      last = at;
+      looks += 1;
+      if (looks % LOOKS !== 0) return;
+      countSecond();
+      if (looks % (LOOKS * LOAD_EVERY) !== 0) return;
+      const asked = (options.computerLoad ?? defaultLoad)();
+      void asked?.then?.(
+        (/** @type {import("./speed.mjs").ComputerLoad | null | undefined} */ found) => {
+          load = found ?? null;
+        },
+        () => undefined,
+      );
+    }, LAG_MS);
+    /** @type {any} */ (meterTimer)?.unref?.();
+  }
+
+  function stopMeter() {
+    clearInterval(meterTimer);
+    meterTimer = undefined;
+  }
+
   /** @param {unknown} code */
   function emitError(code) {
+    if (meterTimer != null) countSecond();
+    const { cameraFps, offeredFps, takenFps } = meter.now();
     options.onError?.({
       code,
       message: publicLine(code),
       reconnect: false,
+      cameraFps,
+      offeredFps,
+      takenFps,
+      phone,
+      answered: arrivals.length > 0,
     });
   }
 
@@ -691,6 +763,7 @@ export function createFaceSession(options = {}) {
     });
     onEvent("frameSentThrough", (/** @type {unknown} */ sent, /** @type {unknown} */ timestampUs) => {
       const tMs = microsToMs(timestampUs);
+      meter.frame(sent === true);
       if (sent === true && tMs != null) options.onSent?.(tMs);
     });
     onEvent("error", (/** @type {unknown} */ code, /** @type {unknown} */ message) => {
@@ -728,7 +801,7 @@ export function createFaceSession(options = {}) {
   }
 
   /**
-   * @param {{ apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }} opts
+   * @param {{ apiKey?: string, deviceId?: string, largePicture?: boolean, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }} opts
    * @param {number} seen
    */
   async function startBody(opts, seen) {
@@ -758,11 +831,13 @@ export function createFaceSession(options = {}) {
       if (cancelled(seen) || phase !== "starting") return { ok: false, message: "stopped" };
       keepAwake(true);
       const deviceId = typeof opts.deviceId === "string" ? opts.deviceId.trim() : "";
-      if (opts.freshCamera === true || workingMode?.deviceId !== deviceId) forgetCameraMode();
+      const large = opts.largePicture === true;
+      if (opts.freshCamera === true || workingMode?.deviceId !== deviceId || workingMode.large !== large) forgetCameraMode();
       const camera = await openCamera({
         getUserMedia: openWithin,
         stopStream: stopStreamTracks,
         deviceId,
+        large,
         measure: options.measureRate,
         wait: options.wait,
         cancelled: () => cancelled(seen) || phase !== "starting",
@@ -783,7 +858,7 @@ export function createFaceSession(options = {}) {
       if (trackEnded(localStream)) throw coded("camera-busy", publicLine("camera-busy"));
       const { report } = camera;
       if (report.measuredFps != null && report.measuredFps >= GOOD_RATE) {
-        workingMode = { deviceId, mode: report.mode, shortExposure: report.shortExposure };
+        workingMode = { deviceId, large, mode: report.mode, shortExposure: report.shortExposure };
       }
       watchTrack(localStream);
       options.onCamera?.(report);
@@ -791,7 +866,7 @@ export function createFaceSession(options = {}) {
       const size = streamSize(localStream);
       localSdk = await createSdk({
         apiKey,
-        requestedMetrics: faceMetricIds(),
+        requestedMetrics: faceMetricIds(options.talking === true),
         enableTelemetry: false,
       });
       if (cancelled(seen) || phase !== "starting") {
@@ -811,6 +886,8 @@ export function createFaceSession(options = {}) {
       }
       sdk = localSdk;
       wire(localSdk, size, report.shortExposure);
+      phone = report.phone === true;
+      startMeter(report.measuredFps);
       opened.useMediaStream(localStream);
       await opened.start();
       if (cancelled(seen) || phase !== "starting") {
@@ -826,6 +903,7 @@ export function createFaceSession(options = {}) {
       return { ok: true };
     } catch (error) {
       const unplugged = cameraOpen && !cancelled(seen) && trackEnded(localStream);
+      stopMeter();
       if (unplugged) forgetCameraMode();
       await releaseSdk(localSdk ?? sdk, releaseMs);
       stopStreamTracks(localStream ?? stream);
@@ -861,6 +939,7 @@ export function createFaceSession(options = {}) {
     sdk = null;
     stream = null;
     phase = "stopping";
+    stopMeter();
     stopStreamTracks(localStream);
     await releaseSdk(localSdk, releaseMs);
     phase = "idle";
@@ -873,7 +952,7 @@ export function createFaceSession(options = {}) {
   }
 
   /**
-   * @param {{ apiKey?: string, deviceId?: string, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }} opts
+   * @param {{ apiKey?: string, deviceId?: string, largePicture?: boolean, adultConfirmed?: boolean, cameraConsent?: boolean, freshCamera?: boolean }} opts
    */
   function start(opts) {
     if (phase !== "idle" || pendingStart) {
@@ -918,6 +997,14 @@ export function createFaceSession(options = {}) {
     },
     cameraNow() {
       return stream ? readTrackMode(stream) : null;
+    },
+    /** The newest seconds of the camera and of SmartSpectra. */
+    speedNow() {
+      return meter.now();
+    },
+    /** Both speeds over the whole camera start, for a saved file. It stays after the stop. */
+    speedReport() {
+      return meter.report();
     },
   };
 }

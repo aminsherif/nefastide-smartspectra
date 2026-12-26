@@ -5,19 +5,16 @@
  * Picture brightness is read from a tiny copy of the preview and thrown away.
  */
 import { VALIDATION, validationName } from "../tracking/guard.mjs";
+import { DIM_MEAN, PICTURE_WORDS, TURN_PHONE, lensCovered, pictureFault, pictureWords } from "./picture.mjs";
+import { EYES_OPEN } from "../face-engine/steady.mjs";
+import { SEAT_WAIT_MS, seatWord, seatWords, usualSeat } from "./face-place.mjs";
+import { slowSide } from "./speed.mjs";
 import { MIN_AVERAGE_FPS, MIN_BROW_LOWER_PCT, MIN_BROW_RAISE_PCT, fpsStats } from "./brow-test.mjs";
 
 export const CHECK_MS = 15_000;
 
 /** The SDK can take a while to check the key on a slow connection. */
 export const CONNECT_MS = 35_000;
-
-/** A shutter or lens cap gives a nearly black, nearly flat picture. */
-const BLACK_MEAN = 16;
-const FLAT_SPREAD = 5;
-
-/** Below this average brightness the room is probably too dim. */
-const DIM_MEAN = 50;
 
 /** Cheek to cheek, as a share of the frame width. */
 const SMALL_FACE_SHARE = 0.11;
@@ -32,6 +29,7 @@ const FIX = Object.freeze({
   keyMissing: "There is no API key, so open Settings and save one.",
   credits: "The API key has no credit left, so add credit to your Presage account.",
   service: "SmartSpectra did not answer, so check the internet connection and press Check again.",
+  gaveUp: "SmartSpectra gave up, so check the internet connection, close other apps, and press Check again.",
   busy: "The camera is unplugged or another app has it, so plug it in, or close Teams, Zoom and browser tabs, and press Check again.",
   missing:
     "Windows does not list a camera, so open Windows Settings, Bluetooth & devices, Cameras, and check that it is not disabled.",
@@ -39,10 +37,17 @@ const FIX = Object.freeze({
   denied:
     "Windows is blocking the camera, so open Windows Settings, Privacy & security, Camera, and turn on access for desktop apps.",
   camera: "The camera did not start, so plug it in or restart it and press Check again.",
+  computer:
+    "The camera is fast enough, but this computer is too slow for SmartSpectra right now, so set Power mode to Best performance in Windows Settings, System, Power & battery, close other apps, and press Check again.",
+  tooFew:
+    "SmartSpectra stopped because it got too few pictures, so close other apps, turn on a lamp in front of your face, and press Check again.",
   black: "The picture is black, so slide the privacy shutter open.",
   dim: "The light is dim, so turn on a lamp in front of your face.",
   bright: "The light is too bright, so turn away from the window or lamp.",
-  noFace: "No face was found, so sit facing the camera with your whole face in view.",
+  noPicture: "The camera is on, but it sends no picture, so unplug it and plug it in, and press Check again.",
+  phoneNoPicture:
+    "The camera is on, but it sends no picture, so if it is a phone, unlock it, check that Windows still shows it as connected, and press Check again.",
+  noFace: "No face was found, so sit facing the camera with your whole face in view, and hold the phone or camera at eye level.",
   lostFace: "Your face kept dropping out, so sit still and keep your whole face in view.",
   small: "Your face is small in the picture, so move closer, to about an arm's length.",
 });
@@ -59,34 +64,6 @@ const FACE_FIX = {
   kFaceNotForward: "Your face is turned away, so look straight at the camera.",
   kExcessiveMotion: "There is too much movement, so hold still.",
 };
-
-/**
- * A closed shutter or lens cap: nearly black, or one flat colour.
- * @param {{ mean: number, spread: number }} light
- */
-export function lensCovered(light) {
-  return light.mean < BLACK_MEAN ? light.spread < 12 : light.spread < FLAT_SPREAD;
-}
-
-/**
- * Average brightness and spread of RGBA pixels, both from 0 to 255.
- * @param {ArrayLike<number> | null | undefined} rgba
- * @returns {{ mean: number, spread: number } | null}
- */
-export function pictureLight(rgba) {
-  const count = rgba ? Math.floor(rgba.length / 4) : 0;
-  if (!rgba || count === 0) return null;
-  let sum = 0;
-  let squares = 0;
-  for (let index = 0; index < count; index += 1) {
-    const at = index * 4;
-    const luma = 0.2126 * rgba[at] + 0.7152 * rgba[at + 1] + 0.0722 * rgba[at + 2];
-    sum += luma;
-    squares += luma * luma;
-  }
-  const mean = sum / count;
-  return { mean, spread: Math.sqrt(Math.max(0, squares / count - mean * mean)) };
-}
 
 /**
  * @param {number[]} values
@@ -142,26 +119,34 @@ function commonCode(codes) {
  * @param {unknown} failureId id from describeCameraFailure
  * @param {unknown} code
  * @param {string} [keyFrom] where the refused key came from
+ * @param {number | null} [cameraFps]
+ * @param {boolean} [phone]
  */
-function failedStart(failureId, code, keyFrom) {
+function failedStart(failureId, code, keyFrom, cameraFps = null, phone = false) {
   if (failureId === "key-missing") return { id: "key", text: FIX.keyMissing };
   if (Number(code) === 4) return { id: "key", text: FIX.credits };
   if (failureId === "key-rejected") {
     return { id: "key", text: keyFrom === "env" ? FIX.keyFile : keyFrom === "saved" ? FIX.keySaved : FIX.keyRejected };
   }
   if (failureId === "offline" || failureId === "server") return { id: "key", text: FIX.service };
+  if (failureId === "gave-up") return { id: "key", text: FIX.gaveUp };
   if (failureId === "permission-denied") return { id: "camera", text: FIX.denied };
   if (failureId === "camera-missing") return { id: "camera", text: FIX.missing };
   if (failureId === "camera-silent") return { id: "camera", text: FIX.silent };
   if (failureId === "camera-busy") return { id: "camera", text: FIX.busy };
-  if (failureId === "error14") return { id: "fps", text: slowText(null) };
+  if (failureId === "error14") {
+    const side = slowSide({ cameraFps, stopped: true });
+    return { id: "fps", text: side === "camera" ? slowText(cameraFps, phone) : side === "computer" ? FIX.computer : FIX.tooFew };
+  }
   return { id: "camera", text: FIX.camera };
 }
 
-/** @param {number | null} fps */
-function slowText(fps) {
+/** @param {number | null} fps @param {boolean} [phone] a phone's picture is held up by the Wi-Fi, not by the light */
+function slowText(fps, phone = false) {
   const rate = fps == null ? "The camera is too slow" : `The camera gives ${fps.toFixed(1)} frames per second and needs ${MIN_AVERAGE_FPS}`;
-  return `${rate}, so add light in front of your face, plug in the charger and close other apps.`;
+  return phone
+    ? `${rate}, so if it is a phone over Wi-Fi, put it and the laptop near the router and keep its screen on, or use the laptop's own camera.`
+    : `${rate}, so add light in front of your face, plug in the charger and close other apps.`;
 }
 
 /**
@@ -171,19 +156,23 @@ function slowText(fps) {
  *   cameraStamps?: number[],
  *   faceTimes?: number[],
  *   faceShares?: number[],
- *   lights?: { mean: number, spread: number }[],
+ *   seats?: import("./face-place.mjs").FaceSeat[],
+ *   lights?: import("./picture.mjs").PictureLight[],
  *   codes?: unknown[],
  *   answered?: boolean,
  *   failureId?: string,
  *   failureCode?: unknown,
  *   keyFrom?: string,
  *   covered?: boolean,
+ *   cameraFps?: number | null,
+ *   takenFps?: number | null,
+ *   phone?: boolean,
  * }} seen
  * @returns {CheckResult}
  */
 export function judgePrecheck(seen) {
   /** @type {CheckItem[]} */
-  const items = ["key", "camera", "picture", "light", "face", "fps"].map((id) => ({
+  const items = ["key", "camera", "picture", "light", "face", "seat", "fps"].map((id) => ({
     id,
     label:
       {
@@ -192,6 +181,7 @@ export function judgePrecheck(seen) {
         picture: "Picture",
         light: "Light",
         face: "Face",
+        seat: "Face size and place",
         fps: "Frame rate",
       }[id] ?? id,
     status: "not-checked",
@@ -206,10 +196,10 @@ export function judgePrecheck(seen) {
     const item = items.find((entry) => entry.id === id);
     if (item) Object.assign(item, { status, text });
   };
-  const fps = fpsStats(seen.cameraStamps ?? []).average;
+  const fps = seen.failureId ? (seen.cameraFps ?? null) : fpsStats(seen.cameraStamps ?? []).average;
   const finish = () => ({
     fps,
-    ready: items.every((item) => item.status === "ok" || item.status === "warn"),
+    ready: items.every((item) => item.status === "ok" || item.status === "warn" || item.id === "seat"),
     items,
     problems: items.filter((item) => item.text).map((item) => item.text),
   });
@@ -219,7 +209,7 @@ export function judgePrecheck(seen) {
     const failed =
       seen.covered === true && seen.failureId === "error14"
         ? { id: "picture", text: FIX.black }
-        : failedStart(seen.failureId, seen.failureCode, seen.keyFrom);
+        : failedStart(seen.failureId, seen.failureCode, seen.keyFrom, seen.cameraFps, seen.phone);
     if (failed.id !== "camera" && failed.id !== "key") set("camera", "ok");
     set(failed.id, "fail", failed.text);
     return finish();
@@ -229,7 +219,7 @@ export function judgePrecheck(seen) {
   const lights = seen.lights ?? [];
   const codes = seen.codes ?? [];
   if (stamps.length < 2) {
-    set("camera", "fail", FIX.camera);
+    set("camera", "fail", seen.phone === true ? FIX.phoneNoPicture : FIX.noPicture);
     return finish();
   }
   set("camera", "ok");
@@ -237,7 +227,7 @@ export function judgePrecheck(seen) {
   const mean = middle(lights.map((light) => light.mean));
   const spread = middle(lights.map((light) => light.spread));
   const black = mean != null && spread != null && lensCovered({ mean, spread });
-  if (black) set("picture", "fail", FIX.black);
+  if (black) set("picture", "fail", seen.phone === true ? pictureWords({ mean, spread }, true) : FIX.black);
   else if (mean != null) set("picture", "ok");
   else set("picture", "warn");
 
@@ -248,12 +238,16 @@ export function judgePrecheck(seen) {
   // One sentence is enough.
   if (black) return finish();
 
-  if (fps != null && fps >= MIN_AVERAGE_FPS) set("fps", "ok");
-  else set("fps", "fail", slowText(fps));
+  if (fps == null || fps < MIN_AVERAGE_FPS) set("fps", "fail", slowText(fps, seen.phone));
+  // The camera passes. A slow computer is worth a word before 3 minutes are spent, and stops nothing.
+  else if (slowSide({ cameraFps: fps, takenFps: seen.takenFps }) === "computer") set("fps", "warn", FIX.computer);
+  else set("fps", "ok");
 
   const common = commonCode(codes);
+  // Black bars can look like a dark room to SmartSpectra too, so the phone is turned first.
+  const upright = lights.filter((light) => light.bars === "sides").length > lights.length / 2;
   if (common.name === "kTooBright" && common.share > 0.5) set("light", "warn", FIX.bright);
-  else if ((common.name === "kTooDark" && common.share > 0.5) || (mean != null && mean < DIM_MEAN)) {
+  else if ((common.name === "kTooDark" && common.share > 0.5 && !upright) || (mean != null && mean < DIM_MEAN)) {
     set("light", "warn", FIX.dim);
   } else if (mean == null && codes.length === 0) set("light", "warn");
   else set("light", "ok");
@@ -265,11 +259,28 @@ export function judgePrecheck(seen) {
   const share = faceSlots(seen.faceTimes ?? [], start + (end - start) / 3, end);
   const size = middle(seen.faceShares ?? []);
   const reason = common.share > 0.5 ? FACE_FIX[common.name] : undefined;
-  if (share < FACE_SHARE) {
+  // The picture can say why nobody is found. When a face is found, it is good enough.
+  const faults = lights.map(pictureFault);
+  const often = (/** @type {string} */ fault) => faults.filter((found) => found === fault).length > faults.length / 2;
+  if (share < FACE_SHARE && upright) {
+    set("face", "fail", `${share > 0 ? "Your face kept dropping out." : "No face was found."} ${TURN_PHONE} Hold it at eye level.`);
+  } else if (share < FACE_SHARE && !reason && often("backlit")) {
+    set("light", "warn");
+    set("face", "fail", `No face was found. ${PICTURE_WORDS.backlit}`);
+  } else if (share < FACE_SHARE && !reason && often("blurry")) {
+    set("face", "fail", `No face was found. ${PICTURE_WORDS.blurry}`);
+  } else if (share < FACE_SHARE) {
     set("face", "fail", reason ?? (share > 0 ? FIX.lostFace : FIX.noFace));
   } else if (reason) set("face", "warn", reason);
   else if (size != null && size < SMALL_FACE_SHARE) set("face", "warn", FIX.small);
-  else set("face", "ok");
+  else {
+    set("face", "ok");
+    // Only one thing to do at a time, so this waits until SmartSpectra itself has nothing to say about the face.
+    const seats = seen.seats ?? [];
+    const words = seatWords(usualSeat(seats));
+    if (seats.length > 0) set("seat", words ? "warn" : "ok", words);
+  }
+  if (upright && share >= FACE_SHARE) set("seat", "warn", `${TURN_PHONE} Your face is larger that way.`);
   return finish();
 }
 
@@ -292,7 +303,8 @@ const RECENT_MS = 8_000;
  *   cameraStamps: number[],
  *   faceTimes: number[],
  *   faceShares: Timed<number>[],
- *   lights: Timed<{ mean: number, spread: number }>[],
+ *   seats?: Timed<import("./face-place.mjs").FaceSeat>[],
+ *   lights: Timed<import("./picture.mjs").PictureLight>[],
  *   codes: Timed<unknown>[],
  * }} seen
  * @param {number} nowMs
@@ -308,6 +320,7 @@ export function latestCheck(seen, nowMs) {
     cameraStamps: seen.cameraStamps.filter((at) => at >= startMs && at <= nowMs),
     faceTimes: seen.faceTimes,
     faceShares: values(seen.faceShares),
+    seats: values(seen.seats ?? []),
     lights: values(seen.lights),
     codes: values(seen.codes),
   };
@@ -326,7 +339,11 @@ export function nextAfterCheck(result, so) {
   const broken = result.items.filter((item) => item.status === "fail").map((item) => item.id);
   const covered = broken.includes("picture");
   if (so.wasCovered && !covered) return "reopen";
-  if (result.ready) return "test";
+  if (result.ready) {
+    // A small face can still pass, so the test waits a little for the person and then starts anyway.
+    const seated = result.items.every((item) => item.id !== "seat" || item.status !== "warn");
+    return seated || so.checkedMs >= CHECK_MS + SEAT_WAIT_MS ? "test" : "wait";
+  }
   const canWait = broken.every((id) => id === "picture" || id === "face");
   return canWait && so.checkedMs < CHECK_MS + WAIT_MS ? "wait" : "stop";
 }
@@ -343,9 +360,11 @@ const SLOW_START_MS = 6_000;
 /**
  * @param {"opening" | "connect"} step
  * @param {number} waitedMs
+ * @param {boolean} [picture] false while the camera has sent none
  */
-export function slowStartLine(step, waitedMs) {
+export function slowStartLine(step, waitedMs, picture = true) {
   if (waitedMs < SLOW_START_MS) return "";
+  if (step === "connect" && !picture) return "The camera is on, but no picture has come yet. If it is a phone, unlock it and check that it is still connected.";
   return step === "opening"
     ? "Still opening. In dim light Kindib tries a few camera settings, which can take 20 seconds. Check that the shutter is open and a lamp is on."
     : "SmartSpectra is still checking the key. On a slow connection this can take 35 seconds.";
@@ -360,25 +379,34 @@ const ADVICE_AFTER_MS = 64_000;
 /**
  * One line of help during the 3 minutes, while there is still time to use it.
  * It never changes a number or a pass mark.
- * @param {{ elapsedMs: number, kind: string, recentFps: number | null, moved: boolean, raisePct: number | null, lowerPct: number | null }} now
+ * @param {{ eyesShut?: boolean, elapsedMs: number, kind: string, recentFps: number | null, takenFps?: number | null, phone?: boolean, moved: boolean, raisePct: number | null, lowerPct: number | null }} now
  */
 export function testAdvice(now) {
   if (now.recentFps != null && now.recentFps < MIN_AVERAGE_FPS) {
-    return `The camera is slow now: ${Math.floor(now.recentFps)} frames per second, and the test needs ${MIN_AVERAGE_FPS}. Turn on a lamp in front of your face and plug in the charger.`;
+    return `The camera is slow now: ${Math.floor(now.recentFps)} frames per second, and the test needs ${MIN_AVERAGE_FPS}. ${now.phone === true ? "If it is a phone, bring it and the laptop closer to the router." : "Turn on a lamp in front of your face and plug in the charger."}`;
   }
   if (now.moved) return "Your head has turned or tilted, so these frames do not count. Face the camera as you did at the start.";
-  if (now.elapsedMs < ADVICE_AFTER_MS) return "";
+  const busy =
+    slowSide({ cameraFps: now.recentFps, takenFps: now.takenFps }) === "computer"
+      ? `The camera is fast enough, but SmartSpectra keeps up with only ${Math.floor(now.takenFps ?? 0)} pictures a second on this computer. Close other apps, and set Power mode to Best performance.`
+      : "";
+  if (now.kind === "lower" && now.eyesShut && !(now.lowerPct != null && now.lowerPct > MIN_BROW_LOWER_PCT)) {
+    return `${EYES_OPEN} Half shut eyes hide it. Squeeze only your brows.`;
+  }
+  if (now.elapsedMs < ADVICE_AFTER_MS) return busy;
   if (now.kind === "raise" && now.raisePct != null && now.raisePct <= MIN_BROW_RAISE_PCT) {
     return `So far your brows rise ${Math.max(0, Math.floor(now.raisePct))}%, and the test needs more than ${MIN_BROW_RAISE_PCT}%. Lift them higher, without lifting your chin.`;
   }
   if (now.kind === "lower" && now.lowerPct != null && now.lowerPct <= MIN_BROW_LOWER_PCT) {
-    return `So far your brows close in by ${Math.max(0, Math.floor(now.lowerPct))}%, and the test needs more than ${MIN_BROW_LOWER_PCT}%. Squeeze them together harder.`;
+    return `So far your brows close in by ${Math.max(0, Math.floor(now.lowerPct))}%, and the test needs more than ${MIN_BROW_LOWER_PCT}%. Squeeze them together and down as if you are angry.`;
   }
-  return "";
+  return busy;
 }
 
 /** A face reading older than this is not "now". */
 const FACE_NOW_MS = 1000;
+
+const SIDEWAYS = "Turn your phone sideways";
 
 /** What each part of the check looks at, in the order a person can act on it. */
 const PREFLIGHT = Object.freeze([
@@ -386,6 +414,7 @@ const PREFLIGHT = Object.freeze([
   { id: "picture", label: "Privacy shutter", good: "Open", bad: "Closed or covered" },
   { id: "light", label: "Light", good: "Bright enough", bad: "Needs a change" },
   { id: "face", label: "Your face", good: "Found", bad: "Not found" },
+  { id: "seat", label: "Face size and place", good: "Good for a frown", bad: "Come closer" },
   { id: "key", label: "Presage signal", good: "Answering", bad: "No answer" },
   { id: "fps", label: "Frame rate", good: "Fast enough", bad: "Too slow" },
 ]);
@@ -408,6 +437,7 @@ const PREFLIGHT = Object.freeze([
  *     lights?: { mean: number, spread: number }[],
  *     codes?: unknown[],
  *     faceTimes?: number[],
+ *     seats?: import("./face-place.mjs").FaceSeat[],
  *   } | null,
  * }} [input]
  * @returns {PreflightRow[]}
@@ -419,16 +449,21 @@ export function preflightRows(input = {}) {
     if (check) {
       const item = check.items.find((entry) => entry.id === part.id);
       if (item?.status === "ok") return { ...row, state: "ok", word: part.good };
-      if (item?.status === "fail") return { ...row, state: "fix", word: part.id === "key" ? keyWord(item.text) : part.bad };
+      if (item?.status === "fail") return { ...row, state: "fix", word: part.id === "key" ? keyWord(item.text) : part.id === "fps" ? fpsWord(item.text) : part.bad };
       // A warning with nothing to say means there was nothing to read.
       if (item?.status === "warn" && item.text) {
-        return { ...row, state: "look", word: part.id === "face" ? "Found, but move" : part.bad };
+        return { ...row, state: "look", word: part.id === "face" ? "Found, but move" : part.id === "seat" ? (item.text.includes(TURN_PHONE) ? SIDEWAYS : /small/.test(item.text) ? "Small, so come closer" : "Near the edge") : part.id === "fps" ? fpsWord(item.text) : part.bad };
       }
       return { ...row, state: "not-tested", word: "Not tested" };
     }
     if (live) return { ...row, state: "live", word: liveWord(part.id, live) };
     return { ...row, state: "not-tested", word: "Not tested" };
   });
+}
+
+/** @param {string} text */
+function fpsWord(text) {
+  return text === FIX.computer ? "Camera fast, computer slow" : "Too slow";
 }
 
 /** @param {string} text */
@@ -440,13 +475,15 @@ function keyWord(text) {
 
 /**
  * @param {string} id
- * @param {{ nowMs: number, opened?: boolean, answered?: boolean, lights?: { mean: number, spread: number }[], codes?: unknown[], faceTimes?: number[] }} live
+ * @param {{ nowMs: number, opened?: boolean, answered?: boolean, lights?: import("./picture.mjs").PictureLight[], codes?: unknown[], faceTimes?: number[], seats?: import("./face-place.mjs").FaceSeat[] }} live
  */
 function liveWord(id, live) {
   const light = live.lights?.at(-1);
   if (id === "camera") return live.opened ? "Picture arriving" : "Opening";
   if (id === "key") return live.answered ? "Answering" : "Waiting for an answer";
   if (id === "fps") return live.opened ? "Counting" : "Waiting";
+  if (id === "seat" && light?.bars === "sides") return SIDEWAYS;
+  if (id === "seat") return live.seats?.length ? seatWord(usualSeat(live.seats)) : "Waiting";
   if (id === "face") {
     if (!live.answered) return "Waiting";
     const last = live.faceTimes?.at(-1);
@@ -456,5 +493,5 @@ function liveWord(id, live) {
   if (id === "picture") return lensCovered(light) ? "Black picture now" : "Open now";
   if (lensCovered(light)) return "Waiting";
   if (validationName(live.codes?.at(-1)) === "kTooBright") return "Too bright now";
-  return light.mean < DIM_MEAN || validationName(live.codes?.at(-1)) === "kTooDark" ? "Dim now" : "Bright enough now";
+  return light.mean < DIM_MEAN || (validationName(live.codes?.at(-1)) === "kTooDark" && light.bars !== "sides") ? "Dim now" : "Bright enough now";
 }

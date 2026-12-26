@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { CHEEK, CHIN, COLLAR, CURLS, EARS, FACE_SHADE, FACE_SHAPE, HAIR, HAIR_SHAPE, NECK, NOSE, REST_MOUTH } from "./guest-shape";
 import type { Panel } from "@/cups/weave.mjs";
 import { ClothPanel, Tibeb, TibebRing } from "./cloth";
-import { CEREMONY_LINE, CUPS, CUPS_NOTE, ROUNDS_TITLE, FACES, FACE_NAME, endingLine, everyAnswer, startStory, twoMeanings, cupCue, type Cup, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
+import { CEREMONY_LINE, CUPS, CUPS_NOTE, ROUNDS_TITLE, CUP_FACES, FACE_NAME, endingLine, everyAnswer, startStory, twoMeanings, cupCue, type Cup, type FaceSaid, type Mood, type Reaction, type Story } from "@/cups/story.mjs";
 
 const ANSWERS = everyAnswer();
 
@@ -516,7 +516,8 @@ function RoundPanels({ at }: { at?: number }) {
   );
 }
 
-export function CupHeading({ story }: { story: Story }) {
+/** `withLine` is false where the line to sign stands beside the camera picture. */
+export function CupHeading({ story, withLine = true }: { story: Story; withLine?: boolean }) {
   const cup = CUPS[story.index];
   return (
     <div key={cup.id} className="cup-news">
@@ -524,10 +525,12 @@ export function CupHeading({ story }: { story: Story }) {
         <CupName cup={cup} />
       </h2>
       <p className="cup-goal mt-2 text-lg font-semibold leading-snug text-ink">{cup.goal}</p>
-      <p className="cup-line">
-        <span className="sr-only">Sign: </span>
-        {cup.line}
-      </p>
+      {withLine ? (
+        <p className="cup-line">
+          <span className="sr-only">Sign: </span>
+          {cup.line}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -539,7 +542,7 @@ export function GuestReply({ story, reaction }: { story: Story; reaction: Reacti
       <p className="cup-quote">“{reaction.guest}”</p>
       {twoMeanings(story) ? null : (
         <p className="mt-2 text-sm leading-snug text-muted">
-          Your guest understood: <span className="font-semibold text-ink">{reaction.heard}</span>
+          Your guest understood: <span className="inline-block font-semibold text-ink">{reaction.heard}</span>
         </p>
       )}
       <p className="mt-1 text-sm font-semibold text-accent">{cupCue(story)}</p>
@@ -593,7 +596,7 @@ export function AnswerRoom() {
 /** The same for the line under the table. */
 export function WhyRoom() {
   return CUPS.flatMap((cup) =>
-    FACES.map((face) => (
+    CUP_FACES.map((face) => (
       <span key={`${cup.id} ${face}`} className="why-room" aria-hidden="true">
         {cup.reactions[face].why}
       </span>

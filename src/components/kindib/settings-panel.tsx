@@ -1,13 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { requestSaveKey } from "@/saved-key.mjs";
 import type { Prefs } from "./prefs";
+import { CameraChoice } from "./camera-choice";
 import { MotionSwitch, ShortcutSwitch, ThemeChoice } from "./comfort";
 import { useFocusHeading } from "./focus-heading";
 import { Screen, StatusLine, Wordmark, buttonClass } from "./screen";
 
 const KEY_NOT_REMOVED = "The saved key could not be removed. It is still on this device. Close Kindib, open it again, and try once more.";
-
-type CameraChoice = { id: string; name: string };
 
 export function SettingsPanel({
   prefs,
@@ -27,8 +26,6 @@ export function SettingsPanel({
   const [remember, setRemember] = useState(false);
   const [hasSavedKey, setHasSavedKey] = useState(false);
   const [keyNote, setKeyNote] = useState("");
-  const [cameras, setCameras] = useState<CameraChoice[]>([]);
-  const [cameraNote, setCameraNote] = useState(desktop ? "Looking for cameras." : "");
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -48,35 +45,6 @@ export function SettingsPanel({
       if (cancel || !result.ok) return;
       setHasSavedKey(result.hasSavedKey);
     });
-    const list = navigator.mediaDevices?.enumerateDevices?.bind(navigator.mediaDevices);
-    if (!list) {
-      setCameraNote("Cameras could not be listed.");
-      return () => {
-        cancel = true;
-      };
-    }
-    void list()
-      .then((devices) => {
-        if (cancel) return;
-        const videos = devices.filter((device) => device.kind === "videoinput");
-        setCameras(
-          videos.map((device, index) => ({
-            id: device.deviceId,
-            name: device.label || `Camera ${index + 1}`,
-          })),
-        );
-        setCameraNote(
-          videos.length === 0
-            ? "No camera was found."
-            : "Names appear after the camera has been allowed once.",
-        );
-      })
-      .catch(() => {
-        if (!cancel) {
-          setCameras([]);
-          setCameraNote("Cameras could not be listed.");
-        }
-      });
     return () => {
       cancel = true;
     };
@@ -190,24 +158,8 @@ export function SettingsPanel({
           </form>
           <section className="border-t border-line-subtle py-4">
             <h2 className="text-base font-semibold text-ink">Camera</h2>
-            <p className="mt-1 text-sm text-muted">Camera choice is stored on this device under kindib.prefs.</p>
-            <label className="mt-3 block text-sm text-ink" htmlFor="camera">
-              Camera
-            </label>
-            <select
-              id="camera"
-              value={prefs.cameraId}
-              onChange={(event) => onChange({ ...prefs, cameraId: event.target.value })}
-              className="mt-1 min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2 text-ink"
-            >
-              <option value="">Default camera</option>
-              {cameras.map((camera) => (
-                <option key={camera.id || camera.name} value={camera.id}>
-                  {camera.name}
-                </option>
-              ))}
-            </select>
-            {cameraNote ? <p className="mt-2 text-sm text-muted">{cameraNote}</p> : null}
+            <p className="mt-1 text-sm text-muted">The choice stays on this device with your other settings.</p>
+            <CameraChoice cameraId={prefs.cameraId} onChange={(cameraId) => onChange({ ...prefs, cameraId })} />
             {!desktop ? (
               <p className="mt-2 text-sm text-muted">The camera list is available in the desktop app.</p>
             ) : null}

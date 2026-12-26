@@ -1,3 +1,4 @@
+import type { ComputerLoad } from "@/camera/speed.mjs";
 import { createSaver } from "@/camera/start-key.mjs";
 
 type DesktopBridge = {
@@ -20,6 +21,8 @@ type DesktopBridge = {
   cameraActive?: (on: boolean) => Promise<{ ok: boolean; message?: string }>;
   /** What Windows says about camera access: "granted", "denied", "restricted", or "unknown". */
   cameraAccess?: () => Promise<{ ok: boolean; status?: string; message?: string }>;
+  /** How busy the computer is, for the saved file. */
+  computerLoad?: () => Promise<ComputerLoad | null>;
   /** Tells the desktop side if a Three Cups run would be lost by closing. */
   unsavedRun?: (on: boolean) => Promise<{ ok: boolean; message?: string }>;
   /** Hears how each file the page saved ended. Returns a way to stop listening. */

@@ -6,14 +6,16 @@
  */
 import { errorMeaning } from "../camera/brow-test.mjs";
 import { savedPointCheck } from "../camera/point-check.mjs";
+import { savedComputer, savedErrorSpeed, savedSpeed } from "../camera/speed.mjs";
 import { profileFrom } from "../face-engine/engine.mjs";
+import { NODS_NEEDED, NOD_DOWN, NOD_SPAN } from "../face-engine/nod.mjs";
 import { SIGN_MS } from "../practice/round.mjs";
 import { clothSource } from "./weave.mjs";
-import { CUPS, FACES, FACE_NAME } from "./story.mjs";
+import { CUPS, CUP_FACES, FACE_NAME } from "./story.mjs";
 
-/** @typedef {import("./story.mjs").FaceSaid} FaceSaid */
-/** @typedef {{ cup: number, said: FaceSaid | null, lost: boolean, reason: string, readings: number, strongest?: Record<string, number> }} LineLog */
-/** @typedef {{ code: unknown, during: string }} ErrorLog */
+/** @typedef {import("./story.mjs").CupFace} CupFace */
+/** @typedef {{ cup: number, said: CupFace | null, lost: boolean, reason: string, readings: number, nods?: number, strongest?: Record<string, number> }} LineLog */
+/** @typedef {{ code: unknown, during: string, atSecond?: number | null, cameraFps?: unknown, offeredFps?: unknown, takenFps?: unknown }} ErrorLog */
 
 export const RUN_REPORT_FORMAT = "kindib-three-cups-v1";
 export const RUN_REPORT_NOTE = "face movements only — no photo, no key, no raw frames";
@@ -21,10 +23,10 @@ export const SAMPLE_LABEL = "Sample made with buttons";
 export const FPS_WARMUP_MS = 2000;
 
 const FPS_DEFINITION =
-  "Average camera frame rate is (camera frames − 1) ÷ seconds, over the time the camera was on, without the first 2 seconds after each start.";
+  "average is what the camera gave per second in the newest camera start. sdkPerSecond is how many of those frames SmartSpectra took, over the time the camera was on, without the first 2 seconds after each start.";
 const DURING = ["start", "calibration", "line", "between lines"];
 
-/** Counts camera frames without keeping them. Every camera start warms up on its own. */
+/** Counts the frames SmartSpectra took, without keeping them. Every camera start warms up on its own. */
 export function createFrameMeter() {
   /** @type {number | null} */
   let opened = null;
@@ -97,6 +99,7 @@ function cameraPart(camera) {
     height: number(given.height),
     frameRate: number(given.frameRate),
     fpsAtStart: number(report.measuredFps),
+    virtualCamera: report.phone === true,
   };
 }
 
@@ -108,7 +111,7 @@ function strongestPart(value) {
   return { up: round(src.up), lowered: round(src.lowered), shake: round(src.shake), nod: round(src.nod) };
 }
 
-const MEASURED = ["neutralRaise", "upRaise", "loweredRaise", "neutralInner", "loweredInner", "upNeeds", "loweredRaiseNeeds", "innerNeeds"];
+const MEASURED = ["neutralRaise", "upRaise", "loweredRaise", "neutralInner", "loweredInner", "upNeeds", "loweredRaiseNeeds", "innerNeeds", "neutralOpening", "loweredOpening", "eyeSteps"];
 
 /** One refused calibration: the sentence on the screen, and the numbers behind it. @param {unknown} value */
 function refusedPart(value) {
@@ -123,14 +126,27 @@ function refusedPart(value) {
   };
 }
 
+/** Three Cups measures no frown, so its numbers are null and not the ones of the still face. @param {unknown} value */
+function calibrationPart(value) {
+  const profile = profileFrom(value);
+  if (!profile?.noFrown) return profile;
+  return {
+    ...profile,
+    medians: { ...profile.medians, loweredRaise: null, loweredInner: null, loweredOpening: null },
+    thresholds: { upEnter: profile.thresholds.upEnter, upExit: profile.thresholds.upExit, lowRaiseEnter: null, lowRaiseExit: null, lowInnerEnter: null, lowInnerExit: null },
+  };
+}
+
 /** @param {LineLog} line */
 function tryPart(line) {
-  const seen = FACES.includes(/** @type {FaceSaid} */ (line.said));
+  const seen = CUP_FACES.includes(/** @type {CupFace} */ (line.said));
   return {
-    detected: seen ? FACE_NAME[/** @type {FaceSaid} */ (line.said)] : null,
+    detected: seen ? FACE_NAME[/** @type {CupFace} */ (line.said)] : null,
     lostFace: !seen && line.lost === true,
     reason: seen ? "" : text(line.reason, 160),
     faceReadings: number(line.readings),
+    // The most nods in a row. A nod for yes takes two.
+    nods: number(line.nods),
     strongest: strongestPart(line.strongest),
   };
 }
@@ -174,9 +190,13 @@ export function toRunReport(input) {
     finished,
     soundOn: src.soundOn === true,
     camera: cameraPart(src.camera),
-    fps: { average: number(src.averageFps), definition: FPS_DEFINITION },
+    computer: savedComputer(src.computer),
+    fps: { average: number(recordOf(src.speed).cameraFps), sdkPerSecond: number(src.sdkPerSecond), definition: FPS_DEFINITION },
+    speed: savedSpeed(src.speed),
     pointCheck: savedPointCheck(src.pointCheck),
-    calibration: profileFrom(src.calibration),
+    calibration: calibrationPart(src.calibration),
+    // `strongest.nod` is a share of `fullAt`, and `mark` is how far down one nod has to go, both as shares of the line from forehead to chin.
+    nod: { needed: NODS_NEEDED, mark: NOD_DOWN, fullAt: NOD_SPAN },
     // The last five. A calibration that keeps failing is then in the file too.
     refusedCalibrations: listOf(src.refused).slice(-5).map(refusedPart),
     secondsPerLine: SIGN_MS / 1000,
@@ -188,8 +208,10 @@ export function toRunReport(input) {
         const code = errorCode(error.code);
         return {
           code,
-          meaning: errorMeaning(code),
+          meaning: errorMeaning(code, error.cameraFps),
           during: DURING.includes(/** @type {string} */ (error.during)) ? error.during : "",
+          atSecond: number(error.atSecond),
+          ...savedErrorSpeed(error),
         };
       }),
   };

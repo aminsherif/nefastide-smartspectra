@@ -73,7 +73,7 @@ export const PRACTICE_CARDS = [
     prompt: "BATHROOM WHERE?",
     meaning: "Where is the bathroom?",
     signal: "lowered",
-    instruction: "Lower your eyebrows and hold.",
+    instruction: "Frown: pull your eyebrows down and together, and hold.",
     draft: false,
   },
   {
@@ -82,7 +82,7 @@ export const PRACTICE_CARDS = [
     prompt: "YOUR NAME WHAT?",
     meaning: "What is your name?",
     signal: "lowered",
-    instruction: "Lower your eyebrows and hold.",
+    instruction: "Frown: pull your eyebrows down and together, and hold.",
     draft: false,
   },
   {
@@ -127,7 +127,7 @@ export const PRACTICE_CARDS = [
     prompt: "መጸዳጃ ቤት የት ነው?",
     meaning: "Where is the bathroom?",
     signal: "lowered",
-    instruction: "Lower your eyebrows and hold.",
+    instruction: "Frown: pull your eyebrows down and together, and hold.",
     draft: true,
   },
   {
@@ -136,7 +136,7 @@ export const PRACTICE_CARDS = [
     prompt: "ስምዎ ማን ነው?",
     meaning: "What is your name?",
     signal: "lowered",
-    instruction: "Lower your eyebrows and hold.",
+    instruction: "Frown: pull your eyebrows down and together, and hold.",
     draft: true,
   },
   {

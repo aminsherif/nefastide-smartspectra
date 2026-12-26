@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CALIBRATION_MS, createFaceEngine, EYE_HOLD_MS, eyeClosedLimit, HEAD_QUIET_MS, HOLD_MS, MIN_PHASE_SAMPLES, MOTION_WINDOW_MS, POSE_LEAD_MS } from "./engine.mjs";
+import { CALIBRATION_MS, CUPS_CALIBRATION_MS, createFaceEngine, EYE_HOLD_MS, eyeClosedLimit, HEAD_QUIET_MS, HOLD_MS, MIN_PHASE_SAMPLES, MOTION_WINDOW_MS, POSE_LEAD_MS } from "./engine.mjs";
 import { measureBrows, measurePose } from "./geometry.mjs";
 
 /**
@@ -461,7 +461,7 @@ test("calibration shorter than its full length fails and does not pretend", () =
   assert.equal(result.ok, false);
   if (result.ok) return;
   assert.match(result.reason, /shorter than 7\.5 seconds/);
-  assert.match(result.reason, /Try again/);
+  assert.match(result.reason, /try again/i);
   const later = engine.push(frame(0, { browLift: 8 }));
   assert.equal(later.state, "unknown");
   assert.equal(later.reason, "not-calibrated");
@@ -473,8 +473,8 @@ test("calibration fails when brows up stay inside the noise", () => {
   const result = calibrate(engine, { upLift: 0.2 });
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.match(result.reason, /Brows up/);
-  assert.match(result.reason, /Try again/);
+  assert.match(result.reason, /brows did not go up enough/);
+  assert.match(result.reason, /try again/i);
   assert.equal(engine.push(frame(300, { browLift: 8 })).state, "unknown");
 });
 
@@ -483,8 +483,8 @@ test("calibration fails when brows lowered move only one way", () => {
   const result = calibrate(engine, { lowLift: 0, pinch: 8 });
   assert.equal(result.ok, false);
   if (result.ok) return;
-  assert.match(result.reason, /both|inner-brow|eyelid/i);
-  assert.match(result.reason, /Try again/);
+  assert.match(result.reason, /frown was too small.*came together, but not down enough.*together and down/);
+  assert.match(result.reason, /try again/i);
   const retry = calibrate(engine);
   assert.equal(retry.ok, true);
 });
@@ -630,8 +630,27 @@ test("a head turned far to one side does not raise the brows", () => {
   const saved = engine.getProfile();
   assert.ok(saved && Math.abs((saved.medians.neutralTurn ?? 0) - 0.5) < 0.01);
   const old = createFaceEngine();
-  const { neutralTurn: _turn, ...medians } = saved.medians;
+  const { neutralTurn: _turn, neutralNod: _nod, ...medians } = saved.medians;
   assert.equal(old.loadProfile({ ...saved, medians }).ok, true, "a sample saved before this still loads");
+});
+
+test("a head tipped far back is not raised brows, and a real raise with the chin a little up still is", () => {
+  const { engine } = readyEngine();
+  // Tipped back, the brow number is as large as in a raise.
+  for (let tMs = 0; tMs <= 2_000; tMs += 40) {
+    const out = engine.push(frame(tMs, { browLift: 8, nod: NOD_NEUTRAL - 0.12 }));
+    assert.notEqual(out.state, "up", `at ${tMs}`);
+    assert.equal(out.chinUp, true);
+  }
+  // Up to 0.037 of the line was seen in people who sign and do not move their brows.
+  const raising = readyEngine().engine;
+  for (let tMs = 0; tMs <= HOLD_MS + 40; tMs += 40) raising.push(frame(tMs, { browLift: 8, nod: NOD_NEUTRAL - 0.05 }));
+  const raised = raising.push(frame(400, { browLift: 8, nod: NOD_NEUTRAL - 0.05 }));
+  assert.equal(raised.state, "up");
+  assert.equal(raised.chinUp, false);
+  // Level again, the brows are read again.
+  for (let tMs = 2_040; tMs <= 2_400; tMs += 40) engine.push(frame(tMs, { browLift: 8 }));
+  assert.equal(engine.push(frame(2_440, { browLift: 8 })).state, "up");
 });
 
 test("the closed-eye limit uses the smaller calibrated opening", () => {
@@ -808,3 +827,43 @@ test("loadProfile rejects a partial profile and does not replace the current one
   assert.equal(engine.getProfile()?.medians.neutralOpening, saved.medians.neutralOpening);
 });
 
+/** The two poses of Three Cups. @param {{ upLift?: number }} [move] */
+function cupsEngine({ upLift = 8 } = {}) {
+  const engine = createFaceEngine({ cups: true });
+  for (let tMs = 0; tMs <= CUPS_CALIBRATION_MS; tMs += 40) {
+    const up = tMs >= CUPS_CALIBRATION_MS / 2;
+    engine.calibrate(frame(tMs, up ? { browLift: upLift } : {}), up ? "up" : "neutral");
+  }
+  return { engine, result: engine.finishCalibration() };
+}
+
+test("Three Cups learns two poses and never reports a frown", () => {
+  const { engine, result } = cupsEngine();
+  assert.equal(result.ok, true);
+  assert.equal(engine.getProfile()?.noFrown, true);
+  // A calibration from Practice has a frown in it. Three Cups leaves it out.
+  const other = createFaceEngine();
+  calibrate(other);
+  const shared = createFaceEngine({ cups: true });
+  assert.equal(shared.loadProfile(other.getProfile()).ok, true);
+  for (const live of [engine, shared]) {
+    live.reset();
+    live.push(frame(0, { browLift: 8 }));
+    assert.equal(live.push(frame(251, { browLift: 8 })).state, "up");
+    live.reset();
+    live.push(frame(0, { browLift: -5, pinch: 10 }));
+    const frown = live.push(frame(400, { browLift: -5, pinch: 10 }));
+    assert.deepEqual([frown.state, frown.meters.lowered], ["neutral", 0]);
+    live.reset();
+    assert.equal(pushAxis(live, [[0, 0.5], [200, 0.3], [400, 0.7], [600, 0.3]], "shake")?.state, "shake");
+  }
+});
+
+test("the raise has the same marks with and without the frown pose, and is still refused when small", () => {
+  const { engine } = cupsEngine();
+  const full = createFaceEngine();
+  calibrate(full);
+  assert.equal(engine.getProfile()?.thresholds.upEnter, full.getProfile()?.thresholds.upEnter);
+  assert.equal(engine.getProfile()?.thresholds.upExit, full.getProfile()?.thresholds.upExit);
+  assert.equal(cupsEngine({ upLift: 0 }).result.ok, false);
+});

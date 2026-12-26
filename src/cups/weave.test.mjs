@@ -75,7 +75,7 @@ test("each face has its own pattern and every stitch stays on the cloth", () => 
 test("the cloth is described from its own stitches", () => {
   assert.equal(
     describeCloth(SAMPLE_CLOTH),
-    "Woven cloth, 3 of 3 cups woven. Abol: raised brows. Tona: lowered brows. Baraka: head shake.",
+    "Woven cloth, 3 of 3 cups woven. Abol: raised brows. Tona: nod. Baraka: head shake.",
   );
   assert.equal(
     describeCloth([pickedPanel("neutral"), [], [null, null]]),

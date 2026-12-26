@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Keyboard rules for judge mode.
- * Space plays only when focus is not already on a button or link.
+ * Space plays only when focus is not already on a button, a link, or a control that opens.
  */
 
 /**
@@ -11,7 +11,7 @@
 export function spaceAction(tagName) {
   const tag = String(tagName || "").toUpperCase();
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return "ignore";
-  if (tag === "BUTTON" || tag === "A") return "native";
+  if (tag === "BUTTON" || tag === "A" || tag === "SUMMARY") return "native";
   return "play";
 }
 

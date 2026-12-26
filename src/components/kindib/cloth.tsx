@@ -93,6 +93,7 @@ function CupMark({ served }: { served: boolean }) {
  */
 export function CeremonyRecord({ story, panels, picked }: { story: Story; panels: Panel[]; picked: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const record = storyRecord(story);
   const woven = panels.some((panel) => panel.length > 0);
   const [saveLine, setSaveLine] = useState("");
   /** Only the latest save speaks, so one that never ends cannot block the button. */
@@ -132,7 +133,7 @@ export function CeremonyRecord({ story, panels, picked }: { story: Story; panels
       ) : null}
       <p className="sr-only">{describeCloth(panels)}</p>
       <ol className="ceremony">
-        {storyRecord(story).map((cup, at) => (
+        {record.map((cup, at) => (
           <li key={cup.id}>
             <svg className="ceremony-cloth" viewBox={`${at * PANEL_COLUMNS} -1 ${PANEL_COLUMNS} ${CLOTH_ROWS + 2}`} aria-hidden="true">
               <ClothPanel panel={panels[at]} at={at} />

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { describeCameraFailure } from "../tracking/failures.mjs";
 import { VALIDATION } from "../tracking/guard.mjs";
-import { CHECK_MS, WAIT_MS, faceSlots, judgePrecheck, latestCheck, needsSettings, nextAfterCheck, pictureLight, preflightRows, slowStartLine, testAdvice } from "./precheck.mjs";
+import { CHECK_MS, WAIT_MS, faceSlots, judgePrecheck, latestCheck, needsSettings, nextAfterCheck, preflightRows, slowStartLine, testAdvice } from "./precheck.mjs";
+import { pictureLight } from "./picture.mjs";
 
 /** @param {number} fps */
 function stamps(fps) {
@@ -118,11 +119,11 @@ function words(rows) {
 
 test("nothing is called tested before it was measured", () => {
   const before = preflightRows();
-  assert.deepEqual(before.map((row) => row.label), ["Camera", "Privacy shutter", "Light", "Your face", "Presage signal", "Frame rate"]);
+  assert.deepEqual(before.map((row) => row.label), ["Camera", "Privacy shutter", "Light", "Your face", "Face size and place", "Presage signal", "Frame rate"]);
   assert.ok(before.every((row) => row.state === "not-tested" && row.word === "Not tested"));
   const noKey = words(preflightRows({ check: judgePrecheck({ failureId: "key-missing" }) }));
   assert.equal(noKey.key, "fix: No key");
-  for (const id of ["camera", "picture", "light", "face", "fps"]) assert.equal(noKey[id], "not-tested: Not tested", id);
+  for (const id of ["camera", "picture", "light", "face", "seat", "fps"]) assert.equal(noKey[id], "not-tested: Not tested", id);
   // With no picture and no code there was no light to read, and that is not a pass.
   const blind = words(preflightRows({ check: judgePrecheck({ ...good(), lights: [], codes: [] }) }));
   assert.equal(blind.light, "not-tested: Not tested");
@@ -130,7 +131,7 @@ test("nothing is called tested before it was measured", () => {
 });
 
 test("the finished check names the shutter, the light, the face and the signal in plain words", () => {
-  const passed = preflightRows({ check: judgePrecheck(good()) });
+  const passed = preflightRows({ check: judgePrecheck({ ...good(), seats: [{ steps: 120, place: "" }] }) });
   assert.ok(passed.every((row) => row.state === "ok"));
   const shut = words(preflightRows({ check: judgePrecheck({ ...good(), lights: [{ mean: 3, spread: 2 }] }) }));
   assert.equal(shut.picture, "fix: Closed or covered");
@@ -168,7 +169,33 @@ test("a refused key is corrected where it came from", () => {
 test("Error 14 behind a closed shutter names the shutter, not the light", () => {
   const read = (/** @type {boolean} */ covered) => judgePrecheck({ failureId: "error14", failureCode: 14, covered }).problems[0];
   assert.match(read(true), /privacy shutter/);
-  assert.match(read(false), /light in front of your face/);
+  // Nothing was measured, so neither side is blamed.
+  assert.match(read(false), /too few pictures/);
+});
+
+test("a slow computer is not blamed on the camera or the light", () => {
+  // The numbers of a real failed check: the camera gave 29.5 and SmartSpectra took 13.
+  const stopped = judgePrecheck({ failureId: "error14", failureCode: 14, cameraFps: 29.46 });
+  assert.equal(stopped.ready, false);
+  assert.equal(stopped.fps, 29.46);
+  assert.match(stopped.problems[0], /camera is fast enough.*computer is too slow.*Best performance/);
+  assert.doesNotMatch(stopped.problems[0], /light|lamp/);
+  assert.equal(words(preflightRows({ check: stopped })).fps, "fix: Camera fast, computer slow");
+  // Without Error 14 the check passes as before, and says it.
+  const slow = judgePrecheck({ ...good(), takenFps: 13 });
+  assert.equal(slow.ready, true);
+  assert.match(slow.problems[0], /computer is too slow/);
+  assert.deepEqual(judgePrecheck({ ...good(), takenFps: 29 }).problems, []);
+  // A slow camera still fails, whatever SmartSpectra takes, and a phone is not told to buy a lamp.
+  const camera = judgePrecheck({ failureId: "error14", failureCode: 14, cameraFps: 14 });
+  assert.match(camera.problems[0], /camera gives 14\.0 frames per second and needs 25, so add light/);
+  const phone = judgePrecheck({ failureId: "error14", failureCode: 14, cameraFps: 14, phone: true });
+  assert.match(phone.problems[0], /over Wi-Fi.*router/);
+  assert.doesNotMatch(phone.problems[0], /add light/);
+  const now = { elapsedMs: 20_000, kind: "neutral", recentFps: 29, takenFps: 13, moved: false, raisePct: null, lowerPct: null };
+  assert.match(testAdvice(now), /camera is fast enough.*only 13 pictures/);
+  assert.match(testAdvice({ ...now, recentFps: 18 }), /camera is slow now: 18.*lamp/);
+  assert.equal(testAdvice({ ...now, takenFps: 28 }), "");
 });
 
 test("the check waits for a face or an open shutter, and for nothing else", () => {
@@ -218,4 +245,19 @@ test("the 3 minutes give advice while it still helps, slow camera first", () => 
   assert.equal(testAdvice({ ...fine, raisePct: 9, elapsedMs: 20_000 }), "");
   assert.match(testAdvice({ ...fine, kind: "lower", lowerPct: 3 }), /3%/);
   assert.equal(testAdvice({ ...fine, recentFps: null, raisePct: null }), "");
+});
+
+test("a missing face names the window, the lens, or the camera that sends nothing", () => {
+  const nobody = { ...good(), faceTimes: [], faceShares: [], codes: [] };
+  const window = judgePrecheck({ ...nobody, lights: [{ mean: 160, spread: 70, middle: 60, edge: 220 }] });
+  assert.equal(window.problems.length, 1);
+  assert.match(window.problems[0], /No face was found\. There is a bright window or lamp behind you.*Turn around/);
+  assert.equal(window.items.find((item) => item.id === "light")?.status, "warn");
+  assert.match(judgePrecheck({ ...nobody, lights: [{ mean: 120, spread: 50, sharp: 0.015 }] }).problems[0], /blurry\. Wipe the camera lens/);
+  // The same picture with a face in it is good enough.
+  assert.deepEqual(judgePrecheck({ ...good(), lights: [{ mean: 160, spread: 70, middle: 60, edge: 220 }] }).problems, []);
+  const blank = (/** @type {boolean} */ phone) => judgePrecheck({ ...good(), cameraStamps: [], phone }).problems[0];
+  assert.match(blank(false), /sends no picture, so unplug it/);
+  assert.match(blank(true), /phone, unlock it/);
+  assert.match(slowStartLine("connect", 7000, false), /no picture has come yet/);
 });

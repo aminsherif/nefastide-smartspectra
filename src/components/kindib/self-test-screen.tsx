@@ -38,15 +38,17 @@ import {
 import { CameraProblem, type CameraFailure } from "./camera-problem";
 import { AwayNotice } from "./away-notice";
 import { useSilenceWatch } from "./silence-watch";
+import { useSlow } from "./use-slow";
 import { useAway } from "./use-away";
 import { FacePortrait } from "./cup-scene";
 import { FaceGuide } from "./face-guide";
 import { mayShortcut } from "@/design/comfort.mjs";
 import { useComfort } from "./use-comfort";
-import { useFocusHeading } from "./focus-heading";
+import { focusTitle, useFocusHeading } from "./focus-heading";
 import { NextButton } from "./next-button";
+import { readLargePicture } from "./prefs";
 import { StatusLine, Wordmark, SignalMeter, buttonClass } from "./screen";
-import { fitCanvas } from "./fit-canvas";
+import { PREVIEW_GAP_MS, fitCanvas } from "./fit-canvas";
 import { saveOnDesktop } from "./bridge";
 import { useScreenOpen } from "./use-screen-open";
 
@@ -78,7 +80,7 @@ type Thresholds = {
 
 const INSTRUCTION: Record<PromptSignal, string> = {
   up: "Raise your eyebrows and hold.",
-  lowered: "Lower your eyebrows and hold.",
+  lowered: "Frown: pull your eyebrows down and together, and hold.",
   shake: "Shake your head.",
   nod: "Nod your head.",
   neutral: "Neutral face. Hold still.",
@@ -167,7 +169,7 @@ export function SelfTestScreen({
   const [spoken, setSpoken] = useState("");
   const [note, setNote] = useState("");
   const [failure, setFailure] = useState<CameraFailure | null>(null);
-  const missing = useAway(AWAY_WORDS);
+  const missing = useAway(AWAY_WORDS, videoRef);
   /** Where an unfinished test goes on after Restart Camera. The answers so far are kept. */
   const unfinishedRef = useRef<"run" | "repeat" | null>(null);
   const [resuming, setResuming] = useState(false);
@@ -288,7 +290,7 @@ export function SelfTestScreen({
   function showResults(trials: Trial[]) {
     setReport(scoreTrials(trials));
     setPhase("result");
-    headingRef.current?.focus({ preventScroll: true });
+    focusTitle(headingRef.current);
     releaseCamera();
   }
 
@@ -436,6 +438,7 @@ export function SelfTestScreen({
   }
 
   useSilenceWatch(running, watchGen, watchRef, onTick);
+  const slowLine = useSlow(running, sessionRef);
 
   useEffect(() => {
     bindVideo();
@@ -503,7 +506,7 @@ export function SelfTestScreen({
     let last = 0;
     const draw = (time: number) => {
       frameId = window.requestAnimationFrame(draw);
-      if (time - last < 1000 / 30) return;
+      if (time - last < PREVIEW_GAP_MS) return;
       last = time;
       const ctx = canvas.getContext("2d");
       if (!ctx || video.readyState < 2) return;
@@ -640,6 +643,8 @@ export function SelfTestScreen({
         },
         onQuality(code) {
           qualityRef.current = code;
+          // An answer without a face is an answer too.
+          if (runningRef.current) missing.reading(performance.now());
         },
         onError(info) {
           missing.clear();
@@ -655,6 +660,7 @@ export function SelfTestScreen({
       const opened = await session.start({
         apiKey,
         deviceId: cameraId,
+        largePicture: readLargePicture(),
         adultConfirmed: true,
         cameraConsent: true,
       });
@@ -713,7 +719,7 @@ export function SelfTestScreen({
     startPromptClock();
     setPhase("run");
     // Begin is about to go. On the title, Space still pauses.
-    headingRef.current?.focus({ preventScroll: true });
+    focusTitle(headingRef.current);
   }
 
   function beginFirst() {
@@ -973,6 +979,7 @@ export function SelfTestScreen({
             <p className="mt-3 text-base font-semibold text-ink">Your answers are kept. The test goes on where it stopped.</p>
           ) : null}
           <CameraProblem failure={failure} onRestart={() => void start()} onSettings={() => void leave(onSettings)} />
+          <StatusLine text={running && !away ? slowLine : ""} />
           <StatusLine text={mode === "retry" ? "" : note} />
         </div>
         {running && mode !== "result" ? (

@@ -28,7 +28,33 @@
   --font-serif: "Gabarito Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
 }
 
+/* The default. It stands first, so a picked theme wins over :root. */
 :root,
+[data-theme="forest"] {
+  --paper: #0e1f18;
+  --panel: #142a20;
+  --raised: #1d382b;
+  --ink: #f3efdd;
+  --muted: #b9c7b1;
+  --accent: #b4d489;
+  --accent-ink: #13260f;
+  --line: #74927e;
+  --line-subtle: #2a4637;
+  --track: #243d30;
+  --ok: #b4d489;
+  --warn: #f2cb63;
+  --danger: #ff9a86;
+  --canvas-bg: #142a20;
+  --canvas-ink: #f3efdd;
+  --canvas-accent: #b4d489;
+  --canvas-muted: #b9c7b1;
+  --color-canvas-bg: #142a20;
+  --color-canvas-ink: #f3efdd;
+  --color-canvas-accent: #b4d489;
+  --color-canvas-muted: #b9c7b1;
+  color-scheme: dark;
+}
+
 [data-theme="paper"] {
   --paper: #faf4e6;
   --panel: #fffcf4;
@@ -76,31 +102,6 @@
   --color-canvas-ink: #f6eee0;
   --color-canvas-accent: #efb765;
   --color-canvas-muted: #c3bdc4;
-  color-scheme: dark;
-}
-
-[data-theme="forest"] {
-  --paper: #0e1f18;
-  --panel: #142a20;
-  --raised: #1d382b;
-  --ink: #f3efdd;
-  --muted: #b9c7b1;
-  --accent: #b4d489;
-  --accent-ink: #13260f;
-  --line: #74927e;
-  --line-subtle: #2a4637;
-  --track: #243d30;
-  --ok: #b4d489;
-  --warn: #f2cb63;
-  --danger: #ff9a86;
-  --canvas-bg: #142a20;
-  --canvas-ink: #f3efdd;
-  --canvas-accent: #b4d489;
-  --canvas-muted: #b9c7b1;
-  --color-canvas-bg: #142a20;
-  --color-canvas-ink: #f3efdd;
-  --color-canvas-accent: #b4d489;
-  --color-canvas-muted: #b9c7b1;
   color-scheme: dark;
 }
 
@@ -294,6 +295,25 @@ input[type="checkbox"] {
   --s-hem: transparent;
 }
 
+/* The button into the game. Gold would be lost on the sand wall of Paper, so there it is leaf green. */
+.cup-stage {
+  --s-go: #1f5638;
+  --s-go-lit: #17452c;
+  --s-go-ink: #fff8e8;
+}
+
+:is([data-theme="forest"], [data-theme="slate"]) .cup-stage {
+  --s-go: #ffcb3d;
+  --s-go-lit: #ffdc78;
+  --s-go-ink: #241204;
+}
+
+[data-theme="contrast"] .cup-stage {
+  --s-go: #ffd60a;
+  --s-go-lit: #ffffff;
+  --s-go-ink: #000000;
+}
+
 /* paper: the first cup, afternoon */
 .cup-stage,
 .cup-colors {
@@ -371,24 +391,24 @@ input[type="checkbox"] {
 /* forest: the first cup, afternoon */
 [data-theme="forest"] .cup-stage,
 [data-theme="forest"] .cup-colors {
-  --s-wall: #486e54;
+  --s-wall: #436951;
   --s-wall-low: #3b5c46;
   --s-light: #749a6a;
   --s-contour: #07130d;
   --s-say: #fffaea;
-  --s-say-soft: #e9f1e2;
+  --s-say-soft: #eef5e8;
   --s-steam: #f8f4e4;
   --s-basket: #d3a53f;
 }
 
 /* forest: the second cup, low sun */
 [data-theme="forest"] .cup-time-1 {
-  --s-wall: #776c33;
-  --s-wall-low: #655b28;
+  --s-wall: #6a602b;
+  --s-wall-low: #5c5224;
   --s-light: #c0a44c;
-  --s-contour: #171204;
+  --s-contour: #100c02;
   --s-say: #fff9e4;
-  --s-say-soft: #f5eed6;
+  --s-say-soft: #f8f2de;
   --s-steam: #ffeabb;
   --s-basket: #d9a83f;
 }
@@ -681,15 +701,6 @@ input[type="checkbox"] {
   line-height: 1.05;
 }
 
-.cup-cue {
-  margin-top: 0.6rem;
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 2.1rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
 .cup-bubble {
   position: absolute;
   top: 7%;
@@ -753,38 +764,187 @@ input[type="checkbox"] {
   line-height: 1.12;
 }
 
-.cup-camera {
-  position: absolute;
-  top: 4%;
-  right: 1.6%;
-  width: 24%;
+/* In a small demo video, the words under the answer are the ones that get lost. */
+@media (min-width: 1200px) {
+  .cup-news p:not(.cup-quote),
+  .cup-pair {
+    font-size: 1.0625rem;
+  }
+
+  .cup-pair dd {
+    font-size: 1.3rem;
+  }
 }
 
-.cup-camera canvas {
+/*
+ * Your own picture, and with it all that you need while you perform: the time
+ * on its corner, the line and the face right under it. It ends above the pot
+ * when that pours the third cup.
+ */
+.cup-camera {
+  position: absolute;
+  top: 1.7%;
+  right: 1.2%;
+  display: flex;
+  width: 34%;
+  height: 70%;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.cup-frame {
+  position: relative;
+  height: 78%;
+  flex: none;
+  aspect-ratio: 4 / 3;
+}
+
+.cup-frame canvas {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  height: 100%;
   object-fit: contain;
   border: 3px solid var(--s-contour);
   background: var(--s-wall-low);
 }
 
-.cup-sees {
+.cup-left {
+  position: absolute;
+  top: 0;
+  right: 0;
   display: flex;
-  min-height: 2.1rem;
+  align-items: center;
+  gap: 0.35rem;
+  border: 3px solid var(--s-go-ink);
+  background: var(--s-go);
+  padding: 0.1rem 0.5rem;
+  color: var(--s-go-ink);
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cup-left strong {
+  min-width: 1ch;
+  font-size: 2.3rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* Before the signing starts the badge is dark, so the change is seen from the corner of the eye. */
+.cup-timer-count .cup-left {
+  background: var(--s-go-ink);
+  color: var(--s-go);
+}
+
+/* One stitch for each second. They go out one by one, and nothing slides. */
+.cup-stitches {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  gap: 5px;
+  border: 3px solid var(--s-go-ink);
+  background: var(--s-go-ink);
+}
+
+.cup-stitches i {
+  height: 8px;
+  flex: 1;
+}
+
+.cup-stitches .cup-stitch-left {
+  background: var(--s-go);
+}
+
+.cup-do {
+  --ink: var(--s-say);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-weight: 700;
+  text-align: right;
+}
+
+.cup-do-big {
+  margin-top: 0.3rem;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.cup-do-reply .cup-do-big {
+  font-size: 1rem;
+}
+
+.cup-do-row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.4rem;
-  color: var(--ink);
-  font-size: 0.95rem;
-  font-weight: 600;
+  gap: 0 0.9rem;
+}
+
+.cup-do-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1.3rem;
+  line-height: 1.2;
+}
+
+.cup-do-small svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
 }
 
 /* What the camera reads right now. */
-.cup-sees-live {
-  font-family: var(--font-serif);
-  font-size: 1.08rem;
-  font-weight: 700;
+.cup-sees {
+  order: -1;
+  font-size: 0.95rem;
+}
+
+/* The smoke waits while the words stand in front of it. */
+.cup-stage:has(.cup-do:not(.cup-do-reply)) .cup-smoke {
+  visibility: hidden;
+}
+
+@media (min-width: 861px) and (max-height: 640px), (min-width: 861px) and (max-width: 1150px) {
+  .cup-do-big {
+    margin-top: 0.15rem;
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+
+  .cup-do-small {
+    font-size: 1.1rem;
+    line-height: 1.1;
+  }
+
+  .cup-do-small svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  .cup-sees {
+    font-size: 0.875rem;
+  }
+}
+
+/* There is room for one of the two here, and the lines on the brows and the table edge show the other. */
+@media (min-width: 861px) and (max-width: 1000px) {
+  .cup-sees {
+    display: none;
+  }
+}
+
+/* The words to sign hang where the caption of a sound was, so on the camera screen it is on the other side. */
+@media (min-width: 861px) {
+  .cup-stage-live .sound-caption {
+    top: 72%;
+    right: auto;
+    left: 3.5%;
+  }
 }
 
 /* What the three cups are. It takes the place of the camera picture while there is none. */
@@ -855,40 +1015,85 @@ input[type="checkbox"] {
 }
 
 .cup-hero p {
-  max-width: 15.5rem;
+  max-width: 19rem;
   margin-top: 0.75rem;
   font-size: 1.1rem;
   line-height: 1.35;
 }
 
-.cup-hero button {
+/*
+ * The way into the game: a woven tag with one row of stitches, on a ledge in the
+ * ink of the drawing. Its color is on no large part of the room in any theme.
+ */
+.play-tag {
+  --edge: 5px;
+  position: relative;
   display: inline-flex;
-  min-height: 50px;
+  min-height: 66px;
   align-items: center;
-  gap: 0.6rem;
+  gap: 1rem;
   margin-top: 1.1rem;
+  border: 2.5px solid var(--s-contour);
   border-radius: 4px;
-  background: var(--s-say);
-  padding: 0.6rem 1.2rem;
-  color: var(--s-wall);
+  background: var(--s-go);
+  box-shadow: 0 var(--edge) 0 var(--s-contour);
+  padding: 0.35rem 1.3rem;
+  color: var(--s-go-ink);
   font-family: var(--font-serif);
-  font-size: 1.2rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background-color 90ms ease-out;
+}
+
+.play-tag::before {
+  position: absolute;
+  inset: 4px;
+  border: 1.5px dashed currentcolor;
+  border-radius: 2px;
+  opacity: 0.55;
+  content: "";
+  pointer-events: none;
+}
+
+.play-tag kbd {
+  display: grid;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  place-items: center;
+  border: 1.5px solid currentcolor;
+  border-radius: 3px;
+  color: inherit;
+  font-size: 0.95rem;
   font-weight: 700;
 }
 
-.cup-hero button kbd {
-  color: inherit;
+.play-tag:hover {
+  --edge: 8px;
+  background: var(--s-go-lit);
 }
 
-.cup-hero button:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
+.play-tag:active {
+  --edge: 1px;
+  background: var(--s-go);
+  transform: translateY(4px);
 }
 
-.cup-hero button:focus-visible {
+/* It moves down under the pointer, so a press on its top edge still lands. */
+.play-tag:active::after {
+  position: absolute;
+  inset: -8px 0 0;
+  content: "";
+}
+
+/* The ring stands clear of the ledge. */
+.play-tag:focus-visible {
   outline: 3px solid var(--s-say);
-  outline-offset: 3px;
+  outline-offset: 7px;
 }
 
 .home-row {
@@ -1042,6 +1247,15 @@ input[type="checkbox"] {
     margin: 0.75rem;
   }
 
+  .cup-camera {
+    display: block;
+    height: auto;
+  }
+
+  .cup-frame {
+    height: auto;
+  }
+
   /*
    * With buttons, the words under the picture keep the height of the longest
    * answer, and the picture takes what is left of the screen. Nothing below
@@ -1111,13 +1325,24 @@ input[type="checkbox"] {
     font-size: 1.3rem;
   }
 
-  .cup-stage-live .cup-cue {
-    margin-top: 0.4rem;
+  .cup-stage-live .cup-left {
+    font-size: 0.875rem;
+    padding: 0 0.3rem;
+  }
+
+  .cup-stage-live .cup-left strong {
     font-size: 1.4rem;
   }
 
+  .cup-stage-live .cup-do-big {
+    font-size: 1.2rem;
+  }
+
+  .cup-stage-live .cup-do-small {
+    font-size: 1rem;
+  }
+
   .cup-stage-live .cup-sees {
-    min-height: 1.6rem;
     font-size: 0.875rem;
   }
 
@@ -1144,6 +1369,103 @@ input[type="checkbox"] {
   /* The claim above the picture already says this line in the version with buttons. */
   .cup-page-play .cup-rounds-below .cup-ceremony {
     display: none;
+  }
+}
+
+/* On Home the room is a little lower, so the button stands clear of the pot and the table. */
+@media (min-width: 861px) {
+  .cup-stage-home {
+    aspect-ratio: 29 / 10;
+    min-height: 20rem;
+  }
+}
+
+/* The words on the right end above the steam. */
+@media (min-width: 1151px) {
+  .cup-stage-home .cup-rounds-wall {
+    top: 4%;
+    right: 1.5%;
+    width: 29.5%;
+  }
+
+  .cup-stage-home .cup-rounds-wall li {
+    margin-top: 0.25rem;
+  }
+}
+
+@media (min-width: 861px) and (max-width: 1150px), (min-width: 861px) and (max-height: 640px) {
+  .cup-stage-home .cup-hero {
+    top: 5.5%;
+  }
+
+  .cup-stage-home h1 {
+    font-size: 2rem;
+  }
+
+  .cup-stage-home .cup-hero p {
+    margin-top: 0.5rem;
+    font-size: 1.05rem;
+    line-height: 1.3;
+  }
+}
+
+@media (max-width: 1150px), (max-height: 640px) {
+  .play-tag {
+    min-height: 60px;
+    gap: 0.7rem;
+    margin-top: 0.85rem;
+    padding-inline: 1rem;
+    font-size: 1.55rem;
+  }
+}
+
+@media (max-width: 340px) {
+  .play-tag {
+    padding-inline: 0.8rem;
+    font-size: 1.4rem;
+  }
+}
+
+@media (min-width: 861px) and (max-width: 1000px) {
+  .cup-stage-home .cup-hero {
+    left: 2%;
+  }
+
+  .cup-stage-home h1 {
+    font-size: 1.8rem;
+  }
+
+  .cup-stage-home .cup-hero p {
+    font-size: 1rem;
+  }
+
+  .play-tag {
+    min-height: 54px;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+    font-size: 1.32rem;
+  }
+}
+
+/* The words beside the guest, so the button is in the first window at 150% and 200% zoom too. */
+@media (min-width: 560px) and (max-width: 860px) {
+  .cup-stage-home {
+    min-height: 15rem;
+  }
+
+  .cup-stage-home .cup-hero {
+    width: max(17rem, 44%);
+    margin: 0.75rem 0 1.1rem 1.1rem;
+  }
+
+  .cup-page .cup-stage-home:not(.cup-stage-live) .cup-scene {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: calc(100% - max(19rem, 44% + 2.2rem));
+    height: 100%;
+    min-height: 100%;
+    border-left: 2.5px solid var(--s-contour);
+    aspect-ratio: auto;
   }
 }
 
@@ -1234,6 +1556,24 @@ input[type="checkbox"] {
 }
 
 /* Two lines are enough for every line under the table, and one for the line above the two faces. */
+/* The same 200% zoom without a camera: the answer stands beside the guest, above the faces that asked for it. */
+@media (min-width: 560px) and (max-width: 860px) and (max-height: 560px) {
+  .cup-page-play .cup-stage:not(.cup-stage-end) {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    align-items: center;
+  }
+
+  .cup-page-play .cup-stage:not(.cup-stage-end) .cup-scene {
+    height: 100%;
+    min-height: 9rem;
+  }
+
+  .cup-page-play .face-choice .face-tile {
+    height: 2.25rem;
+  }
+}
+
 @media (max-width: 380px) and (max-height: 900px) {
   .cup-page-play .cup-why {
     font-size: 0.875rem;
@@ -1418,6 +1758,10 @@ input[type="checkbox"] {
   grid-template-columns: 1fr 1fr;
 }
 
+.table-rail-one {
+  grid-template-columns: 1fr;
+}
+
 .table-half {
   position: relative;
   height: 1.5rem;
@@ -1498,7 +1842,25 @@ input[type="checkbox"] {
   line-height: 1.1;
 }
 
+/* The three rules hang there on the public page, so the caption goes under them. */
+.cup-stage:has(.cup-rounds-wall) .sound-caption {
+  top: auto;
+  right: 15%;
+  bottom: 31.5%;
+}
+
+@media (max-width: 1150px) {
+  .cup-stage:has(.cup-rounds-wall) .sound-caption {
+    right: 19%;
+    bottom: 27%;
+  }
+}
+
 @media (max-width: 860px) {
+  .cup-stage:has(.cup-rounds-wall) .sound-caption {
+    bottom: auto;
+  }
+
   .table-edge {
     grid-template-columns: auto auto;
     justify-content: space-between;
@@ -1551,7 +1913,15 @@ input[type="checkbox"] {
     top: auto;
     right: auto;
     bottom: 0.55rem;
-    left: calc(69.5% + 0.6rem);
+    left: calc(30.8% + 0.6rem);
+    max-width: none;
+    font-size: 0.875rem;
+  }
+
+  .cup-page-play .cup-stage:not(.cup-stage-end) .sound-caption {
+    top: 0.5rem;
+    right: 0.75rem;
+    left: auto;
     max-width: none;
     font-size: 0.875rem;
   }
@@ -2549,6 +2919,11 @@ input[type="checkbox"] {
   transform-origin: bottom;
 }
 
+/* While SmartSpectra reads a face it needs the computer, so whatever moves without an end rests. What the guest does stays. */
+.cup-stage-quiet :is(.cup-head:not(.cup-head-shake, .cup-head-nod, .cup-head-glad), .cup-eyes, .cup-look, .cup-smoke, .cup-steam:not(.cup-steam-poured)) {
+  animation: none;
+}
+
 /* With the camera picture on the wall, the window light, the smoke, and the leaving guest keep clear of it. */
 .cup-stage:has(.cup-camera, .cup-rounds) .cup-window {
   display: none;
@@ -2560,22 +2935,28 @@ input[type="checkbox"] {
 
 /* On the camera screen the pour is lower and smaller, so the pot stays under the picture at the third cup. */
 .cup-stage-live .cup-pot {
-  --pour-scale: 0.56;
-  --pour-drop: 15px;
+  --pour-scale: 0.42;
+  --pour-drop: 26px;
 }
 
 .cup-stage-live .cup-stream {
   transform-box: fill-box;
   transform-origin: bottom;
-  transform: scaleY(0.76);
+  transform: scaleY(0.62);
 }
 
 .cup-stage:has(.cup-camera) .cup-guest-leaving {
-  transform: translate(152px, -9px) rotate(2deg);
+  transform: translate(104px, -9px) rotate(2deg);
+}
+
+/* Where the three rules hang on the wall, the guest stops beside them and not behind them. */
+.cup-stage:has(.cup-rounds-wall) .cup-guest-leaving {
+  transform: translate(68px, -9px) rotate(2deg);
 }
 
 /* On a phone the picture shows only the middle of the room, so the guest leaves less far and keeps their face in it. */
 @media (max-width: 860px) {
+  .cup-stage:has(.cup-rounds-wall) .cup-guest-leaving,
   .cup-stage .cup-guest-leaving,
   .cup-stage:has(.cup-camera) .cup-guest-leaving {
     transform: translate(132px, -9px) rotate(2deg);
@@ -2830,6 +3211,21 @@ input[type="checkbox"] {
     --s-wood-light: CanvasText;
     --s-fire: transparent;
     --s-hem: #5b4636;
+    --s-go: Highlight;
+    --s-go-lit: Highlight;
+    --s-go-ink: HighlightText;
+  }
+
+  /* The dashed edge is not enough here: a button that cannot be pressed has to look different. */
+  button:disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+
+  /* The system draws an edge around these, so the words need room. */
+  .home-row,
+  .home-link {
+    padding-inline: 0.5rem;
   }
 
   :root[data-theme] .cup-foot,
@@ -2857,8 +3253,9 @@ input[type="checkbox"] {
   .signals-door,
   .deck-part[aria-current],
   .cloth-range,
-  .cup-hero button,
+  .play-tag,
   .cup-line,
+  .cup-timer *,
   .table-edge,
   .table-edge *,
   .preflight-mark,

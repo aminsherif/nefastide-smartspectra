@@ -8,7 +8,6 @@ import { comfortFrom } from "./comfort.mjs";
  * @typedef {{
  *   id: ThemeId,
  *   label: string,
- *   note: string,
  *   scheme: ColorScheme,
  *   paper: string,
  *   panel: string,
@@ -31,17 +30,16 @@ import { comfortFrom } from "./comfort.mjs";
  */
 
 /** @type {ThemeId} */
-export const DEFAULT_THEME = "paper";
+export const DEFAULT_THEME = "forest";
 
 /** @type {ThemeId[]} */
-export const THEME_IDS = ["paper", "slate", "forest", "contrast"];
+export const THEME_IDS = ["forest", "paper", "slate", "contrast"];
 
 /** @type {Record<ThemeId, Theme>} */
 export const THEMES = {
   paper: {
     id: "paper",
     label: "Paper",
-    note: "Cream",
     scheme: "light",
     paper: "#faf4e6",
     panel: "#fffcf4",
@@ -64,7 +62,6 @@ export const THEMES = {
   slate: {
     id: "slate",
     label: "Slate",
-    note: "Dusk",
     scheme: "dark",
     paper: "#161925",
     panel: "#1d2130",
@@ -87,7 +84,6 @@ export const THEMES = {
   forest: {
     id: "forest",
     label: "Forest",
-    note: "Highland",
     scheme: "dark",
     paper: "#0e1f18",
     panel: "#142a20",
@@ -110,7 +106,6 @@ export const THEMES = {
   contrast: {
     id: "contrast",
     label: "High contrast",
-    note: "Black",
     scheme: "dark",
     paper: "#000000",
     panel: "#000000",
@@ -146,7 +141,7 @@ export function themeToShow(saved, systemContrast) {
 }
 
 /**
- * What a press in the theme picker stores. Paper is marked as picked like any other theme, so it stays when
+ * What a press in the theme picker stores. Forest is marked as picked like any other theme, so it stays when
  * the system asks for more contrast. "system" takes the mark away, and the system setting counts again.
  * @param {ThemePick} pick
  * @returns {{ theme: ThemeId, themeChosen: boolean }}
@@ -171,16 +166,20 @@ export function pickFromChoice(saved) {
  */
 export function prefsWithTheme(current, theme) {
   const record = current && typeof current === "object" ? /** @type {Record<string, unknown>} */ (current) : {};
+  const known = normalizeTheme(theme);
+  // The oldest files have no such field, and store Paper for everyone. Any other theme was picked by hand.
+  // Someone who picked Paper back then cannot be told from someone who never picked.
+  const themeChosen =
+    record.themeChosen === true || (record.themeChosen === undefined && known === theme && known !== "paper");
   return {
     adultConfirmed: record.adultConfirmed === true,
     cameraConsent: record.cameraConsent === true,
     cameraId: typeof record.cameraId === "string" ? record.cameraId : "",
-    theme: normalizeTheme(theme),
-    // Older files have no such field, and store Paper for everyone. Any other theme was picked by hand.
-    // Someone who picked Paper back then cannot be told from someone who never picked, so they follow
-    // the system until they pick Paper once more. Guessing the other way would ignore the system setting.
-    themeChosen: record.themeChosen === true || normalizeTheme(theme) !== DEFAULT_THEME,
+    // A theme that nobody picked is the default of today, also when an older default is stored.
+    theme: themeChosen ? known : DEFAULT_THEME,
+    themeChosen,
     soundOn: record.soundOn === true,
+    largePicture: record.largePicture === true,
     ...comfortFrom(record),
   };
 }

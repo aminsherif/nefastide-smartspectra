@@ -5,6 +5,8 @@
  */
 
 import { measurePose, raiseWithoutLid } from "./geometry.mjs";
+import { NODS_NEEDED, NOD_SPAN, SHAKE_PER_NOD, createNodCounter } from "./nod.mjs";
+import { FINE_EYES, createInnerTrail, eyeSteps, eyesNarrow, steadyMiddle } from "./steady.mjs";
 
 /** Brow signals must stay past the threshold this long before they count. */
 export const HOLD_MS = 250;
@@ -20,6 +22,9 @@ const CLEAR_MOTION_RATIO = 1.35;
 
 /** Personal setup has to cover this much time: 2.5 seconds for each of the three poses. */
 export const CALIBRATION_MS = 7_500;
+
+/** Three Cups needs no frown, so it has two poses of the same length. */
+export const CUPS_CALIBRATION_MS = (CALIBRATION_MS / 3) * 2;
 
 /**
  * Reading the prompt and moving the face takes a moment, so the first readings
@@ -50,6 +55,13 @@ export const EYE_HOLD_MS = 400;
  */
 export const MIN_SEPARATION = 0.02;
 
+/**
+ * The same floor for how much closer the inner brows come in a frown, about 7%.
+ * It has its own line because a frown is the weakest movement. Read "The frown
+ * mark" in HANDOFF.md before you change it.
+ */
+export const MIN_FROWN_GAP = 0.02;
+
 /** Eye opening below this fraction of the closed limit is treated as closed. */
 const BLINK_OPEN_FRAC = 0.5;
 
@@ -70,6 +82,14 @@ export function eyeClosedLimit(neutralOpening, loweredOpening) {
  * by a third or more with no brow movement.
  */
 export const MAX_BROW_TURN = 0.25;
+
+/**
+ * A head tipped back lifts the nose along the forehead to chin line, and the
+ * brows can then look raised. This much of that line is about 20 to 25 degrees.
+ * Moving the head while signing stays under half of it (FACE_MODEL_CHECK.md),
+ * so a real raise with the chin a little up still counts.
+ */
+export const MAX_CHIN_UP = 0.08;
 
 /** Head meter reaches 1 at this much of the face axis. */
 export const METER_SPAN = 0.25;
@@ -94,6 +114,8 @@ export const METER_SPAN = 0.25;
  *   events: FaceEvent[],
  *   reason: string,
  *   steady: boolean,
+ *   chinUp?: boolean,
+ *   nods?: number,
  * }} FaceOutput
  * @typedef {{
  *   tMs: number,
@@ -101,6 +123,8 @@ export const METER_SPAN = 0.25;
  *   lowerRatio: number,
  *   openingRatio: number,
  *   turn: number,
+ *   nod: number,
+ *   steps: number | null,
  * }} CalSample
  * @typedef {{
  *   neutralRaise: number,
@@ -111,6 +135,7 @@ export const METER_SPAN = 0.25;
  *   neutralOpening: number,
  *   loweredOpening: number,
  *   neutralTurn?: number,
+ *   neutralNod?: number,
  * }} CalMedians
  * @typedef {{
  *   upEnter: number,
@@ -137,11 +162,15 @@ export const METER_SPAN = 0.25;
  *   upNeeds: number | null,
  *   loweredRaiseNeeds: number | null,
  *   innerNeeds: number | null,
+ *   neutralOpening: number | null,
+ *   loweredOpening: number | null,
+ *   eyeSteps: number | null,
  * }} CalMeasured
  * @typedef {{
  *   medians: CalMedians,
  *   noise: { raise: number, inner: number, opening: number },
  *   thresholds: CalThresholds,
+ *   noFrown?: true,
  * }} FaceProfile
  */
 
@@ -193,21 +222,47 @@ function center(samples, pick) {
   return { median: med, mad: mad(values, med) };
 }
 
+/** The usual distance between the outer eye corners, in whole steps of SmartSpectra's points. @param {CalSample[]} samples */
+function stepsOf(samples) {
+  return median(samples.flatMap((sample) => sample.steps ?? []));
+}
+
+/** The inner brows, finer than the whole pixels they come in. @param {CalSample[]} samples */
+function innerCenter(samples) {
+  const values = samples.map((sample) => sample.lowerRatio);
+  const middle = steadyMiddle(values, stepsOf(samples));
+  return middle == null ? null : { median: middle, mad: mad(values, middle) };
+}
+
 /**
  * @param {number} pose
  * @param {number} neutral
  * @param {number} poseMad
  * @param {number} neutralMad
  * @param {boolean} expectLower
+ * @param {number} [floor]
  */
-function separated(pose, neutral, poseMad, neutralMad, expectLower) {
+function separated(pose, neutral, poseMad, neutralMad, expectLower, floor) {
   const gap = expectLower ? neutral - pose : pose - neutral;
-  return gap >= needed(poseMad, neutralMad);
+  return gap >= needed(poseMad, neutralMad, floor);
 }
 
-/** How far a pose must be from the still face: more when the readings are noisy. @param {number} poseMad @param {number} neutralMad */
-function needed(poseMad, neutralMad) {
-  return Math.max(Math.max(poseMad, neutralMad) * 2, MIN_SEPARATION);
+/** Far enough for a still face, so only the jumping readings hid it. @param {number} gap @param {number} [floor] */
+function shaky(gap, floor = MIN_SEPARATION) {
+  return gap >= floor;
+}
+
+/** What to do when a calibration is refused. One thing to change, in words a person can act on. */
+const HOLD_STILL = "The readings jumped. Keep your head still, hold each face, and try again.";
+const RAISE_MORE = "Your brows did not go up enough to read. Lift them as if you are surprised, with your chin level, and try again.";
+const FROWN_MORE = "Your frown was too small to read. Squeeze your brows together and down as if you are angry, with your eyes open, and try again.";
+const FROWN_DOWN = "Your frown was too small to read. Your brows came together, but not down enough. Squeeze them together and down, close to your open eyes, and try again.";
+const FROWN_OPEN = "Your eyes closed while you frowned, and that hides the frown. Keep them open, squeeze only your brows together and down, and try again.";
+const COME_CLOSER = "Come closer to the camera too, because your face is small in the picture.";
+
+/** How far a pose must be from the still face: more when the readings are noisy. @param {number} poseMad @param {number} neutralMad @param {number} [floor] */
+function needed(poseMad, neutralMad, floor = MIN_SEPARATION) {
+  return Math.max(Math.max(poseMad, neutralMad) * 2, floor);
 }
 
 /**
@@ -344,14 +399,20 @@ export function profileFrom(saved) {
   if (!medians || !noise || !thresholds) return null;
   // Samples saved before the head position was kept do not have it.
   const turn = copyFinite(body.medians, ["neutralTurn"]);
+  const nod = copyFinite(body.medians, ["neutralNod"]);
   return {
-    medians: /** @type {CalMedians} */ ({ ...medians, ...turn }),
+    medians: /** @type {CalMedians} */ ({ ...medians, ...turn, ...nod }),
     noise: /** @type {FaceProfile["noise"]} */ (noise),
     thresholds: /** @type {CalThresholds} */ (thresholds),
+    ...(body.noFrown === true ? { noFrown: /** @type {const} */ (true) } : {}),
   };
 }
 
 /**
+ * `cups` makes the engine of Three Cups. It never asks for a frown and never
+ * reports one, and a nod is down and up twice (`nod.mjs`). The brow raise and
+ * the head shake are read with the same marks either way.
+ * @param {{ cups?: boolean }} [options]
  * @returns {{
  *   calibrate: (frame: unknown, phase: CalPhase) => boolean,
  *   finishCalibration: () => CalResult,
@@ -361,19 +422,17 @@ export function profileFrom(saved) {
  *   reset: () => void,
  * }}
  */
-export function createFaceEngine() {
+export function createFaceEngine({ cups = false } = {}) {
   /** @type {{ neutral: CalSample[], up: CalSample[], lowered: CalSample[] }} */
   let samples = { neutral: [], up: [], lowered: [] };
   let collecting = false;
   /** When each pose began, and the last reading of any pose. @type {Partial<Record<CalPhase, number>>} */
   let poseFrom = {};
   let lastCalMs = -Infinity;
-  /** @type {null | {
-   *   medians: CalMedians,
-   *   noise: { raise: number, inner: number, opening: number },
-   *   thresholds: CalThresholds,
-   * }} */
+  /** @type {FaceProfile | null} */
   let profile = null;
+  const nodCounter = createNodCounter();
+  const innerTrail = createInnerTrail();
 
   /** @type {{ tMs: number, shake: number, nod: number }[]} */
   let history = [];
@@ -407,8 +466,10 @@ export function createFaceEngine() {
       endSignal(events, head.kind, lastT ?? 0, head.startMs, head.lastMoveMs, false);
     }
     history = [];
+    nodCounter.clear();
     heldBrows = null;
     eyeHold = null;
+    innerTrail.clear();
     lastT = null;
     brow = { kind: null, since: 0, startMs: 0, confirmed: false, dropMs: null };
     head = { kind: null, startMs: 0, lastMoveMs: null };
@@ -454,6 +515,8 @@ export function createFaceEngine() {
       lowerRatio: pose.lowerRatio,
       openingRatio: pose.openingRatio,
       turn: pose.shakePos,
+      nod: pose.nodPos,
+      steps: eyeSteps(read.points),
     });
     return true;
   }
@@ -464,9 +527,10 @@ export function createFaceEngine() {
   function finishCalibration() {
     const neutral = samples.neutral;
     const up = samples.up;
-    const lowered = samples.lowered;
-    const neutralInner = center(neutral, (sample) => sample.lowerRatio);
-    const loweredInner = center(lowered, (sample) => sample.lowerRatio);
+    // Without a frown the still face stands in for it, so every number stays a number. `noFrown` says so.
+    const lowered = cups ? neutral : samples.lowered;
+    const neutralInner = innerCenter(neutral);
+    const loweredInner = innerCenter(lowered);
     const neutralOpening = center(neutral, (sample) => sample.openingRatio);
     // The same lid rule as the live reading. A frown often narrows the eyes too.
     const openAt = neutralOpening?.median ?? 0;
@@ -477,7 +541,7 @@ export function createFaceEngine() {
     const loweredOpening = center(lowered, (sample) => sample.openingRatio);
     // A refused calibration says what it measured, so a saved report can show why.
     const measured = {
-      samples: { neutral: neutral.length, up: up.length, lowered: lowered.length },
+      samples: { neutral: neutral.length, up: up.length, lowered: samples.lowered.length },
       neutralRaise: neutralRaise?.median ?? null,
       upRaise: upRaise?.median ?? null,
       loweredRaise: loweredRaise?.median ?? null,
@@ -485,7 +549,10 @@ export function createFaceEngine() {
       loweredInner: loweredInner?.median ?? null,
       upNeeds: upRaise && neutralRaise ? needed(upRaise.mad, neutralRaise.mad) : null,
       loweredRaiseNeeds: loweredRaise && neutralRaise ? needed(loweredRaise.mad, neutralRaise.mad) : null,
-      innerNeeds: loweredInner && neutralInner ? needed(loweredInner.mad, neutralInner.mad) : null,
+      innerNeeds: loweredInner && neutralInner ? needed(loweredInner.mad, neutralInner.mad, MIN_FROWN_GAP) : null,
+      neutralOpening: neutralOpening?.median ?? null,
+      loweredOpening: loweredOpening?.median ?? null,
+      eyeSteps: stepsOf([...neutral, ...lowered]),
     };
     const fail = (/** @type {string} */ reason) => {
       clearSamples();
@@ -501,8 +568,9 @@ export function createFaceEngine() {
       return fail("Not enough brows-lowered samples. Try again.");
     }
     const span = lastCalMs - Math.min(...Object.values(poseFrom));
-    if (!(span >= CALIBRATION_MS)) {
-      return fail(`Calibration was shorter than ${CALIBRATION_MS / 1000} seconds. Try again.`);
+    const needs = cups ? CUPS_CALIBRATION_MS : CALIBRATION_MS;
+    if (!(span >= needs)) {
+      return fail(`Calibration was shorter than ${needs / 1000} seconds. Try again.`);
     }
     if (
       !neutralRaise ||
@@ -524,7 +592,7 @@ export function createFaceEngine() {
         false,
       )
     ) {
-      return fail("Brows up did not separate from neutral noise. Try again.");
+      return fail(shaky(upRaise.median - neutralRaise.median) ? HOLD_STILL : RAISE_MORE);
     }
     const innerOk = separated(
       loweredInner.median,
@@ -532,6 +600,7 @@ export function createFaceEngine() {
       loweredInner.mad,
       neutralInner.mad,
       true,
+      MIN_FROWN_GAP,
     );
     const lidOk = separated(
       loweredRaise.median,
@@ -540,13 +609,6 @@ export function createFaceEngine() {
       neutralRaise.mad,
       true,
     );
-    if (!innerOk || !lidOk) {
-      return fail(
-        innerOk !== lidOk
-          ? "Brows lowered needs a smaller inner-brow distance and a smaller brow-to-eyelid distance. Try again."
-          : "Brows lowered did not separate from neutral noise. Try again.",
-      );
-    }
     /** @type {CalMedians} */
     const medians = {
       neutralRaise: neutralRaise.median,
@@ -557,6 +619,7 @@ export function createFaceEngine() {
       neutralOpening: neutralOpening.median,
       loweredOpening: loweredOpening.median,
       neutralTurn: center(neutral, (sample) => sample.turn)?.median,
+      neutralNod: center(neutral, (sample) => sample.nod)?.median,
     };
     /** @type {CalThresholds} */
     const thresholds = {
@@ -572,7 +635,15 @@ export function createFaceEngine() {
       inner: Math.max(neutralInner.mad, loweredInner.mad),
       opening: neutralOpening.mad,
     };
-    profile = { medians, noise, thresholds };
+    if (!cups && (!innerOk || !lidOk)) {
+      const together = shaky(neutralInner.median - loweredInner.median, MIN_FROWN_GAP);
+      const down = shaky(neutralRaise.median - loweredRaise.median);
+      const small = measured.eyeSteps != null && measured.eyeSteps < FINE_EYES;
+      const why = eyesNarrow(medians.loweredOpening, medians.neutralOpening) ? FROWN_OPEN : together && down ? HOLD_STILL : together ? FROWN_DOWN : FROWN_MORE;
+      const refused = fail(small ? `${why} ${COME_CLOSER}` : why);
+      return refused;
+    }
+    profile = { medians, noise, thresholds, ...(cups ? { noFrown: /** @type {const} */ (true) } : {}) };
     clearSamples();
     reset();
     return { ok: true, reason: "", medians, noise, thresholds };
@@ -591,7 +662,8 @@ export function createFaceEngine() {
   function loadProfile(saved) {
     const next = profileFrom(saved);
     if (!next) return { ok: false, reason: "The calibration is incomplete." };
-    profile = next;
+    // A calibration from another screen may have a frown in it. Three Cups does not use it.
+    profile = cups ? { ...next, noFrown: true } : next;
     reset();
     return { ok: true };
   }
@@ -614,7 +686,7 @@ export function createFaceEngine() {
       confirmed === "lowered"
         ? raiseRatio <= thresholds.lowRaiseExit
         : raiseRatio <= thresholds.lowRaiseEnter;
-    const lowOn = innerOn && lidOn;
+    const lowOn = innerOn && lidOn && !profile?.noFrown;
     if (upOn && lowOn) return null;
     if (lowOn) return "lowered";
     if (upOn) return "up";
@@ -645,12 +717,14 @@ export function createFaceEngine() {
     const { medians, thresholds } = profile;
     const live = {
       raiseRatio: raiseWithoutLid(pose.raiseRatio, pose.openingRatio, medians.neutralOpening),
-      lowerRatio: pose.lowerRatio,
+      lowerRatio: innerTrail.add(read.tMs, pose.lowerRatio, eyeSteps(read.points)),
       openingRatio: pose.openingRatio,
     };
     const closed = pose.openingRatio < eyeClosedLimit(medians.neutralOpening, medians.loweredOpening);
     const turned =
       medians.neutralTurn != null && Math.abs(pose.shakePos - medians.neutralTurn) > MAX_BROW_TURN;
+    const chinUp = medians.neutralNod != null && medians.neutralNod - pose.nodPos > MAX_CHIN_UP;
+    const away = turned || chinUp;
     const resting = {
       raiseRatio: medians.neutralRaise,
       lowerRatio: medians.neutralInner,
@@ -658,8 +732,8 @@ export function createFaceEngine() {
     };
     /** @type {{ raiseRatio: number, lowerRatio: number, openingRatio: number }} */
     let ratios;
-    // A blink or a quick turn keeps the last good brow reading for a moment.
-    if (!closed && !turned) {
+    // A blink, a quick turn, or a tip of the head keeps the last good brow reading for a moment.
+    if (!closed && !away) {
       heldBrows = live;
       eyeHold = null;
       ratios = live;
@@ -669,7 +743,7 @@ export function createFaceEngine() {
         eyeHold = { ratios: frozen, since: read.tMs };
         ratios = frozen;
       } else {
-        ratios = turned ? resting : live;
+        ratios = away ? resting : live;
       }
     } else {
       ratios = eyeHold.ratios;
@@ -681,7 +755,7 @@ export function createFaceEngine() {
     const meters = {
       up: upSpan > 0 ? clamp01((ratios.raiseRatio - medians.neutralRaise) / upSpan) : 0,
       lowered:
-        lowRaiseSpan > 0 && lowInnerSpan > 0
+        !profile.noFrown && lowRaiseSpan > 0 && lowInnerSpan > 0
           ? Math.min(
               clamp01((medians.neutralRaise - ratios.raiseRatio) / lowRaiseSpan),
               clamp01((medians.neutralInner - ratios.lowerRatio) / lowInnerSpan),
@@ -699,10 +773,17 @@ export function createFaceEngine() {
     meters.nod = clamp01(nod.range / METER_SPAN);
 
     const shakeOn = shake.count >= 2;
-    const nodOn = nod.count >= 2;
+    const twice = cups ? nodCounter.add(read.tMs, pose.nodPos, medians.neutralNod) : null;
+    const nodOn = twice ? twice.count >= NODS_NEEDED : nod.count >= 2;
     /** @type {"shake" | "nod" | null} */
     let headKind = null;
-    if (shakeOn && nodOn) {
+    if (twice) {
+      meters.nod = clamp01(nod.range / NOD_SPAN);
+      // Both in degrees. A shake that comes with a larger nod is not a shake, and the other way round.
+      const nodded = nod.range * SHAKE_PER_NOD;
+      if (nodOn && nodded > shake.range * CLEAR_MOTION_RATIO) headKind = "nod";
+      else if (shakeOn && shake.range > nodded) headKind = "shake";
+    } else if (shakeOn && nodOn) {
       if (shake.range > nod.range * CLEAR_MOTION_RATIO) headKind = "shake";
       else if (nod.range > shake.range * CLEAR_MOTION_RATIO) headKind = "nod";
     } else if (shakeOn) headKind = "shake";
@@ -766,6 +847,7 @@ export function createFaceEngine() {
         head = { kind: null, startMs: 0, lastMoveMs: null };
         if (quiet) {
           history = history.filter((sample) => sample.tMs >= read.tMs);
+          nodCounter.clear();
           releasedHead = true;
           headKind = null;
         }
@@ -773,7 +855,7 @@ export function createFaceEngine() {
     }
     if (!releasedHead && headKind && head.kind !== headKind) {
       const axis = headKind === "shake" ? shake : nod;
-      const startMs = axis.firstMoveMs ?? read.tMs;
+      const startMs = twice && headKind === "nod" ? twice.startMs : (axis.firstMoveMs ?? read.tMs);
       head = { kind: headKind, startMs, lastMoveMs: axis.lastMoveMs };
       events.push(startEvent(headKind, read.tMs, startMs));
     }
@@ -781,7 +863,7 @@ export function createFaceEngine() {
     lastT = read.tMs;
     /** @type {FaceState} */
     const state = head.kind ?? (brow.confirmed && brow.kind ? brow.kind : "neutral");
-    return { state, meters, events, reason: "", steady: read.stable };
+    return { state, meters, events, reason: "", steady: read.stable, chinUp, ...(twice ? { nods: twice.count } : {}) };
   }
 
   return { calibrate, finishCalibration, getProfile, loadProfile, push, reset };

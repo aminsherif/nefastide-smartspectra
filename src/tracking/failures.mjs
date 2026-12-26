@@ -1,4 +1,6 @@
 // @ts-check
+import { CAMERA_FPS } from "../camera/speed.mjs";
+
 /**
  * Plain camera failures. Nothing here starts the camera again by itself.
  */
@@ -28,8 +30,38 @@ function failure(id, title, detail, fixes, action, actionLabel) {
   return { id, title, detail, fixes, action, actionLabel, autoReconnect: false };
 }
 
+/** What helps a busy computer. The place is where Windows 11 keeps it. */
+export const FASTER_COMPUTER = "In Windows Settings, open System, Power & battery, and set Power mode to Best performance. Keep the charger in, and close other apps and browser tabs.";
+
+/** What helps a slow camera. A phone sends its picture over Wi-Fi, so its light is rarely the reason. @param {boolean} phone */
+export function fasterCamera(phone) {
+  return phone
+    ? "If this camera is a phone over Wi-Fi, put it and the laptop near the router and keep the phone's screen on, or use the laptop's own camera."
+    : "Turn on a lamp in front of your face, because a webcam slows down in dim light. Plug in the charger, and close other apps that use the camera.";
+}
+
 /**
- * @param {{ code?: unknown, name?: unknown, message?: unknown }} [input]
+ * Error 14. The same code comes from a slow camera and from a busy computer,
+ * so what was measured decides the words.
+ * @param {unknown} cameraFps
+ * @param {boolean} phone
+ */
+function tooSlow(cameraFps, phone) {
+  const fps = typeof cameraFps === "number" && Number.isFinite(cameraFps) ? cameraFps : null;
+  if (fps == null) {
+    return {
+      title: "SmartSpectra stopped, because it got too few pictures.",
+      fixes: [FASTER_COMPUTER, "If the room is dim, turn on a lamp in front of your face."],
+    };
+  }
+  if (fps < CAMERA_FPS) return { title: "The camera is running too slowly.", fixes: [fasterCamera(phone)] };
+  return { title: "This computer is too slow for SmartSpectra right now.", fixes: ["The camera is fast enough.", FASTER_COMPUTER] };
+}
+
+/**
+ * `answered` is true once a reading has come.
+ * `cameraFps` is what the camera gave just before the error, and `phone` is true for a virtual camera.
+ * @param {{ code?: unknown, name?: unknown, message?: unknown, cameraFps?: unknown, phone?: unknown, answered?: unknown }} [input]
  * @returns {CameraFailure}
  */
 export function describeCameraFailure(input = {}) {
@@ -44,15 +76,12 @@ export function describeCameraFailure(input = {}) {
   const blob = `${code ?? ""} ${name} ${input.message ?? ""}`.toLowerCase();
 
   if (numeric === 14 || code === "session-ended" || /ksustainedlowframerate|sustained low frame/.test(blob)) {
+    const slow = tooSlow(input.cameraFps, input.phone === true);
     return failure(
       "error14",
-      "The camera is running too slowly",
+      slow.title,
       "The session stopped. It will not start again by itself.",
-      [
-        "Turn on a lamp in front of your face. A webcam slows down in dim light.",
-        "Plug in the charger, and close Teams, Zoom, and browser tabs.",
-        "Then press Restart Camera.",
-      ],
+      [...slow.fixes, "Then press Restart Camera."],
       "restart",
       "Restart Camera",
     );
@@ -162,6 +191,16 @@ export function describeCameraFailure(input = {}) {
       "There is no internet connection, or it blocks SmartSpectra.",
       "The key could not be checked.",
       ["Reconnect, or try another network.", "Then press Restart Camera."],
+      "restart",
+      "Restart Camera",
+    );
+  }
+  if (numeric === 8) {
+    return failure(
+      "gave-up",
+      input.answered === true ? "SmartSpectra stopped by itself." : "SmartSpectra did not answer.",
+      "It has given up, and it will not start again by itself.",
+      ["Check the internet connection, and close other apps.", "Then press Restart Camera."],
       "restart",
       "Restart Camera",
     );
