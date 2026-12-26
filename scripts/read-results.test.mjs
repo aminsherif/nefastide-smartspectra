@@ -217,7 +217,7 @@ test("each cup that went wrong names its number", () => {
   assert.equal(found.findings.length, 3);
   assert.match(found.findings[0].what, /Abol: the guest needed a brow raise and saw neutral face\. The most you reached was 41%.*takes 60%.*after 2 tries/);
   assert.match(found.findings[0].look, /ENTER_FRAC in src\/face-engine\/engine\.mjs, line \d+/);
-  assert.match(found.findings[1].what, /Tona.*needed a nod.*Your head moved 8% of what one nod takes/);
+  assert.match(found.findings[1].what, /Tona.*needed a nod.*Your head moved 12% of what one nod takes/);
   assert.match(found.findings[2].what, /head shake and saw nod\. Your head hardly moved/);
   const short = read(run([[0, "neutral", { strongest: { up: 0.9, lowered: 0, shake: 0, nod: 0 } }], [1, "nod"], [2, "shake"]]));
   assert.match(short.findings[0].what, /big enough \(90%.*did not last 250 ms/);

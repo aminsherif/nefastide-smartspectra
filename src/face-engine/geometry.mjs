@@ -190,6 +190,26 @@ export function raiseWithoutLid(raiseRatio, openingRatio, neutralOpening) {
   return raiseRatio - Math.max(0, neutralOpening - openingRatio);
 }
 
+/** The nose is this much of its way from the forehead under the eyes, on MediaPipe's average face. */
+const JAW_PART = 0.4;
+
+/**
+ * How far the nose is under the outer eye corners, along the line from forehead
+ * to chin, with the part taken off that comes from the length of that line. It
+ * grows in a nod by as much as `nodPos`, and an opening mouth leaves it alone.
+ * @param {unknown} points
+ * @param {{ x: number, y: number }} forehead
+ * @param {{ x: number, y: number }} chin
+ * @param {number} nodPos
+ */
+function noseUnderEyes(points, forehead, chin, nodPos) {
+  const left = pointAt(points, 33);
+  const right = pointAt(points, 263);
+  if (!left || !right) return null;
+  const eyes = axisPosition(forehead, chin, { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 });
+  return eyes == null ? null : nodPos - eyes - nodPos * JAW_PART;
+}
+
 /**
  * Full pose used by the face engine. Null when a needed point is missing
  * or a face axis has no length. Scale, position, and roll cancel out.
@@ -200,6 +220,7 @@ export function raiseWithoutLid(raiseRatio, openingRatio, neutralOpening) {
  *   openingRatio: number,
  *   shakePos: number,
  *   nodPos: number,
+ *   eyeDrop: number | null,
  * } | null}
  */
 export function measurePose(points) {
@@ -220,5 +241,6 @@ export function measurePose(points) {
     openingRatio: ratios.openingRatio,
     shakePos,
     nodPos,
+    eyeDrop: noseUnderEyes(points, forehead, chin, nodPos),
   };
 }

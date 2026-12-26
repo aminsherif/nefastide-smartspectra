@@ -49,6 +49,28 @@ export const MOVES = {
   "two nods, 12 to 25 degrees": (roll) => nods(roll, 12 + roll() * 13, 2),
   "three nods, 12 to 25 degrees": (roll) => nods(roll, 12 + roll() * 13, 3, 1 + roll()),
   "two small nods, 8 to 12 degrees": (roll) => nods(roll, 8 + roll() * 4, 2),
+  // The four below are what a real camera missed on December 26, made again with a made-up head.
+  "two quick nods, 180 to 240 ms each": (roll) => nods(roll, 11 + roll() * 9, 2, 1000 / (180 + roll() * 60)),
+  "two deep nods, half way up between": (roll) => {
+    const [from, beat, size, back] = [300 + roll() * 700, 450 + roll() * 500, 25 + roll() * 12, 0.35 + roll() * 0.15];
+    return (t) => {
+      const at = (t - from) / beat;
+      const wave = (1 - Math.cos(TURN * at)) / 2;
+      return { pitch: at <= 0 || at >= 2 ? 0 : size * (at > 0.5 && at < 1.5 ? 1 - back * (1 - wave) : wave) };
+    };
+  },
+  "two medium nods, 0.028 to 0.035": (roll) => nods(roll, 9 + roll() * 2, 2),
+  "two nods, begun up to 0.3 seconds early": (roll) => {
+    const [size, beat, early] = [12 + roll() * 13, 500 + roll() * 600, roll() * 0.3];
+    return (t) => {
+      const at = (t + early * 1000) / beat;
+      return { pitch: at < 2 ? (size * (1 - Math.cos(TURN * at))) / 2 : 0 };
+    };
+  },
+  "two nods with the chin higher than in the calibration": (roll) => {
+    const [move, up] = [nods(roll, 12 + roll() * 13, 2), 6 + roll() * 9];
+    return (t) => ({ ...move(t), pitch: (move(t).pitch ?? 0) - up });
+  },
   "still": () => () => ({}),
   "one nod": (roll) => nods(roll, 12 + roll() * 13, 1),
   "one glance down": (roll) => {
@@ -69,6 +91,14 @@ export const MOVES = {
     return (t) => {
       const at = ((t - from) * hz) / 1000;
       const swing = at > 0 && at < beats ? size * Math.sin(TURN * at) : 0;
+      return { yaw: swing, pitch: Math.abs(swing) * dip };
+    };
+  },
+  "head shake that dips and turns": (roll) => {
+    const [from, hz, size, dip] = [300 + roll() * 600, 1 + roll() * 1.2, 20 + roll() * 15, 0.5 + roll() * 0.3];
+    return (t) => {
+      const at = ((t - from) * hz) / 1000;
+      const swing = at > 0 && at < 3 ? size * Math.sin(TURN * at) : 0;
       return { yaw: swing, pitch: Math.abs(swing) * dip };
     };
   },

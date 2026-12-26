@@ -773,7 +773,9 @@ export function createFaceEngine({ cups = false } = {}) {
     meters.nod = clamp01(nod.range / METER_SPAN);
 
     const shakeOn = shake.count >= 2;
-    const twice = cups ? nodCounter.add(read.tMs, pose.nodPos, medians.neutralNod) : null;
+    // A shake often dips the head too. Those dips are no nods.
+    const turning = shake.range * CLEAR_MOTION_RATIO >= nod.range * SHAKE_PER_NOD;
+    const twice = cups ? nodCounter.add(read.tMs, pose.nodPos, medians.neutralNod, pose.eyeDrop, turning) : null;
     const nodOn = twice ? twice.count >= NODS_NEEDED : nod.count >= 2;
     /** @type {"shake" | "nod" | null} */
     let headKind = null;

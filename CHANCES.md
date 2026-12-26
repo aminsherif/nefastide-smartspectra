@@ -4,7 +4,7 @@ Written December 24, 2026, for Ace, and updated December 25. The percentages are
 
 ## The short version
 
-**Everything depends on a real video.** One Camera test with a real camera and a real face has passed, so SmartSpectra reads your face on your laptop. No Three Cups run has been filmed yet, and the nod for the second cup has not been tried on your camera. If the video shows it reading your brows live, Kindib is a serious entry for Best Accessibility. Without that video it has almost no chance.
+**Everything depends on a real video.** One Camera test with a real camera and a real face has passed, so SmartSpectra reads your face on your laptop. No Three Cups run has been filmed yet, and the nod for the second cup was missed the first time you tried it. It was rebuilt on December 26 and needs a new try. If the video shows it reading your brows live, Kindib is a serious entry for Best Accessibility. Without that video it has almost no chance.
 
 | Prize | If the live video works | If there is no live camera in the video |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ One entry can win only one prize. So the most likely result, even with a good vi
 
 ## The biggest risks, worst first
 
-1. **The nod is new, and only made-up faces have tried it.** It replaced the frown on December 25 in the evening, because the frown was your weakest reading. A nod is a much larger movement, so this risk should be smaller than the old one. Two minutes at your laptop will tell. If it fails, send the run report. The best moment, the same signs with two faces, does not depend on it.
+1. **The nod is new, and your camera missed it once.** It replaced the frown on December 25 in the evening. On December 26 the nod for SUGAR was not read, and the counter was rebuilt with made-up faces. Two minutes at your laptop will tell if it reads you now. If it fails, send the run report. The best moment, the same signs with two faces, does not depend on it.
 2. **The camera, the light, or the laptop is too weak.** The camera has to hold 25 frames per second, and the laptop has to keep up with it. The first real test failed because the laptop did not. The full tests after it held their speed. Why the first was slow is not known, so it can come back, and recording the screen at the same time was never measured.
 3. **The same idea was entered in November and did not win.** BrowUp also taught ASL eyebrow grammar, and it is not in the winners' post. The coffee guest is what makes yours different, so lead with the guest, not with the grammar lesson.
 4. **No signer or Deaf person has seen it.** For an accessibility prize this is the weakest point. A judge who signs could find a mistake in a line. The project says openly that nobody has reviewed it, which is right, but it is still a gap.
